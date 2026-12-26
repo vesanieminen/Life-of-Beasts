@@ -89,9 +89,9 @@ export function createGait({scene,hero,spine,chest,neck,orange,head,limbs,group,
        const wrist=reaching?new T.Vector3(0,-.211,0).applyQuaternion(l.g.quaternion).add(l.g.position):
          new T.Vector3(0,-.49+.08*run,.09*run).applyQuaternion(armRotation).add(pivot)
        if(brace>0)wrist.lerp(new T.Vector3(s*.43,-.22,prone?.4:-.31).applyQuaternion(hero.quaternion).add(hero.position),brace)
-       if(player.captive&&(s>0?player.left:player.right)){
-         const contact=new T.Vector3(s*.23,0,-.26).applyQuaternion(hero.quaternion).add(player.captive.pos)
-         wrist.copy(contact).sub(pivot).clampLength(0,.71).add(pivot)
+       if(player.captive&&(player.lift||(s>0?player.left:player.right))){
+         const contact=new T.Vector3(s*.34,player.lift?-.26:0,-.19).applyQuaternion(hero.quaternion).add(player.captive.pos)
+         wrist.copy(contact).sub(pivot).clampLength(0,player.lift?1.69:.71).add(pivot)
        }
        if(a&&(a.side===s||a.kind==='shove')){
          const extension=new T.Vector3(.26*s,a.side?.43:.21,.95).applyQuaternion(hero.quaternion).add(hero.position)

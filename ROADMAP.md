@@ -41,3 +41,7 @@ Use these IDs in commits and future tickets. Everything unchecked is proposed wo
 3. Approach from front and rear. Try each punch, a rapid follow-up, a kick and a shove. Check missed attacks, repeated falls and floor contact at low frame rates.
 4. Use one grip to drag, then lift, drop and throw. Escape with three jump taps. Have two players lift a third and disconnect each participant in turn. Verify no stranded player or stale attachment.
 5. Toss a ball through the hoop, fall into the sea and climb both platforms. Check reset and score behavior. Record actual results separately from automated test output.
+
+### Feedback pass
+- [x] Overhead lift and camera framing, tangential spin releases, quick-lift controls, controller face-button attacks, score display and water / hit / landing / scoring effects.
+- [ ] Verify spin sensitivity and release timing on physical controllers and touch screens, including four-player performance during simultaneous splashes.

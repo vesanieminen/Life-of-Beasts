@@ -1,3 +1,11 @@
+// Circular dead zones preserve diagonal direction and low-speed precision.
+export function stickPair(x=0,z=0,dead=.13){
+ const length=Math.hypot(x,z)
+ if(length<=dead)return [0,0]
+ const amount=Math.min(1,(length-dead)/(.97-dead))
+ const gain=amount*(.68+.32*amount)/length
+ return [x*gain,z*gain]
+}
 export function controls({canvas,look,action}){
  const stick=document.querySelector('#stick'),knob=stick.firstElementChild
  const state={x:0,z:0,held:new Set(),mode:matchMedia('(pointer:coarse)').matches?'touch':'keyboard'}
@@ -11,7 +19,7 @@ export function controls({canvas,look,action}){
    if(e.pointerId!==pointer)return
    const r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,z=e.clientY-r.top-r.height/2
    const radius=r.width*.37,len=Math.hypot(x,z),k=1/Math.max(radius,len)
-   state.x=x*k;state.z=z*k
+   ;[state.x,state.z]=stickPair(x*k,z*k,.08)
    knob.style.transform='translate('+state.x*radius+'px,'+state.z*radius+'px)'
  }
  stick.onpointerdown=e=>{pointer=e.pointerId;stick.setPointerCapture(pointer);move(e)}
@@ -30,13 +38,19 @@ export function controls({canvas,look,action}){
        if(key==='KeyT')state.held.clear()
      }else if(state.held.has(key))state.held.delete(key)
      else state.held.add(key)
-     if(!state.held.has('KeyQ')&&!state.held.has('KeyE'))state.held.delete('KeyF')
+     if(key!=='KeyF'&&!state.held.has('KeyQ')&&!state.held.has('KeyE'))state.held.delete('KeyF')
      sync()
    }
    b.onlostpointercapture=()=>{if(key==='KeyG'){state.held.delete(key);sync()}}
  }
- canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);cam=e}
- canvas.onpointermove=e=>{if(cam?.pointerId===e.pointerId){look(e.clientX-cam.clientX,e.clientY-cam.clientY);cam=e}}
+ let click=null
+ canvas.oncontextmenu=e=>e.preventDefault()
+ canvas.onpointerup=e=>{
+   if(click&&click.pointerId===e.pointerId)action(click.button===2?'KeyX':'KeyZ')
+   click=null
+ }
+ canvas.onpointerdown=e=>{click=e.pointerType==='mouse'&&e.button!==1?e:null;canvas.setPointerCapture(e.pointerId);cam=e}
+ canvas.onpointermove=e=>{if(click&&Math.hypot(click.clientX-e.clientX,click.clientY-e.clientY)>5)click=null;if(cam?.pointerId===e.pointerId){look(e.clientX-cam.clientX,e.clientY-cam.clientY);cam=e}}
  canvas.onlostpointercapture=()=>cam=null
  state.pads=()=>{try{return Array.from(navigator.getGamepads?.()||[])}catch{return []}}
  state.updateMode=active=>{

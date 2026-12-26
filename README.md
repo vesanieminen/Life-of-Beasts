@@ -8,7 +8,7 @@ From playground, run npm ci, npm test and npm run build with Node 22 or later. S
 ## Touch and controllers
 On a phone, drag the stick and push to its rim to sprint. Swipe the scene to rotate the camera. Tap either grip to toggle holding, tap Lift to raise cargo, then Throw. Tap Jump near a gripped ledge to pull up. Hold Fall for ragdoll. Landscape gives the widest view.
 
-On a standard gamepad, press a button to activate. Move with the left stick, press it for sprint and look with the right. Use triggers to grab, Y to lift, X to throw, A to jump, B to fall, Start to pause and hold View to leave.
+On a standard gamepad, press a button to activate. Move with the left stick, press it for sprint and look with the right. Use triggers to grab, Y to lift, X to throw, A to jump, B to shove, D-pad down to fall, Start to pause and hold View to leave.
 
 ## Local split-screen
 
@@ -18,17 +18,17 @@ Press 2 or click + P2 for an additional keyboard player. Press 2 again to leave.
 
 ## Friendly sparring
 
-Face someone on the pier. A punch staggers, a quick second punch can topple them, a kick knocks them down and a shove creates space. Every attack has a short windup and recovery. No damage meter or elimination.
+Face someone on the pier. A punch staggers, a quick second punch can topple them, a kick knocks them down and a shove creates space. Every attack has a short windup and recovery. There is no damage meter. In matches, falling into the water eliminates you for that round.
 
 | Action | Main keyboard | Arrow player | Standard pad |
 |---|---|---|---|
 | Move / sprint | WASD / left Shift | Arrows / right Shift | Left stick / L3 |
 | Left / right punch | Z / X | U / O | LB / RB |
-| Kick / shove | C / V | P / Y | D-pad down / up |
+| Kick / shove | C / V | P / Y | X / B |
 | Grip left / right | Q / E | J / L | LT / RT |
 | Lift / throw | F / T | I / K | Y / X |
 | Jump / escape | Space | Enter | A |
-| Fall | G | M | B |
+| Fall | G | M | D-pad down |
 
 Hold either grip near a player. Keep holding while lifting or moving. Release to drop or tap throw. Two carriers can grab the same player and must both lift to raise them. A held player can tap Jump three times to break free. On touch use Jab, Kick and Push with the existing grip toggles. The bumpers now punch, so use View / Select to leave.
 
@@ -45,3 +45,11 @@ Select **Matches** to start a last-player-standing competition on one device. Co
 - **Breakaway Bay** — Flashing tiles sink in sequence, leaving one safe central tile.
 
 Choose a single arena or Rotate all. The points competition is local only.
+
+## Overhead carry and spin release
+
+Hold Y, F or I near another character to grab and raise them directly. On a controller you can also hold either trigger, tap Y to toggle lifting, then steer the swing with the right stick. Release the last trigger during a fast spin to sling the opponent sideways. A slow release drops them. X kicks when empty-handed and throws when carrying. B shoves.
+
+On keyboard hold Shift and A or D to spin in place, or drag the mouse. The arrow player uses comma and period. Click left or right to punch. Touch players can toggle Lift and swipe to spin. For a cooperative lift both partners must raise the opponent.
+
+The scoreboard shows each player's round wins and the match target. Practice Pier counts shared hoops.

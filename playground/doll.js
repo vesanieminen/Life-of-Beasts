@@ -111,5 +111,11 @@ export function makeDoll(world,core,limbs,head,hero,material){
      b.aabbNeedsUpdate=true
    }
  }
- return {set,render,limit,turn,head,get live(){return live},touches:b=>live&&parts.some(p=>p.b===b)}
+ function launch(x,y,z,spin){
+   for(const body of [core,...limbs.map(l=>l.b),...(live?parts.map(p=>p.b):[])]){
+     body.velocity.set(x,y,z)
+     body.angularVelocity.y+=spin*.32
+   }
+ }
+ return {set,render,limit,turn,launch,head,get live(){return live},touches:b=>live&&parts.some(p=>p.b===b)}
 }

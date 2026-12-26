@@ -55,7 +55,26 @@ const fs=require('fs'),{chromium}=require('playwright')
  check(b.pos.x-a.pos.x>.7&&Math.abs(b.pos.z-a.pos.z)<.45&&b.holder===a,'rotate carrier')
  const from=b.pos.x
  a.action('KeyT');run(20);check(!b.holder&&b.pos.x>from+.5,'throw '+b.pos)
- run(160);check(!b.doll.live,'recover')
+ run(160);if(b.pos.y<-.55){check(fxPool.count>0,'splash');run(85)}check(!b.doll.live,'recover '+b.pos)
+ for(const dir of [-1,1]){
+   stagePair();keys.add('KeyF');run(60)
+   check(b.holder===a&&b.pos.y-a.pos.y>1.8,'one button overhead carry')
+   a.setPad([], [0,0,dir,0]);run(31)
+   const rx=b.pos.x-a.pos.x,rz=b.pos.z-a.pos.z
+   keys.clear();a.setPad([],[]);run(1)
+   const tangent=(rx*b.core.velocity.z-rz*b.core.velocity.x)*dir
+   check(!a.captive&&tangent>2.7,'sling '+dir+' '+tangent)
+ }
+ stagePair();keys.add('KeyQ');keys.add('KeyF');run(60)
+ keys.delete('KeyQ');run(4);check(!a.captive,'manual release overrides lift')
+ stagePair();const held=[];held[6]=true;held[3]=true;a.setPad([...held],[]);run(20)
+ held[3]=false;a.setPad([...held],[]);run(45)
+ check(b.pos.y-a.pos.y>1.8,'trigger lift latch')
+ held[2]=true;a.setPad([...held],[]);run(2);check(!b.holder&&!a.attack,'contextual X throw')
+ for(const [index,name] of [[2,'kick'],[1,'shove']]){
+   stagePair();let pad=[];pad[index]=true;a.setPad(pad,[]);run(1)
+   check(a.attack?.kind===name,'face buttons')
+ }
  stagePair();keys.add('KeyE');run(6)
  for(let i=0;i<3;i++){b.action('Space');run(1)}
  check(!b.holder,'escape')
@@ -85,7 +104,7 @@ const fs=require('fs'),{chromium}=require('playwright')
  $('goal').value='3';startMatch()
  const b=players[1]
  const sink=p=>{for(const body of [p.core,...p.limbs.map(l=>l.b)])body.position.y=-4}
- run(30);sink(b);run(1);check(match.points[0]===1&&b.out,'point')
+ run(30);sink(b);run(1);check(match.points[0]===1&&b.out,'point');frame(0);check($('points').textContent.includes('P1 1'),'scoreboard')
  run(250);check(match.id===2&&!b.out&&b.pos.y>.7,'reef')
  sink(a);sink(b);run(1);check(match.points[0]===1&&match.points[1]===0,'draw')
  run(240);check(match.id===3,'rotation')

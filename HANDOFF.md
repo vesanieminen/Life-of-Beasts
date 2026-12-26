@@ -55,3 +55,6 @@ The Sound-generated one-shots and crossfaded harbor bed are in playground/sounds
 
 ## Match architecture
 arenas.js builds reusable geometry and physics bodies for three competition maps. game.js switches active bodies, owns round state, and uses the existing player pool to spectate and restore eliminated players. Keep Practice Pier bodies and pickups out of matches. local.cjs covers rotation, timeout, draw, scoring, rematch, free play restoration, higher jumps, turning with cargo and model transforms. Additional manual checks should include multi-controller changes during match transitions and high-speed contacts with moving geometry.
+
+## Control and feedback update
+input.js uses radial dead zones. game.js tracks jump buffering, trigger lift and carrier yaw at 90 Hz. combat.js buffers strikes and calculates the tangential release velocity from filtered yaw rate and the actual separation vector. doll.js launches the entire assembly. Fast throws are capped. effects.js shares pooled ring meshes and instanced particles across split-screen views. Keep the water-entry camera delay independent of elimination scoring. local.cjs tests clockwise and reverse spin releases, controller face buttons, trigger lift, overhead height, the scoreboard and splash particles.
