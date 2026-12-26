@@ -3,6 +3,18 @@ import {Vec3} from 'cannon-es'
 import {sound} from './audio.js'
 import {clearReach} from './combat.js'
 
+// Shared objectives use the least experienced player's difficulty. Wallets
+// still pay each player at their own rank, independently of the session score.
+export function difficulty(players,id){
+ let level=5
+ for(const p of players)level=Math.min(level,p.profile.level(id))
+ return level-1
+}
+export function payRange(rewards){
+ const lo=Math.min(...rewards),hi=Math.max(...rewards)
+ return lo===hi?String(lo):lo+'–'+hi
+}
+
 // A bag includes every choice once. Do not repeat the last draw across a refill.
 export function rotation(options,last){
  let bag=[]
@@ -133,7 +145,7 @@ export function harborJobs({root,site,cargo,group,mesh,box,cyl,egg,award}){
  const up=new T.Vector3(0,1,0),aim=new T.Vector3()
  const resource=new Map()
  let offer,route,paused=false,coins=0,done=0,count=0,clock=0,limit=0,dirty=false
- let guide=null
+ let guide=null,baseLimit=0
  function relocate(){
    dirty=false
    for(const pin of pins){
@@ -162,7 +174,7 @@ export function harborJobs({root,site,cargo,group,mesh,box,cyl,egg,award}){
    if(offer.id==='dash'){
      let distance=0
      for(let i=1;i<pins.length;i++)distance+=Math.hypot(pins[i].x-pins[i-1].x,pins[i].z-pins[i-1].z)
-     limit=Math.ceil(distance/5)+2
+     baseLimit=limit=Math.ceil(distance/5)+2
    }
    relocate();highlight()
  }
@@ -203,6 +215,7 @@ export function harborJobs({root,site,cargo,group,mesh,box,cyl,egg,award}){
    if(paused)return
    if(dirty)relocate()
    const {id,pay,name}=offer
+   const tier=difficulty(players,id)
    const nest=pins[3]
    const goal=id==='dash'?5:id==='ball'?2:3
    function score(pin){
@@ -212,6 +225,7 @@ export function harborJobs({root,site,cargo,group,mesh,box,cyl,egg,award}){
      announce(name+' · '+count+' / '+goal)
    }
    if(id==='ducks'){
+     nest.model.children[0].scale.setScalar(.9-tier*.047)
      for(const pin of pins.slice(0,3)){
        if(pin.done)continue
        const {pos,model}=pin
@@ -220,7 +234,8 @@ export function harborJobs({root,site,cargo,group,mesh,box,cyl,egg,award}){
        }
        if(!model.visible)continue
        if(!pin.leader){
-         pin.leader=players.find(p=>close(p,pos,1.55)&&clearReach(p,new Vec3(pos.x,.6,pos.z)))
+         model.children[0].scale.setScalar(.9-tier*.066)
+         pin.leader=players.find(p=>close(p,pos,1.55-tier*.106)&&clearReach(p,new Vec3(pos.x,.6,pos.z)))
          if(!pin.leader)continue
          sound('pop',.3,1.3);model.children[0].visible=false
          announce('Duckling following! Lead it to the big duck')
@@ -232,7 +247,7 @@ export function harborJobs({root,site,cargo,group,mesh,box,cyl,egg,award}){
        model.rotation.y=Math.atan2(p.pos.x-pos.x,p.pos.z-pos.z)
        pos.lerp(aim,Math.min(1,dt*7))
        model.children[1].position.y=.12+Math.sin(time*12+n)*.092
-       if(nest.model.visible&&close(p,nest.pos,1.95))score(pin)
+       if(nest.model.visible&&close(p,nest.pos,1.95-tier*.101))score(pin)
      }
    }else if(id==='fire'){
      for(const jet of jets)jet.visible=false
@@ -243,7 +258,7 @@ export function harborJobs({root,site,cargo,group,mesh,box,cyl,egg,award}){
        }
        if(!resource.get(p))continue
        const fire=pins.slice(0,3).find(f=>{
-         if(f.done||!f.model.visible||!close(p,f.pos,3.6))return false
+         if(f.done||!f.model.visible||!close(p,f.pos,3.6-tier*.24))return false
          const x=f.pos.x-p.pos.x,z=f.pos.z-p.pos.z
          return (Math.hypot(x,z)<.85||x*Math.sin(p.face)+z*Math.cos(p.face)>.55*Math.hypot(x,z))&&
            clearReach(p,new Vec3(f.pos.x,.66,f.pos.z))
@@ -254,7 +269,7 @@ export function harborJobs({root,site,cargo,group,mesh,box,cyl,egg,award}){
        jet.visible=true;jet.scale.y=aim.length()
        jet.position.copy(p.pos).addScaledVector(aim,.5)
        jet.quaternion.setFromUnitVectors(up,aim.normalize())
-       fire.progress+=dt
+       fire.progress+=dt/(1+.08*tier)
        if(fire.progress>=.65){
          score(fire);resource.set(p,resource.get(p)-1)
          sound('water',.35,1.35,p.pan)
@@ -262,27 +277,34 @@ export function harborJobs({root,site,cargo,group,mesh,box,cyl,egg,award}){
      }
      pins.slice(0,3).forEach((pin,i)=>pin.model.children[1].scale.y=(1.03+.13*Math.sin(time*13+i))*(1-pin.progress))
    }else if(id==='hoops'){
-     for(const pin of pins){
+     for(const [i,pin] of pins.entries()){
        if(pin.done||!pin.model.visible)continue
        const hoop=pin.model.children[1]
        hoop.rotation.y=time*.83
-       if(players.some(p=>Math.hypot(p.pos.x-pin.pos.x,p.pos.y-hoop.position.y,p.pos.z-pin.pos.z)<1.32))score(pin)
+       const size=1-.05*tier
+       hoop.scale.setScalar(size)
+       hoop.position.y=3.2+i*.68+tier*.08*Math.sin(time*2.7+i)
+       if(players.some(p=>Math.hypot(p.pos.x-pin.pos.x,p.pos.y-hoop.position.y,p.pos.z-pin.pos.z)<1.32*size))score(pin)
      }
    }else if(id==='dash'){
+     limit=Math.ceil(baseLimit*(1-.07*tier))
      if(count)clock+=dt
      const pin=pins[count]
-     if(pin.model.visible&&players.some(p=>close(p,pin.pos,1.65)))score(pin)
+     pin.model.scale.x=1-.061*tier
+     if(pin.model.visible&&players.some(p=>close(p,pin.pos,1.65*pin.model.scale.x)))score(pin)
    }else{
      const pin=pins[count]
+     pin.model.children[0].scale.setScalar(1.4-tier*.09)
      if(pin.model.visible&&balls.some(({b})=>b.world&&b.position.y>.1&&b.position.y<2.8&&
-       Math.hypot(b.position.x-pin.pos.x,b.position.z-pin.pos.z)<2.05&&b.velocity.length()>1.4&&
+       Math.hypot(b.position.x-pin.pos.x,b.position.z-pin.pos.z)<2.05-.13*tier&&b.velocity.length()>1.4+.46*tier&&
        !players.some(p=>p.limbs.some(l=>l.item===b))))score(pin)
    }
    if(count===goal){
      const bonus=id==='dash'&&clock<=limit?15:0
-     coins+=pay+bonus;done++;award(players,pay+bonus,id)
+     coins+=pay+bonus;done++
+     const rewards=award(players,pay+bonus,id)
      next()
-     announce(name+'  +'+(pay+bonus)+' coins · Next up, '+offer.name)
+     announce(name+'  +'+payRange(rewards)+' coins · Next up, '+offer.name)
      sound('bell',.45,1.65)
    }else highlight()
  }
@@ -305,6 +327,7 @@ export function harborJobs({root,site,cargo,group,mesh,box,cyl,egg,award}){
    if(offer.id==='ball')for(const {b} of balls)if(b.world)dot(b.position,1.4,'#fff')
  }
  return {reset,next,toggle,update,radar,pins,resource,
+   pay(players){return payRange(players.map(p=>offer.pay+p.profile.bonus(offer.id)))},
    damage(){dirty=true},
    get active(){return !paused},
    get target(){return !idle()?guide.pos:null},

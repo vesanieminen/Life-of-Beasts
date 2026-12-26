@@ -39,8 +39,38 @@ export class SceneryBroadphase extends NaiveBroadphase{
    // The solver is sensitive to pair order, particularly in a pile-up.
    return [...near].sort((a,b)=>a.index-b.index)
  }
+ harborPairs(world,first,second){
+   // Each door, bus and vehicle sees its own neighborhood. Comparing
+   // every mover with the union of all their neighborhoods would test
+   // most of the city on each tick. Order only the overlapping pairs.
+   const moving=[],hi=[],lo=[]
+   const seen=new Uint32Array(world.bodies.length)
+   for(const a of world.bodies){
+     if(this.fixed.has(a))continue
+     for(const b of moving){
+       if(this.needBroadphaseCollision(a,b))this.intersectionTest(a,b,hi,lo)
+     }
+     moving.push(a)
+     if(a.type===Body.STATIC||a.sleepState===Body.SLEEPING)continue
+     cells(a,key=>{
+       const list=this.grid.get(key)
+       if(!list)return
+       for(const b of list){
+         if(b.world!==world||seen[b.index]===moving.length)continue
+         seen[b.index]=moving.length
+         if(!this.needBroadphaseCollision(a,b))continue
+         if(a.index>b.index)this.intersectionTest(a,b,hi,lo)
+         else this.intersectionTest(b,a,hi,lo)
+       }
+     })
+   }
+   const order=hi.map((_,i)=>i)
+   order.sort((i,j)=>hi[i].index-hi[j].index||lo[i].index-lo[j].index)
+   for(const i of order){first.push(hi[i]);second.push(lo[i])}
+ }
  collisionPairs(world,first,second){
-   const moving=[],bodies=this.candidates(world)
+   if(this.fixed?.size)return this.harborPairs(world,first,second)
+   const moving=[],bodies=world.bodies
    for(let i=0;i<bodies.length;i++){
      const a=bodies[i],fixed=a.type===Body.STATIC
      const previous=fixed?moving:bodies
@@ -57,7 +87,7 @@ export class SceneryBroadphase extends NaiveBroadphase{
 // Free-play scenery shares the battle damage queue. Keep the original pieces
 // separately from the live bodies so an area can always be rebuilt.
 export function breakables(world,root,body){
- const pieces=[],land=[],loose=[]
+ const pieces=[],land=[],loose=[],ground=new Map()
  function add(kind,b,g,material='wood',hp=4){
    if(!g){
      g=new T.Group();root.add(g);g.position.copy(b.position)
@@ -70,10 +100,19 @@ export function breakables(world,root,body){
    const part=add(kind,b,g,material,hp)
    part.floor={g,w,d,color}
    land.push(part)
+   // Static walkable tiles overlap along seams. Retain creation order so
+   // path checks, repairs and respawns agree even on a broken boundary.
+   const {x,z}=g.position
+   for(let i=Math.floor((x-w/2-.0001)/4);i<=Math.floor((x+w/2+.0001)/4);i++)
+     for(let j=Math.floor((z-d/2-.0001)/4);j<=Math.floor((z+d/2+.0001)/4);j++){
+       const key=i*1024+j
+       if(!ground.has(key))ground.set(key,[])
+       ground.get(key).push(part)
+     }
    return part
  }
  function at(x,z){
-   return land.find(({floor:{w,d,g}})=>Math.abs(g.position.x-x)<=w/2+.0001&&Math.abs(g.position.z-z)<=d/2+.0001)
+   return ground.get(Math.floor(x/4)*1024+Math.floor(z/4))?.find(({floor:{w,d,g}})=>Math.abs(g.position.x-x)<=w/2+.0001&&Math.abs(g.position.z-z)<=d/2+.0001)
  }
  function support(part,base=at(part.g.position.x,part.g.position.z)){
    if(base){

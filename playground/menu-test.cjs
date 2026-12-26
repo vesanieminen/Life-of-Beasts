@@ -117,6 +117,9 @@ const {chromium}=require('playwright')
    await click('pause');assert(await page.locator('#rebuild').isHidden());await click('toMenu')
    await click('playPier')
    await wait('body:not(.competition):not(.home) #bar')
+   // Changing modes swaps the body class immediately. The next rendered
+   // frame replaces the previous match's scoreboard.
+   await page.waitForFunction(()=>document.getElementById('points').textContent.includes('Hoops'))
    assert.match(await page.locator('#points').textContent(),/Hoops/)
    await click('pause');await click('rebuild')
    await page.waitForFunction(()=>document.querySelector('aside').hidden)

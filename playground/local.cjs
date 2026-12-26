@@ -910,13 +910,16 @@ const fs=require('fs'),{chromium}=require('playwright')
    smash(item.piece);run(1);recallParcel();run(2)
    check(item.world&&activeProps.filter(o=>o.b===item).length===1,'manual parcel replacement')
    rebuild(true);run(2)
-   check(recycle.coins===30&&hull.world&&site.at(0,14).hp&&activeProps.length===7,'harbor repair')
+   check(recycle.coins===30&&hull.world&&site.at(0,14).hp&&bay.cargo.length===10&&activeProps.length===bay.cargo.length,'harbor repair')
    reset();check(recycle.coins===0,'new session clears earnings')
    const counts=[],team=[join(1),join(2),join(3)]
    for(const id of [0,-1]){
      freePlay(id);run(20)
      const area=bay?.site||dock,count=world.bodies.length,cargoCount=activeProps.length
-     counts.push(area.pieces.length)
+     const absent=new Set(area.pieces.filter(p=>!p.hp))
+     // Purchasable furniture stays out of the physical world until bought.
+     check(absent.size===(bay?16:0),'only unpurchased furniture hidden '+id)
+     counts.push(area.pieces.length-absent.size)
      check(world.bodies.every(b=>b.collisionFilterGroup!==1||b.piece),'every solid destructible '+id)
      for(const part of area.pieces)smash(part)
      wreck.flush(activeProps,players,bay?.broken)
@@ -929,7 +932,7 @@ const fs=require('fs'),{chromium}=require('playwright')
      check(stable()&&activeProps.length===cargoCount&&activeProps.every(({b})=>b.position.y>.3&&b.position.y<1),
        'separate landings after all cargo returns '+id)
      rebuild(true);run(3)
-     check(area.pieces.every(p=>p.hp===p.max&&p.g.visible&&p.bodies.every(b=>b.world&&b.piece===p)),'complete rebuild '+id)
+     check(area.pieces.every(p=>absent.has(p)?!p.hp&&!p.g.visible&&p.bodies.every(b=>!b.world):p.hp===p.max&&p.g.visible&&p.bodies.every(b=>b.world&&b.piece===p)),'complete rebuild '+id)
      check(world.bodies.length===count,'no extra bodies '+id)
    }
    team.forEach(leave);freePlay()
@@ -944,8 +947,22 @@ const fs=require('fs'),{chromium}=require('playwright')
    const stand=(p,v)=>p.spawn({x:v.x,z:v.z,h:0})
    const move=(p,v)=>{stand(p,v);run(3)}
    const starting=profiles.map(profile=>profile.coins)
-   const checkPay=amount=>check(profiles.every((profile,i)=>profile.coins===starting[i]+
-     (players.some(p=>p.slot===i)?amount:0)),'wallet payout '+amount)
+   // Session score tracks base pay and timed bonuses. Individual wallets
+   // additionally receive the promotion bonus earned before each job.
+   const history=profiles.map(profile=>profile.snapshot().career.runs)
+   const bonuses=profiles.map(()=>0)
+   function checkPay(amount,id){
+     for(const [i,p] of profiles.entries()){
+       const active=players.some(player=>player.slot===i)
+       if(active&&id){
+         const count=history[i][id]||0
+         bonuses[i]+=5*[3,7,12,20].filter(threshold=>count>=threshold).length
+         history[i][id]=count+1
+         check(p.snapshot().career.runs[id]===count+1,'career counter '+id+' P'+(i+1))
+       }
+       check(p.coins===starting[i]+(active?amount:0)+bonuses[i],'wallet payout '+amount+' P'+(i+1))
+     }
+   }
    const types=new Set(),routes=new Set()
    const count=world.bodies.length
    let last,paid=0
@@ -1006,7 +1023,7 @@ const fs=require('fs'),{chromium}=require('playwright')
        }
      }
      paid+=offer.pay
-     checkPay(paid)
+     checkPay(paid,id)
      check(jobs.done===round+1&&jobs.coins===paid,'payout '+info+' '+jobs.task+' '+jobs.coins+' / '+paid)
      rebuild(true);run(1)
      check(jobs.done===round+1&&world.bodies.length===count,'rebuild '+info)
@@ -1030,7 +1047,7 @@ const fs=require('fs'),{chromium}=require('playwright')
      move(a,recycle.zone.position)
      check(recycle.coins===(i+1)*30&&!stops.has(recycle.stop),'rotating recycling '+i)
      stops.add(recycle.stop);rebuild(true);run(2)
-     checkPay(paid+30*(i+1))
+     checkPay(paid+30*(i+1),'recycle')
    }
    reset();jobs.toggle();run(12)
    const destinations=new Set()
@@ -1051,7 +1068,7 @@ const fs=require('fs'),{chromium}=require('playwright')
      keys.clear();run(2)
      a.place(item,target.x,.51,target.z);run(8)
      earnings+=25+(i%2&&i!==1?10:0)
-     checkPay(paid+120+earnings)
+     checkPay(paid+120+earnings,'delivery')
      check(bay.score.endsWith(earnings+' coins'),'delivery to '+to+' '+bay.score+' expected '+earnings)
      run(18)
    }

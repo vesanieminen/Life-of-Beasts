@@ -64,7 +64,18 @@ Use these IDs in commits and future tickets. Everything unchecked is proposed wo
 - [ ] Tune music levels on speakers, weapon placement and ammo counts, sweeper speed and car launches in a four-player match.
 - [ ] Playtest bomb transfer distance, crown steals, cloud escapes and meteor cadence on a four-controller couch setup.
 
+## Tumble Bay expansion
+
+- [x] **M1 / P02 / P03 Traversal.** Roll, slide, vault, climb, hang, grip passing vehicles, stumble and brace into a kneeling recovery. Shove during an overhead lift for an upward launch.
+- [x] **M5 Fleet.** Nine more vehicles, two-seat travel, pickup beds, forklift loads, aircraft, bicycle, scooter, boat, hose, damage and service rings. Ten automated cargo trips and passenger handoff.
+- [x] **M6 Street life.** Walking residents, traffic lights, cars, buses, thirteen working cottage doors, interiors, a construction wharf and rotating emergency calls.
+- [x] **M7 Contracts.** Fish and sell a catch, move a sofa with a second player, operate a fire engine, deliver pizza by scooter, build with a crane, find a lost pup or help at a breakdown.
+- [x] **M8 My Bay.** Four houses, four furnishings per address, eight vehicle licenses, job promotions, difficulty and pay scaling, collectible equipment and two rare outfits. Backups preserve job levels and purchases.
+- [x] **Battle Mode.** CPU opponents with three skill levels, 2v2 pairings, match modifiers, new weapons and extra hazards.
+
 ## Recommended next playtest
+
+Try the sofa carry on two physical controllers. Coordinate a fire crew with a driver and passenger, test hard landings on roofs and check grip release beside a turning bus. Compare early and late levels across all seven contracts. Check CPU difficulty alone and in a mixed 2v2 with a human joining mid-match. Check whether first-time players can find Contracts, Garage and the service rings without help.
 
 Use a browser and local inputs. Try four drivers at once and check how easily a driver can find the duck's destination while another player is doing a delivery. Test parking near a damaged curb, rebuilding a shop entrance, stopping a close-range shot with a wall, crawling out from a low roof and collecting a medal. Compare the preview and a downloaded build by moving a test slot with Player saves. Check rain and moonlight with split-screen and slower phones.
 
@@ -73,7 +84,7 @@ Try all five featured jobs on one device. Compare balances after joining mid-ses
 ## Remaining character work
 
 - [ ] **P01 Physical playtest.** Run the manual gates below and record OS, controller mapping, browser, device, frame times and reproduction steps. Fix crashes, lost input and stuck constraints first.
-- [ ] **P02 Fall continuity follow-up.** Refine transitions on uneven ground and replace the simple brace with a full get-up sequence. Refine prone and supine get-ups and the transition out from under moving obstacles. Pass 100 repeated falls including platform edges without NaNs, permanent loss of control or leaked bodies.
+- [ ] **P02 Fall continuity follow-up.** Refine transitions on uneven ground and extend the kneeling recovery to use ground contact. Refine prone and supine get-ups and the transition out from under moving obstacles. Pass 100 repeated falls including platform edges without NaNs, permanent loss of control or leaked bodies.
 - [ ] **P03 Balance.** Replace abrupt upright recovery with limited torso drives, support-foot detection, stumble steps and bracing hands. Low impacts should allow a step, medium impacts a roll, high impacts a collapse. Keep the camera independent of body roll. Compare slow-motion footage on stairs, slopes and a moving deck.
 - [ ] **P04 Combat polish.** Test swept hand and foot contacts against player shapes. Improve anticipation and readable reactions. Playtest the post-rise guard. Test grip contests. Each swing must strike at most once.
 - [ ] **P05 Hands and cargo.** Target actual contact points and blend wrists to anchors. Scale reach, acceleration, drag and throw impulse by mass. Add release under excessive strain, catches and rotation. Two players should carry a long board through a doorway and release independently. Cover carrier departure, blocked throws and contention in regression tests.
@@ -81,14 +92,14 @@ Try all five featured jobs on one device. Compare balances after joining mid-ses
 
 ## Longer-term milestones
 
-- [ ] **M1 Traversal and camera** after P02–P05. Improve acceleration, stopping, stair and slope IK, camera damping, obstacle avoidance and sensitivity. Add crouch, slide, roll, vault, physical mantles, hand-over-hand climbing, ladders, ropes and balance. Complete an obstacle course by two routes without resets.
-- [ ] **M2 Expanded test playground.** Build a warehouse with doors, drawers, switches, levers, varied cargo and furniture. Add a construction crane, ropes, trampoline, sports area, sparring arena, moving platforms and vehicle ramps. Add swimming, diving and buoyancy in a marked pool. Keep this map for regression testing. Aim for 8 of 10 new testers grabbing within 30 seconds, 7 scoring in two minutes and 15 minutes of voluntary sandbox play.
+- [ ] **M1 Traversal and camera** after P02–P05. Improve acceleration, stopping, stair and slope IK, camera damping, obstacle avoidance and sensitivity. Add crouch, physical mantles, ladders, ropes and balance. Complete an obstacle course by two routes without resets.
+- [ ] **M2 Expanded test playground.** Build a warehouse with doors, drawers, switches, levers, varied cargo and furniture. Add ropes, sports areas, moving platforms and vehicle ramps. Add swimming, diving and buoyancy in a marked pool. Keep this map for regression testing. Aim for 8 of 10 new testers grabbing within 30 seconds, 7 scoring in two minutes and 15 minutes of voluntary sandbox play.
 - [ ] **M3 LAN and online physics** is deferred. Current play is local only. Split device sampling into tick-stamped commands, assign stable object IDs and make a host authoritative over contested grips. Start with LAN, then sessions, invites, interpolation, local prediction and reconciliation. Test disconnect and reconnect with 100 ms RTT and 2% loss. After 50 contested grabs, no duplicate cargo or persistent grips.
 - [ ] **M4 Character art extensions.** Consider a skinned model and shared skeleton in Blender. Preserve the dot eyes and single mouth stroke. Explore hair, cloth normals, seams, soft shadows, color options, goggles and gloves. Check all sets in a deep crouch, overhead carry and fall.
-- [ ] **M5 Vehicles.** Extend the single-seat karts with physical suspension and add vehicles with doors, a trunk and passenger seats. Then pickup cargo, forklift, skateboard, bicycle, motorcycle, boat, tractor, helicopter and airplane. Test moving platforms, exterior grabs, ejection, towing and shared seat authority. Complete ten trips with loose cargo.
-- [ ] **M6 Neighborhood expansion.** Expand home interiors and add working doors, a warehouse, playground, construction site and more emergency services. Introduce NPC routes, traffic, streaming and persistent props. Measure stalls before adding districts.
-- [ ] **M7 Jobs.** Extend parcel delivery with a buoy from a shed to a ferry and rescue station. Support unloading, loss recovery, optional hints and abandonment. Expand firefighting and rescue with larger incidents. Add furniture moves, construction, fishing, cooking and warehouse work. Keep free play available throughout.
-- [ ] **M8 Progression extensions.** Expand local saves to vehicles, homes and furniture. Explore named local profiles. Leave cloud sync deferred. Check upgrades and restores as the save format changes.
+- [ ] **M5 Vehicles.** Consider suspension, working vehicle doors, a trunk, skateboard, motorcycle, tractor and towing. Validate pilot swaps, exterior grabs and ejection with four local players.
+- [ ] **M6 Neighborhood expansion.** Expand home interiors and add a warehouse, playground and more emergency services. Explore streaming and persistent props. Measure stalls before adding districts.
+- [ ] **M7 Jobs.** Extend parcel delivery with a buoy from a shed to a ferry and rescue station. Support unloading, loss recovery, optional hints and abandonment. Expand firefighting and rescue with larger incidents. Explore cooking and warehouse work. Keep free play available throughout.
+- [ ] **M8 Progression extensions.** Explore named local profiles. Leave cloud sync deferred. Check upgrades and restores as the save format changes.
 - [ ] **M9 Release.** Expand districts only after performance and synchronization checks. Expand accessibility, onboarding, QA, localization and browser release packaging. Investigate gamepad remapping. Verify offline and hosted builds, migration, privacy and rollback.
 
 ## Manual gates for every multiplayer release

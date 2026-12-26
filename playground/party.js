@@ -61,6 +61,7 @@ export function partyGames({scene,world,group,egg,cyl,arenas,wreck,fx,knockOut})
    fx.burst(p.pos,'score',.82);sound('bell',.23,1.4,p.pan)
  }
  function steal(p,q){
+   if(p.team&&p.team===q.team)return
    if(game?.mode==='crown'&&game.owner===q&&game.time>=game.lock)give(p)
  }
  function explode(at,actors,props){
@@ -114,7 +115,7 @@ export function partyGames({scene,world,group,egg,cyl,arenas,wreck,fx,knockOut})
    }
    const owner=game.owner
    if(game.time>=game.lock){
-     const next=actors.find(p=>p!==owner&&p.pos.distanceTo(owner.pos)<1.55&&clearReach(owner,p.pos))
+     const next=actors.find(p=>p!==owner&&(!owner.team||owner.team!==p.team)&&p.pos.distanceTo(owner.pos)<1.55&&clearReach(owner,p.pos))
      if(next)give(next)
    }
    const before=game.fuse
@@ -130,6 +131,7 @@ export function partyGames({scene,world,group,egg,cyl,arenas,wreck,fx,knockOut})
      game.owner=null;bomb.visible=false
    }
  }
+ const clock=p=>p.team?p.team-1:p.slot
  function chase(actors,dt){
    const t=game.time
    if(game.owner?.out)game.owner=null
@@ -143,11 +145,11 @@ export function partyGames({scene,world,group,egg,cyl,arenas,wreck,fx,knockOut})
    if(game.owner){
      if(game.owner.holder)steal(game.owner.holder,game.owner)
      crown.position.copy(game.owner.pos);crown.position.y+=1.43
-     game.times[game.owner.slot]+=dt
+     game.times[clock(game.owner)]+=dt
    }
    arrow.visible=!game.owner
    crown.visible=true;crown.rotation.y=t*3;crown.position.y+=.1*Math.cos(t*4)
-   if(game.owner&&game.times[game.owner.slot]>=12)return game.owner
+   if(game.owner&&game.times[clock(game.owner)]>=12)return game.owner
  }
  function step(actors,props,time,dt){
    if(actors.length<2)return
@@ -158,11 +160,12 @@ export function partyGames({scene,world,group,egg,cyl,arenas,wreck,fx,knockOut})
  }
  function status(){
    if(!game)return ''
-   const id=game.owner?'P'+(game.owner.slot+1):''
-   if(game.mode==='meteor')return target.visible?'Meteor incoming!':'Meteor Shower'
-   if(game.mode==='bomb')return id?id+' · Bomb '+Math.ceil(game.fuse)+'s':'Hot Potato'
-   if(game.mode==='crown')return id?id+' · Crown '+Math.min(12,game.times[game.owner.slot]).toFixed(1)+' / 12s':'Grab the crown!'
-   return ''
+   const alert=game.alert?' · '+game.alert:''
+   const id=game.owner?(game.owner.cpu?'CPU ':'P')+(game.owner.slot+1):''
+   if(game.mode==='meteor')return (target.visible?'Meteor incoming!':'Meteor Shower')+alert
+   if(game.mode==='bomb')return (id?id+' · Bomb '+Math.ceil(game.fuse)+'s':'Hot Potato')+alert
+   if(game.mode==='crown')return (id?id+' · Crown '+Math.min(12,game.times[clock(game.owner)]).toFixed(1)+' / 12s':'Grab the crown!')+alert
+   return game.alert||''
  }
  return {start,clear,step,status,steal,
    get marker(){return crown.visible?crown.position:bomb.visible?bomb.position:target.visible?target.position:null},

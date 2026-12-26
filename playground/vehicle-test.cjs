@@ -1,10 +1,6 @@
-const fs=require('node:fs')
-const assert=require('node:assert/strict')
-const {chromium}=require('playwright')
-
 // Stage obstacles and players, then exercise the actual controls, solver,
 // damage queue and map teardown. No vehicle physics are stubbed.
-const source=fs.readFileSync('game.js','utf8')+`
+const source=`
  $('explore').click()
  const advance=n=>{while(n--)tick()}
  const check=(ok,message)=>{if(!ok)throw Error(message)}
@@ -23,7 +19,126 @@ const source=fs.readFileSync('game.js','utf8')+`
    ready();press('KeyF');advance(1)
    check(a.car===car&&car.driver===a&&masks(a,true)&&a.disabled,'driver setup')
  }
- window.testCars={
+ function boardWork(kind){
+   const k=cars.fleet.find(k=>k.kind===kind)
+   keys.clear();reset()
+   const p={x:k.x+2.03,z:k.z,h:0}
+   if(k.water){p.x=25.8;p.z=k.z}
+   if(kind==='fire')p.x=k.x-2.03
+   if(kind==='plane'){p.x=k.x;p.z=k.z-2.1}
+   a.spawn(p);advance(24)
+   press('KeyF');advance(2)
+   check(a.car===k&&k.driver===a&&masks(a,true),kind+' could not board at '+a.pos)
+   return k
+ }
+ function moveFor(key,n){
+   keys.add(key);advance(n);keys.clear()
+   press('Space');advance(52)
+ }
+ window.gameScenarios={
+   passenger(){
+     const k=boardWork('pickup'),b=join(null,true),c=join(0)
+     b.spawn({x:k.x+2.25,z:k.z,h:0})
+     c.spawn({x:k.x-1.99,z:k.z,h:0})
+     advance(21);press('KeyN');advance(1)
+     check(k.driver===a&&k.passenger===b&&b.car===k&&masks(b,true)&&!cars.use(c),'passenger seat ownership')
+     check(b.pos.distanceTo(a.pos)>.96,'separate seats')
+     keys.add('ArrowUp');advance(19);keys.clear()
+     check(Math.abs(k.speed)<.25,'passenger overrode driver')
+     leave(c);moveFor('KeyW',18)
+     press('KeyF');advance(2)
+     check(!a.car&&masks(a,false)&&k.driver===b&&!k.passenger&&b.car===k,'driver handoff')
+     leave(b)
+     check(!k.driver&&masks(b,false),'last occupant leaves')
+   },
+   freight(){
+     const k=boardWork('pickup'),box=bay.cargo.find(o=>o.x===25).b
+     for(let i=0;i<10;i++){
+       press('KeyT');advance(2)
+       check(k.load===box&&box.loadedBy===k&&!box.collisionFilterMask,'secure pickup cargo '+i)
+       const z=box.position.z
+       moveFor(i%2?'KeyS':'KeyW',16)
+       check(Math.abs(box.position.z-z)>.27&&box.position.y>1.3,'cargo shifted '+i)
+       press('KeyT');advance(6)
+       check(!k.load&&!box.loadedBy&&box.collisionFilterMask===-1&&box.position.y<.75,'pickup unload '+i+' '+box.position)
+     }
+     press('KeyT');advance(1)
+     wreck.hit(k.b,k.part.max,k.b.position);advance(1)
+     check(!box.loadedBy&&box.collisionFilterMask===-1&&!k.load,'cargo released on destruction')
+     const lift=boardWork('forklift')
+     moveFor('KeyW',23)
+     press('KeyT');advance(49)
+     const crate=lift.load
+     check(crate&&crate.position.y>2&&lift.forks.position.y>1,'forklift raised crate')
+     press('KeyT');advance(32)
+     check(!lift.load&&!crate.loadedBy&&crate.position.y<.7,'lower and release')
+   },
+   water(){
+     const k=boardWork('boat')
+     moveFor('KeyW',39)
+     check(k.b.position.z>k.z+1.6&&Math.abs(k.b.position.y+.38)<.09,'powered boat floats')
+     press('KeyT');advance(10)
+     check(Math.abs(k.b.position.z-k.z)<.1,'return to dock')
+     press('KeyF');advance(19)
+     check(!a.car&&masks(a,false)&&a.pos.y>.7&&bay.site.at(a.pos.x,a.pos.z)?.hp,'safe disembarkation '+a.pos)
+     const engine=boardWork('fire')
+     press('KeyT');advance(2)
+     check(engine.spray,'no hose stream')
+     const aim=engine.spray.start.clone()
+     a.look(157,0);advance(3)
+     check(engine.spray.start.distanceTo(aim)>.67,'hose did not swivel')
+     const {start,end}=engine.spray
+     const v=end.vsub(start).unit()
+     const wall=body(0,start.x+v.x*1.25,2.4,start.z+v.z*1.25,.84,1.68,.84)
+     advance(3)
+     check(engine.spray.end.distanceTo(start)<1.4,'hose through a wall')
+     world.removeBody(wall)
+     press('KeyF');advance(25)
+     check(!engine.spray,'spray after exit '+engine.b.velocity+' '+a.hint)
+   },
+   flight(){
+     for(const kind of ['helicopter','plane']){
+       const k=boardWork(kind)
+       press('KeyT');advance(116)
+       check(k.airborne&&k.b.position.y>8&&k.spin>.85,kind+' did not take off '+k.b.position)
+       const start=k.b.position.clone()
+       keys.add('KeyW');advance(29);keys.clear()
+       check(k.b.position.distanceTo(start)>.8,kind+' powered flight')
+       press('KeyT');advance(300)
+       check(!k.airborne&&k.ground&&k.b.position.y<.8,kind+' did not land '+k.b.position+' '+a.hint)
+       press('KeyF');advance(22)
+       check(!a.car&&masks(a,false),kind+' could not exit')
+     }
+   },
+   recovery(){
+     const k=boardWork('helicopter')
+     press('KeyT');advance(68)
+     check(k.airborne,'helicopter launch')
+     k.b.position.set(44,8,35);k.b.aabbNeedsUpdate=true
+     a.spawn();advance(3)
+     check(!k.driver&&!k.airborne&&k.b.position.x===k.x&&k.b.position.z===k.z,'empty aircraft recovery')
+   },
+   service(){
+     for(const kind of ['bike','scooter']){
+       const k=boardWork(kind)
+       const start=k.b.position.clone()
+       keys.add('KeyW');advance(21);keys.clear();a.pose()
+       check(k.b.position.distanceTo(start)>.35&&k.wheels[0].wheel.rotation.x>.8,kind+' failed to move')
+     }
+     const k=boardWork('pickup')
+     k.b.position.set(18.35,.581,-5.9);k.b.aabbNeedsUpdate=true
+     wreck.hit(k.b,4,k.b.position);advance(19)
+     check(k.part.hp===k.part.max-4&&k.service>0,'service did not start')
+     advance(108)
+     check(k.part.hp===k.part.max&&!k.part.mark.visible,'garage repair')
+     reset();advance(22)
+     const bike=cars.fleet.find(v=>v.kind==='bike')
+     check(cars.recall(a,'bike').includes('license'),'unlicensed call')
+     a.profile.earn(1000)
+     check(a.profile.purchase('vehicles','bike'),'license purchase')
+     check(cars.recall(a,'bike').includes('nearby')&&bike.b.position.distanceTo(a.pos)<8.1,'licensed call')
+   },
+
    drive(){
      ready()
      const wall=body(0,car.x,1,car.z+1.39,3,2,.1)
@@ -107,16 +222,17 @@ const source=fs.readFileSync('game.js','utf8')+`
      wreck.hit(tile.bodies[0],tile.max,tile.g.position);advance(2)
      check(cab.ride===car&&cab.stop!==first,'reroute when road lost')
      const stops=new Set()
+     let expected=initial
      for(let i=1;i<=5;i++){
        const dest=cab.stop
-       stops.add(dest)
+       stops.add(dest);expected+=20+a.profile.bonus('taxi')
        arrive(car);advance(20)
-       check(!cab.ride&&cab.stop!==dest&&a.profile.coins===initial+i*20&&b.profile.coins===other,'driver payout once')
+       check(!cab.ride&&cab.stop!==dest&&a.profile.coins===expected&&b.profile.coins===other,'driver payout once '+[i,dest.name,cab.stop?.name,!!cab.ride,a.profile.coins,expected,b.profile.coins,other,car.b.position,a.hint])
        arrive(car)
        check(cab.ride===car,'next passenger')
      }
      check(stops.size>1,'new taxi routes')
-     rebuild(true);check(!cab.ride&&a.profile.coins===initial+100,'rebuild cancels ride')
+     rebuild(true);check(!cab.ride&&a.profile.coins===expected,'rebuild cancels ride')
      leave(b)
    },
    damage(){
@@ -142,21 +258,4 @@ const source=fs.readFileSync('game.js','utf8')+`
    }
  }
 `
-const script=require('esbuild').buildSync({stdin:{contents:source,resolveDir:process.cwd()},bundle:true,write:false})
- .outputFiles[0].text.replaceAll('requestAnimationFrame(frame)','void 0')
-;(async()=>{
- const b=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
- try{
-   const p=await b.newPage({viewport:{width:980,height:640}})
-   const errors=[]
-   p.on('pageerror',e=>errors.push(e.message))
-   const url='http://127.0.0.1:3000/'
-   await p.route(url,r=>r.fulfill({contentType:'text/html',body:fs.readFileSync('shell.html','utf8').replace('SCRIPT','')}))
-   await p.goto(url)
-   await p.addScriptTag({content:script})
-   assert.deepEqual(errors,[])
-   for(const mode of ['drive','slots','taxi','damage'])await p.evaluate(k=>testCars[k](),mode)
-   assert.deepEqual(errors,[])
-   console.log('Passed kart controls, safe entry/exit, four drivers, taxi routes and individual fares, knockback, collision damage, ejection, water, respawn and teardown')
- }finally{await b.close()}
-})()
+require('./browser-scenarios.cjs')(source)

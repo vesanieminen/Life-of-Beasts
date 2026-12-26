@@ -16,6 +16,10 @@ npm ci
 npm run build
 npm test
 node menu-test.cjs
+node world-test.cjs
+node work-vehicle-test.cjs
+node career-test.cjs
+node battle-options-test.cjs
 node shop-test.cjs
 node vehicle-test.cjs
 node repair-test.cjs
@@ -36,7 +40,7 @@ From `playground`, run `node local.cjs --probe-combat` for the two tables. Both 
 
 ### Local world and menus
 
-`setMap(-1)` lazily creates the neighborhood and mounts its bodies. ID 0 is the pier. IDs 1–18 are arenas. Use `activeProps` for the current physics scene. The world owns a dedicated parcel and six loose objects. A pickup arms delivery. A slow, released parcel within two units of the destination earns 25 coins for each player. Each destination becomes the next pickup. Start on the promenade with a delivery to Rescue, then shuffle the nine stops. Every second delivery offers a 10-coin bonus for the first 20 seconds from pickup. Dropping, recalling or losing the parcel keeps the clock running. A new session resets the route, star flags and ferry clock. The ferry moves by kinematic velocity before the solver. Floor contact adds the deck speed to locomotion and subtracts it from gait travel.
+`setMap(-1)` lazily creates the neighborhood and mounts its bodies. ID 0 is the pier. IDs 1–18 are arenas. Use `activeProps` for the current physics scene. The world owns a dedicated parcel, three balls and six crates. A pickup arms delivery. At level one a slow, released parcel within two units of the destination earns 25 coins for each player. Each destination becomes the next pickup. Start on the promenade with a delivery to Rescue, then shuffle the nine stops. Every second delivery offers a 10-coin bonus for the first 20 seconds from pickup. Dropping, recalling or losing the parcel keeps the clock running. A new session resets the route, star flags and ferry clock. The ferry moves by kinematic velocity before the solver. Floor contact adds the deck speed to locomotion and subtracts it from gait travel.
 
 The title has a separate scene and a copy of the initial player rig. During menus, poll devices for navigation but skip simulation. Open the map and job board with Tab, D-pad up or a click on the objective. Confirm all players can switch between the neighborhood and pier and that the map never obscures touch buttons.
 
@@ -44,11 +48,11 @@ The title has a separate scene and a copy of the initial player rig. During menu
 
 The shared Open World interaction uses F, N, D-pad down or a button on the appropriate viewport. Check for an open shop, a kart, a repair and finally an inaccessible shop. Consume D-pad down through release to avoid a fall after completing an interaction. Read the current player again when acting. A repair spends one unit of team scrap after checking line of sight, intact supports and occupancy. Reuse the same piece, bodies and instance slots. Never charge for blocked or duplicate requests.
 
-Four single-seat karts use dynamic Cannon boxes. While seated, the chassis owns contacts and the player follows the seat with collision filters saved. Restore filters on exit, respawn, disconnect, ejection and map changes. The duck passenger selects one driver at a time. Stop below 2.5 m/s within two metres of a marked stop to board or finish. The fare pays 20 coins to that driver. Releasing the seat cancels the trip. The six stops check nearby road panels and relocate when damaged.
+Four single-seat karts use dynamic Cannon boxes. While seated, the chassis owns contacts and the player follows the seat with collision filters saved. Restore filters on exit, respawn, disconnect, ejection and map changes. The duck passenger selects one driver at a time. Stop below 2.5 m/s within two metres of a marked stop to board or finish. The fare pays 20 coins plus any rank bonus to that driver. Releasing the seat cancels the trip. The six stops check nearby road panels and relocate when damaged.
 
 Harbor time advances with simulation. The default 480-second cycle and showers pause with menus. Lighting and weather are independent settings. Update the sky once per frame and center stars for each viewport. Keep windows and lamps in their own instanced batches so broken sections also lose their light. Outside the harbor, restore the standard sun, sky and fog.
 
-The harbor broadphase indexes static scenery by its bounding sphere in four-metre cells. Destroyed bodies remain indexed and are skipped while detached. The ferry, karts, players, temporary objects and other movable bodies stay outside the index. Keep the candidate order identical to Cannon's world order. Use `node local.cjs --profile` to compare six scenes against the full scan, including pair order and time. This measures collision pair selection only.
+The harbor broadphase indexes static scenery by its bounding sphere in four-metre cells. Destroyed bodies remain indexed and are skipped while detached. The ferry, karts, players, temporary objects and other movable bodies stay outside the index. Query static neighbors per moving body, suppress duplicate visits across overlapping cells and sort the resulting collision pairs into Cannon's world order. The candidates helper is for profiling the size of the combined neighborhood only. Use `node local.cjs --profile` to compare six scenes against the full scan, including pair order and time. This measures collision pair selection only.
 
 ### Toy faces and wardrobe
 
@@ -58,11 +62,11 @@ Open Wardrobe from the title shirt or the pause menu. P1–P4 refer to player sl
 
 The destructible store faces the promenade at (9, 8.6), between the central street and Surf Club. Walk onto the purple mat at (9, 12.5) or inside. F, the arrow player's N, D-pad down and the viewport Shop button pick that player as the buyer. Check height, range, the counter and the entrance tile before opening. Pause the shared simulation until leaving. A disconnected buyer closes the shop. Other controllers cannot change the purchase. Rebuilding restores the shop.
 
-The seven original presets stay free. Each new costume comprises five individually priced pieces. Keep the category order in `costumes.js` stable and append new items or migrate the saved data. Register future paid sets and per-piece prices in `progress.js`. The catalog, wardrobe, shuffle and checkout share one ownership check. Browsing changes only the preview. Buying equips the selected items and charges for just the missing pieces.
+The seven original presets stay free. Each paid costume comprises five individually priced pieces. Starbound and Dragon have separate milestone unlocks. Keep the category order in `costumes.js` stable and append new items or migrate the saved data. Register future paid sets and per-piece prices in `progress.js`. The catalog, wardrobe, shuffle and checkout share one ownership check. Browsing changes only the preview. Buying equips the selected items and charges for just the missing pieces.
 
 Each slot has one versioned localStorage record, `bay-player-v1-1` through `bay-player-v1-4`. Money, owned item IDs, the equipped look, star and job IDs, job totals, match wins, kart entries and repairs are written together. Read the slot from `bay-wardrobe-v1` if no newer look exists. Filter invalid IDs, balances and unowned choices on load. A failed write keeps the session playable, flags it as unsaved and preserves the last complete record. Saves belong to this browser and origin. There are no accounts.
 
-The medal screen derives achievements from each profile. Keep the 15 star IDs stable in bay.js. An area's current star flags are independent of each player's permanent collection. Export one slot through Settings → Player saves. The version 1 file uses the `tumble-bay-player` format with a 16 KB limit. Validate completely before preview, require Replace for the selected slot, then write before changing the live profile. A failed import must preserve the previous profile. Keyboard bindings use `bay-keys-v1` and stay on this browser.
+The medal screen derives achievements from each profile. Keep the 15 star IDs stable in bay.js. An area's current star flags are independent of each player's permanent collection. Export one slot through Settings → Player saves. The version 2 file accepts version 1 imports and uses the `tumble-bay-player` format with a 16 KB limit. Validate completely before preview, require Replace for the selected slot, then write before changing the live profile. A failed import must preserve the previous profile. Keyboard bindings use `bay-keys-v1` and stay on this browser.
 
 Award the full shared job payout once to every slot present at completion. Taxi fares are individual. Featured jobs, recycling and deliveries call the same award function including bonuses. The counters used to check session totals reset with the area. Keep wallet changes out of reset, HUD and rendering paths. Run `node shop-test.cjs` to exercise a stable browser origin, all four wallets, old and malformed data, purchases, touch, controller ownership, job pay, destruction, reload and failed storage writes.
 
@@ -84,6 +88,14 @@ Recycling is optional. Destruction in the bay can drop green nuts from a pool of
 
 Run `node local.cjs --jobs` from `playground` for the 20 layouts, shared rescue and firefighting, solo jumps, timed relays, moving and stationary balls, pause, skip, ground loss, rebuilding, delivery destinations and bonuses, and rotating recycling. This runs in `npm test`. The built menu test also uses a simulated gamepad to change jobs.
 
+### Tumble Bay contracts, homes and traffic
+
+Open the map from the HUD, Tab or D-pad up. Contracts are a separate selectable activity. Accepting one freezes the featured job. Completion, abandonment and a rebuild release all grips and cargo and restore the previous featured-job state. During normal play, one of three temporary incidents appears after 45–75 seconds. It keeps its location if accepted and expires after 55 seconds. A call alone never stops a featured job. `world-test.cjs` covers the board, on-foot work, incident lifecycle, city, doors, bus grips and traversal. `work-vehicle-test.cjs` covers the scooter, forklift, crane and fire engine. Browser tests stage some long trips and run the fixed simulation through the actual interactions.
+
+The 13-vehicle fleet shares one physics world. Keep pilot and passenger inputs separate. Cargo uses `loadedBy` and retains its body identity during loading, unloading, destruction, reset and disconnect. Free aircraft fly at an assisted altitude. Service rings repair a stopped vehicle. Licenses allow recall while keeping public spawns available. Traffic, sliding doors and the ferry use kinematic bodies. Door trim and the camera blocker must follow the collider. The ground lookup indexes static tiles in placement order so broken ground at a seam resolves consistently.
+
+Profiles extend the existing four keys with `career` data. Earlier saves preserve total completions and assign each previously seen job one run because per-job counts are unavailable. Keep stable catalog IDs for 15 job types, four homes, 16 furnishing slots, eight vehicle unlocks and milestone wearables. Shared jobs use the lowest participating rank for difficulty. Each player earns a five-coin bonus per level above one. The initial harbor has 2,717 active pieces and 16 optional fixtures. Inactive furniture must stay hidden, undamaged and outside the physics world until purchased. `career-test.cjs` covers purchase, recovery, recall, migration and rewards.
+
 ## How it fits together
 
 | Source in playground | Responsibility |
@@ -95,7 +107,13 @@ Run `node local.cjs --jobs` from `playground` for the 20 layouts, shared rescue 
 | architecture.js, panels.js | Modular cottage and shop details, collision sections and clipping at damage boundaries |
 | harbor-jobs.js | Five activity types, route and reward logic, reusable models and job markers |
 | daylight.js | Harbor sky, lighting, moon, stars and precipitation |
-| vehicles.js, taxi.js, vehicle-test.cjs | Seats, driving, impact response, recovery, stops and fares |
+| city.js | Pedestrian routes, traffic loop, signals and doors |
+| contracts.js, contract-board.js, worksites.js | Seven selectable jobs, incident rotation, sofa grips and crane |
+| vehicles.js, vehicle-models.js, vehicle-tools.js, taxi.js | Fleet, seats, damage, service stops, tools and fares |
+| career.js, catalog.js, housing.js | My Bay, licenses, furniture, addresses and reward milestones |
+| battle-kit.js, cpu.js | Match options, team indicators, hazards and opponent decisions |
+| mobility.js | Vaults, rolls, slides, climbing, wall and ceiling grips, impact response |
+| browser-scenarios.cjs | Shared browser runner for fleet, contract and city checks |
 | repairs.js, repair-test.cjs | Section preview, support checks, occupancy and individual repairs |
 | trophies.js, trophies-test.cjs | Per-player collection, medals and lifetime totals |
 | keys.js, keys-test.cjs | Keyboard bindings, conflicts, saved layouts and control hints |
@@ -131,7 +149,7 @@ Normal control drives an upright core with hand and foot proxies. During limp si
 4. For rollback, revert the game change in Git, rebuild and publish the verified previous build. Keep GitHub and Sites aligned.
 
 ## Known limits
-Local multiplayer only. Five rotating activities, parcel deliveries, recycling and a scheduled ferry. Looks, coins, unlocks and settings are local. There are no accounts, saved world states, netcode or drivable vehicles. Touch controls serve one person. Physical controllers and phones need device validation. The pier uses flat surfaces and scripted mantling. Decorative scenery without physics bodies does not block attacks. Close quarters may cause clipping, grab jitter or recovery pops. The rig inherits animated limb directions, with capped rotation and simplified get-up poses. No real-device frame budget has been established.
+Local multiplayer only. Looks, coins, rank, houses, furniture, vehicle unlocks and settings are local. World damage, vehicle positions, sessions and ongoing contracts reset. There are no accounts or netcode. Pedestrians follow routes and have no collision bodies. Touch controls serve one person. Physical controllers and phones need device validation. The pier uses flat surfaces and scripted mantling. Decorative scenery without physics bodies does not block attacks. Close quarters may cause clipping, grab jitter or recovery pops. The rig inherits animated limb directions, with capped rotation and simplified get-up poses. No real-device frame budget has been established.
 
 ## Audio pipeline
 
@@ -148,6 +166,8 @@ The three original XL maps use the stock crates. Ten arenas use `drops.js` with 
 
 `local.cjs` covers both rotations, all 60 four-player starting formations, duels, trios, walking, sprinting, bumpers, conveyors, trampolines, drop warnings, impact, gripping and cleanup. It also checks timeout, draw, scoring, rematch, free play restoration, higher jumps, turning with cargo and model transforms. `menu-test.cjs` checks the picker and a live Beacon Spin warning. Manually check multi-controller changes during match transitions, sight lines on the outer roofs and high-speed contacts with moving geometry.
 
+CPU rivals are opt-in. The 2v2 settings fill unoccupied slots automatically. Keep human viewports, keyboard ownership, wallets and trophies separate from CPU bodies, including on disconnects. Teams share round scores and crown time. Gravity, deck strength, weapon sets, Electric tide and Crosswinds reset when leaving Battle Mode. The new battle toys are Skip disc, Foam fan and Plunger. Run `node battle-options-test.cjs` for the CPU, team, modifiers and setup checks.
+
 ### Party rules and breakable arenas
 
 Battle Mode defaults to Smash, which keeps last-player-standing scoring with map hazards only. The first option in the rules selector sets the default and the picker reads its tip. Meteor Shower adds timed blasts. Hot Potato keeps the 14-second fuse when tagging and has a one-second transfer lock. Crown Rush awards a point for 12 cumulative seconds of possession in a round. A strike or grip can steal the crown. All modes still award a point for sole survival. `party.js` uses simulation time and calls the existing knockout path. Its markers and clocks reset on every map change.
@@ -158,7 +178,7 @@ Run `node local.cjs --party` for the focused checks. They cover keyboard toggles
 
 ### Weapons and moving hazards
 
-Reset weapon pads after placing the players. Practice Pier and Open World use fixed locations on specific breakable supports. Each battle places five pads on clear panels away from spawn points. The pads follow moving surfaces and disappear with broken supports. The nine-second refill, ammunition and projectiles use simulation time. Combat reads the throw input as Use only when armed with free hands. Keep the touch label and controls guide in sync. On the firing tick, pose the shooter before decrementing ammo. The held model's named muzzle supplies the start for both physics and rendering. Test the arm and barrel for overlapping cover and point-blank targets once, then sweep each segment from the muzzle excluding the owner. Use `node local.cjs --muzzle` to check the four tips, first segments and close contacts. Direct hits apply knockback, queued damage to scenery and crown transfers. An area hit requires a clear path. In free play the sky rocket also tests nearby surfaces within 3.6 meters for blast damage. Keep the two promenade pickups clear of the straight path to the parcel.
+Reset weapon pads after placing the players. Practice Pier and Open World use fixed locations on specific breakable supports. Each battle with weapons enabled places five pads on clear panels away from spawn points. The pads follow moving surfaces and disappear with broken supports. The nine-second refill, ammunition and projectiles use simulation time. Combat reads the throw input as Use only when armed with free hands. Keep the touch label and controls guide in sync. On the firing tick, pose the shooter before decrementing ammo. The held model's named muzzle supplies the start for both physics and rendering. Test the arm and barrel for overlapping cover and point-blank targets once, then sweep each segment from the muzzle excluding the owner. Use `node local.cjs --muzzle` to check the four tips, first segments and close contacts. Direct hits apply knockback, queued damage to scenery and crown transfers. An area hit requires a clear path. In free play the sky rocket also tests nearby surfaces within 3.6 meters for blast damage. Keep the two promenade pickups clear of the straight path to the parcel.
 
 `arenas.js` integrates angular velocity for the sweepers, capped at 65 seconds. Compare actual tile heights across steps to include scripted movement. After the solver, `arenaContacts` uses the sign of the contact normal to distinguish a platform underside from a safe ride. A front impact from a car releases grips and launches the whole doll in the direction of traffic. Both roads extend 18 meters from the center.
 
@@ -174,6 +194,9 @@ Running toggles per seat with Shift, L3 or the touch Run button. A held Shift sp
 input.js uses radial dead zones. game.js tracks jump buffering, two-grip lift and carrier yaw at 90 Hz. combat.js buffers strikes and calculates the tangential release velocity from filtered yaw rate and the actual separation vector. doll.js launches the entire assembly. Fast throws are capped. effects.js shares pooled ring meshes and instanced particles across split-screen views. Keep the water-entry camera delay independent of elimination scoring. local.cjs tests clockwise and reverse spin releases, controller face buttons, two-grip lift, overhead height, the scoreboard and splash particles.
 
 ## Collision and aerial movement
+
+`mobility.js` lowers the upper collider for a moving Fall input and restores it on release of the timed dodge, interruption or spawn. Walking rolls and sprinting slides. Standing Fall retains the ragdoll and crawl behavior. Sprint jumps probe in the requested direction for vaults. Hold both grips into a wall to climb past the eaves. An exterior grip follows a body-local anchor with capped correction. Ceiling grips require airborne contact. Keep camera controls independent. A solo carrier can use Shove during a lift to launch a partner upward.
+
 
 Before standing up, check for players and probe the rising head and its rim against solid scenery. Low clearance keeps the ragdoll active. Moving while pinned or deliberately tumbling drives the torso and articulated parts together. A 0.4-second post-rise guard covers melee and grips, ending early on attack or grip. Projectiles and environmental hazards remain active. Run `node local.cjs --recovery` for the low ceiling and guard tests.
 impact.js advances the world once per fixed tick. It captures free object velocities before solving and uses confirmed contacts, mass and approach speed to select knockback or ragdoll. The hoop uses overlapping spheres around the entire circumference plus separate post and base bodies. local.cjs tests eight contact angles, a post, a normal grab and throw, an aerial redirect, third jump rejection, recharge and XL starts.

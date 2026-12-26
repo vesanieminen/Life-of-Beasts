@@ -6,8 +6,8 @@ import {sound} from './audio.js'
 // picked up the passenger can deliver it. The next pickup moves across town.
 export function taxi({root,site,group,box,cyl,egg}){
  const stops=[
-   ['Promenade',-2,7],['West End',-29,0],['Old Town',-13,-21],
-   ['Garage',17,-21],['East End',32,-5],['Surf Club',22,17]
+   ['Promenade',-2,7],['West End',-28,1.52],['Old Town',-13,-22.55],
+   ['Garage',17,-22.55],['East End',34.55,-5],['Surf Club',22,17]
  ].map(([name,x,z])=>({name,x,z}))
  for(const stop of stops){
    const {x,z}=stop
@@ -49,7 +49,7 @@ export function taxi({root,site,group,box,cyl,egg}){
  cyl(duck,navy,0,.826,.105,.177,.095,.209)
  cyl(duck,white,0,.881,.105,.213,.045)
  box(duck,orange,0,.803,.29,.21,.03,.146,.014)
- let from,to,draw,ride,time=0
+ let from,to,draw,ride,time=0,radius=2,maxSpeed=2.5
  const intact=stop=>stop.tiles.every(tile=>tile?.hp)
  function next(except){
    for(let i=0;i<2*stops.length;i++){
@@ -64,6 +64,11 @@ export function taxi({root,site,group,box,cyl,egg}){
    marker.position.set(stop.x,.092,stop.z)
    pickup.visible=!ride;drop.visible=!!ride
    base.color.setHex(ride?mint:yellow)
+   // Experienced drivers have to line up a tighter stop. The visible
+   // drop-off circle and the gameplay radius shrink together.
+   const extra=ride?ride.driver.profile.level('taxi')-1:0
+   radius=2-extra*.18;maxSpeed=2.5-extra*.3
+   ring.scale.setScalar(radius/2);band.scale.setScalar(radius/2)
    if(ride){
      ride.g.add(duck)
      duck.position.set(0,.582,-.933);duck.scale.setScalar(.78)
@@ -98,16 +103,16 @@ export function taxi({root,site,group,box,cyl,egg}){
    duck.position.y=(ride?.59:.16)+Math.sin(time*5)*(ride?.018:.06)
    for(const car of fleet){
      const p=car.driver
-     if(!p||car.exit||car.blocked||ride&&ride!==car)continue
+     if(car.kind!=='kart'||!p||car.exit||car.blocked||ride&&ride!==car)continue
      const {x,z,name}=ride?to:from
      const d=Math.hypot(car.b.position.x-x,car.b.position.z-z)
      if(ride)p.hint='Taxi → '+name+' · '+Math.ceil(d)+' m'
-     if(d>2||!car.ground||car.b.position.y>1.1)continue
-     if(car.b.velocity.length()>2.5){p.hint=ride?'Stop to drop off':'Stop for a taxi fare';continue}
+     if(d>radius||!car.ground||car.b.position.y>1.1)continue
+     if(car.b.velocity.length()>maxSpeed){p.hint=ride?'Stop to drop off':'Stop for a taxi fare';continue}
      if(ride){
-       p.profile.earn(20,'taxi')
+       const payment=p.profile.earn(20,'taxi')
        fx.burst(p.pos,'score',1.45);sound('bell',.42,1.42,p.pan)
-       announce('P'+(p.slot+1)+' · Taxi to '+name+' · +20 coins')
+       announce('P'+(p.slot+1)+' · Taxi to '+name+' · +'+payment+' coins')
        ride=null;from=next(to);to=next(from)
      }else{
        ride=car

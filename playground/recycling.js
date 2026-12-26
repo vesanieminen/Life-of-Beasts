@@ -1,4 +1,4 @@
-import {rotation} from './harbor-jobs.js'
+import {rotation,difficulty,payRange} from './harbor-jobs.js'
 import * as T from 'three'
 import {sound} from './audio.js'
 
@@ -52,6 +52,7 @@ export function recycling({root,site,group,mesh,award}){
    pending.push(point.clone())
  }
  function update(players,time,fx,announce){
+   const tier=difficulty(players,'recycle')
    // Find intact ground only after the complete support cascade has finished.
    if(pending.length||!zone.visible){
      for(const pos of pending){
@@ -75,17 +76,19 @@ export function recycling({root,site,group,mesh,award}){
      if(!g.visible)continue
      g.position.y=.78+.12*Math.sin(time*4+g.position.x)
      g.rotation.y=time*2.7
-     if(stock>=3||!players.some(p=>p.pos.y>.1&&p.pos.distanceTo(g.position)<1.55))continue
+     if(stock>=3||!players.some(p=>p.pos.y>.1&&p.pos.distanceTo(g.position)<1.55-tier*.11))continue
      stock++;g.visible=false
      sound('bell',.18,1+stock*.13);fx.burst(g.position,'wind',.65)
      announce(stock===3?'Scrap ready · Visit '+stop.name:'Scrap collected · '+stock+' / 3')
    }
    marker.position.y=stock===3?1.8+.15*Math.sin(time*4):.68
    marker.rotation.y=time*1.6
-   if(zone.visible&&stock===3&&players.some(p=>p.pos.y>.1&&p.pos.y<2&&Math.hypot(p.pos.x-zone.position.x,p.pos.z-zone.position.z)<1.9)){
-     stock=0;runs++;award(players,30,'recycle')
+   zone.scale.x=zone.scale.z=1-.055*tier
+   if(zone.visible&&stock===3&&players.some(p=>p.pos.y>.1&&p.pos.y<2&&Math.hypot(p.pos.x-zone.position.x,p.pos.z-zone.position.z)<1.9*zone.scale.x)){
+     stock=0;runs++
+     const rewards=award(players,30,'recycle')
      sound('bell',.36,1.5);fx.burst(zone.position,'score',2)
-     announce('Recycled!  +30 coins')
+     announce('Recycled!  +'+payRange(rewards)+' coins')
      stop=draw()
      zone.position.set(stop.x,.085,stop.z);zone.visible=false
    }

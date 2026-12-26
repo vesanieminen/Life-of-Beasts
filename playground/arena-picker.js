@@ -4,6 +4,7 @@ import * as T from 'three'
 // Render the real arena into a small offscreen target only when the selection
 // changes. Never install preview bodies or advance the live match clock.
 export function setupPicker(arenas,renderer){
+ battleOptions()
  const $=id=>document.getElementById(id)
  const select=$('level'),canvas=$('arenaView'),ctx=canvas.getContext('2d')
  const rules=$('rules')
@@ -13,7 +14,10 @@ export function setupPicker(arenas,renderer){
    crown:'Hold the crown for 12 seconds in total. Hit the leader to steal it.',
    smash:'Break the floor with kicks and knock rivals into the sea. Last survivor wins.'
  }
- rules.onchange=()=>$('ruleTip').textContent=tips[rules.value]
+ rules.onchange=()=>{
+   const tip=tips[rules.value]
+   $('ruleTip').textContent=+$('teams').value?tip.replace('Last survivor','Last team'):tip
+ }
  rules.onchange()
  const {width,height}=canvas
  const {maps,firstNew}=arenas
@@ -97,4 +101,114 @@ export function setupPicker(arenas,renderer){
    e.preventDefault();cycle(e.code==='ArrowRight'?1:-1)
  })
  return update
+}
+
+// The normal picker stays one page. Advanced rules use the same dialog,
+// so keyboard and controller focus still follow the menu's visible inputs.
+function battleOptions(){
+ const $=id=>document.getElementById(id)
+ const setup=$('setup'),main=setup.querySelector('.battle')
+ $('goal').parentElement.insertAdjacentHTML('beforebegin',
+   '<label>CPU rivals<select id="cpu"><option value="0">Off · Humans only</option><option value="1">Add 1 CPU</option><option value="2">Add 2 CPUs</option><option value="3">Fill to four</option></select></label>')
+ const advanced=document.createElement('button')
+ advanced.id='matchExtras';advanced.type='button'
+ $('matchTitle').after(advanced)
+ const pane=document.createElement('main')
+ pane.id='battleOptions';pane.hidden=true;setup.append(pane)
+ pane.innerHTML=`
+ <label>Teams<select id="teams">
+  <option value="0">Free for all</option><option value="1">1 + 2 vs 3 + 4</option>
+  <option value="2">1 + 3 vs 2 + 4</option><option value="3">1 + 4 vs 2 + 3</option></select></label>
+ <label>CPU skill<select id="cpuSkill"><option value="0">Gentle</option><option value="1" selected>Regular</option><option value="2">Fierce</option></select></label>
+ <label>Gravity<select id="gravity"><option value="16">Normal</option><option value="10">Moon jumps</option><option value="21">Heavy</option></select></label>
+ <label>Platforms<select id="decks"><option value="1">Normal</option><option value="0">One hit</option><option value="2">Double strength</option></select></label>
+ <label>Weapon pads<select id="gear"><option value="classic">Classic</option><option value="mix">New toys</option>
+  <option value="shuffle">Shuffle</option><option value="off">None</option></select></label>
+ <label>Extra hazard<select id="danger"><option value="off">None</option><option value="surge">Electric tide</option>
+  <option value="gale">Crosswinds</option><option value="both">Both</option></select></label>
+ <p id="modTip"></p><button id="modReset" type="button">Reset rules</button><button id="modDone" type="button">Done</button>`
+ const options=[...pane.querySelectorAll('select')]
+ let cpuChoice='0'
+ function refresh(){
+   const paired=+$('teams').value>0,cpu=$('cpu')
+   if(paired!==cpu.disabled){
+     if(paired)cpuChoice=cpu.value
+     cpu.value=paired?'3':cpuChoice
+     cpu.disabled=paired
+   }
+   const changed=options.filter(s=>s.selectedIndex!==(s.id==='cpuSkill'?1:0)).length
+   advanced.textContent='Teams & twists'+(changed?' · '+changed:'  ›')
+   $('rules').onchange?.()
+   $('modTip').textContent=(paired?'CPUs fill empty seats in 2v2. Teammates share points and crown time. ':'Add CPU rivals on the arena screen. ')+
+    ($('gear').value==='mix'?'Bank discs off walls, spray foam or pull rivals with a plunger. ':'')+
+    ({off:'',surge:'Jump over the electric stripes.',gale:'Lean against the wind arrows.',both:'Jump over electric stripes and resist the wind.'})[$('danger').value]
+ }
+ function show(on){
+   main.hidden=on;advanced.hidden=on;pane.hidden=!on
+   setup.scrollTop=0
+   if(setup.open)(on?$('teams'):advanced).focus()
+ }
+ pane.onchange=refresh
+ advanced.onclick=()=>show(true)
+ $('modDone').onclick=()=>show(false)
+ $('modReset').onclick=()=>{
+   for(const s of options)s.selectedIndex=s.id==='cpuSkill'?1:0
+   refresh()
+ }
+ setup.addEventListener('keydown',e=>{
+   if(e.code==='Escape'&&!pane.hidden){
+     e.stopPropagation();e.preventDefault();show(false)
+   }
+ })
+ setup.addEventListener('close',()=>show(false))
+ refresh()
+ const style=document.createElement('style')
+ style.textContent=`
+ #setup .battle[hidden],#setup #matchExtras[hidden],#setup #battleOptions[hidden]{display:none}
+ #setup #matchExtras{position:absolute;top:19px;right:22px;width:auto;height:36px;margin:0;font-size:15px;background:#d2f3e8;box-shadow:0 3px #79c7b5}
+ #setup #matchExtras:hover{background:#ffdf72}
+ #setup #battleOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 26px}
+ #setup #battleOptions label{font-size:15px}
+ #setup #modTip{grid-column:span 2;color:#fff;background:#173654;border-radius:14px;padding:12px}
+ #setup #modDone{background:var(--yellow);box-shadow:0 3px #d5982e}
+ #setup #cpu:disabled{opacity:1;color:#306486}
+ @media(max-width:720px),(max-height:480px){
+  #setup #matchTitle{text-align:left}
+  #setup #matchExtras{top:12px;right:15px;height:29px;font-size:13px;padding:0 10px}
+  #setup #battleOptions{gap:4px 12px}
+ }
+ @media(max-width:630px){
+  #setup #battleOptions label{grid-column:span 2}
+  #setup #battleOptions select{max-width:65%}
+ }
+ @media(max-width:350px){
+  #setup #matchTitle{font-size:19px}
+  #setup #matchExtras{font-size:12px}
+ }
+ @media(max-width:680px) and (orientation:portrait) and (max-height:795px){
+  #setup .battle{gap:7px}
+  #setup figure{display:grid;grid-template-columns:42% 1fr;min-height:105px}
+  #setup #arenaView{height:100%;object-fit:contain}
+  #setup #arenaName{font-size:15px}
+  #setup #arenaTip{font-size:11px}
+  #setup #arenaDrop,#setup #arenaNo{left:6px;right:auto;top:5px;font-size:10px;padding:3px 6px}
+  #setup #arenaDrop{top:auto;bottom:5px}
+  #setup #arenaDrop svg{width:13px;height:13px}
+  #setup figcaption{padding:9px}
+  #setup #matchTitle{margin-bottom:15px}
+ }
+ @media(max-height:500px) and (orientation:landscape),(max-height:625px) and (orientation:portrait){
+  #setup label{margin:2px 0}
+  #setup select,#setup button,#setup .choose button{height:29px;font-size:13px}
+  #setup .choose{margin-bottom:1px}
+  #setup label:first-child{margin:0 0 3px}
+  #setup button{margin-top:5px}
+  #setup p{margin:3px 0}
+ }
+ @media(max-width:470px){.competition #points{padding:4px 5px;gap:4px}.competition #points strong{padding:4px 6px;gap:4px}}
+ @media(min-width:651px) and (max-width:1375px) and (min-height:521px){
+  body.competition:not(.multi) #points{left:24px;top:88px;bottom:auto;transform:none;scale:.9;transform-origin:left center}
+ }
+ `
+ document.body.append(style)
 }

@@ -1,7 +1,9 @@
+import {workVehicles} from './vehicle-models.js'
+import {hauling,hose,garages} from './vehicle-tools.js'
 import {taxi} from './taxi.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import {Vec3,Material,ContactMaterial} from 'cannon-es'
+import {Vec3,Material,ContactMaterial,Body} from 'cannon-es'
 import {sound} from './audio.js'
 import {clearReach,unlink} from './combat.js'
 
@@ -25,7 +27,8 @@ function batch(g){
  g.clear().add(model)
 }
 
-export function vehicles({root,site,world,group,body,box,cyl,egg}){
+export function vehicles(options){
+ const {root,site,world,group,body,box,cyl,egg}=options
  function kart(x,z,paint){
    const b=body(32,x,.53,z,1.88,.94,2.48),g=group(root,x,.53,z)
    b.fixedRotation=true;b.updateMassProperties()
@@ -62,50 +65,66 @@ export function vehicles({root,site,world,group,body,box,cyl,egg}){
    }
    batch(shell)
    const lamp=box(shell,0xff5033,0,.375,-1.15,.502,.087,.033)
-   return {b,g,x,z,paint,part,shell,wheels,lamp}
+   return {b,g,x,z,paint,part,shell,wheels,lamp,kind:'kart',name:'Kart',
+     w:1.88,d:2.48,h:.94,heading:Math.PI,maxSpeed:14,seats:[{x:0,y:.68,z:-.18}]}
  }
  const fleet=[kart(-2.3,17,0xf84934),kart(6.7,17,0x04aec7),
-   kart(-31,10,0xa266ff),kart(31,11,gold)]
-
+   kart(-29,12.4,0xa266ff),kart(29,12.4,gold),...workVehicles(options,batch)]
+ const cab=taxi(options),freight=hauling(options),jet=hose(options),shops=garages(options)
+ let time=0
  // Each tiled road can yield several independent friction equations. Use
  // the controller for tire grip while driving and normal friction to park.
- const cab=taxi({root,site,group,box,cyl,egg})
  const normal=fleet[0].b.material,tires=new Material()
  world.addContactMaterial(new ContactMaterial(normal,tires,{friction:0}))
- function park(car){
-   const {b,x,z,g,shell,lamp}=car
-   Object.assign(car,{yaw:Math.PI,steer:0,speed:0,brake:0,exit:false,blocked:0,wait:0,bump:0,ground:false})
-   b.position.set(x,.53,z);b.velocity.setZero();b.angularVelocity.setZero()
-   b.quaternion.setFromAxisAngle(up,car.yaw);b.aabbNeedsUpdate=true
-   g.position.copy(b.position);g.rotation.y=car.yaw;shell.rotation.set(0,0,0);lamp.visible=false
+ function park(car,x=car.x,z=car.z,yaw=car.heading){
+   const {b,g,shell,lamp}=car
+   Object.assign(car,{yaw,steer:0,speed:0,brake:0,exit:null,blocked:0,wait:0,bump:0,ground:false,
+     airborne:false,landing:false,service:0,spin:0,aim:yaw,jet:0,raised:false,request:false})
+   b.vehicle=car.part.vehicle=true
+   b.wakeUp();car.support=null
+   b.position.set(x,car.water?-.38:car.h/2+.06,z);b.velocity.setZero();b.angularVelocity.setZero()
+   b.quaternion.setFromAxisAngle(up,yaw);b.aabbNeedsUpdate=true
+   g.position.copy(b.position);g.rotation.y=yaw;shell.rotation.set(0,0,0);lamp.visible=false
+   if(car.forks)car.forks.position.y=-.415
+   if(car.turret){jet.stop(car);car.lights.visible=false}
    for(const {axle,wheel} of car.wheels)axle.rotation.y=wheel.rotation.x=0
  }
  function reset(){
-   cab.reset()
+   time=0;cab.reset();shops.update()
    for(const car of fleet){
+     if(car.passenger)release(car.passenger)
      if(car.driver)release(car.driver)
-     park(car)
+     freight.detach(car);park(car)
    }
  }
  reset()
 
  function nearest(p){
-   if(p.disabled||p.holder||p.captive||p.stagger||p.attack||p.limbs.some(l=>l.item))return
-   let result,range=2.49
+   if(p.disabled||p.ride||p.moving||p.holder||p.captive||p.stagger||p.attack||p.limbs.some(l=>l.item))return
+   let result,range=Infinity
    for(const car of fleet){
      const {b,driver,ground}=car
-     if(driver||!ground||!b.world||b.velocity.length()>2.2)continue
-     const d=b.position.distanceTo(p.pos)
-     if(d<range&&p.pos.y>.42&&p.pos.y<1.6&&clearReach(p,b.position,b)){range=d;result=car}
+     if(driver&&(car.seats.length<2||car.passenger||car.exit))continue
+     if(!ground||car.airborne||!b.world||b.velocity.length()>2.2)continue
+     const target=b.position.clone()
+     if(car.water)target.y=.54
+     const d=target.distanceTo(p.pos)
+     if(d<Math.min(range,Math.max(2.49,car.d/2+1.24))&&p.pos.y>.42&&p.pos.y<1.6&&clearReach(p,target,b)){
+       range=d;result=car
+     }
    }
    return result
  }
  function prompt(p){
-   return p.car?(p.car.exit?'Cancel exit':'Exit kart'):nearest(p)?'Drive kart':''
+   if(p.car)return p.car.exit===p?'Cancel exit':'Exit '+p.car.name.toLowerCase()
+   const car=nearest(p)
+   if(!car)return ''
+   if(car.driver)return 'Ride along'
+   return (car.air?'Pilot ':car.kind==='bike'?'Ride ':'Drive ')+car.name.toLowerCase()
  }
 
  // Keep the constrained limbs with the seat. The chassis owns every contact
- // while driving. Restore the exact filters on exit, disconnect or rebuild.
+ // while driving. Restore each rider's filters on exit, disconnect or rebuild.
  function align(p,x,y,z){
    const {b,yaw}=p.car
    for(const l of [null,...p.limbs]){
@@ -121,22 +140,31 @@ export function vehicles({root,site,world,group,body,box,cyl,egg}){
    }
  }
  function mount(p){
-   const {position:v}=p.car.b
-   align(p,v.x-.18*Math.sin(p.car.yaw),v.y+.68,v.z-.18*Math.cos(p.car.yaw))
+   const {b,driver,seats}=p.car,s=seats[driver===p?0:1]
+   const v=b.pointToWorldFrame(new Vec3(s.x,s.y,s.z))
+   align(p,v.x,v.y,v.z)
  }
  function use(p){
    if(p.car){
      const car=p.car
-     car.exit=!car.exit
-     if(car.exit&&car.b.velocity.length()<1.5)exit(car)
+     if(car.exit===p){car.exit=null;return true}
+     if(car.airborne){
+       if(p===car.driver){land(car);if(car.landing)car.exit=p}
+       return true
+     }
+     if(car.passenger===p&&car.b.velocity.length()>1.5)return true
+     car.exit=p
+     if(car.b.velocity.length()<1.5)exit(car)
      return true
    }
    const car=nearest(p)
    if(!car)return false
    unlink(p);p.releaseProps();p.guard=0
-   car.driver=p;p.car=car;car.b.material=tires
-   car.filters=[p.core,...p.limbs.map(l=>l.b)].map(b=>[b,b.collisionFilterMask])
-   for(const [b] of car.filters)b.collisionFilterMask=0
+   if(car.driver)car.passenger=p
+   else car.driver=p
+   p.car=car;car.b.material=tires;car.b.wakeUp()
+   p.seatFilters=[p.core,...p.limbs.map(l=>l.b)].map(b=>[b,b.collisionFilterMask])
+   for(const [b] of p.seatFilters)b.collisionFilterMask=0
    mount(p)
    sound('bell',.21,.84,p.pan)
    return true
@@ -144,80 +172,138 @@ export function vehicles({root,site,world,group,body,box,cyl,egg}){
  function release(p){
    const car=p.car
    if(!car)return
+   if(car.exit===p)car.exit=null
+   for(const [b,mask] of p.seatFilters)b.collisionFilterMask=mask
+   p.seatFilters=p.car=null;p.hint=''
+   if(car.passenger===p){car.passenger=null;return}
    cab.cancel(car)
-   for(const [b,mask] of car.filters)b.collisionFilterMask=mask
-   car.b.material=normal
-   car.filters=null;p.car=car.driver=null;car.exit=false;car.brake=0;car.steer=0
-   p.hint=''
+   if(car.turret)jet.stop(car)
+   car.driver=car.passenger;car.passenger=null;car.brake=0;car.steer=0;car.request=false
+   if(car.driver)mount(car.driver)
+   else car.b.material=normal
  }
 
- // Test the footprint and full headroom, including loose cargo and other
- // players. A destroyed parking space stays empty until it is safe again.
- function clear(x,z,w,d,h,driver){
-   for(const a of [-w,0,w])for(const b of [-d,0,d])if(!site.at(x+a,z+b)?.hp)return false
+ // Cover the whole footprint and headroom. Exclude only the vehicle itself
+ // and masked occupants. Damaged parking spaces stay vacant until repaired.
+ function clear(x,z,w,d,h,car,water=false){
+   if(!water)for(const a of [-w,0,w])for(const b of [-d,0,d])if(!site.at(x+a,z+b)?.hp)return false
    return !world.bodies.some(b=>{
-     if(b===driver?.car.b||b.collisionFilterGroup===driver?.core.collisionFilterGroup||b.piece?.floor&&!b.piece.floor.cloud)return false
+     if(b===car.b||!b.collisionFilterMask||!water&&b.piece?.floor&&!b.piece.floor.cloud)return false
      if(b.aabbNeedsUpdate)b.updateAABB()
      const {lowerBound:l,upperBound:u}=b.aabb
-     return u.y>.06&&l.y<h&&u.x>x-w&&l.x<x+w&&u.z>z-d&&l.z<z+d
+     return u.y>(water?-1:.06)&&l.y<h&&u.x>x-w&&l.x<x+w&&u.z>z-d&&l.z<z+d
    })
  }
+ function parking(car,x=car.x,z=car.z,yaw=car.heading){
+   const s=Math.abs(Math.sin(yaw)),c=Math.abs(Math.cos(yaw))
+   return clear(x,z,(car.w*c+car.d*s)/2+.06,(car.d*c+car.w*s)/2+.06,car.air?3.5:2,car,car.water)
+ }
+ function recall(p,id){
+   if(!p.profile.ownsVehicle(id))return 'Buy a garage license first'
+   if(p.car||p.disabled||p.holder||p.captive)return 'Stand on foot to call a vehicle'
+   const car=fleet.find(k=>k.kind===id&&k.b.world&&!k.driver&&!k.load&&!k.airborne&&k.b.velocity.length()<2.2)
+   if(!car)return 'Vehicle in use or recovering'
+   if(car.water){
+     if(!parking(car))return 'Dock blocked'
+     park(car);return 'Boat waiting by East Dock'
+   }
+   for(const r of [3.4,5.5,8])for(let i=0;i<8;i++){
+     const angle=p.face+i*Math.PI/4
+     const x=p.pos.x+r*Math.sin(angle),z=p.pos.z+r*Math.cos(angle)
+     if(!parking(car,x,z,p.face))continue
+     park(car,x,z,p.face)
+     return car.name+' parked nearby'
+   }
+   return 'Move to open ground'
+ }
  function exit(car){
-   if(!car.ground)return
-   const {driver:p,b,yaw}=car
-   for(const [side,end] of [[1.8,0],[-1.8,0],[0,-2.14],[0,2.14]]){
-     const x=b.position.x+side*Math.cos(yaw)+end*Math.sin(yaw)
-     const z=b.position.z-side*Math.sin(yaw)+end*Math.cos(yaw)
-     if(!clear(x,z,.55,.55,2.3,p)||!clearReach(p,new Vec3(x,.9,z),b))continue
+   if(!car.ground||car.airborne)return
+   const {exit:p,b,yaw}=car
+   const side=car.w/2+.86,end=car.d/2+.9
+   const spots=[[side,0],[-side,0],[0,-end],[0,end]]
+   if(car.water)spots.push([2.57,0],[-2.57,0],[0,-3.48],[0,3.48])
+   for(const [a,d] of spots){
+     const x=b.position.x+a*Math.cos(yaw)+d*Math.sin(yaw)
+     const z=b.position.z-a*Math.sin(yaw)+d*Math.cos(yaw)
+     if(!clear(x,z,.55,.55,2.3,car)||!clearReach(p,new Vec3(x,.9,z),b))continue
      b.velocity.setZero();car.blocked=0;align(p,x,.92,z);release(p)
      sound('pop',.23,.95,p.pan)
      return
    }
-   car.exit=false;car.blocked=1.6
+   car.exit=null;car.blocked=1.6
  }
- function drive(p,x,z,jump,dt,touch){
+ function land(car){
+   const {x,z}=car.b.position
+   if(!parking(car,x,z,car.yaw)){
+     car.blocked=2;car.exit=null
+     return
+   }
+   car.landing=true;car.brake=0
+ }
+
+ function drive(p,x,z,jump,dt,touch,action=false,aim){
    const car=p.car,{b,shell}=car,v=b.velocity
    p.gait.advance(0,dt,true,0)
+   if(car.driver!==p){
+     p.hint=car.airborne?'Passenger · In flight':Math.abs(car.speed)>1.5?'Passenger · Stop to exit':'Passenger'
+     return
+   }
    car.blocked=Math.max(0,car.blocked-dt)
    car.brake=jump?.54:Math.max(0,car.brake-dt)
-   const stopping=car.brake||car.exit
+   car.aim=aim??car.yaw
+   if(action)car.request=true
+   const stopping=car.brake||car.exit||car.landing
    const speed=v.x*Math.sin(car.yaw)+v.z*Math.cos(car.yaw)
    const throttle=clamp(-z,-1,1)
    car.steer+=(clamp(x,-1,1)-car.steer)*dt*12
-   if(car.ground){
+   if(car.ground||car.airborne){
      // Steering unwinds in reverse. Preserve a little lateral motion on a
      // turn, and let Cannon handle the normal force, gravity and obstacles.
-     car.yaw-=car.steer*clamp(speed*.61,-2.36,2.36)*dt
+     const turn=car.water?1.86:car.kind==='bike'?3:2.36
+     const rate=car.airborne?car.landing?0:car.prop?1.22:2.26:clamp(speed*.61,-turn,turn)
+     car.yaw-=car.steer*rate*dt
      b.quaternion.setFromAxisAngle(up,car.yaw);b.aabbNeedsUpdate=true
      const fx=Math.sin(car.yaw),fz=Math.cos(car.yaw)
-     const forward=v.x*fx+v.z*fz,slip=(v.x*fz-v.z*fx)*(1-dt*11)
-     const limit=dt*(stopping?37:throttle*forward<0?27:throttle?20:2.4)
-     const target=stopping?0:throttle*(throttle<0?7:14)
+     const forward=v.x*fx+v.z*fz,slip=(v.x*fz-v.z*fx)*(1-dt*(car.water?5:11))
+     const limit=dt*(stopping?37:throttle*forward<0?27:throttle?20:car.airborne&&car.prop?9:2.4)
+     let target=stopping?0:throttle*(throttle<0?7:car.maxSpeed)
+     if(car.airborne&&car.prop&&!stopping)target=clamp(14+throttle*7,8,21)
+     if(car.airborne&&b.position.y<3.6&&!car.landing)target=0
      const next=forward+clamp(target-forward,-limit,limit)
      v.x=fx*next+fz*slip;v.z=fz*next-fx*slip
    }
    car.speed=speed
    car.lamp.visible=!!stopping||throttle*speed<-.2
-   shell.rotation.z+=(car.steer*clamp(speed/140,-.087,.087)-shell.rotation.z)*dt*7
+   const bank=car.airborne||car.kind==='bike'||car.kind==='scooter'?.28:.087
+   shell.rotation.z+=(car.steer*clamp(speed/12,-1,1)*bank-shell.rotation.z)*dt*7
    shell.rotation.x+=(clamp((speed-v.x*Math.sin(car.yaw)-v.z*Math.cos(car.yaw))*.17,-.05,.065)-shell.rotation.x)*dt*9
    const key=p.controller!==null?'A':p.arrows?'Enter':touch?'Tap':'Space'
-   p.hint=car.blocked?'Move to clear ground to exit':Math.round(Math.abs(speed)*3.6)+' km/h · '+(car.exit?'Parking…':key+' Brake')
+   const use=p.controller!==null?'X':p.arrows?'K':touch?'Tap':'T'
+   car.actionName=car.forks?car.load?'Drop':'Lift':car.kind==='pickup'?car.load?'Unload':'Load':
+     car.air?car.airborne?'Land':'Fly':car.water?'Dock':car.turret?'Spray':''
+   const blocked=car.airborne?'Find clear land':car.water?'Approach shore or dock':'Move to clear ground to exit'
+   const label=car.landing?'Landing…':car.exit?'Parking…':car.actionName?use+' '+car.actionName:key+' Brake'
+   const status=car.part.hp<car.part.max?' · '+Math.round(car.part.hp/car.part.max*100)+'%':''
+   p.hint=car.blocked?blocked:Math.round(Math.abs(speed)*3.6)+' km/h · '+label+status
  }
-
  function contact(car,players,fx,wreck){
    const {b,driver:p,speed,yaw}=car
-   car.ground=false
+   car.ground=false;car.support=null
    for(const c of world.contacts){
      const first=c.bi===b
      if(!first&&c.bj!==b)continue
      const side=first?1:-1,other=first?c.bj:c.bi
-     if(side*c.ni.y<-.65){car.ground=true;continue}
+     if(side*c.ni.y<-.65){
+       car.ground=true
+       if(other.type===Body.STATIC&&other.piece?.floor)car.support=other
+       continue
+     }
      if(car.bump||!p||Math.abs(c.ni.y)>.62)continue
      const dx=Math.sin(yaw)*speed,dz=Math.cos(yaw)*speed
      const impact=side*(dx*c.ni.x+dz*c.ni.z)
      if(impact<3.6)continue
      const q=players.find(a=>a.core.collisionFilterGroup===other.collisionFilterGroup)
-     if(q&&!q.car&&!q.carWait){
+     if(q&&!q.car&&q.ride?.b!==b&&!q.carWait){
        unlink(q);q.releaseProps()
        q.doll.launch(dx*1.25,4.2+impact*.18,dz*1.25,6)
        q.fall(.74);q.stagger=.3;q.flash=.23;q.carWait=.85
@@ -230,52 +316,126 @@ export function vehicles({root,site,world,group,body,box,cyl,egg}){
      }
    }
  }
+ function special(car,players,announce,dt,fx){
+   const {b,driver:p,water,air}=car
+   if(car.request&&p){
+     car.request=false
+     if(air){
+       if(!car.airborne){car.airborne=true;car.landing=false;sound('whip',.38,.68,p.pan)}
+       else if(car.landing){car.landing=false;car.exit=null}
+       else land(car)
+     }else if(car.forks||car.kind==='pickup')announce(freight.hoist(car,players))
+     else if(car.turret){car.jet=2.25;sound('swish',.56,.74,p.pan)}
+     else if(water){
+       if(parking(car)&&site.at(25,31.2)?.hp){park(car);announce('Moored at East Dock')}
+       else announce('East Dock blocked')
+     }
+   }
+   if(car.forks||car.kind==='pickup')freight.follow(car,dt)
+   if(car.turret)jet.update(car,dt,time,fx)
+   if(air){
+     const {x,y,z}=b.position
+     // A disconnected pilot may be over open sea. Return an empty craft
+     // to its stand instead of waiting for a landing that cannot happen.
+     if(!p&&car.airborne){
+       if(parking(car))park(car)
+       else b.velocity.set(0,16*dt,0)
+       return
+     }
+     if(car.landing&&car.ground&&y<car.h/2+.24){
+       car.airborne=car.landing=false
+       b.velocity.setZero()
+       fx.burst(b.position,'land',1.45)
+       sound('thump',.31,.8,p?.pan||0)
+     }
+     if(car.airborne){
+       // The pilot steers horizontally. Ease up to cruising height and
+       // descend only over an open landing spot.
+       if(p&&car.landing&&!parking(car,x,z,car.yaw)){
+         car.landing=false;car.exit=null;car.blocked=2
+       }
+       if(car.landing){b.velocity.x*=.79;b.velocity.z*=.79}
+       const target=car.landing?car.h/2-.175:car.prop?13.5:10
+       b.velocity.y=clamp((target-y)*2.1,-5.7,7.8)+16*dt
+     }
+     car.spin+=((p?car.airborne?1:.36:0)-car.spin)*dt*3.6
+     if(car.prop)car.prop.rotation.z+=dt*car.spin*33
+     if(car.rotor){car.rotor.rotation.y+=dt*car.spin*24;car.tail.rotation.x+=dt*car.spin*32}
+   }
+   if(water){
+     car.ground=true
+     b.velocity.y=clamp((-.38+.047*Math.sin(time*2.85)-b.position.y)*5,-3,3)+16*dt
+     if(!p){b.velocity.x*=.948;b.velocity.z*=.948}
+   }
+   if(car.airborne||water){
+     for(const a of ['x','z'])if(Math.abs(b.position[a])>59&&b.velocity[a]*b.position[a]>0){
+       b.velocity[a]=-Math.sign(b.position[a])*1.9
+     }
+   }
+ }
+ function lost(car,fx,announce){
+   const {b,g,part}=car,v=b.position
+   const riders=[car.passenger,car.driver].filter(Boolean)
+   freight.detach(car)
+   if(!part.hp){
+     for(const p of riders){
+       release(p)
+       p.doll.launch(b.velocity.x*.6,5.6,b.velocity.z*.6,6);p.fall(.58)
+     }
+     if(riders.length)announce(car.name+' wrecked!')
+   }else{
+     fx.burst(v,'splash',1.35);sound('water',.68,.78,car.driver?.pan||0)
+     part.hp=0;g.visible=false;world.removeBody(b)
+     for(const p of riders){release(p);p.spawn()}
+     if(riders.length)announce('Back on shore')
+   }
+   car.wait=6
+ }
  function update(players,dt,fx,announce,wreck){
+   time+=dt;shops.update()
    for(const p of players)p.carWait=Math.max(0,p.carWait-dt)
    for(const car of fleet){
      const {b,part,g,driver:p}=car,v=b.position
      if(car.wait){
        car.wait-=dt
        if(car.wait<=0){
-         if(clear(car.x,car.z,1.04,1.34,1.3)){park(car);site.restore(part)}
+         if(parking(car)&&(!car.water||site.at(25,31.2)?.hp)){park(car);site.restore(part)}
          else car.wait=1
        }
        continue
      }
-     if(!part.hp||v.y< -1.05){
-       if(!part.hp){
-         if(p){
-           align(p,v.x,v.y+.69,v.z);release(p)
-           p.doll.launch(b.velocity.x*.6,5.6,b.velocity.z*.6,6);p.fall(.58)
-           announce('Kart wrecked!')
-         }
-       }else{
-         fx.burst(v,'splash',1.35);sound('water',.68,.78,p?.pan||0)
-         part.hp=0;g.visible=false;world.removeBody(b)
-         if(p){release(p);p.spawn();announce('Back on shore')}
-       }
-       car.wait=6;continue
+     if(!part.hp||v.y< -1.05&&!car.water){lost(car,fx,announce);continue}
+     // Skip resting wheel contacts in the solver. A surviving support
+     // suffices for an upright chassis, even if another panel is lost.
+     if(b.sleepState===Body.SLEEPING){
+       if(car.support?.world&&(!car.load||car.load.world))continue
+       b.wakeUp()
      }
      car.bump=Math.max(0,car.bump-dt)
      contact(car,players,fx,wreck)
+     special(car,players,announce,dt,fx)
      g.position.copy(v);g.rotation.y=car.yaw
-     for(const {wheel,axle,front} of car.wheels){
-       wheel.rotation.x+=dt*car.speed/.352
+     for(const {wheel,axle,front,r=.352} of car.wheels){
+       wheel.rotation.x+=dt*car.speed/r
        if(front>0)axle.rotation.y=-car.steer*.42
      }
      if(p){
        mount(p)
+       if(car.passenger)mount(car.passenger)
        if(car.exit&&b.velocity.length()<1.5)exit(car)
      }else{
        car.speed=b.velocity.x*Math.sin(car.yaw)+b.velocity.z*Math.cos(car.yaw)
        car.lamp.visible=false;car.shell.rotation.set(0,0,0)
+       if(car.support&&!car.water&&!car.airborne&&!car.load&&car.spin<.015&&b.velocity.lengthSquared()<.0001)b.sleep()
      }
+     shops.service(car,dt,fx,announce)
    }
    cab.update(fleet,dt,fx,announce)
  }
  // The torso and costume stay on the normal rig. Bend the knees forward and
  // pose the hands in world space like the existing grip animation.
  function seat(p){
+   const passenger=p.car.passenger===p,bike=p.car.kind==='bike'
    const point=(x,y,z)=>new T.Vector3(x,y,z).applyQuaternion(p.core.quaternion).add(p.pos)
    const segment=(mesh,a,b)=>{
      mesh.position.lerpVectors(a,b,.5)
@@ -285,12 +445,17 @@ export function vehicles({root,site,world,group,body,box,cyl,egg}){
    for(const l of p.limbs){
      const s=l.side
      if(l.arm){
-       const hand=point(s*.223,.01+s*p.car.steer*.062,.52),elbow=point(s*.345,-.035,.175)
+       const hand=passenger?point(s*.352,-.235,.198):point(s*.223,.01+s*p.car.steer*.062,.52),elbow=point(s*.345,-.035,.175)
        segment(l.upper,point(s*.336,.183,0),elbow);segment(l.lower,elbow,hand)
        l.hand.position.copy(hand)
        l.cuff.position.lerpVectors(elbow,hand,.65);l.cuff.quaternion.copy(l.lower.quaternion)
      }else{
        const knee=new T.Vector3(s*.183,-.176,.283),foot=new T.Vector3(s*.179,-.386,.455)
+       if(bike){
+         const angle=p.car.wheels[0].wheel.rotation.x*.5
+         knee.y+=.091*s*Math.cos(angle)
+         foot.z=.161+.117*s*Math.sin(angle);foot.y=-.693+.117*s*Math.cos(angle)
+       }
        segment(l.thigh,new T.Vector3(s*.166,-.207,0),knee)
        segment(l.calf,knee,foot);l.boot.position.copy(foot);l.boot.rotation.x=-.48
      }
@@ -303,9 +468,15 @@ export function vehicles({root,site,world,group,body,box,cyl,egg}){
      c.fillRect(-1.9,-2.3,3.8,1.6);c.fillRect(-2.1,1,1.2,.9);c.fillRect(.9,1,1.2,.9)
      c.fillStyle='#'+paint.toString(16).padStart(6,'0');c.fillRect(-2.1,-.9,4.2,1.59)
      c.fillStyle='#fff9de';c.fillRect(-1.3,-1.9,2.6,.95)
+     if(b.piece.kind!=='kart'){
+       c.fillStyle='#192e52';c.fillRect(-2.51,-2.62,5.02,4.76)
+       c.font='900 4.2px sans-serif';c.textAlign='center';c.fillStyle='#fffbcc'
+       const initials={plane:'A',helicopter:'H',pickup:'P',fire:'F',forklift:'L',scooter:'S',bike:'B',boat:'⚓'}
+       c.fillText(initials[b.piece.kind],0,1.42)
+     }
      c.restore()
    }
-   cab.radar(c)
+   shops.radar(c);cab.radar(c)
  }
- return {cab,fleet,prompt,use,reset,release,drive,update,seat,radar}
+ return {cab,fleet,recall,prompt,use,reset,release,drive,update,seat,radar}
 }

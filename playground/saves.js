@@ -1,13 +1,14 @@
-import {validProfile} from './progress.js'
+import {importedProfile} from './progress.js'
 import {categories,slots} from './costumes.js'
 
 const $=id=>document.getElementById(id)
-const format='tumble-bay-player',version=1,maxSize=16384
+const format='tumble-bay-player',version=2,maxSize=16384
 function summary(data){
  const outfit=slots.map((slot,i)=>categories[slot][data.look[i]]).filter(item=>item!=='None')
  const amount=(n,name)=>n+' '+name+(n===1?'':'s')
  return [amount(data.coins,'coin'),amount(data.owned.length,'item'),amount(data.stars.length,'star')].join(' · ')+'\n'+
    [amount(data.completed,'job'),amount(data.win,'win'),amount(data.repair,'repair'),amount(data.drive,'drive')].join(' · ')+'\n'+
+   [amount(data.career.homes.length,'home'),amount(data.career.vehicles.length,'vehicle'),data.career.furniture.length+' furnishings'].join(' · ')+'\n'+
    (outfit.join(' · ')||'Plain')
 }
 function download(data,player){
@@ -74,9 +75,9 @@ export function makeSaves(profiles,applyLook){
    // Ignore a slow read if the slot changed, the player backed out or
    // another file was picked in the meantime.
    if(request!==generation)return
-   if(data?.format!==format||data.version!==version||Object.keys(data).length!==3||!validProfile(data.profile))
+   pending=data?.format===format&&Object.keys(data).length===3?importedProfile(data.profile,data.version):null
+   if(!pending)
      return reset('Invalid or unsupported save. '+player()+' is unchanged.')
-   pending=data.profile
    $('saveIncoming').textContent=summary(pending)
    $('saveActions').hidden=true
    $('savePreview').hidden=$('saveConfirm').hidden=false

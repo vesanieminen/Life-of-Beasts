@@ -44,7 +44,10 @@ function nearest(p,players,range,grabbing){
  let target
  const x=Math.sin(p.face),z=Math.cos(p.face)
  for(const q of players){
+   if(p.team&&p.team===q.team)continue
    if(q.out||q.car||q.guard>0||q===p||Math.abs(q.pos.y-p.pos.y)>.93)continue
+   // A low dodge ducks a straight punch. Kicks, shoves and grips still connect.
+   if(!grabbing&&p.attack?.side&&q.motion?.low&&q.motion.t>.12&&q.motion.t<.84)continue
    if(grabbing&&(q.protection>0||q.carriers?.size>=2||q.captive))continue
    const dx=q.pos.x-p.pos.x,dz=q.pos.z-p.pos.z,d=Math.hypot(dx,dz)
    if(d<range&&dx*x+dz*z>d*(grabbing?.2:.4)&&clearReach(p,q.pos,q.prop)){target=q;range=d}
@@ -75,6 +78,13 @@ export function grapple(p,players,left,right,toss,jump){
  if(p.captive){
    const q=p.captive
    if(!clearReach(p,q.pos)){release(p);return true}
+   if(raised&&p.request==='shove'&&!p.disabled&&q.carriers.size===1){
+     release(p)
+     p.request=null;p.strikeWindow=0
+     q.doll.launch(Math.sin(p.face)*4.5,12.5,Math.cos(p.face)*4.5,0)
+     q.fall(.32);p.launchFx(.72)
+     return true
+   }
    if(toss||(!left&&!right)||p.disabled||q.pos.distanceTo(p.pos)>3.3){
      release(p)
      if(!p.disabled&&!q.holder){
@@ -111,7 +121,7 @@ export function resolve(players,dt,props=[],feedback,scenery,onHit){
  // Determine every contact before interrupting anyone. Hits from an earlier
  // tick still cancel a windup, but same-tick swings can trade.
  const impacts=new Map()
- const loose=props.filter(({b})=>!players.some(actor=>actor.limbs.some(l=>l.item===b)))
+ const loose=props.filter(({b})=>!b.loadedBy&&!players.some(actor=>actor.limbs.some(l=>l.item===b)))
    .map(({b})=>({pos:b.position,prop:b}))
  for(const p of players){
    p.labelTime=Math.max(0,(p.labelTime||0)-dt)

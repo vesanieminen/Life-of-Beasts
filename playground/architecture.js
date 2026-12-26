@@ -36,11 +36,6 @@ export function architecture({add,cube,block,ball,post}){
  function doorstep(x,z,paint){
    block(paper,x,2.78,z+.17,2.31,.16,.42)
    block(paint,x,2.92,z+.32,2.44,.14,.83)
-   block(paper,x,1.94,z+.25,.065,.84,.025)
-   block(paper,x,1.3,z+.237,1.24,.08,.05)
-   block(ink,x,.93,z+.24,.55,.16,.08)
-   block(gold,x,1,z+.29,.61,.08,.105)
-   for(const s of [-1,1])block(paper,x+s*.73,.73,z+.23,.045,.96,.04)
  }
  function roofline(x,z,w,h,front,paint,wall,style){
    // A shallow gable at the street edge leaves the main roof open to jump on.

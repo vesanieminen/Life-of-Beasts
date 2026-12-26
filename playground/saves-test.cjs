@@ -16,7 +16,8 @@ const source=`
  window.state=()=>profiles.map(p=>p.snapshot())
  window.prepare=()=>{
    const p=profiles[0]
-   p.earn(260,'delivery')
+   p.earn(450,'delivery')
+   p.purchase('homes','lemon');p.purchase('furniture','lemon:arcade');p.purchase('vehicles','bike')
    p.buy(racks[0].items[4]);p.star(0);p.star(14)
    p.record('drive');p.record('win');p.record('repair')
    profiles[1].earn(20,'taxi')
@@ -65,8 +66,18 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','')
    assert(await p.locator('#saveSlots button').first().isDisabled())
    await click('saveCancel')
    assert.deepEqual(await state(),before)
-   for(const invalid of ['bad JSON','x'.repeat(16385),{...data,version:2},{...data,format:'other'},null,
-       ...[{coins:-1},{coins:1.2},{stars:[0,0]},{stars:[15]},{jobs:['bad']},{completed:0},
+   const noCareer={...old.profile};delete noCareer.career
+   await upload({...old,version:1,profile:noCareer})
+   assert.match(await p.textContent('#saveIncoming'),/57 coins/)
+   await click('saveCancel')
+   for(const invalid of ['bad JSON','x'.repeat(16385),{...data,version:999},{...data,format:'other'},null,
+       ...[
+         {career:{...data.profile.career,homes:[]}},
+         {career:{...data.profile.career,runs:{other:1}}},
+         {career:{...data.profile.career,vehicles:['unknown']}},
+         {career:{...data.profile.career,homes:['lemon','lemon']}},
+         {look:[12,12,12,11,10]},
+         {coins:-1},{coins:1.2},{stars:[0,0]},{stars:[15]},{jobs:['bad']},{completed:0},
          {owned:[]},{owned:['hat:123']},{look:[0,0]},{extra:'unknown'}].map(patch=>({...data,profile:{...data.profile,...patch}}))]){
      await upload(invalid)
      assert.match(await p.textContent('#saveNote'),/unchanged|too large/)

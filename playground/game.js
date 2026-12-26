@@ -1,3 +1,5 @@
+import {payRange} from './harbor-jobs.js'
+import {makeCareer} from './career.js'
 import {daylight} from './daylight.js'
 import {makeSaves} from './saves.js'
 import {makeKeyboard} from './keys.js'
@@ -21,6 +23,8 @@ import {createArenas,nextArena} from './arenas.js'
 import {crateDrops} from './drops.js'
 import {sound,enable,quiet,initSound} from './audio.js'
 import {makeDoll} from './doll.js'
+import {battleKit} from './battle-kit.js'
+import {mobility} from './mobility.js'
 import {bindings,second,resolve,grapple,windUp,unlink,clearReach} from './combat.js'
 import {controls} from './input.js'
 import {createGait} from './gait.js'
@@ -177,11 +181,11 @@ const players=[],pool=[]
 const profiles=loadPlayers(),costumes=makeCostumes({group,egg,cyl,box})
 const neutral={x:0,z:0,held:new Set(),mode:'pad'}
 const arrows={KeyW:'ArrowUp',KeyA:'ArrowLeft',KeyS:'ArrowDown',KeyD:'ArrowRight',KeyQ:'KeyJ',KeyE:'KeyL',KeyG:'KeyM',KeyZ:'KeyU',KeyX:'KeyO',ShiftLeft:'ShiftRight'}
-function createPlayer(slot){
+function createPlayer(slot,bot=false){
  const scene=group(stage),red=colors[slot]
  const bit=2<<slot
- const down=k=>player.arrows?keys.has(arrows[k]):slot===0&&(keys.has(k)||input.held.has(k))
- const input=slot===0?primary:neutral
+ const down=k=>bot?false:player.arrows?keys.has(arrows[k]):slot===0&&(keys.has(k)||input.held.has(k))
+ const input=slot===0&&!bot?primary:neutral
  const joints=[]
 // Local forward is +Z. The physical core stays upright during locomotion.
 const hero=group(scene),spine=group(hero,0,-.17,0),chest=group(spine,0,.17,0),neck=group(chest,0,.31,0),head=group(neck,0,.44,0)
@@ -218,7 +222,7 @@ for(let side of [-1,1])for(let arm of [true,false]){
      fxPool.burst(pos,'wind',1+power)
      sound('whip',.32+power*.4,1.3-power*.42,player.pan)
    },
-   get face(){return face},turnWith(holder,angle){face+=angle;doll.turn(holder.pos,angle)},get disabled(){return !!player.car||limp>0||rising>0||!!hang},
+   get face(){return face},turnWith(holder,angle){face+=angle;doll.turn(holder.pos,angle)},get disabled(){return !!player.climbing||!!player.motion||!!player.ride||!!player.car||limp>0||rising>0||!!hang},
    releaseProps(){limbs.forEach(drop);hang=null;lock=true},
    fall(seconds){rising=0;limp=Math.max(limp,seconds);hang=null},
    syncPad(buttons){pad=buttons},
@@ -226,7 +230,7 @@ for(let side of [-1,1])for(let arm of [true,false]){
      if(!paused)for(const [i,name] of [[4,'left'],[5,'right'],[1,'shove']])
        if(buttons[i]&&!pad[i])player.request=name
      if(!paused){if(buttons[0]&&!pad[0])jump=true;if(buttons[2]&&!pad[2]){
-       if(player.weapon||player.captive||limbs.some(l=>l.item))player.action('KeyT')
+       if(player.car||player.weapon||player.captive||limbs.some(l=>l.item))player.action('KeyT')
        else player.request='kick'
      }}
      pad=buttons;axes=sticks
@@ -293,6 +297,8 @@ function drop(l){
 function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelocity.setZero();b.quaternion.set(0,0,0,1);b.aabbNeedsUpdate=true}
 
  function spawn(start){
+ moves.reset()
+ bay?.work.leave(player)
  bay?.cars.release(player)
  doll.set(false)
  unlink(player);player.blockGrip=false;player.guard=player.grabWait=player.protection=player.liftGrace=player.labelTime=0
@@ -322,9 +328,10 @@ function noHeadroom(){
    end.y+=1.79
    if(world.raycastClosest(start,end,{collisionFilterMask:1},ceiling))return true
  }
- return players.some(p=>p!==player&&!p.out&&p.pos.y-pos.y>.48&&p.pos.y-pos.y<1.85&&
+ return fighters().some(p=>p!==player&&!p.out&&p.pos.y-pos.y>.48&&p.pos.y-pos.y<1.85&&
    Math.hypot(p.pos.x-pos.x,p.pos.z-pos.z)<.71)
 }
+const moves=mobility(player,world,step,noHeadroom)
 const restPose=new C.Quaternion()
 function upright(active){
  if(core.fixedRotation===active)return
@@ -372,11 +379,11 @@ function prepare(){
  pitch+=(axes[3]||0)*step*1.6*menu.speed
  let x=down('KeyD')-down('KeyA')+input.x+(axes[0]||0),z=down('KeyS')-down('KeyW')+input.z+(axes[1]||0)
  if(player.car){
-   bay.cars.drive(player,x,z,jump,step,input.mode==='touch')
+   bay.cars.drive(player,x,z,jump,step,input.mode==='touch',toss||player.fire,yaw+Math.PI)
    jump=toss=player.fire=extraJump=false;player.request=null
    jumpBuffer=flip=carryView=0
    face=player.car.yaw
-   if((x||z)&&!axes[2]&&!orbitKeys){
+   if((x||z)&&!axes[2]&&!orbitKeys&&!player.car.spray&&player.car.driver===player){
      const delta=face+Math.PI-yaw
      yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*.07
    }
@@ -385,14 +392,19 @@ function prepare(){
  let dx=x*Math.cos(yaw)+z*Math.sin(yaw),dz=z*Math.cos(yaw)-x*Math.sin(yaw),speed=Math.hypot(dx,dz)
  let left=down('KeyQ')||pad[6],right=down('KeyE')||pad[7]
  const lift=left&&right
+ if(player.moving||player.fishing){left=right=false;player.request=null;player.fire=false}
  if(!lift&&!left&&!right)lock=false
  if(toss&&(player.captive||limbs.some(l=>l.item)))sound('swish',.57,.82,player.pan)
- if(grapple(player,players,left,right,toss,jump)){
+ if(left||right)player.guard=0
+ const holding=moves.hold(left,right,jump,speed>.14,grounded)
+ if(holding){left=right=false;jumpBuffer=0}
+ if(grapple(player,fighters(),left,right,toss,jump)){
    left=right=false
    if(player.holder){jump=false;jumpBuffer=0}
  }
  const tumble=down('KeyG')||pad[13]
- if(tumble)limp=.63
+ if(moves.tumble(tumble,grounded,dx,dz))limp=.63
+ if(player.motion){jumpBuffer=0;left=right=false;face=player.motion.angle}
  if(player.guard>0){
    player.guard=left||right||limp||player.fire||player.request?0:Math.max(0,player.guard-step)
  }
@@ -437,7 +449,7 @@ function prepare(){
  const spinInput=loaded&&(keyboardSpin||spinLeft-spinRight)
  if(spinInput){
    face+=spinInput*step*8
- }else if((speed||hang)&&!player.holder&&!player.attack){let delta=Math.atan2(dx,dz)-face;face+=Math.atan2(Math.sin(delta),Math.cos(delta))*(player.captive?.19:.29)}
+ }else if((speed||hang)&&!player.motion&&!player.ride&&!player.holder&&!player.attack){let delta=Math.atan2(dx,dz)-face;face+=Math.atan2(Math.sin(delta),Math.cos(delta))*(player.captive?.19:.29)}
  const wasReady=player.power>=.95
  windUp(player,face-oldFace,step,loaded&&!player.disabled)
  if(player.power>=.95&&!wasReady){
@@ -451,6 +463,7 @@ function prepare(){
  let rate=(player.running?7:4.2)*1.08/Math.max(1,speed)
  if(keyboardSpin)rate=0
  else if(player.captive)rate*=lift?.59:.77
+ if(player.stumble)rate*=1-.56*player.stumble
  if(player.attack)rate*=.42
  const reverse=dx*vel.x+dz*vel.z<-.1
  let blend=player.stagger||player.holder?0:flip>.2?.022:grounded?(reverse?.36:speed?.225:.34):speed?.105:.043
@@ -460,6 +473,8 @@ function prepare(){
  if(hang){
  vel.set(0,Math.max(-5,Math.min(5,(hang.h-.28-pos.y)*15)),0)
  if(jumpBuffer>0){jumpBuffer=0;pos.set(hang.x,hang.h+.96,hang.z);vel.y=1.6;hang=null;lock=true}
+ }else if(jumpBuffer>0&&grace>0&&grounded&&speed>.4&&moves.vault(dx/speed,dz/speed)){
+   jumpBuffer=grace=0;extraJump=true
  }else if(jumpBuffer>0&&grace>0){jumpBuffer=0;sound("swish",.23,1.35,player.pan);vel.y=10.4;grace=0;extraJump=true}
  else if(jumpBuffer>0&&extraJump&&!player.holder&&!player.captive&&!player.stagger){
    jumpBuffer=0;extraJump=false;flip=.56;player.doubleLanding=true
@@ -474,6 +489,7 @@ function prepare(){
  }
  
  }
+ if(!limp&&!rising)moves.drive()
  let thrown=new Set()
  for(let l of limbs){
  let {b,side,arm}=l,reach=arm&&(side>0?left:right)&&!limp&&!lock
@@ -484,6 +500,7 @@ function prepare(){
  }else if(!l.item&&!hang){
  let closest,reachLimit=1.55
  for(const {b:item} of activeProps){
+   if(item.loadedBy)continue
    const distance=item.position.distanceTo(b.position)
    if(distance>=reachLimit||item.position.vsub(pos).dot(V(fx,0,fz))<=-.22)continue
    if(!clearReach(player,item.position,item))continue
@@ -513,7 +530,7 @@ function prepare(){
  for(let a of ["x","z"])vel[a]-=(pull[a]-o.velocity[a])*.19*o.mass/core.mass
  o.velocity.lerp(pull,.19,o.velocity)
  }
- for(let o of thrown){lock=true;if(players.some(p=>p!==player&&p.limbs.some(l=>l.item===o)))continue;const heavy=o.mass>=1
+ for(let o of thrown){lock=true;if(fighters().some(p=>p!==player&&p.limbs.some(l=>l.item===o)))continue;const heavy=o.mass>=1
  const boost=player.power||0,power=(heavy?13:11.6)+boost*10
  o.velocity.set(fx*power+vel.x,(heavy?3.7:7.3)+boost*2.7,fz*power+vel.z)
  if(boost>.18)player.launchFx(boost)
@@ -522,7 +539,7 @@ function prepare(){
 
  // Start deflecting before the lower head can support the upper feet.
  if(!player.holder&&!player.captive&&!limp&&!rising&&!hang){
-   for(const q of players){
+   for(const q of fighters()){
      if(q===player||q.out||q.holder||q.disabled)continue
      const dy=pos.y-q.pos.y
      if(dy<.56||dy>2.58)continue
@@ -545,7 +562,7 @@ function finish(){
    if(!below)continue
    if(below.collisionFilterGroup===1){grounded=true;if(below===bay?.hull)aboard=true;continue}
    if(player.holder||player.captive||limp||rising)continue
-   const other=players.find(q=>q.core.collisionFilterGroup===below.collisionFilterGroup)
+   const other=fighters().find(q=>q.core.collisionFilterGroup===below.collisionFilterGroup)
    if(!other||pos.y-other.pos.y<.45)continue
    // Slide off even on a perfectly centered landing, without giving a bounce.
    const dx=pos.x-other.pos.x,dz=pos.z-other.pos.z,d=Math.hypot(dx,dz)
@@ -555,6 +572,7 @@ function finish(){
    if(fall<=0)vel.y=Math.min(0,vel.y)
    grace=0
  }
+ moves.land(grounded,fall,extraJump||player.doubleLanding)
  if(grounded&&vel.y<1){flip=0;extraJump=false}
  const old=phase
  const deckTravel=aboard?bay.hull.velocity.x*step:0
@@ -600,7 +618,11 @@ function finish(){
  if(player.arrows)msg=msg.replace('Space','Enter').replace('T  Throw','K  Throw').replace('Q or E','J or L')
  if(player.flash)msg='Hit!'
  else if(player.holder)msg='Tap jump to escape · '+player.escape+'/3'
- else if(player.captive&&players.filter(p=>p.captive===player.captive).length>1)msg='Team carry · Lift together'
+ else if(player.ride)msg='Hanging on · Jump to release'
+ else if(player.climbing)msg='Climbing'
+ else if(player.motion)msg=({slide:'Slide',roll:'Roll',vault:'Vault'})[player.motion.type]
+ else if(player.moving)msg='Team carry · Stay together'
+ else if(player.captive&&fighters().filter(p=>p.captive===player.captive).length>1)msg='Team carry · Lift together'
  else if(player.captive&&player.lift)msg=player.controller!==null?'X · Throw':player.arrows?'K · Throw':input.mode==='touch'?'Tap Throw':'T · Throw'
  else if(player.captive)msg='Both grips to lift'
  else if(player.labelTime)msg=player.chainLabel
@@ -609,7 +631,7 @@ function finish(){
  if(player.controller!==null&&player.canSpin&&!player.disabled&&!player.flash&&(held||player.lift))
    msg='D-pad ←/→ Spin · X Throw'
  if(player.power>.2&&(held||player.captive))msg=player.power>.9?'Power throw ready!':'Spin  '+Math.round(player.power*100)+'%'
- if(timer<=0&&player.weapon&&!player.disabled&&!held&&!player.captive&&!player.holder&&!player.flash){
+ if(timer<=0&&player.weapon&&!player.fishing&&!player.moving&&!player.disabled&&!held&&!player.captive&&!player.holder&&!player.flash){
    const key=player.controller!==null?'X':player.arrows?'K':input.mode==='touch'?'Tap':'T'
    msg=player.weapon.toy.name+' ×'+player.weapon.ammo+' · '+(key==='Tap'?'Tap Use':'Press '+key)
  }
@@ -619,16 +641,19 @@ function finish(){
 function pose(){
  emote()
  scene.position.set(0,0,0);scene.quaternion.identity()
- const t=1-flip/.56
- player.tuck=flip&&!doll.live?Math.sin(t*Math.PI):0
+ const roll=player.motion?.type==='roll'?player.motion:null
+ const t=roll?roll.t:1-flip/.56
+ player.tuck=(roll||flip)&&!doll.live?Math.sin(t*Math.PI):0
  gait.pose(pos,core.quaternion,doll.live,hang,vel.y,player,rising/.44,prone)
  if(player.car)bay.cars.seat(player)
  if(player.tuck){
    const eased=t*t*(3-2*t)
-   scene.quaternion.setFromEuler(new T.Euler(Math.PI*2*eased,flipYaw,.48*flipTwist*player.tuck,'YXZ'))
-   scene.rotateY(-flipYaw)
+   const angle=roll?roll.angle:flipYaw
+   scene.quaternion.setFromEuler(new T.Euler(Math.PI*2*eased,angle,(roll?.14:.48*flipTwist)*player.tuck,'YXZ'))
+   scene.rotateY(-angle)
    const pivot=new T.Vector3(pos.x,pos.y+.13,pos.z)
    scene.position.copy(pivot).sub(pivot.clone().applyQuaternion(scene.quaternion))
+   if(roll)scene.position.y-=.11*player.tuck
  }
 
 }
@@ -686,7 +711,7 @@ const previewArena=setupPicker(arenas,renderer)
 // Shared jobs pay once at the completion event, never from a displayed
 // score, so restarting an area or joining later can't replay a payout.
 function award(team,amount,job){
- for(const p of team)p.profile.earn(amount,job)
+ return team.map(p=>p.profile.earn(amount,job))
 }
 function setMap(id){
  if(pier.visible)dock.reset()
@@ -712,7 +737,7 @@ function setMap(id){
    }
  }
  if(id===-1){
-   bay=neighborhood??=createBay({scene,world,body,group,box,egg,cyl,mesh,props,award})
+   bay=neighborhood??=createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,profiles})
    bay.mount(true)
  }
  document.body.classList.toggle('bay',!!bay)
@@ -722,28 +747,76 @@ function setMap(id){
 function restore(p){
  if(p.out){p.out=false;p.attach()}
 }
+const battles=battleKit({scene,world,arenas,party,weapons,fx:fxPool})
+const cpuPool=[]
+function fighters(){
+ return match?.bots.length?players.concat(match.bots):players
+}
+function fighterName(p){return (p.cpu?'CPU ':'P')+(p.slot+1)}
+function battleScores(){
+ const order=fighters().slice().sort((a,b)=>a.slot-b.slot)
+ const chip=(text,color,score)=>'<strong style="background:'+color+'">'+text+' <b>'+score+'</b></strong>'
+ const sides=match.teams?[1,2].map(team=>{
+   const slots=order.filter(p=>p.team===team).map(p=>fighterName(p)).join(' + ')
+   return chip(slots,team===1?'#ca3942':'#166cb3',match.teamPoints[team])
+ }):order.map(p=>chip(fighterName(p),p.color,match.points[p.slot]))
+ return '<span>First to '+match.goal+'</span>'+sides.join('')
+}
+function releaseBot(index){
+ const p=match.bots.find(p=>p.slot===index)
+ if(!p)return
+ unlink(p)
+ if(!p.out)p.detach()
+ p.team=0;p.out=false;p.cpu=null
+ match.bots.splice(match.bots.indexOf(p),1)
+ match.points[index]=0
+}
+function closeBattle(){
+ if(!match)return
+ for(const p of match.roster)p.team=0
+ for(const p of match.bots.slice())releaseBot(p.slot)
+ battles.clear()
+}
 function beginRound(){
+ // Keep the human roster separate from the fighters sharing the arena.
+ // Plugging in a controller can reclaim a CPU slot between any two ticks.
+ for(const p of match.roster||[])p.team=0
+ battles.clear()
  match.roster=players.slice()
  match.id=nextArena(match,titles.length-1,arenas.firstNew)
  match.time=0;match.delay=0;match.round++
  setMap(match.id)
+ const count=Math.min(4-players.length,match.teams?4:match.cpu)
+ while(match.bots.length>count)releaseBot(match.bots.at(-1).slot)
+ while(match.bots.length<count){
+   const slot=colors.findIndex((_,i)=>!fighters().some(p=>p.slot===i))
+   const p=cpuPool[slot]??=createPlayer(slot,true)
+   p.attach();match.bots.push(p)
+ }
  party.start(match.mode)
  primary.clear()
- const starts=arenas.starts(players.length)
- players.forEach((p,i)=>{
+ const roster=fighters(),starts=arenas.starts(roster.length)
+ roster.forEach((p,i)=>{
    restore(p);p.spawn(starts[i])
+   if(match.bots.includes(p))p.cpu={yaw:Math.atan2(starts[i].x,starts[i].z)}
+   p.team=match.teams?(p.slot===0||p.slot===match.teams?1:2):0
    p.request=null;p.hint=''
  })
- weapons.reset(arenas.tiles,players)
+ weapons.reset(arenas.tiles,roster,null,match.gear)
+ battles.reset(match,roster)
  $('result').textContent=titles[match.id]+' · Round '+match.round
 }
 function startMatch(){
- if(players.length===1)join(null,true)
- match={mode:$('rules').value,level:+$('level').value,goal:+$('goal').value,limit:+$('limit').value,round:0,points:[0,0,0,0]}
+ closeBattle()
+ const options=battles.settings()
+ if(players.length===1&&!options.cpu&&!options.teams)join(null,true)
+ match={...options,bots:[],teamPoints:[0,0,0],mode:$('rules').value,level:+$('level').value,
+   goal:+$('goal').value,limit:+$('limit').value,round:0,points:[0,0,0,0]}
  score=timer=0
  beginRound()
 }
 function freePlay(id=0){
+ closeBattle()
  match=null;setMap(id);$('result').textContent=''
  players.forEach(restore);reset()
 }
@@ -759,16 +832,21 @@ function propHit(b,p){
 }
 function matchTick(){
  const m=match
- if(players.length<2){freePlay();return}
- if(players.length!==m.roster.length||players.some((p,i)=>m.roster[i]!==p)){beginRound();return}
+ if(players.length<2&&!m.cpu&&!m.teams){freePlay();return}
+ if(players.length!==m.roster.length||players.some((p,i)=>m.roster[i]!==p)){
+   if(m.winner)startMatch()
+   else beginRound()
+   return
+ }
  if(m.winner)return
  if(m.delay>0){m.delay-=step;if(m.delay<=0)beginRound();return}
  m.time+=step
  if(m.time>1.3)$('result').textContent=''
  arenas.step(m.time)
- const active=players.filter(p=>!p.out)
+ const active=fighters().filter(p=>!p.out)
  const zones=arenas.current.drops
  if(zones)drops.update(m.time,zones,activeProps,active)
+ battles.prepare(m,active,step)
  active.forEach(p=>p.prepare())
  weapons.tick(step,active)
  resolve(active,step,activeProps,propHit,wreck.strike,party.steal)
@@ -785,19 +863,24 @@ function matchTick(){
  for(const p of active)if(p.crushed||p.pos.y< -1.45)knockOut(p)
  const champion=party.step(active.filter(p=>!p.out),activeProps,m.time,step)
  wreck.flush(activeProps,active)
- const survivors=players.filter(p=>!p.out)
- if(!champion&&survivors.length>1&&(!m.limit||m.time<m.limit))return
- const win=champion||(survivors.length===1?survivors[0]:null)
+ const roster=fighters(),survivors=roster.filter(p=>!p.out)
+ battles.after(m,survivors)
+ const remaining=m.teams?new Set(survivors.map(p=>p.team)).size:survivors.length
+ if(!champion&&remaining>1&&(!m.limit||m.time<m.limit))return
+ const win=champion||(remaining===1?survivors[0]:null)
  m.delay=2.35
  let result='Draw · No point'
  if(win){
-   const number=++m.points[win.slot]
+   const winners=m.teams?roster.filter(p=>p.team===win.team):[win]
+   const number=m.teams?++m.teamPoints[win.team]:m.points[win.slot]+1
+   for(const p of winners)m.points[p.slot]=number
+   const name=m.teams?(win.team===1?'Red team':'Blue team'):fighterName(win)
    sound('bell',.24)
-   result='P'+(win.slot+1)+' takes the round!'
+   result=name+' takes the round!'
    if(number>=m.goal){
      m.winner=win
-     win.profile.record('win')
-     result='P'+(win.slot+1)+' wins the match!\nStart or R for a rematch'
+     for(const p of winners)if(!p.cpu)p.profile.record('win')
+     result=name+' wins the match!\nStart or R for a rematch'
    }
  }
  $('result').textContent=result
@@ -808,6 +891,7 @@ const primary=controls({canvas,look:(x,y)=>{if(!paused)players[0].look(x,y)},act
 function join(id=null,arrows=false){
  const index=colors.findIndex((_,i)=>(!arrows||i!==0)&&!players.some(p=>p.slot===i))
  if(index<0)return
+ if(match)releaseBot(index)
  const p=pool[index]??=createPlayer(index)
  p.running=false;p.attach();p.controller=id;p.arrows=arrows
  players.push(p)
@@ -815,6 +899,7 @@ function join(id=null,arrows=false){
 }
 join()
 function leave(p){
+ bay?.work.leave(p)
  if(p.car&&players.length===1)p.spawn()
  else bay?.cars.release(p)
  if(menu.shopper===p)menu.show('')
@@ -858,6 +943,7 @@ function pauseGame(value){
 const mascot=players[0].greeting()
 let drawTitle
 function applyLook(slot){
+ bay?.homes.sync()
  if(pool[slot])costumes.dress(pool[slot].scene,slot,profiles[slot].look)
  if(slot===0){costumes.dress(mascot,slot,profiles[slot].look);menu.redraw()}
 }
@@ -865,20 +951,25 @@ const wardrobe=makeWardrobe(renderer,mascot,costumes,profiles,applyLook)
 const trophies=makeTrophies(profiles)
 const keyboard=makeKeyboard()
 const saves=makeSaves(profiles,applyLook)
-const menu=makeMenu({renderer,wardrobe,trophies,keyboard,saves,previewArena,pause:pauseGame,rebuild:()=>rebuild(true),recall:recallParcel,toggleArrows,map:(canvas,action)=>{
- const {jobs,recycle}=bay
+const career=makeCareer({profiles,getBay:()=>bay,getPlayers:()=>players,applyLook})
+const menu=makeMenu({getBay:()=>bay,getPlayers:()=>players,career,renderer,wardrobe,trophies,keyboard,saves,previewArena,pause:pauseGame,rebuild:()=>rebuild(true),recall:recallParcel,toggleArrows,map:(canvas,action)=>{
+ const {jobs,recycle,work}=bay
  if(action)bay.selectJob(action)
  $('storeRoute').textContent=bay.shop.open?'Bay Threads · East of the parcel start':'Shop closed · Rebuild area'
  $('route').textContent=bay.map(canvas,players)
+ const base=(id,amount)=>payRange(players.map(p=>amount+p.profile.bonus(id)))+' coins'
+ $('parcelPay').textContent='Parcel delivery · '+base('delivery',25)
+ $('recyclePay').textContent='Recycling · '+base('recycle',30)
  $('express').textContent=bay.express?'Express · +10 coins within '+bay.express+'s':'Release in the turquoise ring.'
  $('scrapCount').textContent=recycle.stock+' / 3'
  $('scrapTip').textContent='Take three green nuts to '+recycle.stop+'.'
+ $('pickWork').textContent=work.active?'Contracts · '+work.active.name+' →':work.offer?'New call · '+work.offer.name+' →':'Contracts · 7 more jobs →'
  $('jobArea').textContent=jobs.district
  $('jobIcon').dataset.id=jobs.offer.id
  $('jobTitle').textContent=jobs.offer.name
- $('pay').textContent=jobs.offer.pay+' coins'
+ $('pay').textContent=jobs.pay(players)+' coins'
  $('brief').textContent=jobs.offer.tip
- $('jobStats').textContent=(jobs.active?jobs.task:'On hold')+'  ·  '+jobs.done+(jobs.done===1?' job done':' jobs done')
+ $('jobStats').textContent=(work.active?'On hold for '+work.active.name:jobs.active?jobs.task:'On hold')+'  ·  '+jobs.done+(jobs.done===1?' job done':' jobs done')
  $('toggleJob').textContent=jobs.active?'Pause jobs':'Resume jobs'
 },enter(mode){
  if(mode==='match')startMatch()
@@ -890,10 +981,15 @@ $('reset').onclick=reset
 // Only the player who pressed the button may use their nearest action.
 function interaction(p){
  if(!p||!bay||menu.open())return
+ const work=bay.work.prompt(p,fxPool,announce)
+ if(work)return {...work,kind:'work'}
  const near=bay.shop.near(p)
  if(near&&bay.shop.open)return {label:'Shop',kind:'shop'}
  const kart=bay.cars.prompt(p)
  if(kart)return {label:kart,kind:'kart'}
+ const door=bay.town.door(p)
+ if(door&&(!door.open||p.pos.z<door.z||!bay.homes.near(p)))return {label:door.open?'Close door':'Open door',kind:'door',door}
+ if(!p.disabled&&bay.homes.near(p))return {label:'My Bay',kind:'home'}
  const repair=bay.repair.prompt(p)
  if(repair&&(!near||bay.recycle.stock))return {label:repair,kind:'repair'}
  if(near)return {label:'Rebuild to shop',kind:'rebuild'}
@@ -901,11 +997,14 @@ function interaction(p){
 function visit(p){
  const action=interaction(p)
  if(!action)return false
+ if(action.kind==='work')action.use()
+ if(action.kind==='door')bay.town.use(action.door)
+ if(action.kind==='home')menu.show('My Bay','',null,p.slot)
  if(action.kind==='shop')menu.shop(p)
  if(action.kind==='rebuild')menu.show('Paused')
  if(action.kind==='kart'){
    const boarding=!p.car
-   if(bay.cars.use(p)&&boarding)p.profile.record('drive')
+   if(bay.cars.use(p)&&boarding&&p.car?.driver===p)p.profile.record('drive')
  }
  if(action.kind==='repair'&&bay.repair.use(p,fxPool,announce))p.profile.record('repair')
  return true
@@ -1092,7 +1191,7 @@ function overview(el,p,x,y,w,h){
      c.fillStyle='#ff473f';c.beginPath();c.arc(drops.target.x,drops.target.z,1.8,0,Math.PI*2);c.fill()
    }
  }
- for(const q of players)if(!q.out){
+ for(const q of fighters())if(!q.out){
    c.beginPath();c.arc(q.pos.x,q.pos.z,bay?2.8:1.9,0,Math.PI*2)
    c.fillStyle=q.color;c.fill()
    c.lineWidth=q===p?1:.5;c.strokeStyle=q===p?'white':'#152847';c.stroke()
@@ -1123,9 +1222,11 @@ function frame(now){
  sky.update(bay,menu.daylight,menu.weather)
  for(let {g,b} of activeProps){g.position.copy(b.position);g.quaternion.copy(b.quaternion)}
 
- players.forEach(p=>{if(!p.out)p.pose()})
- weapons.pose(players)
- const first=players[0],label=first.weapon&&!first.captive&&!first.limbs.some(l=>l.item)?'Use':'Throw'
+ const actors=fighters()
+ actors.forEach(p=>{if(!p.out)p.pose()})
+ weapons.pose(actors)
+ const first=players[0],label=first.car?.actionName|| (first.weapon&&!first.captive&&!first.limbs.some(l=>l.item)?'Use':'Throw')
+ useButton.hidden=!!first.car&&(first.car.driver!==first||!first.car.actionName)
  const driving=!!first.car,brake=driving?'Brake':'Jump'
  document.body.classList.toggle('driving',driving)
  if(jumpButton.textContent!==brake)jumpButton.textContent=brake
@@ -1147,7 +1248,7 @@ function frame(now){
    const x=halfX?i%2*w:0,y=halfY&&i<(n===2?1:2)?h:0
    p.pan=halfX?(x?.53:-.53):0
    renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h)
-   const watching=p.out?players.find(q=>!q.out):null
+   const watching=p.out?actors.find(q=>!q.out):null
    const focus=watching||p
    camera.aspect=w/h;camera.updateProjectionMatrix();focus.view();sky.center(camera)
    fadeClouds(arenas.layout?.clouds||bay?.clouds||pierSky,camera,focus)
@@ -1170,7 +1271,7 @@ function frame(now){
      badge.classList.toggle('watching',!!p.out)
      if(p.out){
        badge.style.background='#142b47'
-       badge.textContent='P'+(p.slot+1)+(p.crushed?' crushed':'')+(watching?' · Spectating P'+(watching.slot+1):' · Eliminated')
+       badge.textContent='P'+(p.slot+1)+(p.crushed?' crushed':'')+(watching?' · Spectating '+fighterName(watching):' · Eliminated')
        continue
      }
      badge.style.background=p.color
@@ -1185,7 +1286,8 @@ function frame(now){
  renderer.setScissorTest(false)
  document.body.classList.toggle('multi',n>1)
  document.body.classList.toggle('rows',n>2||n===2&&!wide);document.body.classList.toggle('three',n===3);document.body.classList.toggle('vertical',n===2&&!wide)
- $('hint').textContent=n===1?hint(players[0])||'':''
+ const viewer=n===1&&match&&first.out&&actors.find(p=>!p.out)
+ $('hint').textContent=viewer?'Spectating '+fighterName(viewer):n===1?hint(first)||'':''
  const input=primary
  let hud='<i>W A S D</i> Move <i>Space</i> Jump <i>Q</i><i>E</i> Grab <i>G</i> Tumble <em></em> Hoops '+score
  if(input.mode==='touch')hud='Hoops '+score
@@ -1202,15 +1304,16 @@ function frame(now){
  }
  const board=$('points')
  const wallet=profiles[players[0].slot]
- const scores=bay?bay.summary(n===1?wallet.coins:null)+(players.some(p=>!profiles[p.slot].saved)?' · Unsaved':''):match?'<span>First to '+match.goal+'</span>'+players.slice().sort((a,b)=>a.slot-b.slot).map(p=>'<strong style="background:#'+colors[p.slot].toString(16).padStart(6,'0')+'">P'+(p.slot+1)+' <b>'+match.points[p.slot]+'</b></strong>').join(''):'<span>Hoops</span><strong style="background:#067f85"><b>'+score+'</b></strong>'
+ const scores=bay?bay.summary(n===1?wallet.coins:null)+(players.some(p=>!profiles[p.slot].saved)?' · Unsaved':''):match?battleScores():'<span>Hoops</span><strong style="background:#067f85"><b>'+score+'</b></strong>'
  if(board.dataset.score!==scores){board.dataset.score=scores;board.innerHTML=scores}
  hud=hud.replace(/Team hoops [0-9]+   ·   /,'').replace(/<em><\/em> Hoops [0-9]+/,'')
  if(!match&&input.mode==='touch')hud='Practice Pier'
  if(bay){
    const distance=bay.distance(players[0])
+   $('job').classList.toggle('contract',!!bay.work.active)
    $('job').classList.toggle('recycling',bay.recyclingTrip)
    $('job').classList.toggle('featured',bay.onJob)
-   const label='Jobs · '+bay.job+(n===1?' · '+distance+' m':'')
+   const label=(bay.work.active?'◆ ':bay.work.offer?'Call! · ':'Jobs · ')+bay.job+(n===1?' · '+distance+' m':'')
    if($('job').textContent!==label)$('job').textContent=label
    hud=input.mode==='pad'?'<i>LS</i> Move <i>A</i> Jump <i>LT / RT</i> Grab <i>↑</i> Map &amp; jobs':
      input.mode==='touch'?'Tap the objective for jobs':

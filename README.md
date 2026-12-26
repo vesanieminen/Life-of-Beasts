@@ -25,13 +25,49 @@ Explore the waterfront, walk through the market and rescue station, bounce onto 
 
 The harbor goes from noon through sunset, moonlight and sunrise in eight minutes of play. Windows and streetlights glow after dusk. **Settings → Harbor light** lets you hold a favorite time of day. **Harbor weather** lets you choose changing skies, clear weather or showers. Weather has no effect on handling.
 
+Use **F** on the main keyboard, **N** on the arrow keyboard, **D-pad down** or tap the nearby prompt to interact. Open and close cottage doors, hop in a vehicle, work a crane or take a sofa handle. Pedestrians walk the sidewalks and wait to cross. Watch for moving buses and cars, especially near the traffic lights.
+
+### Contracts
+
+Open **Open World → Tab → Contracts**. D-pad up or a tap on the objective opens the same map. Choose a job to pause the rotating activity. Follow the mint diamond, complete the job or choose **End contract** to return to the board. During free play a red dot marks a temporary call. Interact at the scene or pick the matching card to join. Ignoring a call costs nothing.
+
+| Job | How to play | Base coins each |
+|---|---|---:|
+| Reel deal | Interact at Center Pier to cast. Wait for the bobber and reel at the prompt. Sell the catch at Market. Snapper, mackerel, sunfish and puffer have different values. | 35 + catch |
+| Sofa shuffle | Two local players take opposite ends of the coral sofa and walk in step to the beach house. Interact to put your end down. | 65 |
+| Fire brigade | Drive the fire engine from Rescue. Turn the camera to aim and use the hose to sweep the flames. | 60 |
+| Pizza run | Take the scooter to Market, stop to collect an order and stop again by the customer. Beat the patience timer for a 15-coin tip. | 40 |
+| Crane crew | Move a crate into the gold ring on the west wharf by hand or forklift. Step up to the green controls and run the crane. | 55 |
+| Lost pup | Find the dog and walk it to Rescue. If it loses you, return to its last position. | 30 |
+| Road rescue | Interact with the stranded driver. Get behind the broken car and push it toward the ring off the road. | 35 |
+
+### My Bay
+
+Open **Pause → My Bay** during play, or **Settings → My Bay** from the title. Choose the correct player slot before buying. The homes, furniture, garage and job levels save with each slot on this browser.
+
+- **Homes** sells Lemon Cove, Mint Lodge, Rose House and Honey Hill for 100–200 coins. Buy a palm, lamp, bed or arcade cabinet for each home. Everyone sees the furniture in the shared world. Use **Go home** to travel to the entrance. An open front door also gives access to My Bay.
+- **Garage** unlocks eight vehicle types for 40–250 coins. Call a free vehicle to nearby clear ground. The boat returns to East Dock. You can still try all the public vehicles without buying them.
+- **Jobs** tracks each of the 15 types separately. Levels 2–5 start after 3, 7, 12 and 20 completions. Each promotion adds five coins per completion. Shared jobs use the least experienced participant's difficulty. Payouts follow individual levels.
+- **Rewards** unlocks Comet boots at five unique stars, the Star wand at ten and the Starbound outfit at fifteen. Reach level 3 in any job to unlock Dragon. Mix these pieces in Wardrobe.
+
+### Vehicles
+
+The harbor has four karts, two pickups, a bicycle, a scooter, a fire engine, a forklift, a speedboat, a helicopter and a plane. The pickups, fire engine, boat and aircraft have room for a friend. Interact beside a stopped vehicle to board. A passenger takes over if the driver leaves. Stop on a green wrench for repairs, including by East Dock for the boat.
+
+Use **T**, **K**, gamepad **X** or the touch action for the vehicle's tool.
+
+- **Pickup or forklift** — Reverse the pickup to a crate or parcel, or approach with the forks in front. Stop, load and press again to unload onto clear ground.
+- **Fire engine** — Rotate the camera to point the nozzle, then spray. Water also nudges loose cargo.
+- **Helicopter or plane** — Take off, steer at cruising height and land over open ground. The plane keeps flying forward. The helicopter can hover.
+- **Boat** — Cruise along the waterfront. Use Dock to return to East Dock.
+
 ### Karts and taxi rides
 
 Two karts are parked ahead of you on the promenade. Two more are on the loop road. Each has one seat. Put down anything you’re carrying and stand beside a parked kart. Use **F**, **N** for the arrow player, **D-pad down** or tap **Drive kart**.
 
 - Move forward to accelerate, backward to reverse and sideways to steer. The right stick or mouse rotates your camera. Press the jump button to brake, or tap **Brake** on touch.
 - Use the interaction again to park and step out. If a wall blocks the doors, move to clear ground. A speeding kart can knock someone down or break through scenery. A wrecked or submerged kart returns after six seconds if its parking spot is clear.
-- For a fare, drive the red kart straight ahead to the duck at the yellow checker ring. Brake inside the ring. Find the mint stop on the map and stop there to earn **20 coins for the driver**. Exiting ends the fare. Six stops rotate and damaged stops move. One passenger is available at a time, even while the others are playing a shared job.
+- For a fare, drive the red kart straight ahead to the duck at the yellow checker ring. Brake inside the ring. Find the mint stop on the map and stop there to earn **at least 20 coins for the driver**. Exiting ends the fare. Six stops rotate and damaged stops move. One passenger is available at a time, even while the others are playing a shared job.
 
 ### Bay Threads clothing store
 
@@ -44,11 +80,11 @@ From the starting promenade, go diagonally forward and right. Look for the purpl
 
 ### Trophies and backups
 
-Open **Trophies** from the title medal or the pause menu. Select a slot to see eight medals, the 15 star locations and eight kinds of work. Shared job completions and star finds count for everyone playing at that moment. Repairs, taxi rides, purchases, driving and match wins count for the player who earned them. The world repopulates on a fresh start. Your collection keeps each unique star.
+Open **Trophies** from the title medal or the pause menu. Select a slot to see eight medals, the 15 star locations and fifteen kinds of work. Shared job completions and star finds count for everyone playing at that moment. Repairs, taxi rides, purchases, driving and match wins count for the player who earned them. The world repopulates on a fresh start. Your collection keeps each unique star.
 
-**Settings → Player saves** lets you back up a slot as a JSON file for another browser or a downloaded build. Export the current slot before moving. In the destination browser, select the receiving slot, import the file and review both summaries. **Replace** overwrites that one slot, including purchases. **Cancel** leaves it unchanged. The file contains player progress and clothes. It excludes the current map, match, control bindings and browser settings.
+**Settings → Player saves** lets you back up a slot as a JSON file for another browser or a downloaded build. Export the current slot before moving. In the destination browser, select the receiving slot, import the file and review both summaries. **Replace** overwrites that one slot, including purchases. **Cancel** leaves it unchanged. The file contains player progress, property, vehicle unlocks and clothes. Older backups retain lifetime totals and give one completion for each known job because those files only tracked which kinds you had finished. It excludes the current map, match, control bindings and browser settings.
 
-### Harbor jobs
+### Rotating harbor jobs
 
 Press **Tab**, use **D-pad up** or tap **Jobs** to open the harbor map and job board. Follow the pink markers. The board shuffles all five activities before repeating one. Each activity has four different routes. When you finish, everyone earns coins and the next job starts automatically. **Next job** skips the current activity without a payout. **Pause jobs** hides the featured activity and freezes its timer and progress. Deliveries, recycling, repairs and taxi rides remain available.
 
@@ -62,7 +98,7 @@ Press **Tab**, use **D-pad up** or tap **Jobs** to open the harbor map and job b
 
 ### Parcel delivery
 
-For the first optional delivery, walk straight toward the gold parcel. Hold both grips to pick it up, keep walking to the turquoise ring in front of Rescue and release both grips. A settled delivery pays each player 25 coins. The parcel is ready there for the next stop. After the first trip, destinations shuffle among the promenade, Rescue, Market, Surf Club, both docks, the Garage, the lighthouse and West Beach. Every second trip is an express delivery. Finish within 20 seconds of picking up the parcel for 10 extra coins. You still earn the base 25 coins if you arrive late. Players can drop and hand off the parcel. Water returns it to its pickup point. Pause and choose **Return parcel to pickup** to recover a misplaced parcel once everyone has let go.
+For the first optional delivery, walk straight toward the gold parcel. Hold both grips to pick it up, keep walking to the turquoise ring in front of Rescue and release both grips. A settled delivery pays each player 25 coins. The parcel is ready there for the next stop. After the first trip, destinations shuffle among the promenade, Rescue, Market, Surf Club, both docks, the Garage, the lighthouse and West Beach. Every second trip is an express delivery. At level 1, finish within 20 seconds of picking up the parcel for 10 extra coins. You still earn the base 25 coins if you arrive late. Players can drop and hand off the parcel. Water returns it to its pickup point. Pause and choose **Return parcel to pickup** to recover a misplaced parcel once everyone has let go.
 
 The small map keeps north up. The white arrow shows your camera heading. Drag the scene or use the right stick to look around. The arrow-key player uses comma and period. Stars and job progress are shared for the session. Resetting with R, switching modes or reloading starts a fresh session and keeps saved wallets and clothing.
 
@@ -88,7 +124,9 @@ Sprint toward a cloud and jump from the edge. Aim for its white center. Try the 
 
 Press Jump again in the air (Space, Enter, gamepad A or touch Jump) to tuck and somersault. Steer on the second press for a burst in that direction. Time it near the apex for extra height. Land to recharge.
 
-Hold Fall and move to crawl while tumbling. If a low ceiling prevents you from getting up, move to crawl out. A ring marks a 0.4-second guard against melee attacks and grabs after you stand up. Gripping or attacking ends the guard early.
+Tap **Fall** while walking to roll or while running to slide. Both can duck a straight punch. Sprint and jump toward low cover to vault. Hold both grips and move against a wall to climb. Jump under a ledge, stop steering and grip to hang. Face a passing vehicle and hold a grip to ride the outside. Release or jump to let go.
+
+Stand still and hold Fall, then move to crawl while tumbling. If a low ceiling prevents you from getting up, move to crawl out. A ring marks a 0.4-second guard against melee attacks and grabs after you stand up. Gripping or attacking ends the guard early.
 
 The full hoop rim, posts and feet block characters. Aim through the opening. Fast crate throws can knock players down and break their grips.
 
@@ -115,10 +153,10 @@ Face someone nearby. A punch staggers, a third linked punch launches, a kick kno
 | Left / right punch | Z / X | U / O | LB / RB |
 | Kick / shove | C / V | P / Y | X / B |
 | Grip left / right | Q / E | J / L | LT / RT |
-| Use weapon | T | K | X |
+| Use weapon or vehicle tool | T | K | X |
 | Lift / throw | Q + E / T | J + L / K | LT + RT / X |
 | Jump / escape / brake | Space | Enter | A |
-| Shop / kart / repair | F | N | D-pad down |
+| Interact | F | N | D-pad down |
 | Fall | G | M | D-pad down |
 
 Hold either grip near a player. Keep holding while lifting or moving. Release to drop or tap throw. Two carriers can grab the same player and must both lift to raise them. A held player can tap Jump three times to break free. On touch use Jab, Cross, Kick and Push with the existing grip toggles. The bumpers now punch, so use View / Select to leave.
@@ -146,6 +184,9 @@ In all three modes, walk over a colored pad with empty hands to pick up a weapon
 | Sky rocket | 1 | The slow rocket bursts on contact or at the end of its range. Nearby rivals can get caught in the blast. In free play it also damages nearby scenery exposed to the blast. |
 | Boxing glove | 3 | Get within five meters and send a rival up in the air. |
 | Mallet | 3 | Sweep an arc in front of you. The blow can also break cover or smash a panel. |
+| Skip disc | 4 | Bank shots off walls in Battle Mode. |
+| Foam fan | 3 | Fire a short spread at nearby rivals in Battle Mode. |
+| Plunger | 3 | Pull an opponent toward you in Battle Mode. |
 
 Cover blocks shots. A pickup returns after nine seconds if the platform survives. You can pick up a new weapon after you spend the last charge. Each round starts unarmed. Colored diamonds mark available weapons on XL minimaps. From the Open World starting point, look left for the red rocket pad and right for the yellow pistol pad on the promenade.
 
@@ -155,7 +196,11 @@ Click or tap the game or press a keyboard key to unlock audio if your browser bl
 
 ## Battle Mode
 
-Select **Battle Mode** on the title screen or during play to compete on one device. Connect the controllers first and press Start on each. Starting solo adds an arrow-key opponent for a second person. Pick first to 1, 3, 5, 7 or 10 points and 45, 90, 180 seconds or unlimited time. The sole survivor wins a point. Simultaneous elimination and timeout score zero. After elimination your camera follows a survivor. The gold **Spectating** label shows their player number until the next round. Changing the roster restarts the round and departing players lose their points. R resets the match. After a win Start also rematches. Select Battle Mode → Practice Pier to return to the pier.
+Select **Battle Mode** on the title screen or during play to compete on one device. Connect the controllers first and press Start on each. With **CPU rivals** off, starting solo adds an arrow-key player for a second person. Pick first to 1, 3, 5, 7 or 10 points and 45, 90, 180 seconds or unlimited time. The sole survivor wins a point. Simultaneous elimination and timeout score zero. After elimination your camera follows a survivor. The gold **Spectating** label shows their player number until the next round. Changing the roster restarts the round and departing players lose their points. R resets the match. After a win Start also rematches. Select Battle Mode → Practice Pier to return to the pier.
+
+For solo play, choose **CPU rivals → Add 1 CPU**, **Add 2 CPUs** or **Fill to four**. Only human players get a viewport and save progress. Local players can take over CPU slots.
+
+**Teams & twists** offers three ways to pair the four seats in 2v2. CPUs fill empty seats. Partners share round points and Crown Rush time. Pick Gentle, Regular or Fierce rivals, adjust gravity, change platform strength or add Electric tide, Crosswinds or both. Choose **New toys** or **Shuffle** for the three new weapons, or **None** for a match without pickups.
 
 **Smash** is selected by default. Change **Game** to try any of the four rules on all 18 maps.
 
@@ -206,7 +251,7 @@ The three original XL arenas start with three throwable crates on the central de
 
 One grip drags. Add the second to lift overhead, then release one to lower. On a controller, hold **LT + RT** to lift. **Right stick** orbits the camera at your normal sensitivity. You can look around while standing still without turning the carrier or winding up a throw. Move with the left stick to face the direction you want to throw.
 
-Hold **D-pad left or right** to spin. You can still look around while spinning. Press **X** to throw, or release the last trigger during a fast spin to sling the opponent sideways. A slow release drops them. B shoves.
+Hold **D-pad left or right** to spin. You can still look around while spinning. Press **X** to throw, or release the last trigger during a fast spin to sling the opponent sideways. A slow release drops them. While lifting someone on your own, press **Shove** (V, Y, B or Push) to launch them upward.
 
 For a **power throw**, hold a player, crate or ball and turn quickly in one direction. Throw when the power prompt appears. Reversing or stopping loses the boost. On keyboard hold Z or X to spin while carrying. Left Shift with A or D also spins in place. The arrow player holds U or O to spin. Mouse drag, comma and period, and touch swipes always turn the camera. On touch the Jab and Cross buttons become Spin L and Spin R while carrying. For a cooperative lift both partners must raise the opponent.
 

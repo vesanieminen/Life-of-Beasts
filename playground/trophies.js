@@ -1,4 +1,5 @@
 import {jobNames,starNames} from './progress.js'
+import {rewards} from './catalog.js'
 
 const $=id=>document.getElementById(id)
 const shapes={
@@ -25,10 +26,13 @@ function medals(s){
    ['cup','Champion','Win a battle',s.win,1],
    ['medal','All-rounder','Finish every job',s.jobs.length,jobNames.size],
    ['star','Star collector','Find every star',s.stars.length,starNames.length],
-   ['crown','Trendsetter','Own every item',s.pieces,s.stock]
+   ['crown','Trendsetter','Own all shop items',s.pieces,s.stock]
  ]
 }
-const earned=s=>medals(s).filter(([,,,n,goal])=>n>=goal).map(([,name])=>name)
+const earned=s=>[
+ ...medals(s).filter(([,,,n,goal])=>n>=goal).map(([,name])=>name),
+ ...rewards.filter(r=>(r.career?s.best:s.stars.length)>=r.target).map(r=>r.name)
+]
 const quantity=(n,name)=>n+' '+name+(n===1?'':'s')
 
 export function makeTrophies(profiles){
@@ -65,7 +69,7 @@ export function makeTrophies(profiles){
    $('collection').innerHTML=`
     <div class="tally"><span>${have} / ${goal}</span><div><div style="width:${100*have/goal}%"></div></div>
       ${profile.saved?caption:'Unsaved progress'}</div>
-    <div class="prizes ${page===1?'starList':''}">${entries.map(([shape,name,tip,n,target])=>{
+    <div class="prizes ${page!==0?'starList':''}">${entries.map(([shape,name,tip,n,target])=>{
       const done=n>=target
       return `<div class="prize ${done?'won':''}">
        ${icon(shape)}<div>${name}${tip?'<div class="mission">'+tip+'</div>':''}</div>
@@ -87,16 +91,16 @@ export function makeTrophies(profiles){
      return
    }
    pending.clear()
-   toast.innerHTML=icon('medal')+'<div>Medal earned<div>'+lines.join('<br>')+'</div></div>'
+   toast.innerHTML=icon('medal')+'<div>Unlocked<div>'+lines.join('<br>')+'</div></div>'
    toast.hidden=false
    clearTimeout(timer)
    timer=setTimeout(()=>toast.hidden=true,3200)
  }
  profiles.forEach((p,i)=>{
    let seen=earned(p.stats)
-   p.onProgress(restored=>{
+   p.onProgress((restored,promotion)=>{
      const now=earned(p.stats)
-     for(const name of now)if(!restored&&!seen.includes(name)){
+     for(const name of promotion?[...now,promotion]:now)if(!restored&&!seen.includes(name)){
        if(!pending.size)queueMicrotask(()=>announce(p.saved))
        if(!pending.has(name))pending.set(name,[])
        pending.get(name).push('P'+(i+1))

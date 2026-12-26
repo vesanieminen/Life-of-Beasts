@@ -71,10 +71,22 @@ export function createGait({scene,hero,spine,chest,neck,head,limbs,group,egg}){
    if(player.captive)spine.rotation.x-=player.lift?.18:.04
    const tuck=player.tuck||0
    spine.rotation.x+=tuck*.5;neck.rotation.x+=tuck*.23
+   const motion=player.motion,slip=player.stumble||0
+   const shape=motion?Math.sin(motion.t*Math.PI):0
+   const slide=motion?.type==='slide'?Math.min(1,shape*2):0
+   const vault=motion?.type==='vault'?shape:0
+   const climb=player.climbing?Math.sin(player.climbing*10):0
+   spine.rotation.x+=.59*slip-.98*slide+.31*vault
+   spine.rotation.z+=.24*slip
+   neck.rotation.x+=.5*slide-.22*slip
+   hero.translateY(-.1*slip-.51*slide)
    const brace=Math.sin(Math.PI*recovery)
+   const kneel=brace*(1-recovery)
+   spine.rotation.x+=.59*kneel
+   spine.rotation.z+=kneel*.25
    spine.rotation.x+=brace*(prone?-.36:.52)
    neck.rotation.x+=brace*(prone?.28:-.24)
-   hero.translateY(-.1*brace)
+   hero.translateY(-.1*brace-.3*kneel)
    chest.updateWorldMatrix(true,false)
    head.rotation.set(-gait*.085,wave*gait*.1,shift*gait*.032)
    for(const l of limbs){
@@ -99,6 +111,15 @@ export function createGait({scene,hero,spine,chest,neck,head,limbs,group,egg}){
        }
        if(tuck)wrist.lerp(new T.Vector3(s*.31,-.08,.46).applyQuaternion(hero.quaternion).add(hero.position),tuck)
        if(brace>0)wrist.lerp(new T.Vector3(s*.43,-.22,prone?.4:-.31).applyQuaternion(hero.quaternion).add(hero.position),brace)
+       if(kneel>0)wrist.lerp(new T.Vector3(s*.43,-.58,.23).applyQuaternion(hero.quaternion).add(hero.position),kneel*1.6)
+       if(slip||slide||vault)wrist.lerp(new T.Vector3(s*.44,.2*slip-.29*slide-.36*vault,.64*slip-.23*slide+.38*vault).applyQuaternion(hero.quaternion).add(hero.position),Math.min(1,slip+slide+vault))
+       if(player.climbing)wrist.set(s*.32,.45+s*.29*climb,.48).applyQuaternion(hero.quaternion).add(hero.position)
+       const target=player.moving||player.ride?.wrist||(s>0&&player.fishing)
+       if(target){
+         wrist.copy(target)
+         if(player.moving||player.ride)wrist.add(new T.Vector3(.19*s,.07,0).applyQuaternion(hero.quaternion))
+         wrist.sub(pivot).clampLength(0,.91).add(pivot)
+       }
        if(player.captive&&(player.lift||(s>0?player.left:player.right))){
          const contact=new T.Vector3(s*.34,player.lift?-.26:0,-.19).applyQuaternion(hero.quaternion).add(player.captive.pos)
          wrist.copy(contact).sub(pivot).clampLength(0,player.lift?1.69:.71).add(pivot)
@@ -123,6 +144,14 @@ export function createGait({scene,hero,spine,chest,neck,head,limbs,group,egg}){
      const ankle=new T.Vector3(s*.176,-.739+lift*(.17+.115*run)*gait+air*(.136+s*.07+clamp(vy*.01,-.05,.05)),travel*gait+air*s*.15)
      if(tuck){ankle.y+=tuck*(.4+s*.1);ankle.z+=tuck*.26}
      if(brace>0){ankle.y+=brace*(.18+.07*s);ankle.z+=brace*(prone?-.19:.18)}
+     if(kneel>0)ankle.z+=s*.5*kneel
+     if(slip)ankle.z+=.21*slip*s
+     if(slide){
+       hip.y-=.47*slide
+       ankle.lerp(new T.Vector3(s*.22,-.74,.61+s*.14),slide)
+     }
+     if(vault){ankle.y+=vault*.4;ankle.z+=vault*(s*.27+.15)}
+     if(player.climbing)ankle.set(s*.19,-.48-.2*climb*s,.35)
      if(s<0&&kick){
        ankle.lerp(new T.Vector3(-.15,a.linked?.37:.04,a.linked?1.02:.86),kick)
        ankle.y+=Math.sin(kick*Math.PI)*.17

@@ -1,5 +1,6 @@
+import {contractBoard} from './contract-board.js'
 const $=id=>document.getElementById(id)
-export function makeMenu({renderer,wardrobe,trophies,keyboard,saves,previewArena,enter,pause,rebuild,recall,map,toggleArrows}){
+export function makeMenu({getBay,getPlayers,career,renderer,wardrobe,trophies,keyboard,saves,previewArena,enter,pause,rebuild,recall,map,toggleArrows}){
  const home=$('home'),panel=document.querySelector('aside'),setup=$('setup')
  const article=panel.querySelector('article')
  let screen='',parent='',dirty=true,focus=null,shopper=null
@@ -18,7 +19,7 @@ export function makeMenu({renderer,wardrobe,trophies,keyboard,saves,previewArena
  function options(){
    return [...scope().querySelectorAll('button,input,select')].filter(e=>!e.disabled&&e.getClientRects().length)
  }
- function show(name,previous='',buyer=null){
+ function show(name,previous='',buyer=null,slot){
    keyboard.close();saves.close()
    shopper=buyer
    parent=previous;screen=name
@@ -28,6 +29,8 @@ export function makeMenu({renderer,wardrobe,trophies,keyboard,saves,previewArena
    $('pauseActions').hidden=name!=='Paused'
    $('guide').hidden=name!=='Controls'
    trophies.show(name==='Trophies')
+   career?.show(name==='My Bay',slot)
+   contracts(name==='Contracts')
    $('options').hidden=name!=='Settings'
    $('roster').hidden=name!=='Local players'
    $('wardrobe').hidden=!shopper&&name!=='Wardrobe'
@@ -74,6 +77,10 @@ export function makeMenu({renderer,wardrobe,trophies,keyboard,saves,previewArena
  $('recall').onclick=()=>{recall();back()}
  $('pause').onclick=()=>show('Paused')
  $('homeHelp').onclick=$('help').onclick=()=>show('Controls')
+ if(career){
+   $('showCareer').onclick=()=>show('My Bay','Paused')
+   $('homeCareer').onclick=()=>show('My Bay','Settings')
+ }
  $('homeTrophies').onclick=()=>show('Trophies')
  $('showTrophies').onclick=()=>show('Trophies','Paused')
  $('homeWardrobe').onclick=()=>show('Wardrobe')
@@ -187,6 +194,7 @@ export function makeMenu({renderer,wardrobe,trophies,keyboard,saves,previewArena
      else activate(el,true)
    }
  }
+ const contracts=contractBoard(getBay,getPlayers,show)
  main()
  return {atHome,open,show,key,pad,roster,
    shop(p){show('Bay Threads','',p)},get shopper(){return shopper},

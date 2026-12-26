@@ -297,7 +297,8 @@ article button:hover,#setup button:hover{background:#ffe488}
 #job{height:auto}
 #job:hover{background:#ffcb33}
 article:has(#atlas:not([hidden])){width:min(870px,95vw);padding:20px 24px}
-#atlas:not([hidden]){display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:20px;font-size:14px}
+#atlas:not([hidden]){display:grid}
+#atlas{grid-template-columns:1fr 1fr;align-items:center;gap:20px;font-size:14px}
 #townMap{width:100%;height:auto;border-radius:20px;touch-action:pan-y}
 #key{display:flex;justify-content:center;gap:10px;font-size:12px;margin:6px 0 0}
 #key span:before{content:'';display:inline-block;width:10px;height:10px;background:#ff82b7;border:2px solid #502687;border-radius:50%;margin-right:4px;vertical-align:-2px}
@@ -326,23 +327,24 @@ article:has(#atlas:not([hidden])){width:min(870px,95vw);padding:20px 24px}
 #scrapCount{white-space:nowrap}
 #atlas:not([hidden])~#panelBack{background:#ffcf47;box-shadow:0 3px #d5982e}
 @media(max-width:680px){
- #atlas{grid-template-columns:1fr;gap:12px}
+ #atlas{grid-template-columns:minmax(0,1fr);gap:12px}
  article:has(#atlas:not([hidden])){width:min(440px,96vw);padding:16px}
- #townMap{width:min(100%,26dvh);margin:auto}
+ #townMap{width:min(100%,28dvh);margin:auto}
+ #requests #pickWork{order:-1}
  #featured{padding:12px 14px}
  #jobTitle{font-size:18px}
  #brief{margin:8px 0;font-size:13px}
  #deliveryInfo,#recyclingInfo{padding:8px 12px}
 }
-@media(max-height:700px) and (min-width:681px), (max-width:680px) and (max-height:810px){
+@media(max-height:700px) and (min-width:681px), (max-width:680px){
  article:has(#atlas:not([hidden])){position:relative}
  article:has(#atlas:not([hidden])) h2{text-align:left;font-size:23px}
  #atlas:not([hidden])~#panelBack{position:absolute;top:15px;right:16px;width:auto;padding:0 12px;font-size:14px;height:32px;margin:0}
 }
 @media(min-width:681px) and (max-height:700px){
- #atlas{grid-template-columns:min(38vw,61dvh) 1fr}
+ #atlas{grid-template-columns:min(39vw,65dvh) minmax(0,1fr)}
 }
-@media(max-width:680px) and (max-height:810px){
+@media(max-width:680px){
  article:has(#atlas:not([hidden])) h2{font-size:min(5.2vw,22px)}
  #atlas:not([hidden])~#panelBack{top:12px;right:10px;font-size:12px;height:29px;padding:0 9px}
 }
@@ -406,6 +408,57 @@ body[data-mode=touch].bay.multi #job{bottom:35px}
 #buyTip{align-self:center;text-align:center;font-size:14px;color:#523580}
 .shopping #checkout{background:var(--yellow);box-shadow:0 3px #d5982e}
 .shopping #checkout:disabled{background:#e2dbed;color:#584879;box-shadow:0 3px #bfafda;cursor:default;transform:none}
+#requests #pickWork{margin:0;height:39px;background:#1a495f;color:white;font-size:15px;box-shadow:0 3px #142c4a}
+#requests #pickWork:hover{background:#08767a}
+@media(min-width:681px) and (max-height:450px){
+ #requests #pickWork{height:30px}
+ #deliveryInfo,#recyclingInfo{padding:5px 10px}
+ #deliveryInfo>div{display:flex;flex-wrap:wrap;column-gap:8px;align-items:center}
+ #requests strong{font-size:13px}
+ #route,#express,#scrapTip{font-size:12px}
+ #atlas{grid-template-columns:min(38vw,58dvh) minmax(0,1fr)}
+}
+#job.contract{background:#5ff4d2}
+.visitShop:is([data-kind=work],[data-kind=door],[data-kind=home]){background:#11646c;box-shadow:0 4px #113653}
+.visitShop:is([data-kind=work],[data-kind=door],[data-kind=home]):before{clip-path:polygon(50% 0,95% 50%,50% 100%,5% 50%)}
+article:has(#contracts:not([hidden])){position:relative;width:min(840px,96vw);padding:19px 22px 24px;max-height:94dvh}
+article:has(#contracts:not([hidden])) h2{text-align:left;margin-bottom:8px}
+#contracts:not([hidden])~#panelBack{position:absolute;top:15px;right:22px;width:78px;height:36px;margin:0}
+#contracts:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 15px}
+#contracts>div{grid-column:1/-1;font-size:15px;text-align:left;color:#10696f}
+#contracts button{display:grid;grid-template-columns:42px 1fr auto;gap:6px 12px;text-align:left;height:auto;align-content:center;padding:11px 15px;box-shadow:0 3px #aec9df;background:#e4f0f6;margin:0;color:#113354;white-space:normal;border-radius:16px}
+#contracts button:is(:hover,[aria-pressed=true]){background:#b8f5db;box-shadow:0 3px #54b890}
+#contracts button:disabled{opacity:.68}
+#contracts svg{background:#48d6d1;stroke:#143452;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.4;fill:none;border-radius:13px;width:42px;height:42px;padding:4px}
+#contracts [data-id=rescue] svg,#contracts [data-id=food] svg{background:#ff9978}
+#contracts [data-id=build] svg,#contracts [data-id=pet] svg{background:#ffce61}
+#contracts small,#contracts strong{display:block;line-height:1.13}
+#contracts small{text-transform:uppercase;letter-spacing:1px;font-size:10px;color:#0b686e;margin-bottom:3px}
+#contracts strong{font-size:18px}
+#contracts b{background:#ffda69;padding:5px 9px;border-radius:20px;font-size:14px;align-self:center}
+#contracts span:last-child{grid-column:1/-1;font-size:13px;line-height:1.32}
+#contracts button:last-child{display:block;text-align:center;background:#ffda69;box-shadow:0 3px #eeb458}
+@media(min-width:681px) and (max-height:650px){
+ #contracts button{padding:9px 13px;gap:4px 11px}
+ #contracts:not([hidden]){gap:10px 13px}
+}
+@media(max-width:370px){
+ #featured{padding:10px}
+ #jobIcon{width:32px;height:32px}
+ #featured button{padding:0 6px;font-size:13px}
+ #featured .row{gap:6px}
+ #jobTitle{font-size:16px}
+ #pay{font-size:12px;padding:4px 6px}
+ #requests #pickWork{padding:0 5px;font-size:14px}
+}
+body[data-mode=touch].driving #actions:has([data-action=KeyT]:not([hidden])){display:flex;align-items:end;gap:12px}
+.driving #actions button[data-action=KeyT]:not([hidden]){display:block;background:#42dbcd}
+@media(max-width:670px){
+ #contracts:not([hidden]){grid-template-columns:1fr}
+ article:has(#contracts:not([hidden])){padding:16px}
+ #contracts:not([hidden])~#panelBack{top:12px;right:15px}
+ #contracts strong{font-size:16px}
+}
 #storeRoute{color:#683099;text-align:center;font-size:13px;margin-top:5px}
 @media(max-width:590px),(max-height:515px){
  #merch button{height:51px;gap:6px;padding:0 8px;font-size:14px}
@@ -565,6 +618,7 @@ body:has(aside:not([hidden])) canvas:not(#fitting){pointer-events:none}
   <div id="saveLook" role="status">Each player has their own look</div>
   <div id="lookActions"><button id="shuffleLook">Shuffle</button><button id="clearLook">Reset</button></div>
  </div>
+ <div id="contracts" hidden></div>
  <div id="atlas" hidden>
   <div id="chart">
    <canvas id="townMap" width="960" height="960" aria-label="Map of Tumble Bay with player positions, job markers, stars and delivery route"></canvas>
@@ -586,13 +640,14 @@ body:has(aside:not([hidden])) canvas:not(#fitting){pointer-events:none}
     <div id="brief"></div><div id="jobStats"></div>
     <div class="row"><button id="skipJob" title="Leave this job and start the next one">Next job →</button><button id="toggleJob">Pause jobs</button></div>
    </div>
+   <button id="pickWork">Contracts · 7 more jobs →</button>
    <div id="deliveryInfo">
     <svg viewBox="0 0 32 32"><rect x="4" y="5" width="24" height="22" rx="3"/><path d="M4 13h24M14 5h4v22h-4z" fill="#fff1d2"/></svg>
-    <div><strong>Parcel delivery · 25 coins</strong><div id="route"></div><div id="express"></div></div>
+    <div><strong id="parcelPay">Parcel delivery · 25 coins</strong><div id="route"></div><div id="express"></div></div>
    </div>
    <div id="recyclingInfo">
     <svg viewBox="0 0 32 32" aria-hidden="true"><path fill-rule="evenodd" d="M9 3H23L30 16L23 29H9L2 16Z M21 16A5 5 0 1 1 11 16A5 5 0 1 1 21 16Z"/></svg>
-    <div><strong>Recycling · 30 coins</strong><div id="scrapTip"></div></div><span id="scrapCount"></span>
+    <div><strong id="recyclePay">Recycling · 30 coins</strong><div id="scrapTip"></div></div><span id="scrapCount"></span>
    </div>
   </div>
  </div>
@@ -620,9 +675,17 @@ body:has(aside:not([hidden])) canvas:not(#fitting){pointer-events:none}
   <h3>Open World</h3>
   Tap the objective, press Tab or use D-pad up to see the map and job board. Follow pink markers to play the featured job. Each win starts a different one. Next job skips the current activity. Pause jobs hides the pink markers and keeps your progress.
   <br><br>Find the gold parcel on the promenade. Bring it to the turquoise ring and release both grips to earn 25 coins. Every other delivery adds a 20-second express bonus worth 10 extra coins. Pause to recover lost cargo. Ride the ferry between the east and west docks or walk around the bay. Explore the footbridge, trampolines and rooftops for 15 stars. Returning to the main menu or resetting starts a fresh session.
-  <h3>Karts &amp; taxis</h3>
+  <h3>Contracts &amp; street calls</h3>
+  Open the map and pick Contracts to try fishing, a two-player sofa move, the fire engine, pizza deliveries, crane work, a lost pup or a breakdown. The featured job waits while you play. Follow the mint diamond. Red dots mark emergencies you can join in the street. Open Contracts again to end a job.
+  <br><br>Interact with F, N for the arrow player, D-pad down or the on-screen prompt. Open cottage doors, cast and reel a fish, take a sofa handle, help a stranded driver or start the crane this way. For fishing, wait for the bobber to dip before reeling. Sell the catch at Market.
+  <h3>My Bay</h3>
+  Open My Bay from Pause, Settings or a home entrance. Buy a house, furnish the room or unlock vehicles for your personal garage. Call a free vehicle near your player in Open World. The speedboat returns to East Dock.
+  <br><br>All 15 jobs have five levels. Promotions add 5 coins each. Jobs get harder as the group levels up. Earn Dragon at level 3 in any job. Find 5, 10 and 15 different stars for Comet boots, a Star wand and Starbound.
+  <h3>Driving &amp; taxis</h3>
   Find a kart near the starting parcel or on the loop road. Stand beside it and use F, N for the arrow player, D-pad down or tap Drive kart. Move forward to accelerate, back to reverse and sideways to steer. Tap Jump to brake, or use Brake on a touchscreen. Use the same interaction again to park and step out.
-  <br><br>Stop at the yellow checker ring for a duck passenger. Follow the mint stop on the map and brake inside it. The driver earns 20 coins. Leaving the kart ends the fare. Wrecked karts return after six seconds if their parking spot is clear.
+  <br><br>Stop at the yellow checker ring for a duck passenger. Follow the mint stop on the map and brake inside it. The driver earns at least 20 coins. Leaving the kart ends the fare. Wrecked karts return after six seconds if their parking spot is clear.
+  <br><br>Interact beside a stopped pickup, fire engine, boat or aircraft to ride with a friend. Stop at a green wrench to repair damage. Use T, K for the arrow player, X on a controller or the touch action to operate special equipment.
+  <br><br>Back a pickup toward a crate or parcel, or face a crate with the forklift. Stop and use the action to load or unload. Aim the fire hose with the camera. Aircraft climb automatically after takeoff. Land over open ground. Dock the boat to return to East Dock.
   <h3>Trophies</h3>
   Visit the medal button on the title screen or Trophies in the pause menu. Track eight medals, jobs and unique stars for each player. Restarting a session brings stars back to the world and keeps your collection.
   <h3>Bay Threads</h3>
@@ -641,14 +704,16 @@ body:has(aside:not([hidden])) canvas:not(#fitting){pointer-events:none}
   <p>Lift / throw<span>Both grips / T · X</span></p><p>Tumble<span>G · D-pad down</span></p>
   <p>Punch<span>Z / X · Mouse · LB / RB</span></p><p>Kick / shove<span>C / V · X / B</span></p><p>Pause / help / reset<span>Esc / H / R</span></p>
   <p>Use weapon<span>T / K · X · Tap Use</span></p>
-  Hold Tumble and move to crawl. When there’s no room to stand, move to crawl out. A brief guard after standing blocks melee hits and grabs. Attacking or gripping ends the guard.
+  Tap Tumble while walking to roll, or while running to slide. Sprint and jump toward low cover to vault. Move into a wall with both grips to climb. Hold a grip against a passing vehicle or under a ledge to hang on. Release the grip or jump to let go.
+  <br><br>Shove while lifting a friend to launch them upward. Hold Tumble while still, then move to crawl. When there’s no room to stand, move to crawl out. A brief guard after standing blocks melee hits and grabs. Attacking or gripping ends the guard.
   <br><br>Open Settings to change the keyboard controls, harbor light or weather.
   <h3>Play together</h3>
   Press Start on each gamepad to join. Hold View to leave. Press 2 for a second keyboard player. Use arrows, comma / period to turn the camera, right Shift to toggle running, Enter to jump, J / L to grip, K to throw, M to fall, U / O to punch and P / Y to kick or shove.
   <h3>Toy weapons &amp; Battle Mode</h3>
   Walk over a colored pad to equip a toy. Face your rival and tap Use once per shot. The pop pistol and sky rocket are single-shot. Try a bubble blower, boxing glove or mallet for more uses. Throw takes priority when carrying. Pads refill after nine seconds. Colored diamonds mark them on XL minimaps.
   <br><br>Rotate all shuffles all 18 arenas. Spinners speed up. Jump over cars and stay clear of descending platforms. If you’re out, your view follows a survivor until the next round.
-  <br><br>In all three modes, kick the floor to break it, smash cover and jump onto clouds. Battle Mode starts with Smash. Be the last player standing. Meteor Shower adds falling meteors that blast holes in the arena. In Hot Potato tag a rival before the bomb goes off. In Crown Rush steal the crown with a hit and wear it for 12 seconds in total to win. In all four match types the last survivor wins a point. Ties score zero. Starting solo adds an arrow-key opponent.
+  <br><br>In all three modes, kick the floor to break it, smash cover and jump onto clouds. Battle Mode starts with Smash. Be the last player standing. Meteor Shower adds falling meteors that blast holes in the arena. In Hot Potato tag a rival before the bomb goes off. In Crown Rush steal the crown with a hit and wear it for 12 seconds in total to win. In all four match types the last survivor wins a point. Ties score zero. With CPU rivals off, starting solo adds an arrow-key player.
+  <br><br>Choose CPU rivals to play alone or fill empty seats. Open Teams &amp; twists for 2v2, CPU skill, gravity, platform strength, weapon pads, Electric tide and Crosswinds. In teams, CPUs fill empty seats and partners share points and crown time. Try New toys for the bouncing Skip disc, Foam fan spread and Plunger pull.
   <br><br>Grab a ledge and jump to climb. Throw a ball through the hoop. In matches, stay out of the water. Use Rotate new to cycle through the twelve new arenas. A flashing red ring marks a falling crate. Dodge it, then use both grips to pick it up. Chain two punches into a punch, kick or shove. Use the right stick, mouse drag or comma / period to look around while carrying. Hold D-pad left or right to spin a rival or cargo. Keyboard players can hold Z / X or U / O to spin. Shift + A/D also works for P1. Throw during a fast turn for extra power. Release both grips to sling a lifted rival sideways. Holds last four seconds with a 1.5 second cooldown. Tap Jump three times to escape.
  </div>
  <button id="panelBack" hidden>Back</button>

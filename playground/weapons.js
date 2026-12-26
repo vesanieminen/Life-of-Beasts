@@ -9,13 +9,17 @@ const toys=[
  {name:'Bubble blower',color:0x24e6e9,ammo:6,speed:18,range:16,push:5,up:4,damage:1,tone:'bounce'},
  {name:'Sky rocket',color:red,ammo:1,speed:14,range:22,push:13,up:8,damage:6,tone:'whip'},
  {name:'Boxing glove',color:0xfa5499,ammo:3,speed:24,range:5,push:9,up:10,damage:3,tone:'swish'},
- {name:'Mallet',color:0xa872ff,ammo:3,range:2.6,push:11,up:5,damage:4,tone:'thump'}
+ {name:'Mallet',color:0xa872ff,ammo:3,range:2.6,push:11,up:5,damage:4,tone:'thump'},
+ {name:'Skip disc',color:0x9de929,ammo:4,speed:22,range:29,push:9,up:5,damage:2,tone:'swish'},
+ {name:'Foam fan',color:0xff7c18,ammo:3,speed:21,range:9,push:8,up:5,damage:1,tone:'pop'},
+ {name:'Plunger',color:0xee3762,ammo:3,speed:19,range:13,push:-9,up:4,damage:2,tone:'bounce'}
 ]
-const [pistol,bubbles,rocket,glove,mallet]=toys
-const free=p=>!p.disabled&&!p.holder&&!p.captive&&!p.limbs.some(l=>l.item)&&!p.attack
+const [pistol,bubbles,rocket,glove,mallet,disc,fan,plunger]=toys
+const free=p=>!p.moving&&!p.fishing&&!p.disabled&&!p.holder&&!p.captive&&!p.limbs.some(l=>l.item)&&!p.attack
+const allied=(p,q)=>p.team&&p.team===q.team
 
 export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
- const root=group(scene),rack=[],shots=[],hands=[]
+ const root=group(scene),rack=[],models=[],shots=[],hands=[]
  let time=0,freePlay=false
  function model(toy){
    const g=new T.Group(),c=toy.color
@@ -43,6 +47,24 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
        barrel(ink,.09,.2,.87)
        for(const z of [-.32,.42])barrel(gold,z,.234,.09)
        egg(g,c,0,.18,.48,.18,.18,.32);tip(.48+.32)
+     }else if(toy===disc){
+       box(g,white,0,.18,.18,.54,.24,.68,.085)
+       for(const y of [.1,.26])box(g,c,0,y,.27,.54,.073,.68,.032)
+       cyl(g,ink,0,.18,.43,.222,.073)
+       cyl(g,c,0,.34,.2,.19,.09);tip(.66)
+     }else if(toy===fan){
+       barrel(white,0,.2,.44)
+       box(g,c,0,.18,.27,.68,.28,.25,.07)
+       for(let i=-2;i<=2;i++){
+         const m=cyl(g,ink,i*.136,.18,.46,.066,.32)
+         m.rotation.set(Math.PI/2,i*.14,0,'YXZ')
+       }
+       tip(.62)
+     }else if(toy===plunger){
+       barrel(c,.03,.19,.44);barrel(white,.3,.085,.38)
+       const cup=cyl(g,c,0,.18,.53,.26,.23,.094)
+       cup.rotation.x=Math.PI/2
+       barrel(ink,.65,.267,.059);tip(.68)
      }else{
        barrel(gold,.13,.15,.4)
        for(let i=0;i<4;i++)barrel(ink,i*.085,.16,.042)
@@ -51,30 +73,38 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
    }
    return g
  }
- // Clone the five models once. Geometry is shared between pads and hands.
+ // Keep five active pads. Remix the models without allocating new hands.
  for(const toy of toys){
    const pad=group(root),item=model(toy)
    cyl(pad,ink,0,.051,0,.59,.1)
    cyl(pad,toy.color,0,.114,0,.56,.052)
    cyl(pad,white,0,.15,0,.38,.034)
    pad.add(item);item.scale.setScalar(1.35)
-   rack.push({toy,pad,item})
+   models.push({toy,pad,item})
  }
- for(let i=0;i<4;i++)hands.push(rack.map(({item})=>{
+ for(let i=0;i<4;i++)hands.push(models.map(({item})=>{
    const g=item.clone();g.scale.setScalar(1);root.add(g);return g
  }))
- function reset(tiles,players,fixed){
+ function reset(tiles,players,fixed,gear='classic'){
    time=0;freePlay=!!fixed
    for(const s of shots)s.mesh.visible=false
    for(const row of hands)for(const g of row)g.visible=false
-   for(const r of rack){r.pad.visible=false;r.spot=null;r.wait=0}
+   for(const r of models){r.pad.visible=false;r.spot=null;r.wait=0}
+   rack.length=0
+   if(gear==='off')return
+   const choices=models.slice()
+   if(gear==='shuffle')for(let i=choices.length-1;i>0;i--){
+     const j=Math.floor(Math.random()*(i+1))
+     ;[choices[i],choices[j]]=[choices[j],choices[i]]
+   }
+   rack.push(...(gear==='mix'?choices.slice(-5):choices.slice(0,5)))
    const spots=fixed||[]
    if(!fixed){
      const ray=new C.RaycastResult()
      // Prefer panel centers. Smaller arenas may need spare positions
      // around the edges when all four corners are occupied at spawn.
      for(const [u,v] of [[0,0],[1,1],[-1,-1],[1,-1],[-1,1]]){
-      if(u&&spots.length>=toys.length)break
+      if(u&&spots.length>=rack.length)break
       for(const {g,w,d} of tiles){
        const dx=u*(w/2-.8),dz=v*(d/2-.8),y=g.position.y
        const x=g.position.x+dx,z=g.position.z+dz
@@ -128,7 +158,7 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
    fx.burst(center,'score',2);fx.burst(center,'wind',4)
    sound('boom',.81,1,s.owner.pan)
    for(const q of players){
-     if(q.car||q.out||q===s.owner||q===primary)continue
+     if(q.car||q.out||q===s.owner||q===primary||allied(s.owner,q))continue
      const d=q.pos.vsub(center),distance=d.length()
      if(distance>3.6||!clearReach(q,center))continue
      hitPlayer(s.owner,q,rocket,d.unit(),1-distance*.14)
@@ -160,7 +190,7 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
      // A wide swing can hit several rivals, but never through cover.
      for(const q of players){
        const d=q.pos.vsub(p.pos)
-       if(q.car||q.out||q.guard>0||q===p||d.length()>toy.range||d.dot(dir)<.16*d.length()||!clearReach(p,q.pos))continue
+       if(q.car||q.out||q.guard>0||q===p||allied(p,q)||d.length()>toy.range||d.dot(dir)<.16*d.length()||!clearReach(p,q.pos))continue
        hitPlayer(p,q,toy,d.unit())
      }
      const ray=new C.RaycastResult(),end=p.pos.vadd(dir.scale(1.45))
@@ -176,7 +206,7 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
    // sight line. The projectile itself travels only along the barrel's path.
    let best=toy.range,target
    for(const q of players){
-     if(q===p||q.out||q.car)continue
+     if(q===p||q.out||q.car||allied(p,q))continue
      const d=q.pos.vsub(p.pos),dist=d.length()
      if(dist>=best||d.dot(dir)<.963*dist||!clearReach(p,q.pos))continue
      best=dist;target=q.pos
@@ -188,15 +218,32 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
      target=ray.hitPointWorld
    const delta=target?.vsub(origin)
    const aim=!close&&delta&&delta.dot(dir)>.05?delta.unit():dir
+   let mask=~p.core.collisionFilterGroup
+   for(const q of players)if(allied(p,q))mask&=~q.core.collisionFilterGroup
+   const touched=toy===fan?new Set():null
+   for(const angle of toy===fan?[0,-.17,.17,-.34,.34]:[0]){
+     const c=Math.cos(angle),s=Math.sin(angle)
+     const path=new C.Vec3(aim.x*c+aim.z*s,aim.y,aim.z*c-aim.x*s)
+     launch(p,toy,path,origin,breech,close,mask,touched)
+   }
+ }
+ function launch(p,toy,aim,origin,breech,close,mask,touched){
    let shot=shots.find(s=>!s.mesh.visible&&s.toy===toy)
    if(!shot){
-     const mesh=group(root),r=toy===pistol?.1:toy===glove?.26:.19
-     egg(mesh,toy===glove?red:toy.color,0,0,0,r,r,toy===rocket?.36:r)
-     egg(mesh,white,r*.4,r*.55,r*.57,r*.235)
-     if(toy!==bubbles)egg(mesh,gold,0,0,-r*1.6,r*.67,r*.67,r*1.8)
+     const mesh=group(root),r=toy===pistol||toy===fan?.1:toy===glove?.26:.19
+     if(toy===disc){
+       cyl(mesh,ink,0,0,0,.31,.095);cyl(mesh,toy.color,0,.04,0,.26,.074)
+     }else if(toy===plunger){
+       cyl(mesh,toy.color,0,0,0,.24,.2,.1).rotation.x=Math.PI/2
+       cyl(mesh,white,0,0,-.23,.049,.35).rotation.x=Math.PI/2
+     }else{
+       egg(mesh,toy===glove?red:toy.color,0,0,0,r,r,toy===rocket?.36:r)
+       egg(mesh,white,r*.4,r*.55,r*.57,r*.235)
+       if(toy!==bubbles)egg(mesh,gold,0,0,-r*1.6,r*.67,r*.67,r*1.8)
+     }
      shots.push(shot={mesh,toy})
    }
-   Object.assign(shot,{owner:p,dir:aim,pos:origin,breech,close,remaining:toy.range})
+   Object.assign(shot,{owner:p,dir:aim,pos:origin.clone(),breech,close,mask,touched,bounces:0,remaining:toy.range})
    shot.mesh.visible=true;shot.mesh.position.copy(origin)
    shot.mesh.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3().copy(aim))
  }
@@ -232,7 +279,7 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
      const {owner,dir,toy,pos}=s
      const travel=Math.min(s.remaining,dt*toy.speed),end=pos.vadd(dir.scale(travel))
      s.remaining-=travel
-     const mask={collisionFilterMask:~owner.core.collisionFilterGroup}
+     const mask={collisionFilterMask:s.mask}
      // Check the arm and the barrel once. An overlapping wall or a rival
      // at point-blank range must intercept even a single-use weapon.
      const blocked=s.breech&&(world.raycastClosest(owner.pos,s.breech,mask,ray)||
@@ -245,8 +292,19 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
      s.mesh.visible=false
      const at=hit?ray.hitPointWorld:end
      const q=hit&&players.find(p=>p.core.collisionFilterGroup===ray.body.collisionFilterGroup)
+     const target=q||ray.body?.piece||ray.body
+     if(hit&&s.touched?.has(target))continue
+     if(hit)s.touched?.add(target)
      if(q)hitPlayer(owner,q,toy,dir)
-     else if(hit)hitObject(owner,ray.body,toy,dir,at)
+     else if(hit){
+       hitObject(owner,ray.body,toy,dir,at)
+       if(toy===disc&&!blocked&&!ray.body.mass&&s.bounces<2&&s.remaining>.1){
+         const n=ray.hitNormalWorld
+         dir.vsub(n.scale(2*dir.dot(n)),dir)
+         pos.copy(at.vadd(dir.scale(.045)))
+         s.mesh.position.copy(pos);s.mesh.visible=true;s.bounces++
+       }
+     }
      if(toy===rocket)blast(s,players,at.vsub((blocked?ray.rayToWorld.vsub(ray.rayFromWorld).unit():dir).scale(.045)),q,hit&&ray.body.piece)
      else{
        fx.burst(at,toy===bubbles?'wind':'hit',.85)
