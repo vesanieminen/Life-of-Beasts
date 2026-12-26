@@ -1,7 +1,26 @@
 import * as C from 'cannon-es'
-export const titles=['Practice Pier','Beacon Spin','Reef Crossing','Breakaway Bay','Lantern Heights','Tidal Works','Cloud Citadel']
+import {registerBattles} from './battles.js'
+
+// Each formation describes one corner (x, z, deck height). z=0 means
+// four cardinal points. A duel always gets opposite points, even at height.
+function formation([x,z,h=0],count){
+ const spots=(z?[[x,z],[-x,-z],[x,-z],[-x,z]]:[[x,0],[-x,0],[0,x],[0,-x]])
+   .map(([x,z])=>({x,z,h}))
+ if(count===2){
+   const first=Math.floor(Math.random()*4)
+   return [spots[first],spots[first^1]]
+ }
+ for(let i=3;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1))
+   ;[spots[i],spots[j]]=[spots[j],spots[i]]
+ }
+ return spots.slice(0,count)
+}
 export function createArenas({world,scene,group,body,box,cyl,egg}){
- const sets=[]
+ const maps=[{name:'Practice Pier'}]
+ function register(name,tip,starts,build,options={}){
+   maps.push({name,tip,starts,build,...options})
+ }
  const ivory=0xfff4ce,navy=0x203759,yellow=0xffce36
  function arena(){
    const root=group(scene),bodies=[],updates=[],tiles=[]
@@ -22,11 +41,10 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
      return {g,b}
    }
    root.visible=false
-   sets.push({root,bodies,updates,tiles})
-   return {root,solid,tile,updates}
+   return {root,solid,tile,updates,tiles,bodies,triggers:[]}
  }
- {
-   const {root,solid,tile,updates}=arena()
+ register('Beacon Spin','Jump the accelerating sweeper. Watch for cargo from above.',
+   [[4.7,4.7],[5.35,3.8],[5.48,5.48]],({root,solid,tile,updates})=>{
    tile(0,0,13,13,0x276aaa)
    for(let i=0;i<32;i++){
      const a=i*Math.PI/16
@@ -44,9 +62,9 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
      bar.quaternion.setFromAxisAngle(new C.Vec3(0,1,0),angle)
      bar.angularVelocity.y=.72+.016*t;bar.aabbNeedsUpdate=true
    })
- }
- {
-   const {root,tile}=arena()
+ },{drops:[[3,3],[4.4,1.3],[1.35,4.4],[2.5,1.55]]})
+ register('Reef Crossing','Leap between coral banks and the raised center island.',
+   [[5.1,2.4],[4.7,4.7,.85],[5.5,4.95,.85]],({root,tile})=>{
    tile(0,0,4.6,4.6,0xffaa34,.67)
    for(const s of [-1,1]){
      tile(s*5.1,0,3.8,12,0x0ca7a7)
@@ -59,9 +77,9 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
        egg(buoy,yellow,0,.65,0,.22)
      }
    }
- }
- {
-   const {tile,updates}=arena()
+ },{drops:[[5,1.9],[5.3,4.75,.85],[0,0,.67]]})
+ register('Breakaway Bay','Leave flashing panels before they sink. The center stays.',
+   [[2.85,2.85],[5.7,2.85],[2.85,5.7],[5.7,0]],({tile,updates})=>{
    const order=[0,24,4,20,2,22,10,14,1,23,5,19,3,21,9,15,6,18,8,16,7,17,11,13]
    for(let i=0;i<25;i++){
      const {g,b}=tile((i%5-2)*2.85,(Math.floor(i/5)-2)*2.85,2.8,2.8,i%2?0x8462cc:0xb47cdf)
@@ -74,7 +92,7 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
        b.position.y=g.position.y-.35;b.aabbNeedsUpdate=true
      })
    }
- }
+ })
  // Large arenas share a 12 m starting square. All routes have a return
  // landing within one running double jump. Phase offsets stagger hazards.
  function moving(a,x,z,w,d,color,h,axis,amplitude,frequency,phase){
@@ -109,8 +127,9 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
    for(let i=1;i<w;i++)box(g,0x203759,i-w/2,.016,0,.033,.014,d-.56)
  }
  // Lantern Heights: linked temple roofs, narrow ridge bridges and high gates.
- {
-   const a=arena(),red=0xc33c42,jade=0x187d83
+ register('Lantern Heights','Fight across temple roofs, narrow bridges and lifts.',
+   [[4,3.8],[10,12.7,3.8],[18,18,6],[11,5,2.7]],a=>{
+   const red=0xc33c42,jade=0x187d83
    roof(a,0,0,12,12,0,jade)
    for(const s of [-1,1]){
      roof(a,s*10,0,6,6,1.55,red)
@@ -136,10 +155,10 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
        a.solid(s*11,7.53,u*11,6.5,.7,.76)
      }
    }
- }
+ },{xl:true,stock:true})
  // Tidal Works: four spinning ship decks and shuttles along the outside.
- {
-   const a=arena()
+ register('Tidal Works','Dodge four turbines and ride shuttles along the edge.',
+   [[4.3,4.3],[7.6,7.6,1.4],[16.4,16.4,1.4],[19,14,1.1]],a=>{
    a.tile(0,0,12,12,0x167fa5)
    for(const s of [-1,1]){
      a.tile(s*11,0,8,3,0xe68b3b,.7)
@@ -165,10 +184,11 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
        egg(crane,0xe94833,-s*7,5.5,0,.39)
      }
    }
- }
+ },{xl:true,stock:true})
  // Cloud Citadel: outer ring, suspended courts and a central lift.
- {
-   const a=arena(),purple=0x7051bc,pink=0xe24b89
+ register('Cloud Citadel','Use the center lift to reach the outer courts.',
+   [[3.35,3.35],[6,6,1.3],[11,11,3.55],[19,11,5.25],[19,0,5.25]],a=>{
+   const purple=0x7051bc,pink=0xe24b89
    a.tile(0,0,12,12,purple)
    moving(a,0,0,4,4,yellow,2.93,'y',2.93,.62,-Math.PI/2)
    for(const s of [-1,1]){
@@ -192,15 +212,40 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
        }
      }
    }
+ },{xl:true,stock:true})
+ const firstNew=maps.length
+ registerBattles({register,group,box,cyl,egg,moving,rotor,ivory,navy,yellow})
+ // Only construct an arena when selected or previewed.
+ function load(id){
+   const map=maps[id]
+   if(!map.layout){
+     const a=arena()
+     map.build(a)
+     for(const update of a.updates)update(0)
+     map.layout=a
+   }
+   return map.layout
  }
- let active
+ let active,config
  return {
+   maps,firstNew,load,
    get tiles(){return active?.tiles||[]},
+   get current(){return config},
+   starts(count){
+     const choices=config.starts.length===1?config.starts:config.starts.filter(row=>row!==config.last)
+     const row=choices[Math.floor(Math.random()*choices.length)]
+     config.last=row
+     return formation(row,count)
+   },
    use(id){
      if(active){active.root.visible=false;active.bodies.forEach(b=>world.removeBody(b))}
-     active=sets[id-1]
+     config=id>0?maps[id]:null
+     active=config?load(id):null
      if(active){active.root.visible=true;active.bodies.forEach(b=>world.addBody(b));this.step(0)}
    },
-   step(t){active?.updates.forEach(fn=>fn(t))}
+   step(t){active?.updates.forEach(fn=>fn(t))},
+   interact(p,fx,sound,t){
+     if(!p.disabled&&!p.holder)for(const trigger of active.triggers)trigger(p,fx,sound,t)
+   }
  }
 }

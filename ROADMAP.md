@@ -7,8 +7,10 @@ Use these IDs in commits and future tickets. Everything unchecked is proposed wo
 - [x] Loose object strikes, contextual facial expressions and player slide-off on landing.
 - [x] **P04a** Automatic two-hand lift, protected release, forced drop, quicker attacks, same-target combos, uppercut, high kick and power push.
 - [x] Solid hoop and supports, momentum-based crate knockdowns, directional double jump and tucked somersaults.
-- [x] Three XL maps with moving platforms, branching routes, cargo and per-player minimaps.
-- [x] Local last-player-standing matches, selectable point targets, timers and six rotating arenas.
+- [x] Four XL maps with moving platforms, branching routes, cargo and per-player minimaps.
+- [x] Local last-player-standing matches with point targets, timers, 18 arena previews and rotations for all arenas or the twelve new ones.
+- [x] Falling crates on ten arenas with a warning marker, impact knockdowns and reusable cargo.
+- [x] Faster walking and sprinting, randomized starts including outer rooftops, opposite duel starts and mirrored four-player formations.
 - [x] Neck anchoring, boot alignment, higher jumps and single-carrier turning.
 - [x] Embedded sound effects, harbor ambience, mute, separate levels and audio smoke test.
 - [x] P02 first pass. Animated fall entry, point velocities, nearby obstruction check, orientation-dependent recovery and 100 flat-ground trials.

@@ -237,6 +237,10 @@ const fs=require('fs'),{chromium}=require('playwright')
  for(const id of [4,5,6]){
    $('level').value=id;startMatch();run(150)
    check(match.id===id&&!a.out&&!b.out&&activeProps.length===3&&activeProps.every(o=>o.b.world===world),'arena '+id)
+   // This jump exercises the same central-deck route on every XL map.
+   // Fixed staging keeps the crate in front of P1 even after a rooftop start.
+   a.spawn();b.spawn()
+   move(a,-3.8,1.1,2.75);move(b,3.8,1.1,2.75);run(24)
    const box=activeProps[0].b
    a.place(box,a.pos.x,.51,a.pos.z-1.15)
    keys.add('KeyQ');keys.add('KeyE');run(45)
@@ -305,6 +309,117 @@ const fs=require('fs'),{chromium}=require('playwright')
    check(!bay&&!parcel.world&&activeProps.length===3&&match.id===4,'match after world')
    freePlay();leave(players[1])
  }
+ window.versusTests=()=>{
+   const check=(v,m)=>{if(!v)throw Error(m)}
+   const run=n=>{while(n--)tick()}
+   const a=players[0]
+   keys.clear();reset();run(28)
+   keys.add('KeyS');run(34)
+   check(a.core.velocity.z>4.3&&a.core.velocity.z<4.6,'walk '+a.core.velocity)
+   keys.add('ShiftLeft');run(30)
+   check(a.core.velocity.z>7.2&&a.core.velocity.z<7.6,'sprint '+a.core.velocity)
+   keys.clear()
+   function start(id){$('level').value=id;startMatch()}
+   $('limit').value='0'
+   for(const [selection,first] of [[0,1],[-2,7]]){
+     start(selection)
+     for(let id=first;id<=18;id++){
+       check(match.id===id,'rotation '+id)
+       const [p,q]=players
+       check(p.pos.x===-q.pos.x&&p.pos.z===-q.pos.z&&p.pos.y===q.pos.y,'opposite duel '+id)
+       beginRound()
+     }
+     check(match.id===first,'wrap '+first)
+   }
+   const c=join(2)
+   for(let id=1;id<=18;id++){
+     start(id)
+     check(new Set(players.map(p=>p.pos.toString())).size===3,'three starts '+id)
+   }
+   const d=join(3)
+   let patterns=0,sky=0
+   for(let id=1;id<=18;id++){
+     const config=arenas.maps[id],options=config.starts
+     const checkMap=(v,msg)=>check(v,config.name+' '+msg)
+     start(id)
+     const prev=config.last
+     beginRound()
+     checkMap(config.last!==prev,'repeated formation')
+     // Force each possible draw through the actual round setup and physics.
+     for(const row of options){
+       config.starts=[row];start(id)
+       const initial=players.map(p=>p.pos.clone())
+       checkMap(new Set(initial.map(v=>v.toString())).size===4,'overlap')
+       for(const [i,{x,y,z}] of initial.entries()){
+         const {face}=players[i],r=Math.hypot(x,z)
+         checkMap(initial.every(v=>v.y===y&&Math.abs(Math.hypot(v.x,v.z)-r)<.001),'uneven start')
+         checkMap(initial.some(v=>v.x===-x&&v.z===-z),'asymmetry')
+         checkMap(x*Math.sin(face)+z*Math.cos(face)<-r+.001,'facing')
+       }
+       run(65)
+       for(const [i,p] of players.entries()){
+         const {x,y,z}=initial[i]
+         checkMap(!p.out&&!p.limp&&Math.hypot(p.pos.x-x,p.pos.z-z)<.15&&Math.abs(p.pos.y-y+.21)<.09,
+           'unsafe start '+initial[i]+' -> '+p.pos)
+       }
+       patterns++
+     }
+     config.starts=options
+     match.time=2.69;run(3)
+     if(!config.drops){
+       checkMap(!drops.target&&activeProps.length===(config.stock?3:0),'unexpected cargo')
+       continue
+     }
+     const spot=drops.target?.clone()
+     checkMap(spot&&activeProps.length===0,'missing warning')
+     run(106)
+     checkMap(!activeProps.length,'early release')
+     run(10)
+     const b=activeProps[0]?.b
+     checkMap(b?.world===world&&b.position.x===spot.x&&b.position.z===spot.z&&
+       b.position.y>spot.y+8&&b.velocity.y<0,'falling crate')
+     run(118)
+     checkMap(!drops.target,'stale warning')
+     sky++
+   }
+   check(sky===10,'drop arenas')
+   leave(d);leave(c)
+   function move(x,z,y=.9){
+     const delta=V(x-a.pos.x,y-a.pos.y,z-a.pos.z)
+     for(const body of [a.core,...a.limbs.map(l=>l.b)])body.position.vadd(delta,body.position)
+   }
+   start(13);run(25);move(1.48,0);run(1)
+   check(a.core.velocity.x>8&&a.stagger>0,'pinball bumper')
+   start(14);run(25);move(0,8);run(12)
+   check(a.core.velocity.x< -2,'conveyor')
+   start(15);run(25);move(7.5,7.5);run(19)
+   check(a.pos.y>3,'spring')
+   // Keep the idle opponent away from every possible landing site.
+   const cargo=arenas.maps[7],layouts=cargo.starts
+   cargo.starts=[[8.2,6.45]]
+   start(7);run(250)
+   move(drops.target.x,drops.target.z);run(196)
+   check(a.limp>0,'direct crate impact')
+   start(7);cargo.starts=layouts;run(375)
+   const crate=activeProps[0].b
+   a.place(crate,a.pos.x+1.1*Math.sin(a.face),.52,a.pos.z+1.1*Math.cos(a.face))
+   keys.add('KeyQ');keys.add('KeyE');run(30)
+   check(a.limbs.some(l=>l.item===crate),'grip dropped crate')
+   for(let i=0;i<4;i++){
+     match.time+=7;run(222)
+     check(activeProps.length<=3&&activeProps.some(o=>o.b===crate)&&a.limbs.some(l=>l.item===crate),'held cargo recycled')
+   }
+   keys.clear();run(2)
+   check(activeProps.length===3,'full crate pool')
+   const lost=activeProps.find(o=>o.b!==crate).b
+   a.place(lost,30,-4,30);run(1)
+   check(!lost.world&&!activeProps.some(o=>o.b===lost),'water cleanup')
+   start(1);run(250);check(drops.target,'Beacon warning')
+   start(3);check(!drops.target&&activeProps.length===0,'round cleanup')
+   freePlay();leave(players[1])
+   check(pierBodies.every(b=>b.world===world),'pier restored after drops')
+   return 'Passed walk, sprint, 18 arenas, both rotations, '+patterns+' four-player formations, duels, trios, bumpers, belts, springs, '+sky+' drop arenas, impact, gripping and cleanup'
+ }
  window.cleanup=()=>{
  navigator.getGamepads=()=>[]
  poll(6000)
@@ -332,6 +447,7 @@ await p.evaluate(()=>document.getElementById('playPier').click())
  await p.evaluate(()=>challengeTests())
  await checkCombat()
  await p.evaluate(()=>bayTests())
+ console.log(await p.evaluate(()=>versusTests()))
  console.log('Passed bay delivery, star, parcel recovery, shared play, ferry, trampoline, water, mode switching')
  console.log('Passed four controllers, movement, grip disconnect, leave, rejoin, keyboard, model, jump, rotating carry, combo finishers, grab cooldown, hold timeout, arena scoring, draws, double jump, hoop, crate knockdown, player slide-off and XL crate jumps')
  }finally{await browser.close()}

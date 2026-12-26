@@ -78,14 +78,28 @@ body.competition[data-mode=touch] #actions,body.competition[data-mode=touch] #st
 #result:empty{display:none}
 @media(max-width:650px){header{display:none}#match{font-size:13px;padding:0 9px}#setup{font-size:14px}}
 </style>
-<dialog id="setup">
-<b>Local match</b>
-<p>Last player on the platform wins a point. Ties score zero. Press Jump again in the air to flip. On XL maps, your marker has a white outline.</p>
-<label>Arena<select id="level"><option value="0">Rotate all</option><option value="1">Beacon Spin</option><option value="2">Reef Crossing</option><option value="3">Breakaway Bay</option><option value="4">Lantern Heights · XL</option><option value="5">Tidal Works · XL</option><option value="6">Cloud Citadel · XL</option></select></label>
-<label>First to<select id="goal"><option>1</option><option selected>3</option><option>5</option><option>7</option><option>10</option></select></label>
-<label>Round time<select id="limit"><option value="45">45 seconds</option><option value="90" selected>90 seconds</option><option value="180">3 minutes</option><option value="0">Unlimited</option></select></label>
-<p>Solo? Start with a second keyboard player or join with another gamepad using Start.</p>
-<div><button id="begin">Start match</button><button id="practice">Practice Pier</button><button id="cancel">Back</button></div>
+<dialog id="setup" aria-labelledby="matchTitle">
+<b id="matchTitle">Local Matches</b>
+<main class="battle">
+ <figure>
+  <canvas id="arenaView" width="720" height="492" aria-label="Arena preview"></canvas>
+  <span id="arenaNo"></span>
+  <span id="arenaDrop" hidden><svg viewBox="0 0 24 24"><path d="M3 8h18v13H3zM4 20 20 9M12 1v5m-3-3 3 3 3-3"/></svg>Crate drops</span>
+  <figcaption><strong id="arenaName"></strong><span id="arenaTip"></span></figcaption>
+ </figure>
+ <form method="dialog" onsubmit="return false">
+  <label for="level">Arena</label>
+  <section class="choose">
+   <button id="arenaPrev" type="button" aria-label="Previous arena"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+   <select id="level"><option value="0">Rotate all</option><option value="-2">Rotate new</option></select>
+   <button id="arenaNext" type="button" aria-label="Next arena"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+  </section>
+  <label>First to<select id="goal"><option>1</option><option selected>3</option><option>5</option><option>7</option><option>10</option></select></label>
+  <label>Round time<select id="limit"><option value="45">45 seconds</option><option value="90" selected>90 seconds</option><option value="180">3 minutes</option><option value="0">Unlimited</option></select></label>
+  <p>Last player standing wins a point. Ties score zero. Starting solo adds a second keyboard player.</p>
+  <div><button type="button" id="begin">Start match</button><button type="button" id="practice">Practice Pier</button><button type="button" id="cancel">Back</button></div>
+ </form>
+</main>
 </dialog><div id="result"></div>
 
 <nav><button id="match">Matches</button><button id="sound" title="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path id="silent" d="M16 9l6 6m0-6-6 6"/></svg></button><button id="local" title="Toggle second keyboard player (2)">+ P2</button><button id="reset" title="Reset session (R)"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="help" title="Controls (H)"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5q-2 1-2 3M12 19h.01"/></svg></button><button id="pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M9 6v12m6-12v12" stroke-width="4"/></svg></button></nav>
@@ -219,6 +233,43 @@ body:has(aside:not([hidden])) canvas{pointer-events:none}
 .bay #job:before{content:"";width:.93em;height:.93em;display:inline-block;background:linear-gradient(90deg,transparent 39%,white 39% 61%,transparent 61%),#cf6c10;border:1.6px solid #944713;border-radius:3px}
 @media(max-width:390px){.bay:not(.multi) #points,.bay:not(.multi) #job{font-size:11px;padding:6px 7px}.bay #job:before{display:none}}
 @media(max-aspect-ratio:84/100){#choices button svg{width:3.1vh;height:3.1vh}#choices button .arrow{width:2.1vh}}
+#setup{width:min(780px,96vw);padding:22px;border-radius:26px;max-height:94dvh}
+#setup .battle{display:grid;grid-template-columns:1.15fr 1fr;gap:22px}
+#setup figure{margin:0;position:relative;background:#173654;border-radius:18px;overflow:hidden;color:white;display:flex;flex-direction:column}
+#arenaView{width:100%;height:auto;min-height:0;flex:1;object-fit:contain;background:#28bdd2}
+#setup figcaption{padding:12px 16px}
+#arenaName{display:block;font-size:21px;margin-bottom:3px}
+#arenaTip{font-size:14px;color:#dcf4ff;line-height:1.34;display:block;min-height:2.68em}
+#arenaNo,#arenaDrop{position:absolute;top:10px;font-size:12px;padding:5px 10px;border-radius:18px}
+#arenaNo{left:10px;background:#163651e8}#arenaDrop{right:10px;background:#ffdd67;color:#163651}
+#arenaDrop svg{vertical-align:middle;width:16px;height:16px;margin-right:5px}
+#setup form{min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+#setup label:first-child{margin:0 0 6px}
+#setup label{gap:4px;margin:6px 0}
+#setup .choose{padding:0;background:none;box-shadow:none;gap:6px;margin-bottom:8px}
+#setup .choose button{margin:0;min-width:38px;width:38px;height:38px;padding:0;border-radius:13px}
+#setup select{height:39px;font-size:15px;min-width:0;max-width:100%}
+#setup #level{width:100%;padding:5px}
+#setup p{font-size:14px;margin:6px 0}
+#setup button{margin-top:7px;height:42px}
+#setup :focus-visible,#setup .padFocus{outline:3px solid #1978a4;outline-offset:1px;box-shadow:none}
+@media(max-width:680px) and (orientation:portrait){
+ #setup{max-width:420px;padding:15px}#setup .battle{grid-template-columns:1fr;gap:12px}
+ #arenaView{flex:none;height:clamp(115px,23dvh,210px)}
+ #setup figcaption{padding:8px 13px}#arenaName{font-size:18px}
+ #arenaTip{font-size:12px;min-height:0}#setup p{font-size:12px}
+ #setup b{font-size:24px;margin-bottom:10px}
+ #setup label{margin:4px 0}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #setup{padding:10px 16px 14px}#setup .battle{grid-template-columns:1fr 1fr;gap:16px}
+ #setup b{font-size:21px;margin-bottom:6px}
+ #setup .choose{margin-bottom:3px}#setup label{margin:2px 0}
+ #setup select,#setup button,#setup .choose button{height:32px;font-size:14px}
+ #setup p,#arenaTip{font-size:12px}#arenaName{font-size:17px}
+ #setup figcaption{padding:7px 12px}
+ #arenaView{height:0;flex:1 1 0px;contain:size}#setup #practice{padding:0 4px}
+}
 </style>
 <main id="home" aria-label="Main menu">
  <div id="choices">
@@ -292,7 +343,7 @@ body:has(aside:not([hidden])) canvas{pointer-events:none}
   <h3>Play together</h3>
   Press Start on each gamepad to join. Hold View to leave. Press 2 for a second keyboard player. Use arrows, comma / period to turn the camera, right Shift, Enter to jump, J / L to grip, K to throw, M to fall, U / O to punch and P / Y to kick or shove.
   <h3>Practice Pier &amp; matches</h3>
-  Grab a ledge and jump to climb. Throw a ball through the hoop. In matches, stay out of the water. Chain two punches into a punch, kick or shove. Spin a held player with the right stick, Shift + A/D or comma / period, then let go. Holds last four seconds with a 1.5 second cooldown. Tap Jump three times to escape.
+  Grab a ledge and jump to climb. Throw a ball through the hoop. In matches, stay out of the water. Use Rotate new to cycle through the twelve new arenas. A flashing red ring marks a falling crate. Dodge it, then use both grips to pick it up. Chain two punches into a punch, kick or shove. Spin a held player with the right stick, Shift + A/D or comma / period, then let go. Holds last four seconds with a 1.5 second cooldown. Tap Jump three times to escape.
  </div>
  <button id="panelBack" hidden>Back</button>
 </article></aside>

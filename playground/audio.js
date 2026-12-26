@@ -57,7 +57,7 @@ export function sound(name,volume=1,pitch=1,pan=0){
  panner.pan.value=Math.min(.8,Math.max(-.8,pan))
  gain.connect(panner).connect(fx)
  const rate=pitch*(.95+Math.random()*.1)
- let node
+ let node,stopAt
  if(clips[name]){
    node=ctx.createBufferSource();node.buffer=clips[name];node.playbackRate.value=rate
    gain.gain.value=volume
@@ -68,7 +68,8 @@ export function sound(name,volume=1,pitch=1,pan=0){
    node.frequency.exponentialRampToValueAtTime((bell?1138:name==='bounce'?65:250)*pitch,now+end*.58)
    gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(volume,now+.005)
    gain.gain.exponentialRampToValueAtTime(.0001,now+end)
-   node.stop(now+end)
+   stopAt=now+end
  }else return
  voices++;node.connect(gain);node.onended=()=>{voices--;panner.disconnect()};node.start()
+ if(stopAt)node.stop(stopAt)
 }

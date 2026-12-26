@@ -68,18 +68,39 @@ Click or tap the game or press a keyboard key to unlock audio if your browser bl
 
 ## Local matches
 
-Select **Matches** to start a last-player-standing competition on one device. Connect the controllers first and press Start on each. Starting solo adds an arrow-key opponent for a second person. Pick first to 1, 3, 5, 7 or 10 points and 45, 90, 180 seconds or unlimited time. The sole survivor wins a point. Simultaneous elimination and timeout score zero. Eliminated players spectate. Changing the roster restarts the round and departing players lose their points. R resets the match. After a win Start also rematches. Select Matches → Practice Pier to return to the pier.
+Select **Local Matches** on the title screen or **Matches** during play to start a last-player-standing competition on one device. Connect the controllers first and press Start on each. Starting solo adds an arrow-key opponent for a second person. Pick first to 1, 3, 5, 7 or 10 points and 45, 90, 180 seconds or unlimited time. The sole survivor wins a point. Simultaneous elimination and timeout score zero. Eliminated players spectate. Changing the roster restarts the round and departing players lose their points. R resets the match. After a win Start also rematches. Select Matches → Practice Pier to return to the pier.
 
-- **Beacon Spin** — Jump the striped sweeper as its rotation speeds up.
+Use the arrows beside **Arena** to see a preview, a tip and the **Crate drops** badge where applicable. Pick one arena, **Rotate all** for all 18 in order, or **Rotate new** for the last 12, beginning with Cargo Clash.
+
+Each round shuffles the players across a different set of starting spots. You start facing the middle. Duels use opposite sides, trios use three distinct spots and four players start in a mirrored formation at the same height and distance from the center. Some XL rounds start on the outer roofs. Your minimap rotates with your camera, with a white outline around your player.
+
+On the ten arenas with **Crate drops**, a bell and a flashing target warn you before a crate falls. A direct hit can knock you down. Dodge, then hold both grips to pick up the crate and throw it at a rival. Up to three crates stay in play. The game reuses unattended crates after they slow down.
+
+### Original arenas
+
+- **Beacon Spin** — Jump the striped sweeper as its rotation speeds up. Watch for falling crates.
 - **Reef Crossing** — Fight across raised islands, lanes and open water.
 - **Breakaway Bay** — Flashing tiles sink in sequence, leaving one safe central tile.
 - **Lantern Heights · XL** — Cross narrow ridge bridges or ride lifts between temple rooftops.
 - **Tidal Works · XL** — Dodge four rotating sweepers and use shuttles along the perimeter.
 - **Cloud Citadel · XL** — Ride the central lift or climb the outer courts.
 
-XL arenas have three throwable crates. Each minimap rotates with its camera. The white outline marks your player.
+The three original XL arenas start with three throwable crates on the central deck.
 
-Choose a single arena or Rotate all. The points competition is local only.
+### New arenas
+
+- **Cargo Clash** — Duck behind shipping containers and grab crates in the lanes.
+- **Twin Turbines** — Dodge two sweepers spinning in opposite directions.
+- **Sundial Peak** — Climb the terraces or ride a lift to the summit.
+- **Driftwood Docks** — Cross the water on moving pontoons.
+- **Rush Hour** — Jump the crossing traffic or take cover on the corner sidewalks.
+- **High Tide** — Leave the striped causeways when they flash red.
+- **Pinball Plaza** — Knock a rival into a bumper to send them flying.
+- **Slipstream** — Follow the conveyor arrows around the open center.
+- **Bounce Brigade** — Use the trampolines to reach the central tower.
+- **Frostbite Floes** — Slide across ice and brake on snow.
+- **Galleon Gap** — Cross between ships before the gangways sink.
+- **Skyline Rush · XL** — Ride lifts to the helipad and fight across the rooftops.
 
 ## Overhead carry and spin release
 

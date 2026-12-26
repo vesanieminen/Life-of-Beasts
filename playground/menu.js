@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id)
-export function makeMenu({renderer,enter,pause,recall,map,toggleArrows}){
+export function makeMenu({renderer,previewArena,enter,pause,recall,map,toggleArrows}){
  const home=$('home'),panel=document.querySelector('aside'),setup=$('setup')
  const article=panel.querySelector('article')
  let screen='',parent='',dirty=true,focus=null
@@ -49,7 +49,7 @@ export function makeMenu({renderer,enter,pause,recall,map,toggleArrows}){
    show('');dirty=true
  }
  function matches(){
-   pause(true);setup.showModal()
+   pause(true);setup.showModal();previewArena()
    select($('level'))
  }
  $('playMatch').onclick=$('match').onclick=matches
@@ -142,7 +142,10 @@ export function makeMenu({renderer,enter,pause,recall,map,toggleArrows}){
    const el=options().find(e=>e===document.activeElement)||options()[0]
    if(!el)return
    if(dx){
-     if(el.tagName==='SELECT')el.selectedIndex=(el.selectedIndex+el.length+dx)%el.length
+     if(el.tagName==='SELECT'){
+       el.selectedIndex=(el.selectedIndex+el.length+dx)%el.length
+       el.dispatchEvent(new Event('change'))
+     }
      else if(el.type==='range'){el.value=+el.value+dx*10;el.dispatchEvent(new Event('input'))}
      else navigate(dx,true)
    }

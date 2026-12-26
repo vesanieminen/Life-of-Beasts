@@ -1,0 +1,287 @@
+import * as C from 'cannon-es'
+
+// Coordinates are in meters. Starts and crate targets are mirrored into the
+// other quadrants. Keep them on clear decks, away from moving geometry.
+export function registerBattles({register,group,box,cyl,egg,moving,rotor,ivory,navy,yellow}){
+ const signs=[-1,1]
+ const coral=0xf84a39,orange=0xff8525,jade=0x18b693,blue=0x2573bc,ink=0x132341,pink=0xf33980
+ function corners(fn){for(const x of signs)for(const z of signs)fn(x,z)}
+ function wall(a,x,z,w,d,h,c,y=0){
+   a.solid(x,y+h/2,z,w,h,d)
+   return box(a.root,c,x,y+h/2,z,w,h,d,.08)
+ }
+ function stripes(root,x,z,n,color){
+   for(let i=0;i<n;i++)box(root,color,x+(i-(n-1)/2)*.48,.038,z,.21,.03,.62).rotation.y=-.46
+ }
+ function tower(a,x,z,w,d,h,c){
+   const {g}=a.tile(x,z,w,d,c,h)
+   wall(a,x,z,w-.46,d-.46,h+.25,navy,-.65)
+   for(let j=1;j<h;j+=1.2)for(const s of signs){
+     box(g,0x55cbdf,0,-j,s*(d/2-.2),w-.86,.49,.09)
+     box(g,0x55cbdf,s*(w/2-.2),-j,0,.09,.49,d-.86)
+   }
+ }
+ // Alternate submerged and raised routes with a flashing edge before descent.
+ function tide(a,x,z,w,d,c,phase){
+   const {g,b}=a.tile(x,z,w,d,c)
+   const top=g.children[1],safe=top.material,warning=safe.clone()
+   for(const side of signs)stripes(g,0,side*(d/2-.62),Math.floor(w*1.52),ivory)
+   warning.color.setHex(0xff473f)
+   a.updates.push(t=>{
+     const u=(t+phase)%10
+     top.material=u>4&&u<5.4&&Math.sin(20*u)>0?warning:safe
+     const depth=Math.max(0,Math.min(1,(u-5.4)*1.6,(10-u)*1.6))
+     g.position.y=-3.3*depth
+     b.position.y=g.position.y-.35;b.aabbNeedsUpdate=true
+   })
+ }
+ function bumper(a,x,z,c){
+   cyl(a.root,ink,x,.3,z,1.02,.6)
+   cyl(a.root,c,x,.68,z,1.16,.33)
+   cyl(a.root,ivory,x,.91,z,.84,.17)
+   const cap=cyl(a.root,c,x,1,z,.66,.15)
+   a.solid(x,.47,z,1.55,.94,1.55)
+   let flash=0
+   a.updates.push(t=>{
+     if(!t)flash=0
+     cap.position.y=1+.22*Math.max(0,1-(t-flash)/.18)*(flash>0)
+   })
+   a.triggers.push((p,fx,sound,t)=>{
+     const dx=p.pos.x-x,dz=p.pos.z-z,d=Math.hypot(dx,dz)
+     if(d>1.63||d<.01||p.pos.y>1.66||p.pos.y<.3||p.stagger>0)return
+     p.core.velocity.set(9*dx/d,4.4,9*dz/d);p.stagger=.18
+     flash=t;fx.burst(p.pos,'hit',.65);sound('bounce',.28,1.27,p.pan)
+   })
+ }
+ function spring(a,x,z,h=0){
+   cyl(a.root,ink,x,h+.09,z,1.43,.18)
+   cyl(a.root,yellow,x,h+.21,z,1.31,.1)
+   cyl(a.root,pink,x,h+.27,z,1.06,.08)
+   for(const s of signs)box(a.root,ivory,x+s*.28,h+.32,z,.83,.03,.18).rotation.y=-s*.69
+   a.triggers.push((p,fx,sound)=>{
+     const v=p.core.velocity
+     if(p.pos.y<h+.58||p.pos.y>h+1.16||v.y>1||Math.hypot(p.pos.x-x,p.pos.z-z)>1.38)return
+     p.doubleLanding=true
+     v.y=15.8;fx.burst({x,y:h+.31,z},'wind',1.8);sound('bounce',.37,.78,p.pan)
+   })
+ }
+ register('Cargo Clash','Use the freight containers for cover. Crates fall in the lanes.',
+   [[5.8,5.6],[8.2,6.45],[3.4,4.9]],a=>{
+   a.tile(0,0,19,16,0x4c6986)
+   corners((s,t)=>{
+     const x=s*5,z=t*2.35,c=s===t?orange:0x159eac
+     wall(a,x,z,5,2,2,c)
+     for(let j=-5;j<=5;j++)box(a.root,navy,x+j*.41,1,z+t, .095,1.78,.11)
+     for(const side of signs)box(a.root,ivory,x+side*2.4,1,z, .12,2.1,2.09)
+     stripes(a.root,x,7.19*t,11,yellow)
+   })
+   for(const s of signs){
+     for(let i=-5;i<=5;i++)box(a.root,ivory,1.69*s,.018,1.32*i,.09,.02,.71)
+     const x=s*11
+     box(a.root,yellow,x,2.6,0,.78,7,.78)
+     box(a.root,yellow,x-.85*s,6,0,3.8,.51,.7)
+     box(a.root,navy,x,5.43,0,1.42,1.23,1.22)
+     box(a.root,0x68ddff,x,5.49,0,1.45,.62,1.28)
+   }
+ },{drops:[[0,0],[.65,5],[5,5],[4.8,0],[8.5,4.7]]})
+ register('Twin Turbines','Two counter-rotating arms guard a pair of narrow crossings.',
+   [[9.5,4.4],[2,4.55],[8.9,4.69]],a=>{
+   for(const s of signs){
+     a.tile(5.85*s,0,10.3,11.4,s>0?0x125ba3:0x057e89)
+     rotor(a,5.85*s,0,0,8.35,s*1.14)
+     for(let i=0;i<24;i++){
+       const angle=i*Math.PI/12
+       box(a.root,yellow,5.85*s+4.53*Math.sin(angle),.03,4.53*Math.cos(angle),.76,.04,.16).rotation.y=angle
+     }
+     a.tile(0,s*3.4,1.4,2.1,yellow)
+   }
+ },{drops:[[3,1.7],[8.4,3.2],[5.75,3.9]]})
+ register('Sundial Peak','Climb the terraced summit or ride the four lifts.',
+   [[7.65,7.65],[3.9,3.9,1.6],[6.6,8.3]],a=>{
+   const sand=0xf5bd58
+   a.tile(0,0,19,19,sand)
+   for(let i=1;i<=3;i++){
+     const w=17-i*4
+     a.tile(0,0,w,w,i===3?0x12b49d:i===2?0xf78e49:0xf7a851,i*.8)
+     wall(a,0,0,w-.2,w-.2,.24,navy,i*.8-.88)
+   }
+   for(const s of signs){
+     moving(a,s*8,0,2.7,4,jade,1.35,'y',1.35,.93,s)
+     moving(a,0,s*8,4,2.7,jade,1.35,'y',1.35,.93,-s)
+   }
+   for(let i=0;i<12;i++){
+     const r=i*Math.PI/6
+     box(a.root,ivory,1.7*Math.sin(r),2.43,1.7*Math.cos(r),.17,.03,.45).rotation.y=r
+   }
+   corners((s,t)=>{
+     const x=10.4*s,z=10.4*t
+     cyl(a.root,sand,x,1.8,z,.56,5.6,.38);cyl(a.root,jade,x,4.55,z,.76,.44)
+     egg(a.root,yellow,x,5.05,z,.46)
+   })
+ },{drops:[[0,0,2.4],[3.4,3.4,1.6],[5.6,2,.8],[7.8,6]]})
+ register('Driftwood Docks','Time your jump from the floating pontoons to the central raft.',
+   [[6.2,6.2],[9.6,9.6],[8,5.4]],a=>{
+   const wood=0xc47a40
+   a.tile(0,0,5.7,5.7,0xed9f50)
+   corners((s,t)=>{
+     const x=7.6*s,z=7.6*t
+     const {g}=a.tile(x,z,6.8,6.8,wood)
+     for(let i=-5;i<=5;i++)box(g,0xe29b5d,0,.023,i*.55,6.26,.032,.48)
+     for(const u of signs){
+       cyl(g,navy,u*3,.32,t*3,.23,1.24)
+       cyl(g,ivory,u*3,.88,t*3,.245,.21)
+     }
+   })
+   for(const s of signs){
+     moving(a,0,6.8*s,4.4,3.4,jade,.2,'x',1.91,.86,s)
+     moving(a,6.8*s,0,3.4,4.4,yellow,.2,'z',1.91,.86,-s)
+   }
+ })
+ register('Rush Hour','Jump the crossing traffic or take shelter on the corner sidewalks.',
+   [[5,5,.18],[7.6,7.6,.18],[6.7,4.4,.18]],a=>{
+   a.tile(0,0,18,18,0x465269)
+   corners((s,t)=>a.tile(5.88*s,5.88*t,6.24,6.24,0xa9bbc0,.18))
+   for(const s of signs){
+     for(let i=0;i<6;i++){
+       box(a.root,ivory,3.66*s,.025,i*.8-2,1.32,.031,.41)
+       box(a.root,ivory,i*.8-2,.025,3.66*s,.41,.031,1.32)
+     }
+     for(let i=0;i<4;i++){
+       box(a.root,yellow,(5.3+i)*s,.032,0,.64,.03,.1)
+       box(a.root,yellow,0,.032,(5.3+i)*s,.1,.03,.64)
+     }
+   }
+   for(const vertical of [false,true]){
+     const car=group(a.root),c=vertical?coral:yellow
+     const b=a.solid(0,.66,0,vertical?1.8:3.3,1.32,vertical?3.3:1.8)
+     b.type=C.Body.KINEMATIC;b.updateMassProperties()
+     if(vertical)car.rotation.y=Math.PI/2
+     box(car,c,0,.61,0,3.3,.73,1.83,.21)
+     box(car,0x85e9fd,0,1.08,0,1.93,.74,1.62,.24)
+     box(car,c,0,1.43,0,1.91,.18,1.68,.083)
+     corners((s,t)=>{
+       egg(car,ink,s*1.05,.34,t*.885,.38,.38,.19)
+       box(car,ivory,s*1.62,.68,t*.5,.1,.22,.33)
+     })
+     const axis=vertical?'z':'x'
+     a.updates.push(t=>{
+       const phase=t*.94+(vertical?Math.PI/2:0)
+       car.position[axis]=b.position[axis]=10.85*Math.sin(phase)
+       b.velocity[axis]=10.85*.94*Math.cos(phase);b.aabbNeedsUpdate=true
+     })
+   }
+ })
+ register('High Tide','The striped causeways flood in pairs. Watch for red flashes.',
+   [[6.7,6.7],[9.1,9.1],[5,8.9]],a=>{
+   a.tile(0,0,6.7,6.7,0x12a8bc)
+   corners((s,t)=>{
+     a.tile(6.9*s,6.9*t,6.72,6.72,s===t?0x377cba:0x1aa892)
+     const x=11.4*s,z=11.4*t
+     for(let i=0;i<5;i++)cyl(a.root,i%2?ivory:coral,x,i*.53,z,.35,.53)
+     egg(a.root,yellow,x,2.57,z,.36)
+   })
+   for(const s of signs){
+     tide(a,0,s*6.9,6.7,6.72,yellow,0)
+     tide(a,s*6.9,0,6.72,6.7,orange,5)
+   }
+ },{drops:[[0,0],[6.7,6.7],[5.55,8.6]]})
+ register('Pinball Plaza','The round bumpers launch players. Aim a rival at one.',
+   [[6,6],[7,4.4],[4.1,6.5]],a=>{
+   a.tile(0,0,16.8,16.8,0x6439bb)
+   bumper(a,0,0,yellow)
+   for(const s of signs){bumper(a,4.9*s,0,pink);bumper(a,0,4.9*s,jade)}
+   corners((s,t)=>{
+     for(let i=0;i<5;i++)cyl(a.root,i%2?ivory:pink,s*(2.44+i*.88),.033,t*(6.5-i*.84),.129,.05)
+     wall(a,7.99*s,7.99*t,.71,.71,1.31,pink)
+     egg(a.root,ivory,7.99*s,1.35,7.99*t,.42)
+   })
+ },{drops:[[3.6,3.6],[6.7,2.35],[2.25,6.7]]})
+ register('Slipstream','Follow the arrows around the express belts. Mind the open center.',
+   [[6.6,6.6],[9.7,9.7],[6.4,9.5]],a=>{
+   corners((s,t)=>a.tile(s*8,t*8,5.9,5.9,0x226797))
+   for(const s of signs)for(const vertical of [false,true]){
+     const x=vertical?s*8:0,z=vertical?0:s*8
+     const w=vertical?4.6:10,d=vertical?10:4.6
+     const {g}=a.tile(x,z,w,d,ink)
+     const axis=vertical?'z':'x',dir=vertical?s:-s
+     const arrows=[]
+     for(let i=0;i<5;i++)for(const r of signs){
+       const m=box(g,yellow,vertical?r*.52:0,.04,vertical?0:r*.52,1.56,.055,.34)
+       m.rotation.y=(vertical?Math.PI/2:0)+(vertical?-1:1)*dir*r*.74
+       arrows.push({m,i})
+     }
+     a.updates.push(t=>{for(const {m,i} of arrows)m.position[axis]=dir*((i*1.8+t*4)%9-4.5)})
+     a.triggers.push(p=>{
+       if(p.pos.y>.97||p.pos.y<.65||Math.abs(p.pos.x-x)>w/2||Math.abs(p.pos.z-z)>d/2)return
+       p.core.velocity[axis]+=dir*1.32
+     })
+   }
+ })
+ register('Bounce Brigade','Launch from pink trampolines to the high center platform.',
+   [[5.6,5.6],[9.5,9.5],[5.7,9.6]],a=>{
+   tower(a,0,0,6.2,6.2,3.5,0xf68730)
+   corners((s,t)=>{
+     a.tile(7.5*s,7.5*t,6.8,6.8,0x1ab8ae)
+     spring(a,7.5*s,7.5*t)
+   })
+   for(const s of signs){
+     a.tile(s*7,0,4.7,5,pink,1.6);a.tile(0,s*7,5,4.7,0x956ada,1.6)
+     spring(a,s*7,0,1.6);spring(a,0,s*7,1.6)
+   }
+ })
+ register('Frostbite Floes','Glide on blue ice. Snowbanks give you traction.',
+   [[5.85,5.85,.29],[8.35,8.35,.29],[5.7,8.25,.29]],a=>{
+   a.tile(0,0,10,10,0x57cef1)
+   for(const s of signs){
+     a.tile(0,s*7.5,4,4.9,0x57cef1);a.tile(7.5*s,0,4.9,4,0x57cef1)
+     for(let i=1;i<5;i++)box(a.root,ivory,s*i,.025,0,.1,.026,1.4).rotation.y=.76
+   }
+   corners((s,t)=>{
+     a.tile(7*s,7*t,5,5,0xf7ffff,.29)
+     for(let i=0;i<3;i++){
+       const x=s*(11+i*.84),z=t*(9-i*1.4)
+       cyl(a.root,0x93d9ed,x,.32,z,1.14,2.1)
+       cyl(a.root,ivory,x,2+i*.5,z,1.16,2.42+i,.05)
+     }
+   })
+ },{ice:true,drops:[[0,0],[3.1,3.1],[7,0]]})
+ register('Galleon Gap','Board the other ship before the gangways retract.',
+   [[6.5,5.3],[8.45,7.7],[4.8,3.55]],a=>{
+   for(const s of signs){
+     const x=s*6.5
+     const {g}=a.tile(x,0,7,18,0xc57843)
+     for(let j=-8;j<=8;j++)box(g,0xe3994a,0,.023,j,6.6,.032,.86)
+     wall(a,x,0,.64,.64,5.2,navy)
+     box(g,navy,0,4.67,0,3.4,.15,.15)
+     for(let i=0;i<4;i++)box(g,i%2?ivory:s===1?coral:blue,i*.74-1.11,3.82,0,.74,1.62,.09)
+     for(let i=-3;i<=3;i++){
+       cyl(g,navy,s*3.3,.27,i*2.38,.18,.61)
+       cyl(g,ivory,s*3.3,.56,i*2.38,.195,.16)
+     }
+     tide(a,0,s*5.25,5.97,2.55,0xd39861,s>0?0:5)
+   }
+   a.tile(0,0,5.97,1.6,0x864127)
+ },{drops:[[6.5,4],[5,7],[8,6]]})
+ register('Skyline Rush','Fight across towers and ride the gold lifts to the helipad.',
+   [[4.7,4.7,3],[11,11,5.4],[18.8,18.8,7.2],[18,0,4.2]],a=>{
+   tower(a,0,0,12,12,3,0x475873)
+   for(const s of signs)box(a.root,ivory,s*1.32,3.044,0,.62,.06,4.8)
+   box(a.root,ivory,0,3.04,0,2.8,.05,.6)
+   for(let i=0;i<32;i++){
+     const r=i*Math.PI/16
+     box(a.root,yellow,4.51*Math.sin(r),3.04,4.51*Math.cos(r),.84,.045,.18).rotation.y=r
+   }
+   corners((s,t)=>{
+     tower(a,s*11,t*11,8,8,5.4,s===t?0x1db598:0xc3508f)
+     tower(a,s*18.6,t*18.6,6,6,7.2,0xf68036)
+     a.tile(s*18,t*10,3.4,10,blue,5.6)
+     a.tile(s*10,t*18,10,3.4,blue,5.6)
+     a.tile(s*6.46,t*6.46,2.35,2.35,pink,4.1)
+   })
+   for(const s of signs){
+     tower(a,s*18,0,7,8,4.2,blue);tower(a,0,s*18,8,7,4.2,blue)
+     moving(a,s*11,0,6,5,yellow,4.25,'y',2,1,s)
+     moving(a,0,s*11,5,6,yellow,4.25,'y',2,1,-s)
+   }
+ },{xl:true,drops:[[0,0,3],[3.5,3.5,3],[11,11,5.4],[18.6,18.6,7.2],[17.7,0,4.2]]})
+}
