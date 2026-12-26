@@ -46,6 +46,8 @@ The title has a separate scene and a copy of the initial player rig. During menu
 | input.js | Touch pointers, stick and button state, browser gamepad enumeration |
 | gait.js | Distance-driven foot cycle, knee and elbow placement, torso sway, strike poses, grip targets |
 | combat.js | Attack timings, reach cone, recoil, grip ownership, lifting, spin power and escape |
+| weapons.js | Five toy models and pads, use counts, projectile collision, knockback and mallet swings |
+| audio.js, audio-test.cjs | Playlist, effects, mix settings and checks against the standalone game |
 | party.js | Meteor targeting, bomb passes, crown possession and objective display |
 | demolition.js, impact.js | Damage queue, debris, contact sounds, knockdowns and destruction |
 | clouds.js | Shared cloud geometry, platform bodies and per-camera fading |
@@ -56,7 +58,7 @@ The title has a separate scene and a copy of the initial player rig. During menu
 
 One 90 Hz world serves all cameras. Poll devices once per frame. Each tick prepares all players, resolves strikes and carries, steps physics once, then handles contacts and scoring. Render the actors once and draw each viewport with a shared shadow pass. Keep gameplay state out of render callbacks. Player slots determine collision masks and color. Gamepad indices can be sparse and change on reconnect. On removal release both sides of any grip, remove constraints before bodies, and preserve the other actors and score.
 
-Normal control drives an upright core with hand and foot proxies. During limp simulation the proxy colliders are disabled and fourteen extra bodies follow the physical torso. Recovery blends the core back over 440 ms. A carrier uses a capped velocity target. Two carriers share a target averaged from their positions and facing. The cargo velocity target drives props without hand joints. The wrists follow the prop visually. Each holder disables only their collision bit until their last grip drops. Attacks test a forward cone and raycast from core to target against group 1, ignoring the target prop. Player impacts apply after all swings have been checked. If several strikes land on one player, the strongest launch wins and slot breaks a tie. Actual mesh contact, individual finger grips and a full muscle simulation remain future work.
+Normal control drives an upright core with hand and foot proxies. During limp simulation the proxy colliders are disabled and fourteen extra bodies follow the physical torso. Recovery blends the core back over 440 ms. A carrier uses a capped velocity target. Two carriers share a target averaged from their positions and facing. The cargo velocity target drives props without hand joints. The wrists follow the prop visually. Each holder disables only their collision bit until their last grip drops. For player carries, recompute the captive’s mask on each handoff, including live articulated parts. Keep the proxies disabled while limp. Contact with the carrier used to feed the lift force back into both players. Attacks test a forward cone and raycast from core to target against group 1, ignoring the target prop. Player impacts apply after all swings have been checked. If several strikes land on one player, the strongest launch wins and slot breaks a tie. Actual mesh contact, individual finger grips and a full muscle simulation remain future work.
 
 ## Release checklist
 
@@ -72,10 +74,12 @@ Local multiplayer only. One repeatable parcel route and a scheduled ferry. No ac
 
 The Sound-generated one-shots and crossfaded harbor bed are in playground/sounds. The build inlines these MP3s as AUDIO_BANK. Web Audio decodes on interaction and uses one compressor, separate gain buses, per-event cooldowns and screen-relative stereo positioning. Short synthetic transients cover grip, ball and hoop feedback. Steps follow gait phase. Actual contact velocity drives prop sounds. Keep clips short and trimmed at the transient. Rebuild before running audio-test.cjs. Audio node creation and decode checks cannot assess loudness on physical speakers.
 
+Three original Sound instrumentals live in `playground/music`. The build inlines them in MUSIC_BANK. The first interaction starts Boardwalk Bounce, then Whirlwind Swing and Skyline Surf. A request counter prevents a late decode from taking over after a skip. The music bus stays audible when adjusting settings. The last two fields of the stored `pier-mix` array are the music level and mute flag. Old three-field preferences default to 35% and unmuted. The audio test checks real gain values and playback, including the end-of-track event.
+
 ## Match architecture
 `arenas.js` registers the original six maps and loads twelve more from `battles.js`. Register each map with its name, tip, starting formations, geometry builder and optional features. Each start is [x, z, deck height]. Mirror it across both axes, or use z = 0 for four cardinal points. A new round excludes the previous formation on that map and shuffles seats. Duels use opposite points. The yaw aligns each view with the center. Keep starts clear of scenery and moving hazards. The shared walk and sprint speeds increased by 8% in all modes.
 
-`game.js` owns the active bodies, player pool and round state. The selector uses 0 to cycle through all maps, −2 to rotate the new maps, and a positive ID for a fixed arena. `arena-picker.js` renders a preview from the selected layout without mounting its bodies. Only XL arenas show minimaps during a match. Keep the hoop and balls on the pier.
+`game.js` owns the active bodies, player pool and round state. The selector uses 0 for a per-match shuffle of all 18 without replacement, −2 to rotate the new maps in order, and a positive ID for a fixed arena. Avoid an immediate repeat across shuffles. Eliminated players keep their viewport and controller slot. The camera, cloud fading and minimap follow the first remaining player. The spectator label names that seat. `arena-picker.js` renders a preview from the selected layout without mounting its bodies. Only XL arenas show minimaps during a match. Keep the hoop and balls on the pier.
 
 The three original XL maps use the stock crates. Ten arenas use `drops.js` with mirrored landing zones, a 1.25 second warning, a nine-meter fall and at most three active crates. The first warning starts 2.7 seconds into the round. The next warning follows a release by 4.6 to 6.1 seconds if a crate and landing site are available. Held, nearby and fast-moving crates are protected from recycling. Only active props participate in combat and physics.
 
@@ -88,6 +92,14 @@ Meteor Shower is the default. Smash keeps last-player-standing scoring with map 
 In matches every solid has a piece with one or more bodies and associated visuals. Use `a.solid` with its owner mesh or group. Large flat tiles are divided into panels unless explicitly kept whole for attached structures or animation. A kick without a target checks a downward ray. Damage from strikes, throws, high-speed body contacts and blasts accumulates until the end of the simulation tick. Hide all pieces and remove all their bodies together when they break. Fixture damage follows support loss. Cloud tops also support landings in the bay and on the pier, where destruction is disabled. Previewed layouts must stay hidden until selected.
 
 Run `node local.cjs --party` for the focused checks. They cover keyboard toggles, all arena pieces and resets, landing on a cloud, floor and container kicks, a fast crate impact, one sound per wall collision, all new win conditions and spin power in both directions. The device checks include touch and L3 toggles.
+
+### Weapons and moving hazards
+
+Reset weapon pads after placing the players. Practice Pier uses fixed locations. Each battle places five pads on clear panels away from spawn points. The pads follow moving surfaces and disappear with broken supports. The nine-second refill, ammunition and projectiles use simulation time. Combat reads the throw input as Use only when armed with free hands. Keep the touch label and controls guide in sync. Projectiles sweep each segment from the player core and exclude their owner. Direct hits apply knockback, queued damage to scenery and crown transfers. An area hit requires a clear path. Keep weapons off the harbor delivery route.
+
+`arenas.js` integrates angular velocity for the sweepers, capped at 65 seconds. Compare actual tile heights across steps to include scripted movement. After the solver, `arenaContacts` uses the sign of the contact normal to distinguish a platform underside from a safe ride. A front impact from a car releases grips and launches the whole doll in the direction of traffic. Both roads extend 18 meters from the center.
+
+Run `node local.cjs --battle` to check a spinning limp pickup, collision restoration, the 90 weapon pads, 11 spinners, crushes, car launches, safe top contacts, each weapon, cover, cooldowns and transitions. These checks also run in `npm test`.
 
 ## Control and feedback update
 

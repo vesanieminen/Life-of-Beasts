@@ -19,6 +19,7 @@ function release(p){
  if(!p.captive)return
  const q=p.captive
  q.carriers.delete(p)
+ q.doll.carriedBy(q.carriers)
  q.holder=[...q.carriers][0]||null
  p.grabWait=cooldown
  if(!q.holder){q.escape=0;q.protection=cooldown;q.heldTime=0}
@@ -98,7 +99,7 @@ export function grapple(p,players,left,right,toss,jump){
    const q=nearest(p,players,1.72,true)
    if(q){
      resetChain(p);resetChain(q);p.captive=q
-     q.carriers??=new Set();q.carriers.add(p)
+     q.carriers??=new Set();q.carriers.add(p);q.doll.carriedBy(q.carriers)
      if(!q.holder){q.holder=p;q.escape=0;q.heldTime=0}
      q.attack=null;q.releaseProps()
      return true

@@ -1,0 +1,219 @@
+import * as C from 'cannon-es'
+import * as T from 'three'
+import {sound} from './audio.js'
+import {clearReach,unlink} from './combat.js'
+
+const gold=0xffcb29,white=0xfff5dc,red=0xff3f38,ink=0x203759
+const toys=[
+ {name:'Pop pistol',color:gold,ammo:1,speed:40,range:32,push:14,up:6,damage:4,tone:'pop'},
+ {name:'Bubble blower',color:0x24e6e9,ammo:6,speed:18,range:16,push:5,up:4,damage:1,tone:'bounce'},
+ {name:'Sky rocket',color:red,ammo:1,speed:14,range:22,push:13,up:8,damage:6,tone:'whip'},
+ {name:'Boxing glove',color:0xfa5499,ammo:3,speed:24,range:5,push:9,up:10,damage:3,tone:'swish'},
+ {name:'Mallet',color:0xa872ff,ammo:3,range:2.6,push:11,up:5,damage:4,tone:'thump'}
+]
+const [pistol,bubbles,rocket,glove,mallet]=toys
+const free=p=>!p.disabled&&!p.holder&&!p.captive&&!p.limbs.some(l=>l.item)&&!p.attack
+
+export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
+ const root=group(scene),rack=[],shots=[],hands=[]
+ let time=0
+ function model(toy){
+   const g=new T.Group(),c=toy.color
+   const barrel=(color,z,r,len)=>{cyl(g,color,0,.18,z,r,len).rotation.x=Math.PI/2}
+   if(toy===mallet){
+     cyl(g,gold,0,.18,0,.068,.88)
+     cyl(g,ink,0,-.17,0,.086,.07)
+     barrel(c,0,.24,.63);barrel(gold,0,.25,.13)
+     for(const s of [-1,1])barrel(white,s*.31,.26,.1)
+     for(const m of g.children.slice(2))m.position.y+=.36
+   }else{
+     box(g,ink,0,0,0,.16,.41,.19,.04).rotation.x=-.19
+     if(toy===pistol){
+       box(g,c,0,.2,.11,.21,.23,.54,.055)
+       box(g,red,0,.34,.29,.066,.094,.084)
+       barrel(white,.13,.16,.18);barrel(red,.44,.126,.17);barrel(ink,.53,.076,.02)
+     }else if(toy===bubbles){
+       barrel(c,.12,.17,.55);barrel(gold,.41,.21,.095);barrel(ink,.47,.14,.04)
+       egg(g,0x5577ef,0,.37,0,.17);egg(g,white,.07,.45,.095,.047)
+     }else if(toy===rocket){
+       barrel(ink,.09,.2,.87)
+       for(const z of [-.32,.42])barrel(gold,z,.234,.09)
+       egg(g,c,0,.18,.48,.18,.18,.32)
+     }else{
+       barrel(gold,.13,.15,.4)
+       for(let i=0;i<4;i++)barrel(ink,i*.085,.16,.042)
+       barrel(white,.34,.19,.12);egg(g,red,0,.18,.55,.245,.24,.25);egg(g,c,.18,.125,.48,.11)
+     }
+   }
+   return g
+ }
+ // Clone the five models once. Geometry is shared between pads and hands.
+ for(const toy of toys){
+   const pad=group(root),item=model(toy)
+   cyl(pad,ink,0,.051,0,.59,.1)
+   cyl(pad,toy.color,0,.114,0,.56,.052)
+   cyl(pad,white,0,.15,0,.38,.034)
+   pad.add(item);item.scale.setScalar(1.35)
+   rack.push({toy,pad,item})
+ }
+ for(let i=0;i<4;i++)hands.push(rack.map(({item})=>{
+   const g=item.clone();g.scale.setScalar(1);root.add(g);return g
+ }))
+ function reset(tiles,players){
+   time=0
+   for(const s of shots)s.mesh.visible=false
+   for(const row of hands)for(const g of row)g.visible=false
+   for(const r of rack){r.pad.visible=false;r.spot=null;r.wait=0}
+   if(!tiles)return
+   const spots=[]
+   if(!tiles.length){
+     // A fixed practice layout lets players find the same toy again.
+     for(const [x,z,y=0] of [[-3,1],[7.6,4.5],[-7.6,4.5],[5,-4,2],[-5,-6,3]])
+       spots.push({x,y,z})
+   }else{
+     const ray=new C.RaycastResult()
+     // Prefer panel centers. Smaller arenas may need spare positions
+     // around the edges when all four corners are occupied at spawn.
+     for(const [u,v] of [[0,0],[1,1],[-1,-1],[1,-1],[-1,1]]){
+      if(u&&spots.length>=toys.length)break
+      for(const {g,w,d} of tiles){
+       const dx=u*(w/2-.8),dz=v*(d/2-.8),y=g.position.y
+       const x=g.position.x+dx,z=g.position.z+dz
+       if(Math.min(w,d)<1.6||y<-.1||players.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<1.7))continue
+       if(world.raycastClosest(new C.Vec3(x,y+.045,z),new C.Vec3(x,y+2,z),{collisionFilterMask:1},ray))continue
+       if(spots.some(s=>Math.hypot(x-s.x,z-s.z)<2.4))continue
+       spots.push({x,y,z,deck:g,dx,dz})
+      }
+     }
+   }
+   for(const r of rack){
+     if(!spots.length)break
+     const [s]=spots.splice(tiles.length?Math.floor(Math.random()*spots.length):0,1)
+     r.spot=s;r.pad.position.copy(s);r.pad.visible=true
+   }
+ }
+ function hitPlayer(p,q,toy,dir,scale=1){
+   if(!p.out)party.steal(p,q)
+   unlink(q);q.releaseProps()
+   q.flash=.22;q.stagger=.21
+   q.doll.launch(dir.x*toy.push*scale,toy.up*scale,dir.z*toy.push*scale,5)
+   if(toy!==bubbles)q.fall(.58)
+   fx.burst(q.pos,'hit',scale)
+ }
+ function hitObject(p,b,toy,dir,at){
+   wreck.hit(b,toy.damage,at,p.pan)
+   if(b.mass){
+     b.wakeUp()
+     b.velocity.set(dir.x*toy.push,toy.up,dir.z*toy.push)
+   }
+ }
+ function blast(s,players,center,primary){
+   fx.burst(center,'score',2);fx.burst(center,'wind',4)
+   sound('boom',.81,1,s.owner.pan)
+   for(const q of players){
+     if(q===s.owner||q===primary)continue
+     const d=q.pos.vsub(center),distance=d.length()
+     if(distance>3.6||!clearReach(q,center))continue
+     hitPlayer(s.owner,q,rocket,d.unit(),1-distance*.14)
+   }
+ }
+ function fire(p,players){
+   const {toy}=p.weapon
+   p.cooldown=toy===bubbles?.23:.5
+   if(--p.weapon.ammo===0)p.weapon=null
+   sound(toy.tone,.42,toy===pistol?1.42:.89,p.pan)
+   const dir=new C.Vec3(Math.sin(p.face),0,Math.cos(p.face))
+   if(toy===mallet){
+     // A wide swing can hit several rivals, but never through cover.
+     for(const q of players){
+       const d=q.pos.vsub(p.pos)
+       if(q===p||d.length()>toy.range||d.dot(dir)<.16*d.length()||!clearReach(p,q.pos))continue
+       hitPlayer(p,q,toy,d.unit())
+     }
+     const ray=new C.RaycastResult(),end=p.pos.vadd(dir.scale(1.45))
+     if(!world.raycastClosest(p.pos,end,{collisionFilterMask:1},ray)){
+       end.y-=1.55
+       world.raycastClosest(p.pos,end,{collisionFilterMask:1},ray)
+     }
+     if(ray.hasHit)hitObject(p,ray.body,toy,dir,ray.hitPointWorld)
+     fx.burst(ray.hasHit?ray.hitPointWorld:end,'land',2.5)
+     return
+   }
+   // Slight aim assist in the facing cone. Every shot still travels from
+   // the torso in swept segments, so a nearby wall can block the muzzle.
+   let best=toy.range,aim=dir
+   for(const q of players){
+     if(q===p)continue
+     const d=q.pos.vsub(p.pos),dist=d.length()
+     if(dist>=best||d.dot(dir)<.963*dist||!clearReach(p,q.pos))continue
+     best=dist;aim=d.unit()
+   }
+   let shot=shots.find(s=>!s.mesh.visible&&s.toy===toy)
+   if(!shot){
+     const mesh=group(root),r=toy===pistol?.1:toy===glove?.26:.19
+     egg(mesh,toy===glove?red:toy.color,0,0,0,r,r,toy===rocket?.36:r)
+     egg(mesh,white,r*.4,r*.55,r*.57,r*.235)
+     if(toy!==bubbles)egg(mesh,gold,0,0,-r*1.6,r*.67,r*.67,r*1.8)
+     shots.push(shot={mesh,toy})
+   }
+   Object.assign(shot,{owner:p,dir:aim,pos:p.pos.clone(),remaining:toy.range})
+   shot.mesh.visible=true;shot.mesh.position.copy(p.pos);shot.mesh.rotation.y=Math.atan2(aim.x,aim.z)
+ }
+ const ray=new C.RaycastResult()
+ function tick(dt,players){
+   time+=dt
+   for(const r of rack){
+     if(!r.spot)continue
+     const {pad,item,spot,toy}=r
+     if(spot.deck){
+       pad.position.copy(spot.deck.position)
+       pad.position.x+=spot.dx;pad.position.z+=spot.dz
+     }
+     r.wait=Math.max(0,r.wait-dt)
+     pad.visible=!r.wait&&(!spot.deck||spot.deck.visible&&pad.position.y>-.2)
+     if(!pad.visible)continue
+     item.rotation.y=time*2;item.position.y=.78+.09*Math.sin(time*4)
+     const {x,y,z}=pad.position
+     const p=players.find(p=>!p.weapon&&free(p)&&Math.hypot(x-p.pos.x,z-p.pos.z)<.87&&
+       Math.abs(p.pos.y-y-.9)<.84&&clearReach(p,new C.Vec3(x,y+.66,z)))
+     if(!p)continue
+     p.weapon={toy,ammo:toy.ammo};r.wait=9;pad.visible=false
+     fx.burst(p.pos,'score',.74);sound('bell',.15,1.52,p.pan)
+   }
+   for(const p of players){
+     p.cooldown=Math.max(0,p.cooldown-dt)
+     if(p.fire&&p.weapon&&free(p)&&!p.stagger&&!p.cooldown)fire(p,players)
+     p.fire=false
+   }
+   for(const s of shots){
+     if(!s.mesh.visible)continue
+     const {owner,dir,toy,pos}=s
+     const travel=Math.min(s.remaining,dt*toy.speed),end=pos.vadd(dir.scale(travel))
+     s.remaining-=travel
+     const hit=world.raycastClosest(pos,end,{collisionFilterMask:~owner.core.collisionFilterGroup},ray)
+     if(!hit&&s.remaining>0){pos.copy(end);s.mesh.position.copy(end);continue}
+     s.mesh.visible=false
+     const at=hit?ray.hitPointWorld:end
+     const q=hit&&players.find(p=>p.core.collisionFilterGroup===ray.body.collisionFilterGroup)
+     if(q)hitPlayer(owner,q,toy,dir)
+     else if(hit)hitObject(owner,ray.body,toy,dir,at)
+     if(toy===rocket)blast(s,players,at.vsub(dir.scale(.045)),q)
+     else{
+       fx.burst(at,toy===bubbles?'wind':'hit',.85)
+       sound(toy===bubbles?'pop':'hit',.47,toy===glove?.74:1.26,owner.pan)
+     }
+   }
+ }
+ function pose(players){
+   for(const row of hands)for(const g of row)g.visible=false
+   for(const p of players){
+     if(p.out||!p.weapon||!free(p))continue
+     const toy=p.weapon.toy,g=hands[p.slot][toys.indexOf(toy)]
+     g.visible=true
+     p.limbs.find(l=>l.arm&&l.side<0).hand.getWorldPosition(g.position)
+     const swing=toy===mallet?Math.sin(p.cooldown*Math.PI*2)*1.23:-p.cooldown*.6
+     g.rotation.set(swing,p.face,0,'YXZ')
+   }
+ }
+ return {reset,tick,pose,rack}
+}

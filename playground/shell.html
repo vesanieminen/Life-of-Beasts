@@ -50,7 +50,14 @@ article{padding:16px}
 .badge{position:fixed;transform:translateX(-50%);padding:4px 10px;color:white;font-size:13px;border:2px solid white;border-radius:20px;max-width:42vw;text-align:center;text-shadow:0 1px 3px #0006;pointer-events:none}
 .multi header{display:none}.multi nav{scale:.76;top:6px;right:6px;transform-origin:top right}
 .multi #slot0{left:10px!important;transform:none}
-.multi #slot1{top:58px!important}
+.multi:not(.vertical) #slot1{top:58px!important}
+@media(max-width:680px){
+ .multi #slot0{top:50px!important}
+ .multi:not(.vertical) #slot1{top:50px!important}
+ .multi.vertical .badge{max-width:86vw}
+ .multi.vertical #slot0{left:50%!important;transform:translateX(-50%)}
+}
+.badge.watching{color:#ffe27a!important;border-color:#ffe27a;box-shadow:0 3px 0 #09264366;padding:6px 12px;font-size:15px}
 .multi:before,.multi:after{content:'';position:fixed;background:white;pointer-events:none}
 .multi:before{left:50%;width:2px;top:0;bottom:0}
 .multi.rows:after{top:50%;height:2px;left:0;right:0}
@@ -113,7 +120,7 @@ body.competition[data-mode=touch] #actions,body.competition[data-mode=touch] #st
 .multi #points{top:8px}
 @media(max-width:1100px){#points,.multi #points{top:auto;bottom:79px;scale:.88;transform-origin:left center}}
 @media(max-width:650px),(max-height:490px){#points,.multi #points{top:52px;bottom:auto;scale:.77}.multi #points{top:auto;bottom:57px}}
-body[data-mode=touch] #points{top:60px;bottom:auto}
+body[data-mode=touch]:not(.multi) #points{top:60px;bottom:auto}
 body[data-mode=touch] footer{display:none}
 body.competition[data-mode=touch] footer{display:flex}
 </style>
@@ -202,7 +209,18 @@ article button:hover,#setup button:hover{background:#ffe488}
 #options label{display:flex;justify-content:space-between;margin:16px 0;align-items:center;font-size:15px}
 #options input{accent-color:#078d92;max-width:42%}
 #options input[type=checkbox]{width:21px;height:21px}
-#options #gameMute[aria-pressed=true]{background:#ffdd67}
+#playlist{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 12px;color:#fffdf6;background:#153554;padding:14px 16px;border-radius:18px}
+#playlist strong,#playlist small{display:block}
+#playlist small{color:#8ce5f8;font-size:10px;letter-spacing:1.55px;text-transform:uppercase}
+#playlist strong{font-size:19px;margin-top:3px}
+#options #playlist label{grid-column:span 2;margin:0;gap:8px}
+#musicLevel{margin-right:auto;color:#ffdd67}
+#options #music{width:55%;max-width:none;accent-color:#ffcf47}
+#options #playlist button{margin:0;height:34px;background:#d9ecf4;color:#153554;font-size:14px;box-shadow:none}
+#options #playlist #skipTrack{width:42px;height:40px;padding:8px;background:#ffcf47;border-radius:14px}
+#skipTrack svg{width:21px;height:21px;fill:currentColor;stroke:currentColor;stroke-width:2}
+#options #playlist #musicMute{grid-column:span 2}
+#options #playlist #musicMute[aria-pressed=true],#options #gameMute[aria-pressed=true]{background:#ffdd67}
 #recall,#showMap{display:none}.bay #recall,.bay #showMap{display:flex}
 #job{height:auto}
 #job:hover{background:#ffcb33}
@@ -328,6 +346,12 @@ body:has(aside:not([hidden])) canvas{pointer-events:none}
   <button id="arrows">Add arrow player</button>
  </div>
  <div id="options" hidden>
+  <div id="playlist">
+   <div><small>Soundtrack</small><strong id="nowPlaying" aria-live="polite">Loading…</strong></div>
+   <button id="skipTrack" aria-label="Next track" title="Next track"><svg viewBox="0 0 24 24"><path d="M5 5v14l11-7zM19 5v14"/></svg></button>
+   <label>Music <output id="musicLevel" for="music">35%</output><input id="music" type="range" value="35" aria-label="Music volume"></label>
+   <button id="musicMute" aria-pressed="false">Mute music</button>
+  </div>
   <label>Effects<input id="effects" type="range" value="80"></label>
   <label>Harbor ambience<input id="surf" type="range" value="40"></label>
   <label>Camera speed<input id="sensitivity" type="range" min="40" max="200" value="100" step="10"></label>
@@ -343,10 +367,13 @@ body:has(aside:not([hidden])) canvas{pointer-events:none}
   <p>Jump / flip / climb<span>Space · A</span></p><p>Left / right grip<span>Q / E · LT / RT</span></p>
   <p>Lift / throw<span>Both grips / T · X</span></p><p>Tumble<span>G · D-pad down</span></p>
   <p>Punch<span>Z / X · Mouse · LB / RB</span></p><p>Kick / shove<span>C / V · X / B</span></p><p>Pause / help / reset<span>Esc / H / R</span></p>
+  <p>Use weapon<span>T / K · X · Tap Use</span></p>
   <h3>Play together</h3>
   Press Start on each gamepad to join. Hold View to leave. Press 2 for a second keyboard player. Use arrows, comma / period to turn the camera, right Shift to toggle running, Enter to jump, J / L to grip, K to throw, M to fall, U / O to punch and P / Y to kick or shove.
   <h3>Practice Pier &amp; matches</h3>
-  In Local Matches, kick the floor to break it, smash cover and jump onto clouds. Meteor Shower blasts holes in the arena. In Hot Potato tag a rival before the bomb goes off. In Crown Rush steal the crown with a hit and wear it for 12 seconds in total to win. In every mode the last survivor wins a point. Ties score zero. Starting solo adds an arrow-key opponent.
+  Walk over a colored pad to equip a toy. Face your rival and tap Use once per shot. The pop pistol and sky rocket are single-shot. Try a bubble blower, boxing glove or mallet for more uses. Throw takes priority when carrying. Pads refill after nine seconds. Colored diamonds mark them on XL minimaps.
+  <br><br>Rotate all shuffles all 18 arenas. Spinners speed up. Jump over cars and stay clear of descending platforms. If you’re out, your view follows a survivor until the next round.
+  <br><br>In Local Matches, kick the floor to break it, smash cover and jump onto clouds. Meteor Shower blasts holes in the arena. In Hot Potato tag a rival before the bomb goes off. In Crown Rush steal the crown with a hit and wear it for 12 seconds in total to win. In every mode the last survivor wins a point. Ties score zero. Starting solo adds an arrow-key opponent.
   <br><br>Grab a ledge and jump to climb. Throw a ball through the hoop. In matches, stay out of the water. Use Rotate new to cycle through the twelve new arenas. A flashing red ring marks a falling crate. Dodge it, then use both grips to pick it up. Chain two punches into a punch, kick or shove. Spin a rival or cargo with the right stick, Shift + A/D or comma / period. Throw during a fast turn for extra power. Release both grips to sling a lifted rival sideways. Holds last four seconds with a 1.5 second cooldown. Tap Jump three times to escape.
  </div>
  <button id="panelBack" hidden>Back</button>

@@ -17,6 +17,36 @@ function formation([x,z,h=0],count){
  }
  return spots.slice(0,count)
 }
+// Draw without replacement. Prevent a repeat at a shuffle boundary too.
+export function nextArena(match,count,firstNew){
+ if(match.level>0)return match.level
+ if(match.level===-2)return firstNew+match.round%(count-firstNew+1)
+ const bag=match.bag ??= []
+ if(!bag.length){
+   for(let id=1;id<=count;id++)bag.push(id)
+   for(let i=bag.length-1;i>0;i--){
+     const j=Math.floor(Math.random()*(i+1))
+     ;[bag[i],bag[j]]=[bag[j],bag[i]]
+   }
+   if(count>1&&bag.at(-1)===match.id){
+     const j=Math.floor(Math.random()*(count-1))
+     ;[bag[count-1],bag[j]]=[bag[j],bag[count-1]]
+   }
+ }
+ return bag.pop()
+}
+
+// Integrate the speed ramp and cap it for unlimited rounds.
+const up=new C.Vec3(0,1,0)
+function sweep(g,b,initial,t){
+ const time=Math.min(65,t),accel=Math.sign(initial)*.027
+ const speed=initial+time*accel
+ const angle=time*(initial+speed)/2+(t-time)*speed
+ g.rotation.y=angle
+ b.quaternion.setFromAxisAngle(up,angle)
+ b.angularVelocity.y=speed;b.aabbNeedsUpdate=true
+}
+
 export function createArenas({world,scene,group,body,box,cyl,egg}){
  const maps=[{name:'Practice Pier'}]
  function register(name,tip,starts,build,options={}){
@@ -114,12 +144,7 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
    const hub=group(root)
    cyl(hub,navy,0,.54,0,.66,1.08);egg(hub,yellow,0,1.09,0,.48,.32,.48)
    solid(0,.54,0,1,1.08,1,hub)
-   updates.push(t=>{
-     const angle=t*.72+.008*t*t
-     rotor.rotation.y=angle
-     bar.quaternion.setFromAxisAngle(new C.Vec3(0,1,0),angle)
-     bar.angularVelocity.y=.72+.016*t;bar.aabbNeedsUpdate=true
-   })
+   updates.push(t=>sweep(rotor,bar,.72,t))
  },{drops:[[3,3],[4.4,1.3],[1.35,4.4],[2.5,1.55]]})
  register('Reef Crossing','Leap between coral banks and the raised center island.',
    [[5.1,2.4],[4.7,4.7,.85],[5.5,4.95,.85]],({root,tile,solid})=>{
@@ -172,7 +197,7 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
    box(g,0xff4631,0,0,0,len,.55,.49,.09)
    for(let i=-len/2+.5;i<len/2;i++)box(g,ivory,i,0,0,.26,.56,.51)
    cyl(g,yellow,0,.15,0,.58,.84)
-   a.updates.push(t=>{g.rotation.y=t*speed;b.quaternion.setFromAxisAngle(new C.Vec3(0,1,0),t*speed);b.angularVelocity.y=speed;b.aabbNeedsUpdate=true})
+   a.updates.push(t=>sweep(g,b,speed,t))
  }
  function roof(a,x,z,w,d,h,color){
    const {g}=a.tile(x,z,w,d,color,h,true)
@@ -314,7 +339,13 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
      active=config?load(id):null
      if(active){active.root.visible=true;active.bodies.forEach(b=>world.addBody(b));this.step(0)}
    },
-   step(t){active?.updates.forEach(fn=>fn(t))},
+   step(t){
+     if(!active)return
+     for(const {b,g} of active.tiles)b.oldY=g.position.y
+     for(const fn of active.updates)fn(t)
+     // Use actual change in deck height, including scripted sinking tiles.
+     for(const {b,g} of active.tiles)b.descending=t>0&&g.position.y<b.oldY-.00001
+   },
    interact(p,fx,sound,t){
      if(!p.disabled&&!p.holder)for(const trigger of active.triggers)trigger(p,fx,sound,t)
    }

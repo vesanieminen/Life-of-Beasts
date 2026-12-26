@@ -86,3 +86,29 @@ export function contactFeedback(world,actors,props,dt,sound,damage){
    }
  }
 }
+
+// Inspect real contact normals, so riders aren't crushed and a car roof
+// remains a valid landing. Group all ragdoll shapes under one player.
+export function arenaContacts(world,players,dt,fx,sound){
+ for(const p of players)p.carWait=Math.max(0,p.carWait-dt)
+ for(const c of world.contacts){
+   const deck=c.bi.collisionFilterGroup===1?c.bi:c.bj
+   if(!deck.descending&&!deck.piece?.vehicle)continue
+   const first=c.bi===deck,other=first?c.bj:c.bi
+   const p=players.find(q=>q.core.collisionFilterGroup===other.collisionFilterGroup)
+   if(!p||p.crushed)continue
+   const ny=first?c.ni.y:-c.ni.y
+   if(deck.descending&&ny<-.65&&p.pos.y<deck.position.y){
+     p.crushed=true
+     fx.burst(p.pos,'hit',2);sound('boom',.8,.89,p.pan)
+   }else if(deck.piece?.vehicle&&!p.carWait&&Math.abs(ny)<.62){
+     const v=deck.velocity,speed=Math.hypot(v.x,v.z)
+     if(speed<3||v.dot(c.ni)*(first?1:-1)<1.5)continue
+     unlink(p);p.releaseProps()
+     const scale=(speed+4.5)/speed
+     p.doll.launch(v.x*scale,5.6+speed*.16,v.z*scale,6)
+     p.fall(.74);p.stagger=.3;p.flash=.23;p.carWait=.85
+     fx.burst(p.pos,'hit',1.65);sound('clang',.82,.78,p.pan)
+   }
+ }
+}

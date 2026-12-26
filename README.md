@@ -48,6 +48,7 @@ Face someone nearby. A punch staggers, a third linked punch launches, a kick kno
 | Left / right punch | Z / X | U / O | LB / RB |
 | Kick / shove | C / V | P / Y | X / B |
 | Grip left / right | Q / E | J / L | LT / RT |
+| Use weapon | T | K | X |
 | Lift / throw | Q + E / T | J + L / K | LT + RT / X |
 | Jump / escape | Space | Enter | A |
 | Fall | G | M | D-pad down |
@@ -66,13 +67,27 @@ Land two quick punches on the same player, then choose a finish. Tap each button
 
 Either punch can start the chain. A missed attack breaks it. A kick or shove after one punch also gets a power boost.
 
+## Toy weapons
+
+In **Practice Pier** and **Local Matches**, walk over a colored pad with empty hands to pick up a weapon. Face a rival and press **T**, **K** on the arrow keyboard, **X** on a pad, or **Use** on touch. Tap once per shot or swing. The player label shows the remaining uses. Grabbing still works while armed. Throwing takes priority while carrying someone or something, and gamepad X kicks when empty-handed and unarmed.
+
+| Weapon | Uses | Try it |
+|---|---:|---|
+| Pop pistol | 1 | Aim down a clear lane for a fast, powerful shot. On Practice Pier look for the yellow pad to the left of the starting spot, just past the beach balls. |
+| Bubble blower | 6 | Nudge a rival toward an edge with repeated hits. |
+| Sky rocket | 1 | The slow rocket bursts on contact or at the end of its range. Nearby rivals can get caught in the blast. |
+| Boxing glove | 3 | Get within five meters and send a rival up in the air. |
+| Mallet | 3 | Sweep an arc in front of you. In matches the blow can also break cover or smash a panel. |
+
+Cover blocks shots. A pickup returns after nine seconds if the platform survives. You can pick up a new weapon after you spend the last charge. Each round starts unarmed. Colored diamonds mark available weapons on XL minimaps. There are no weapons on the harbor delivery route.
+
 ## Sound
 
-Click or tap the game or press a keyboard key to unlock audio if your browser blocks automatic playback. The speaker button mutes the mix. Open Settings from the title or pause menu for separate effects and harbor levels. Preferences persist when browser storage is available. The standalone HTML includes all audio.
+Click or tap the game or press a keyboard key to unlock audio if your browser blocks automatic playback. The speaker button mutes the mix. Open **Settings** from the title or pause menu to change music, effects and harbor levels independently. **Mute music** silences only the soundtrack. The yellow next-track button skips to the next instrumental. The playlist cycles through *Boardwalk Bounce*, *Whirlwind Swing* and *Skyline Surf*. Preferences persist when browser storage is available. The standalone HTML includes all audio.
 
 ## Local matches
 
-Select **Local Matches** on the title screen or **Matches** during play to compete on one device. Connect the controllers first and press Start on each. Starting solo adds an arrow-key opponent for a second person. Pick first to 1, 3, 5, 7 or 10 points and 45, 90, 180 seconds or unlimited time. The sole survivor wins a point. Simultaneous elimination and timeout score zero. Eliminated players spectate. Changing the roster restarts the round and departing players lose their points. R resets the match. After a win Start also rematches. Select Matches → Practice Pier to return to the pier.
+Select **Local Matches** on the title screen or **Matches** during play to compete on one device. Connect the controllers first and press Start on each. Starting solo adds an arrow-key opponent for a second person. Pick first to 1, 3, 5, 7 or 10 points and 45, 90, 180 seconds or unlimited time. The sole survivor wins a point. Simultaneous elimination and timeout score zero. After elimination your camera follows a survivor. The gold **Spectating** label shows their player number until the next round. Changing the roster restarts the round and departing players lose their points. R resets the match. After a win Start also rematches. Select Matches → Practice Pier to return to the pier.
 
 Pick a **Game** on any of the 18 maps.
 
@@ -85,11 +100,13 @@ Pick a **Game** on any of the 18 maps.
 
 **Break the arena.** Punch or kick cover, moving machinery and cargo. With no target in front, a kick hits the floor ahead. Watch for cracks. A hard throw can smash a panel, leaving a hole where a rival was standing. Even clouds can break. The arena rebuilds every round. The distant scenery stays decorative. Open World and Practice Pier keep their structures intact.
 
-Use the arrows beside **Arena** to see a preview, a tip and the **Crate drops** badge where applicable. Pick one arena, **Rotate all** for all 18 in order, or **Rotate new** for the last 12, beginning with Cargo Clash.
+Use the arrows beside **Arena** to see a preview, a tip and the **Crate drops** badge where applicable. Pick one arena, **Rotate all** to play all 18 once in shuffled order before reshuffling, or **Rotate new** for the last 12, beginning with Cargo Clash.
 
 Each round shuffles the players across a different set of starting spots. You start facing the middle. Duels use opposite sides, trios use three distinct spots and four players start in a mirrored formation at the same height and distance from the center. Some XL rounds start on the outer roofs. Your minimap rotates with your camera, with a white outline around your player.
 
 On the ten arenas with **Crate drops**, a bell and a flashing target warn you before a crate falls. A direct hit can knock you down. Dodge, then hold both grips to pick up the crate and throw it at a rival. Up to three crates stay in play. The game reuses unattended crates after they slow down.
+
+Spinners speed up for the first 65 seconds of each round. Jump over them early while there’s still room to land. You can ride moving platforms, but getting caught under a descending platform eliminates you for the round.
 
 ### Original arenas
 
@@ -108,7 +125,7 @@ The three original XL arenas start with three throwable crates on the central de
 - **Twin Turbines** — Dodge two sweepers spinning in opposite directions.
 - **Sundial Peak** — Climb the terraces or ride a lift to the summit.
 - **Driftwood Docks** — Cross the water on moving pontoons.
-- **Rush Hour** — Jump the crossing traffic or take cover on the corner sidewalks.
+- **Rush Hour** — The two 36-meter roads cross at the center. A moving car can launch you off the road. Jump over traffic or use the corner sidewalks.
 - **High Tide** — Leave the striped causeways when they flash red.
 - **Pinball Plaza** — Knock a rival into a bumper to send them flying.
 - **Slipstream** — Follow the conveyor arrows around the open center.

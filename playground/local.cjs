@@ -174,13 +174,16 @@ const fs=require('fs'),{chromium}=require('playwright')
  check(head.position.length()>.43&&head.position.length()<.45,'neck')
  run(139);a.pose()
  check(a.limbs.filter(l=>!l.arm).every(l=>Math.abs(l.boot.rotation.y)+Math.abs(l.boot.rotation.z)<.001),'shoe reset')
- $('rules').value='smash';$('goal').value='3';startMatch()
+ $('rules').value='smash';$('goal').value='3';$('level').value=0;startMatch()
+ const opening=match.id
  const b=players[1]
  const sink=p=>{for(const body of [p.core,...p.limbs.map(l=>l.b)])body.position.y=-4}
  run(30);sink(b);run(1);check(match.points[0]===1&&b.out,'point');frame(0);check($('points').textContent.includes('P1 1'),'scoreboard')
- run(250);check(match.id===2&&!b.out&&b.pos.y>.7,'reef')
+ check($('slot1').textContent.includes('Spectating P1'),'spectator view')
+ run(250);const secondId=match.id;check(secondId!==opening&&!b.out&&b.pos.y>.7,'next arena')
+ frame(0);check(!$('slot1').textContent.includes('Spectating'),'clear spectator label')
  sink(a);sink(b);run(1);check(match.points[0]===1&&match.points[1]===0,'draw')
- run(240);check(match.id===3,'rotation')
+ run(240);check(match.id!==secondId&&match.id!==opening,'rotation')
  sink(b);run(1);run(235);sink(b);run(1)
  check(match.winner===a,'win')
  reset();check(match.points[0]===0,'rematch')
@@ -321,15 +324,26 @@ const fs=require('fs'),{chromium}=require('playwright')
    a.toggleRun();keys.clear()
    function start(id){$('level').value=id;startMatch()}
    $('limit').value='0'
+   const random=Math.random
+   try{
+     Math.random=()=>.25
+     check(nextArena({level:0},18,7)===5,'shuffle draws a random opening arena')
+     check(nextArena({level:0,id:5},18,7)!==5,'reshuffle avoids last arena')
+   }finally{Math.random=random}
    for(const [selection,first] of [[0,1],[-2,7]]){
      start(selection)
-     for(let id=first;id<=18;id++){
-       check(match.id===id,'rotation '+id)
-       const [p,q]=players
-       check(p.pos.x===-q.pos.x&&p.pos.z===-q.pos.z&&p.pos.y===q.pos.y,'opposite duel '+id)
-       beginRound()
+     for(let cycle=0;cycle<2;cycle++){
+       const seen=new Set()
+       for(let id=first;id<=18;id++){
+         check(match.id>=first&&match.id<=18&&!seen.has(match.id),'rotation '+match.id)
+         if(selection===-2)check(match.id===id,'rotate new '+id)
+         const [p,q]=players
+         check(p.pos.x===-q.pos.x&&p.pos.z===-q.pos.z&&p.pos.y===q.pos.y,'opposite duel '+id)
+         const last=match.id;seen.add(last)
+         beginRound();check(match.id!==last,'no repeat across shuffle')
+       }
+       check(seen.size===19-first,'complete cycle')
      }
-     check(match.id===first,'wrap '+first)
    }
    const c=join(2)
    for(let id=1;id<=18;id++){
@@ -521,6 +535,98 @@ const fs=require('fs'),{chromium}=require('playwright')
    keys.clear();leave(b);freePlay()
    return 'Passed toggles, cloud jump, wall impact sound and cooldown, destruction and restoration on 18 maps, meteor, tag, crown, spin speeds (straight, left, right) '+JSON.stringify(speeds)
  }
+ window.battleTests=()=>{
+   const check=(v,m)=>{if(!v)throw Error(m)}
+   const run=n=>{while(n--)tick()}
+   const a=players[0],b=join(null,true)
+   const start=id=>{$('level').value=id;startMatch()}
+   $('rules').value='smash';$('limit').value='0';$('goal').value='3'
+   // Reproduce the lift that used to launch both characters above the pier.
+   for(const spin of [-1,1]){
+     keys.clear();reset()
+     a.spawn({x:0,z:7,h:0});b.spawn({x:0,z:5.7,h:0})
+     run(30);b.fall(8);run(75)
+     keys.add('KeyQ');keys.add('KeyE')
+     for(let i=0;i<320;i++){
+       if(i===37)a.setPad([],[0,0,spin,0])
+       tick()
+       check(b.holder===a&&a.pos.y<1.12&&b.pos.y<3.4,'lift stability '+i+' '+a.pos.y+' / '+b.pos.y)
+       check(!(b.core.collisionFilterMask&a.core.collisionFilterGroup)&&b.core.collisionFilterMask&1,'carry masks')
+     }
+     a.action('KeyT');tick()
+     check(!b.holder&&b.core.collisionFilterMask===~b.core.collisionFilterGroup,'throw restores collisions')
+   }
+   keys.clear()
+   const c=join(2),d=join(3)
+   let spinners=0
+   for(let id=1;id<=18;id++){
+     start(id)
+     check(weapons.rack.length===5&&weapons.rack.every(r=>r.spot&&r.pad.visible),'four-player weapon pads '+id)
+     const rotors=arenas.layout.bodies.filter(b=>b.angularVelocity.y)
+     const initial=rotors.map(b=>b.angularVelocity.y)
+     spinners+=rotors.length
+     arenas.step(48)
+     rotors.forEach((b,i)=>check(b.angularVelocity.y/initial[i]>1.4,'accelerating rotor '+id))
+     arenas.step(65)
+     const top=rotors.map(b=>b.angularVelocity.y)
+     arenas.step(125)
+     rotors.forEach((b,i)=>check(b.angularVelocity.y===top[i],'capped rotor '+id))
+     arenas.step(0)
+     rotors.forEach((b,i)=>check(b.angularVelocity.y===initial[i],'rotor reset '+id))
+   }
+   check(spinners===11,'rotor coverage')
+   leave(d);leave(c)
+   for(const h of [0,5.86]){
+     start(6);match.time=5;arenas.step(5)
+     a.spawn({x:0,z:0,h});run(265)
+     check(h?!a.crushed&&!a.out:a.crushed&&a.out,'lift contact '+h)
+   }
+   for(const h of [0,1.32]){
+     start(11)
+     check(arenas.tiles.some(t=>t.g.position.x+t.w/2===18)&&arenas.tiles.some(t=>t.g.position.z+t.d/2===18),'road length')
+     a.spawn({x:h?0:4,z:0,h})
+     let peak=0
+     for(let i=0;i<45;i++){tick();peak=Math.max(peak,a.core.velocity.x)}
+     check(h?!a.carWait&&!a.limp:a.carWait&&a.limp&&peak>16&&a.pos.y>2,'car contact '+h+' '+peak)
+   }
+   freePlay()
+   const equip=r=>{
+     reset()
+     const {x,y,z}=r.spot
+     a.spawn({x,z,h:y});run(15)
+     check(a.weapon?.toy===r.toy&&!r.pad.visible,'pickup '+r.toy.name)
+     const weapon=a.weapon
+     a.spawn({x:0,z:8,h:0});a.weapon=weapon
+     b.spawn({x:0,z:r.toy.name==='Mallet'?6.15:4.7,h:0});run(22)
+   }
+   for(const r of weapons.rack){
+     equip(r)
+     const buttons=[false,false,true]
+     if(r.toy.name==='Bubble blower')a.setPad(buttons,[0,0,0,0])
+     else a.action('KeyT')
+     let peak=0
+     for(let i=0;i<34;i++){tick();peak=Math.max(peak,-b.core.velocity.z)}
+     check(peak>r.toy.push*.88,'hit '+r.toy.name+' '+peak)
+     if(r.toy.name==='Bubble blower'){a.setPad(buttons,[0,0,0,0]);tick()}
+     check((a.weapon?.ammo||0)===r.toy.ammo-1,'one use per press '+r.toy.name)
+   }
+   const pistol=weapons.rack[0]
+   equip(pistol)
+   const wall=body(0,0,1,6.45,3,2,.22)
+   a.action('KeyT');run(25)
+   check(!a.weapon&&!b.flash&&!b.limp&&Math.abs(b.pos.z-4.7)<.1,'single shot blocked by cover')
+   world.removeBody(wall)
+   weapons.tick(9,players)
+   check(pistol.pad.visible,'pad respawn')
+   start(1)
+   const pad=weapons.rack[0],part=pad.spot.deck.piece
+   wreck.hit(part.bodies[0],100,part.g.position);wreck.flush(activeProps,players);tick()
+   check(!pad.pad.visible,'no floating pickups')
+   freePlay(-1);tick()
+   check(!a.weapon&&weapons.rack.every(r=>!r.spot&&!r.pad.visible),'no inventory or pads in harbor')
+   leave(b);freePlay()
+   return 'Passed spinning ragdoll lifts, 90 arena pads, 11 accelerating rotors, lift and car contacts, 5 weapons, cover, ammo, pad refill and teardown'
+ }
  window.cleanup=()=>{
  navigator.getGamepads=()=>[]
  poll(6000)
@@ -539,6 +645,7 @@ await p.evaluate(()=>document.getElementById('playPier').click())
      throw Error(JSON.stringify({trades,reach}))
    console.log('Passed simultaneous punches, interrupted kick and obstacle checks for players and cargo')
  }
+ if(process.argv.includes('--battle'))return console.log(await p.evaluate(()=>battleTests()))
  if(process.argv.includes('--party'))return console.log(await p.evaluate(()=>partyTests()))
  if(process.argv.includes('--probe-combat'))return await checkCombat(true)
  await p.evaluate(()=>verify())
@@ -551,6 +658,7 @@ await p.evaluate(()=>document.getElementById('playPier').click())
  await p.evaluate(()=>bayTests())
  console.log(await p.evaluate(()=>versusTests()))
  console.log(await p.evaluate(()=>partyTests()))
+ console.log(await p.evaluate(()=>battleTests()))
  console.log('Passed bay delivery, star, parcel recovery, shared play, ferry, trampoline, water, mode switching')
  console.log('Passed four controllers, movement, grip disconnect, leave, rejoin, keyboard, model, jump, rotating carry, combo finishers, grab cooldown, hold timeout, arena scoring, draws, double jump, hoop, crate knockdown, player slide-off and XL crate jumps')
  }finally{await browser.close()}

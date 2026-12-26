@@ -72,6 +72,21 @@ export function setupPicker(arenas,renderer){
  }
  function update(){
    const value=Number(select.value),id=value>0?value:value===-2?firstNew:1
+   if(value===0){
+     $('arenaName').textContent='All arenas'
+     $('arenaNo').textContent='Shuffle · '+(maps.length-1)
+     $('arenaTip').textContent='Play every arena once in random order, then reshuffle.'
+     $('arenaDrop').hidden=true
+     const sheet=document.createElement('canvas'),out=sheet.getContext('2d')
+     sheet.width=width;sheet.height=height
+     out.fillStyle='#153554';out.fillRect(0,0,width,height)
+     ;[1,11,7,18].forEach((choice,i)=>{
+       preview(choice)
+       out.drawImage(canvas,i%2*(width/2+2),Math.floor(i/2)*(height/2+2),width/2-2,height/2-2)
+     })
+     ctx.drawImage(sheet,0,0)
+     return
+   }
    const m=maps[id]
    $('arenaName').textContent=m.name
    $('arenaNo').textContent=value>0?id+' / '+(maps.length-1):'First of '+(maps.length-id)

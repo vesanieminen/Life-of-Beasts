@@ -12,6 +12,7 @@ Use these IDs in commits and future tickets. Everything unchecked is proposed wo
 - [x] Falling crates on ten arenas with a warning marker, impact knockdowns and reusable cargo.
 - [x] Faster walking and sprinting, randomized starts including outer rooftops, opposite duel starts and mirrored four-player formations.
 - [x] Neck anchoring, boot alignment, higher jumps and single-carrier turning.
+- [x] Three original instrumentals with automatic playback after interaction, next track, music volume and independent mute.
 - [x] Embedded sound effects, harbor ambience, mute, separate levels and audio smoke test.
 - [x] P02 first pass. Animated fall entry, point velocities, nearby obstruction check, orientation-dependent recovery and 100 flat-ground trials.
 
@@ -29,10 +30,15 @@ Use these IDs in commits and future tickets. Everything unchecked is proposed wo
 
 ## Party games
 
+- [x] Stable spinning lifts for ragdolled opponents with collision masks restored on release.
+- [x] Rotate all shuffles the full arena set. Eliminated players follow a survivor with a spectator label.
+- [x] Five toy weapons on the pier and all battle maps, including a single-shot pistol. Pads refill and follow surviving platforms.
+- [x] Descending platforms can crush players, sweepers accelerate, and cars launch players on longer roads in Rush Hour.
 - [x] Per-player run toggle on keyboard, gamepad and touch. Powered spin throws for rivals and cargo.
 - [x] Meteor Shower, Hot Potato, Crown Rush and Smash across all 18 local arenas.
 - [x] Breakable arena panels, cover, fixtures, moving hazards, cargo and clouds. Restored at round start.
 - [x] Cloud platforms in all three game areas. Contact sounds for solid objects and different materials.
+- [ ] Tune music levels on speakers, weapon placement and ammo counts, sweeper speed and car launches in a four-player match.
 - [ ] Playtest bomb transfer distance, crown steals, cloud escapes and meteor cadence on a four-controller couch setup.
 
 ## Recommended next playtest

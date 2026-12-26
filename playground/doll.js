@@ -100,6 +100,15 @@ export function makeDoll(world,core,limbs,head,hero,material){
      hinge.setMotorSpeed(-Math.max(-6,Math.min(6,error*18)))
    }
  }
+ // The lift drive must not push its own carrier up through the held
+ // character's head or limbs. Other players and the world still collide.
+ function carriedBy(carriers){
+   let mask=~core.collisionFilterGroup
+   for(const p of carriers)mask&=~p.core.collisionFilterGroup
+   core.collisionFilterMask=mask
+   for(const l of limbs)l.b.collisionFilterMask=live?0:mask
+   for(const {b} of parts)b.collisionFilterMask=mask
+ }
  function turn(origin,angle){
    const yaw=new C.Quaternion().setFromAxisAngle(v(0,1,0),angle)
    for(const b of [core,...limbs.map(l=>l.b),...(live?parts.map(p=>p.b):[])]){
@@ -117,5 +126,5 @@ export function makeDoll(world,core,limbs,head,hero,material){
      body.angularVelocity.y+=spin*.32
    }
  }
- return {set,render,limit,turn,launch,head,get live(){return live},touches:b=>live&&parts.some(p=>p.b===b)}
+ return {set,render,limit,carriedBy,turn,launch,head,get live(){return live},touches:b=>live&&parts.some(p=>p.b===b)}
 }

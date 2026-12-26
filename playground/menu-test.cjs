@@ -45,7 +45,7 @@ const {chromium}=require('playwright')
    assert.equal(await page.locator('#arenaName').textContent(),'Cargo Clash')
    assert(await page.locator('#arenaDrop').isVisible())
    await click('arenaPrev')
-   assert.equal(await page.locator('#arenaName').textContent(),'Beacon Spin')
+   assert.equal(await page.locator('#arenaName').textContent(),'All arenas')
    await page.evaluate(()=>{
      const picker=document.getElementById('level')
      for(let id=1;id<=18;id++){

@@ -115,8 +115,8 @@ export function registerBattles({register,group,box,cyl,egg,moving,rotor,ivory,n
      wall(a,0,0,w-.2,w-.2,.24,navy,i*.8-.88,g)
    }
    for(const s of signs){
-     moving(a,s*8,0,2.7,4,jade,1.35,'y',1.35,.93,s)
-     moving(a,0,s*8,4,2.7,jade,1.35,'y',1.35,.93,-s)
+     moving(a,s*8,0,2.7,4,jade,1.85,'y',1.85,.93,s)
+     moving(a,0,s*8,4,2.7,jade,1.85,'y',1.85,.93,-s)
    }
    for(let i=0;i<12;i++){
      const r=i*Math.PI/6
@@ -148,7 +148,7 @@ export function registerBattles({register,group,box,cyl,egg,moving,rotor,ivory,n
      moving(a,6.8*s,0,3.4,4.4,yellow,.2,'z',1.91,.86,-s)
    }
  },{wood:true})
- register('Rush Hour','Jump the crossing traffic or take shelter on the corner sidewalks.',
+ register('Rush Hour','Jump the speeding cars. A direct hit launches you off the road.',
    [[5,5,.18],[7.6,7.6,.18],[6.7,4.4,.18]],a=>{
    a.tile(0,0,18,18,0x465269)
    corners((s,t)=>a.tile(5.88*s,5.88*t,6.24,6.24,0xa9bbc0,.18))
@@ -157,7 +157,17 @@ export function registerBattles({register,group,box,cyl,egg,moving,rotor,ivory,n
        box(a.root,ivory,3.66*s,.025,i*.8-2,1.32,.031,.41)
        box(a.root,ivory,i*.8-2,.025,3.66*s,.41,.031,1.32)
      }
-     for(let i=0;i<4;i++){
+     // Two full-length roads cross on the central platform.
+     for(const vertical of [false,true]){
+       const x=vertical?0:s*13.5,z=vertical?s*13.5:0
+       a.tile(x,z,vertical?5.5:9,vertical?9:5.5,0x465269)
+       for(const edge of signs)for(let i=0;i<10;i++){
+         const pos=s*(9.45+i*.9),side=edge*2.53
+         box(a.root,i%2?ivory:coral,vertical?side:pos,.045,vertical?pos:side,
+           vertical?.32:.89,.07,vertical?.89:.32)
+       }
+     }
+     for(let i=0;i<13;i++){
        box(a.root,yellow,(5.3+i)*s,.032,0,.64,.03,.1)
        box(a.root,yellow,0,.032,(5.3+i)*s,.1,.03,.64)
      }
@@ -167,19 +177,20 @@ export function registerBattles({register,group,box,cyl,egg,moving,rotor,ivory,n
      const b=a.solid(0,.66,0,vertical?1.8:3.3,1.32,vertical?3.3:1.8,car)
      b.piece.vehicle=true
      b.type=C.Body.KINEMATIC;b.updateMassProperties()
-     if(vertical)car.rotation.y=Math.PI/2
+     if(vertical)car.rotation.y=-Math.PI/2
      box(car,c,0,.61,0,3.3,.73,1.83,.21)
      box(car,0x85e9fd,0,1.08,0,1.93,.74,1.62,.24)
      box(car,c,0,1.43,0,1.91,.18,1.68,.083)
      corners((s,t)=>{
        egg(car,ink,s*1.05,.34,t*.885,.38,.38,.19)
-       box(car,ivory,s*1.62,.68,t*.5,.1,.22,.33)
+       box(car,s>0?ivory:0xcc1923,s*1.62,.68,t*.5,.1,.22,.33)
      })
      const axis=vertical?'z':'x'
      a.updates.push(t=>{
-       const phase=t*.94+(vertical?Math.PI/2:0)
-       car.position[axis]=b.position[axis]=10.85*Math.sin(phase)
-       b.velocity[axis]=10.85*.94*Math.cos(phase);b.aabbNeedsUpdate=true
+       const phase=t*.65+(vertical?Math.PI/2:0)
+       car.position[axis]=b.position[axis]=20*Math.sin(phase)
+       b.velocity[axis]=13*Math.cos(phase);b.aabbNeedsUpdate=true
+       car.rotation.y=(vertical?-Math.PI/2:0)+(b.velocity[axis]<0?Math.PI:0)
      })
    }
  })
