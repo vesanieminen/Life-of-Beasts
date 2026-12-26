@@ -1,2 +1,7 @@
 node_modules/
 .DS_Store
+
+/four.png
+/side.png
+/portrait.png
+/landscape.png

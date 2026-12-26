@@ -1,0 +1,49 @@
+# Life of Beasts development handoff
+
+[Repository](https://github.com/vesanieminen/Life-of-Beasts) · [Public build](https://tumble-bay-practice-pier.vesa-nieminen.chatgpt.site) · [Controls](README.md) · [Backlog](ROADMAP.md)
+
+The repository on main is the source of truth. Tumble Bay is the prototype title. Keep this an original open-world sandbox for families. The supplied concepts show a golden smiling toy with brown hair, a red knit beanie, orange jacket over cream, olive trousers and red sneakers. Preserve that silhouette and warm expression as the short limbs gain believable weight. Reference videos and concept images are outside Git. Ask the owner for the originals when needed. FieldNotes.md and Motion.md capture observations and intent.
+
+## Start from a clean checkout
+
+Use Node 22+, npm and Chromium with WebGL 2. Run from the repository root on Linux. For another Chromium location set CHROMIUM to the full executable path.
+
+```sh
+cd playground
+npm ci
+npm run build
+npm test
+node devices.cjs
+cd ..
+python3 -m http.server 3000
+```
+
+Open http://localhost:3000/TumbleBay.html or open the HTML directly. No application server or external runtime assets are required. The tests use Playwright with software WebGL. devices.cjs and local.cjs write screenshot PNGs in the repository root. Do not commit generated screenshots. Edit source, rebuild and commit TumbleBay.html with it. Never hand-edit the bundle.
+
+## How it fits together
+
+| Source in playground | Responsibility |
+|---|---|
+| shell.html, build.cjs | Controls, responsive overlay, esbuild bundle, Nunito and license notices |
+| game.js | Three.js pier and actor meshes, Cannon world, player pool, controls, fixed tick, scoring, camera viewports |
+| input.js | Touch pointers, stick and button state, browser gamepad enumeration |
+| gait.js | Distance-driven foot cycle, knee and elbow placement, torso sway, strike poses, grip targets |
+| combat.js | Attack timings, reach cone, recoil, grip ownership, lifting and escape |
+| doll.js | Articulated limp bodies, joint limits, mesh synchronization, transitions |
+| checks.cjs | Deterministic motion, grab, lift, hoop, fall, recovery, mantle and stance checks |
+| local.cjs | Simulated controller join and leave, grip cleanup, shared keyboard, sparring, lift, escape, team handoff |
+| devices.cjs | Built HTML in emulated touch portrait and landscape, injected gamepad and keyboard |
+
+One 90 Hz world serves all cameras. Poll devices once per frame. Each tick prepares all players, resolves strikes and carries, steps physics once, then handles contacts and scoring. Render the actors once and draw each viewport with a shared shadow pass. Keep gameplay state out of render callbacks. Player slots determine collision masks and color. Gamepad indices can be sparse and change on reconnect. On removal release both sides of any grip, remove constraints before bodies, and preserve the other actors and score.
+
+Normal control drives an upright core with hand and foot proxies. During limp simulation the proxy colliders are disabled and fourteen extra bodies follow the physical torso. Recovery blends the core back over 440 ms. A carrier uses a capped velocity target. Two carriers share a target averaged from their positions and facing. Props use hand constraints separately. Attacks test a forward cone at a timed contact point and affect one nearby player. Actual mesh contact, individual finger grips and a full muscle simulation remain future work.
+
+## Release checklist
+
+1. Pull main, review local changes, run the commands above. Check the [manual gates](ROADMAP.md) with physical devices where available.
+2. Review git diff and git status. Commit sources, notices, docs, tests and regenerated HTML. Push main and verify the remote SHA.
+3. Sites has its own source repository. A GitHub push alone does not publish. Update the existing Tumble Bay Site project `appgprj_6b2fc99b312481918955cddbfb53f2b3` through the Sites integration. Fetch current source and access mode, preserve its hosting manifest and audience. Mirror source and docs, copy the exact TumbleBay.html to dist/index.html and publish that commit. Keep credentials outside Git. Check deployment status and the live link.
+4. For rollback, revert the game change in Git, rebuild and publish the verified previous build. Keep GitHub and Sites aligned.
+
+## Known limits
+Local multiplayer only. No account, saves, netcode, sound, vehicles, full wardrobe or jobs. Touch controls serve one person. Physical controllers and phones need device validation. The pier uses flat surfaces and scripted mantling. Scenery is mostly decorative. Close quarters may cause clipping, grab jitter or recovery pops. The rigid-body rig starts from a neutral pose during falls. No real-device frame budget has been established.

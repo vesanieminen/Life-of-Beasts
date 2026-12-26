@@ -1,0 +1,39 @@
+# Life of Beasts backlog
+
+Use these IDs in commits and future tickets. Everything unchecked is proposed work. Update this file when work ships. [Setup and architecture](HANDOFF.md) · [Controls](README.md) · [Reference analysis](FieldNotes.md)
+
+## Playable baseline
+
+- [x] Offline browser build and public Sites release of Practice Pier.
+- [x] Walking, sprint, jump, planted steps, animated upper body, grabs, prop toss, ring scoring and assisted climbing.
+- [x] One to four local players, split-screen, shared keyboard, touch and drop-in gamepads.
+- [x] Articulated limp falls, left and right punches, kick, shove, carrying and throwing players, escape, two carriers lifting a third player.
+
+## Next sprint | Validate the character before expanding the map
+
+- [ ] **P01 Physical playtest.** Run the manual gates below and record OS, controller mapping, browser, device, frame times and reproduction steps. Fix crashes, lost input and stuck constraints first.
+- [ ] **P02 Fall continuity.** Initialize joint transforms and velocities from the current gait. Preserve motion into a fall, limit bend, check overhead clearance before standing. Add prone and supine get-ups. Pass 100 repeated falls including platform edges without NaNs, permanent loss of control or leaked bodies.
+- [ ] **P03 Balance.** Replace abrupt upright recovery with limited torso drives, support-foot detection, stumble steps and bracing hands. Low impacts should allow a step, medium impacts a roll, high impacts a collapse. Keep the camera independent of body roll. Compare slow-motion footage on stairs, slopes and a moving deck.
+- [ ] **P04 Combat polish.** Test swept hand and foot contacts against player shapes, reject hits through obstacles, add anticipation, readable reaction and short protection after standing. Test simultaneous punches, interrupted attacks and grip contests. Each swing must strike at most once.
+- [ ] **P05 Hands and cargo.** Target actual contact points and blend wrists to anchors. Scale reach, acceleration, drag and throw impulse by mass. Add release under excessive strain, catches and rotation. Two players should carry a long board through a doorway and release independently. Cover carrier departure, blocked throws and contention in regression tests.
+- [ ] **P06 Performance and stack decision.** Profile one and four viewports on named hardware. Target 60 fps at 1080p desktop and 30 fps on a representative phone. Compare Cannon with a small Rapier scene using identical fall, stack and grip tests before any migration. Browser delivery stays the default. Consider Unity URP or Godot only if production needs justify porting. Preserve input and interaction boundaries.
+
+## Following milestones in dependency order
+
+- [ ] **M1 Traversal and camera** after P02–P05. Improve acceleration, stopping, stair and slope IK, camera damping, obstacle avoidance and sensitivity. Add crouch, crawl, slide, roll, vault, physical mantles, hand-over-hand climbing, ladders, ropes and balance. Complete an obstacle course by two routes without resets.
+- [ ] **M2 Expanded test playground.** Build a warehouse with doors, drawers, switches, levers, varied cargo and furniture. Add a construction crane, ropes, trampoline, sports area, sparring arena, moving platforms and vehicle ramps. Add swimming, diving and buoyancy in a marked pool. Keep this map for regression testing. Aim for 8 of 10 new testers grabbing within 30 seconds, 7 scoring in two minutes and 15 minutes of voluntary sandbox play.
+- [ ] **M3 LAN and online physics** before scaling content. Split device sampling into tick-stamped commands, assign stable object IDs and make a host authoritative over contested grips. Start with LAN, then sessions, invites, interpolation, local prediction and reconciliation. Test disconnect and reconnect with 100 ms RTT and 2% loss. After 50 contested grabs, no duplicate cargo or persistent grips.
+- [ ] **M4 Character art and wardrobe.** Build the shared skeleton and skinned model in Blender. Add brows, eyelids, mouth shapes, hair, cloth normals, seam detail, soft shadows and material variation. Modular colors, faces, hats, goggles, tops, bottoms, shoes, gloves, bags and accessory sockets. Casual, adventurer, builder and futuristic explorer sets must mix freely without changing reach or mass. Check all sets in a deep crouch, overhead carry and fall.
+- [ ] **M5 Vehicles.** Start with car suspension, steering, doors, trunk and passenger seats. Then pickup cargo, forklift, skateboard, bicycle, motorcycle, boat, tractor, helicopter and airplane. Test moving platforms, exterior grabs, ejection, towing and shared seat authority. Complete ten trips with loose cargo.
+- [ ] **M6 First neighborhood.** Start with a house, grocery, garage, warehouse and harbor. Add accessible interiors, shops, playground, beach, construction site and emergency services. Introduce NPC routes, traffic, map, day/night, weather, streaming and persistent props. Measure stalls before adding districts.
+- [ ] **M7 Jobs.** First route carries a buoy from a shed to a ferry and rescue station. Support unloading, loss recovery, optional hints and abandonment. Add furniture moves, construction, recycling, taxi, firefighting, repairs, fishing, cooking, warehouse and rescue work. Keep free play available throughout.
+- [ ] **M8 Progression.** Versioned local saves, inventory, currency, rewards, outfits, collectibles, vehicles, homes, furniture, achievements, multiplayer ownership and optional cloud sync. Test interrupted writes, upgrades and restores.
+- [ ] **M9 Release.** Expand districts only after performance and synchronization checks. Add original audio, settings, rebinding, accessibility, onboarding, QA, localization and release packaging throughout development. Verify offline and hosted builds, migration, privacy and rollback.
+
+## Manual gates for every multiplayer release
+
+1. Join four real controllers with Start, including one after keyboard movement. Check independent cameras, pause, release and slot colors. Unplug the first pad mid-grip and join again with a different pad.
+2. With both control layouts on one keyboard, check simultaneous movement and grip keys for rollover. Repeat in portrait and landscape with touch plus a pad.
+3. Approach from front and rear. Try each punch, a rapid follow-up, a kick and a shove. Check missed attacks, repeated falls and floor contact at low frame rates.
+4. Use one grip to drag, then lift, drop and throw. Escape with three jump taps. Have two players lift a third and disconnect each participant in turn. Verify no stranded player or stale attachment.
+5. Toss a ball through the hoop, fall into the sea and climb both platforms. Check reset and score behavior. Record actual results separately from automated test output.

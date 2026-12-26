@@ -1,0 +1,78 @@
+import * as C from 'cannon-es'
+import * as T from 'three'
+const v=(x=0,y=0,z=0)=>new C.Vec3(x,y,z)
+// The torso remains authoritative. Its standing head and foot colliders are
+// replaced by articulated bodies only while limp.
+export function makeDoll(world,core,limbs,head,hero,material){
+ const parts=[],links=[],hinges=[]
+ function part(parent,anchor,offset,r,m,angle,twist){
+   const b=new C.Body({mass:m,shape:new C.Sphere(r),material,
+     collisionFilterGroup:core.collisionFilterGroup,collisionFilterMask:core.collisionFilterMask,
+     angularDamping:.88,linearDamping:.12})
+   const axis=v(0,1,0)
+   const link=new C.ConeTwistConstraint(parent,b,{pivotA:anchor,pivotB:offset,axisA:axis,axisB:axis,angle,twistAngle:twist,maxForce:520,collideConnected:false})
+   parts.push({b,parent,anchor,offset});links.push(link)
+   return b
+ }
+ const skull=part(core,v(0,.31),v(0,-.44),.465,1.3,.52,.65)
+ const hips=part(core,v(0,-.14),v(0,.07),.19,1,.46,.36)
+ for(const l of limbs){
+   const len=l.arm?.125:.133
+   l.a=part(l.arm?core:hips,l.arm?l.pivot:v(l.side*.173,0),v(0,len),.123,.43,l.arm?1.55:1.04,.6)
+   l.c=part(l.a,v(0,-len),v(0,len),.115,.34,1.4,.16)
+   // Single-axis elbows and knees. Opposite bend directions share the same limit code.
+   links.pop()
+   const axis=v(l.arm?-1:1)
+   const hinge=new C.HingeConstraint(l.a,l.c,{pivotA:v(0,-len),pivotB:v(0,len),axisA:axis,axisB:axis,maxForce:520,collideConnected:false})
+   links.push(hinge);hinges.push({hinge,l,axis})
+   l.end=part(l.c,v(0,-len),v(),.135,.24,.46,.35)
+ }
+ let live=false
+ function set(on){
+   if(on===live)return
+   live=on
+   for(const i of [0,2])core.shapes[i].collisionFilterMask=on?0:-1
+   for(const l of limbs)l.b.collisionFilterMask=on?0:core.collisionFilterMask
+   if(on){
+     for(const {b,parent,anchor,offset} of parts){
+       b.quaternion.copy(parent.quaternion)
+       parent.pointToWorldFrame(anchor,b.position)
+       b.position.vsub(b.quaternion.vmult(offset),b.position)
+       b.velocity.copy(core.velocity);b.angularVelocity.copy(core.angularVelocity)
+       b.aabbNeedsUpdate=true;world.addBody(b)
+     }
+     links.forEach(j=>world.addConstraint(j))
+   }else{
+     links.forEach(j=>world.removeConstraint(j))
+     parts.forEach(({b})=>world.removeBody(b))
+     head.position.set(0,.44,0);head.rotation.set(0,0,0)
+   }
+ }
+ function render(rig){
+   rig.visible=true;rig.position.set(0,0,0);rig.quaternion.identity()
+   hero.updateWorldMatrix(true,true)
+   head.position.copy(skull.position);head.parent.worldToLocal(head.position)
+   head.quaternion.copy(hero.quaternion).invert().multiply(skull.quaternion)
+   for(const l of limbs){
+     l.g.visible=false
+     for(const [mesh,b] of [[l.upper||l.thigh,l.a],[l.lower||l.calf,l.c],[l.hand||l.boot,l.end]]){
+       mesh.visible=true;mesh.position.copy(b.position);mesh.quaternion.copy(b.quaternion)
+       if(b!==l.end)mesh.scale.y=.205
+     }
+     if(l.arm){l.cuff.visible=true;l.cuff.position.copy(l.c.position).lerp(l.end.position,.5);l.cuff.quaternion.copy(l.c.quaternion)}
+   }
+ }
+ function limit(){
+   if(!live)return
+   for(const {hinge,l,axis} of hinges){
+     const relative=l.a.quaternion.inverse().mult(l.c.quaternion)
+     const raw=2*Math.atan2(relative.x*axis.x,relative.w)
+     const angle=Math.atan2(Math.sin(raw),Math.cos(raw))
+     const error=Math.max(0,Math.min(2.3,angle))-angle
+     if(Math.abs(error)<.01){hinge.disableMotor();continue}
+     hinge.enableMotor();hinge.setMotorMaxForce(9)
+     hinge.setMotorSpeed(-Math.max(-6,Math.min(6,error*18)))
+   }
+ }
+ return {set,render,limit,get live(){return live},touches:b=>live&&parts.some(p=>p.b===b)}
+}

@@ -37,7 +37,7 @@ export function createGait({scene,hero,spine,chest,neck,orange,head,limbs,group,
    if(onFloor)phase=(phase+Math.min(.1,distance)/(1.55+.46*weight+.93*run))%1
    return phase*tau
  }
- function pose(pos,rotation,physical,hang,vy){
+ function pose(pos,rotation,physical,hang,vy,player={}){
    hero.position.copy(pos);hero.quaternion.copy(rotation)
    rig.visible=!physical
    for(const l of limbs){
@@ -46,7 +46,7 @@ export function createGait({scene,hero,spine,chest,neck,orange,head,limbs,group,
      l.g.position.copy(l.b.position);l.g.quaternion.copy(l.b.quaternion)
    }
    spine.rotation.set(0,0,0);neck.rotation.set(0,0,0)
-   if(physical){head.rotation.set(0,0,0);return}
+   if(physical){head.rotation.set(0,0,0);if(player.doll?.live)player.doll.render(rig);return}
    rig.position.copy(pos);rig.quaternion.copy(rotation)
    const gait=weight*(1-air),stride=1.55+.46*weight+.93*run
    const stance=.50-.19*run,reach=stride*stance*.5
@@ -58,6 +58,16 @@ export function createGait({scene,hero,spine,chest,neck,orange,head,limbs,group,
    hero.rotateZ(-.058*shift*gait)
    spine.rotation.x=gait*(.1+.14*run)+land*.23
    neck.rotation.x=-spine.rotation.x*.52
+   const a=player.attack
+   const strike=a?Math.sin(Math.PI*.5*(a.time<=a.contact?a.time/a.contact:(a.duration-a.time)/(a.duration-a.contact))):0
+   const kick=a?.kind==='kick'?strike:0
+   if(a){
+     spine.rotation.y-=strike*(a.side||0)*.64
+     spine.rotation.x+=strike*.23-kick*.57
+     hero.translateZ(strike*.14)
+   }
+   if(player.flash)spine.rotation.x-=.36*player.flash/.24
+   if(player.captive)spine.rotation.x-=player.lift?.18:.04
    chest.updateWorldMatrix(true,false)
    head.rotation.set(-gait*.085,wave*gait*.1,shift*gait*.032)
    for(const l of limbs){
@@ -74,6 +84,14 @@ export function createGait({scene,hero,spine,chest,neck,orange,head,limbs,group,
        const armRotation=chest.getWorldQuaternion(new T.Quaternion()).multiply(new T.Quaternion().setFromEuler(new T.Euler(swing-.1-air*.48,0,s*(.22+air*.78))))
        const wrist=reaching?new T.Vector3(0,-.211,0).applyQuaternion(l.g.quaternion).add(l.g.position):
          new T.Vector3(0,-.49+.08*run,.09*run).applyQuaternion(armRotation).add(pivot)
+       if(player.captive&&(s>0?player.left:player.right)){
+         const contact=new T.Vector3(s*.23,0,-.26).applyQuaternion(hero.quaternion).add(player.captive.pos)
+         wrist.copy(contact).sub(pivot).clampLength(0,.71).add(pivot)
+       }
+       if(a&&(a.side===s||a.kind==='shove')){
+         const extension=new T.Vector3(.26*s,a.side?.43:.21,.95).applyQuaternion(hero.quaternion).add(hero.position)
+         wrist.lerp(extension,strike)
+       }
        const axis=wrist.clone().sub(pivot)
        const elbow=pivot.clone().lerp(wrist,.5)
        const pole=new T.Vector3(s*.42,0,-1).applyQuaternion(hero.quaternion)
@@ -87,13 +105,17 @@ export function createGait({scene,hero,spine,chest,neck,orange,head,limbs,group,
      }
      const hip=new T.Vector3(s*.166+.034*shift*gait,-.207+dy,s*.047*wave*gait)
      const ankle=new T.Vector3(s*.176,-.739+lift*(.17+.115*run)*gait+air*(.136+s*.07+clamp(vy*.01,-.05,.05)),travel*gait+air*s*.15)
+     if(s<0&&kick){
+       ankle.lerp(new T.Vector3(-.15,.04,.86),kick)
+       ankle.y+=Math.sin(kick*Math.PI)*.17
+     }
      const mid=hip.clone().lerp(ankle,.5)
      const leg=ankle.clone().sub(hip)
      const bend=Math.sqrt(Math.max(.001,.297**2-leg.lengthSq()/4))
      mid.addScaledVector(new T.Vector3(0,leg.z,-leg.y).normalize(),bend)
      segment(l.thigh,hip,mid);segment(l.calf,mid,ankle)
      l.boot.position.copy(ankle)
-     l.boot.rotation.x=lift*gait*(.55-.9*u)+air*.24
+     l.boot.rotation.x=(s<0?-kick*1.1:0)+lift*gait*(.55-.9*u)+air*.24
    }
  }
  return {advance,pose}

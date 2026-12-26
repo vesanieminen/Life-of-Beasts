@@ -1,3 +1,5 @@
+import {makeDoll} from './doll.js'
+import {bindings,second,resolve,grapple,unlink} from './combat.js'
 import {controls} from './input.js'
 import {createGait} from './gait.js'
 import * as T from 'three'
@@ -156,12 +158,17 @@ for(let side of [-1,1])for(let arm of [true,false]){
    world.removeBody(b)
  }
  const player={slot,pos:core.position,limbs,core,scene,gait:null,controller:null,arrows:false,
+   get face(){return face},get disabled(){return limp>0||rising>0||!!hang},
+   releaseProps(){limbs.forEach(drop);hang=null;lock=true},
+   fall(seconds){rising=0;limp=Math.max(limp,seconds);hang=null},
    setPad(buttons,sticks){
+     if(!paused)for(const [i,name] of [[4,'left'],[5,'right'],[13,'kick'],[12,'shove']])
+       if(buttons[i]&&!pad[i])player.request=name
      if(!paused){if(buttons[0]&&!pad[0])jump=true;if(buttons[2]&&!pad[2])toss=true}
      pad=buttons;axes=sticks
    },
    clear(){jump=toss=false;pad=[];axes=[]},
-   action(k){if(k==='Space')jump=true;else toss=true},
+   action(k){if(bindings[k])player.request=bindings[k];else if(k==='Space')jump=true;else toss=true},
    look(x,y){yaw-=x*.006;pitch+=y*.005},
    wheel(d){zoom=Math.max(3,Math.min(11,zoom+d*.005))},
    attach(){
@@ -171,6 +178,7 @@ for(let side of [-1,1])for(let arm of [true,false]){
      spawn()
    },
    detach(){
+     doll.set(false)
      scene.visible=false
      limbs.forEach(drop)
      joints.forEach(j=>world.removeConstraint(j))
@@ -184,7 +192,8 @@ let yaw=0,pitch=.34,zoom=7,face=Math.PI,phase=0,limp=0,hang=null,lock=false
 let jump=false,toss=false,pad=[],axes=[]
 const gait=createGait({scene,hero,spine,chest,neck,orange,head,limbs,group,egg,cyl,box})
 
- player.gait=gait
+ const doll=makeDoll(world,core,limbs,head,hero,slick)
+ player.doll=doll;player.gait=gait
  let px,pz,fall,edge
 const pos=core.position,vel=core.velocity
 function drop(l){
@@ -193,6 +202,8 @@ function drop(l){
 function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelocity.setZero();b.quaternion.set(0,0,0,1);b.aabbNeedsUpdate=true}
 
  function spawn(){
+ doll.set(false)
+ unlink(player);player.blockGrip=false
  const x=[0,1.8,-1.8,3.6][slot]
  player.clear();grounded=false
  for(let l of limbs){drop(l);place(l.b,x-l.side*.4,l.arm?.8:.4,5);l.b.quaternion.setFromAxisAngle(V(0,1,0),Math.PI)}
@@ -202,6 +213,7 @@ let rising=0
 const restPose=new C.Quaternion()
 function upright(active){
  if(core.fixedRotation===active)return
+ doll.set(!active)
  core.fixedRotation=active;core.updateMassProperties()
  if(active){
    rising=.44
@@ -232,9 +244,14 @@ function prepare(){
  let dx=x*Math.cos(yaw)+z*Math.sin(yaw),dz=z*Math.cos(yaw)-x*Math.sin(yaw),speed=Math.hypot(dx,dz)
  let left=down('KeyQ')||pad[6],right=down('KeyE')||pad[7],lift=down('KeyF')||pad[3]
  if(!left&&!right)lock=false
+ if(grapple(player,players,left,right,lift,toss,jump)){
+   left=right=false
+   if(player.holder)jump=false
+ }
  if(down('KeyG')||pad[1])limp=.63
  if(limp && grounded)limp=Math.max(0,limp-step)
  upright(!limp)
+ doll.limit()
  if(limp){
    core.angularVelocity.scale(.985,core.angularVelocity)
    if(grounded){vel.x*=.946;vel.z*=.946}
@@ -252,12 +269,14 @@ function prepare(){
  if(limp||!(left||right))hang=null
  else if(!lock&&edge&&!limbs.some(l=>l.item))hang=edge
  if(hang){dx=hang.x-pos.x;dz=hang.z-pos.z}
- if(speed||hang){let delta=Math.atan2(dx,dz)-face;face+=Math.atan2(Math.sin(delta),Math.cos(delta))*.155}
+ if((speed||hang)&&!player.holder&&!player.attack){let delta=Math.atan2(dx,dz)-face;face+=Math.atan2(Math.sin(delta),Math.cos(delta))*.155}
  let fx=Math.sin(face),fz=Math.cos(face)
  if(!limp&&!rising){
  core.quaternion.setFromAxisAngle(V(0,1,0),face)
  let rate=(down('ShiftLeft')||(players.every(p=>!p.arrows)&&down('ShiftRight'))||pad[10]||Math.hypot(input.x,input.z)>.94?7:4.2)/Math.max(1,speed)
- let blend=grounded?(speed?.16:.23):.075
+ if(player.captive)rate*=lift?.46:.68
+ if(player.attack)rate*=.42
+ let blend=player.stagger||player.holder?0:grounded?(speed?.16:.23):.075
  vel.x+=(dx*rate-vel.x)*blend;vel.z+=(dz*rate-vel.z)*blend
  if(hang){
  vel.set(0,Math.max(-5,Math.min(5,(hang.h-.28-pos.y)*15)),0)
@@ -302,7 +321,7 @@ function prepare(){
  px=pos.x;pz=pos.z;fall=vel.y
 }
 function finish(){
- grounded=world.contacts.some(c=>c.bi===core&&c.ni.y<-.6||c.bj===core&&c.ni.y>.6)
+ grounded=world.contacts.some(c=>(c.bi===core||doll.touches(c.bi))&&c.ni.y<-.6||(c.bj===core||doll.touches(c.bj))&&c.ni.y>.6)
  phase=gait.advance(Math.hypot(pos.x-px,pos.z-pz),step,grounded&&!limp&&!rising,fall)
  grace=grounded?.105:grace-step
  if(grounded&&!limp&&!rising&&fall< -9.2)limp=Math.min(1.2,.36+(-fall-9.2)*.14)
@@ -314,10 +333,14 @@ function finish(){
  if(player.controller!==null)msg=msg.replace('Space','A').replace('F  Lift','Y  Lift').replace('T  Throw','X  Throw').replace('Q or E','LT or RT')
 
  if(player.arrows)msg=msg.replace('Space','Enter').replace('F  Lift','I  Lift').replace('T  Throw','K  Throw').replace('Q or E','J or L')
+ if(player.flash)msg='Hit!'
+ else if(player.holder)msg='Tap jump to escape · '+player.escape+'/3'
+ else if(player.captive&&players.filter(p=>p.captive===player.captive).length>1)msg='Team carry · Lift together'
+ else if(player.captive)msg=player.controller!==null?'Y lift · X throw':player.arrows?'I lift · K throw':input.mode==='touch'?'Lift · Throw':'F lift · T throw'
  player.hint=msg
 }
 function pose(){
- gait.pose(pos,core.quaternion,limp>0||rising>0,hang,vel.y)
+ gait.pose(pos,core.quaternion,limp>0||rising>0,hang,vel.y,player)
 
 }
 function view(){
@@ -346,6 +369,7 @@ function join(id=null,arrows=false){
 }
 join()
 function leave(p){
+ unlink(p)
  if(players.length===1){
    p.controller=null;p.arrows=false;p.clear();keyboardActive=false
    if(p.slot){p.detach();players.pop();join()}
@@ -386,6 +410,8 @@ onkeydown=e=>{
      join();players.sort((a,b)=>a.slot-b.slot)
    }
    keys.add(k)
+   if(bindings[k])players[0].request=bindings[k]
+   if(second[k]){const p=players.find(p=>p.arrows);if(p)p.request=second[k]}
    if(['Space','KeyT','Enter','KeyK'].includes(k)){
      e.preventDefault()
      if(k==='Enter'||k==='KeyK')players.find(p=>p.arrows)?.action(k==='Enter'?'Space':'KeyT')
@@ -410,7 +436,7 @@ function poll(now){
    lastButtons.set(i,buttons)
    const start=buttons[9]&&!prev[9]
    let p=players.find(p=>p.controller===i)
-   if(!buttons[8]&&!(buttons[4]&&buttons[5]))leaving.delete(i)
+   if(!buttons[8])leaving.delete(i)
    if(!p){
      if(leaving.has(i))return
      if(!players[0].slot&&players[0].controller===null&&!keyboardActive&&(start||buttons.some(Boolean)||sticks.some(Boolean))){
@@ -418,7 +444,7 @@ function poll(now){
      }else if(start)p=join(i)
      if(!p)return
    }else if(start)pauseGame(paused?'':'Paused')
-   if(buttons[8]||buttons[4]&&buttons[5]){
+   if(buttons[8]){
      if(!leaving.has(i))leaving.set(i,now)
      if(now-leaving.get(i)>900){leave(p);return}
    }
@@ -429,6 +455,7 @@ function poll(now){
 function tick(){
  const before=props.map(o=>o.b.position.z)
  players.forEach(p=>p.prepare())
+ resolve(players,step)
  world.step(step)
  players.forEach(p=>p.finish())
  const place=players[0].place
@@ -484,7 +511,7 @@ function frame(now){
  if(input.mode==='touch')hud='Hoops '+score
  if(input.mode==='pad')hud='<i>LS</i> Move <i>A</i> Jump <i>LT / RT</i> Grab <i>B</i> Tumble <em></em> Hoops '+score
 
- if(n>1)hud='Team hoops '+score+'   ·   '+(players.some(p=>p.arrows)?'2 to leave':n===4?'Hold View to leave':'Start to join · Hold View to leave')
+ if(n>1)hud='Team hoops '+score+'   ·   '+(players.some(p=>p.arrows)?'Z X C V / U O P Y · H help':'LB / RB punch · ↓ kick · ↑ push')
  else if(input.mode!=='touch')hud+=' <em></em> Start to join'
  document.getElementById('local').hidden=n===4&&!players.some(p=>p.arrows)
  $('local').textContent=players.some(p=>p.arrows)?'− P2':'+ P2'

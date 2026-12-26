@@ -1,3 +1,5 @@
+> The design direction still applies. For the latest rig see the final section and [handoff](HANDOFF.md).
+
 # Life of Beasts | Motion direction
 
 **Keep the toy-like art. Give the character weight.** Ragdoll motion belongs in the game. Aim for believable balance, contact, momentum and recovery. Let comedy come from a player's situation and choices. Avoid constant wobble, arbitrary spin, weightless launches and rubbery limbs.
@@ -21,3 +23,6 @@ The straight-line stride test checks vertical body excursion, foot clearance and
 
 ## Local play and upper-body rig
 Each active player samples controls and prepares joint drives before a single shared physics step. Contact processing and camera rendering follow that step. The visible upper body now has separate spine and neck pivots and two-segment arms. Elbows bend toward an outward pole while hands track the simulated grip during interactions. Physical limbs in limp mode still use one body per limb. Split-screen shares one shadow pass across all cameras.
+
+## Sparring and articulated falls
+The current limp rig uses a torso, pelvis, skull and three bodies per limb. Cone and twist limits constrain neck, waist, shoulders, hips, ankles and wrists. Elbow and knee hinges have soft motor stops. Standing and recovery still use simplified collision shapes. Keep grounded impacts, clear anticipation, short recovery and no health penalties. See combat.js for timings and doll.js for constraints.

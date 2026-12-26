@@ -31,6 +31,43 @@ const fs=require('fs'),{chromium}=require('playwright')
  check(players.length===3&&players[0].controller===4,'first player left')
  add(1);run(30);frame(t+=20)
  }
+ window.spar=()=>{
+ const check=(v,m)=>{if(!v)throw Error(m)}
+ const run=n=>{while(n--)tick()}
+ const a=players[0],b=join(2),c=join(3)
+ function stagePair(){
+   reset();keys.clear()
+   for(const [p,x,z] of [[a,0,5],[b,0,3.8],[c,4,6]]){
+     const delta=V(x-p.pos.x,0,z-p.pos.z)
+     for(const body of [p.core,...p.limbs.map(l=>l.b)])body.position.vadd(delta,body.position)
+   }
+   run(30)
+ }
+ for(const kind of ['left','right','kick','shove']){
+   stagePair();a.request=kind;run(28)
+   check(b.pos.z<3.72&&b.flash>0,'miss '+kind+' '+b.pos)
+   if(kind==='kick')check(b.doll.live,'kick fall')
+ }
+ stagePair();b.request='kick';run(26);check(!a.flash,'backwards hit')
+ stagePair();keys.add('KeyQ');keys.add('KeyF');run(65)
+ check(a.captive===b&&b.pos.y>1.55&&b.doll.live,'lift '+b.pos)
+ a.action('KeyT');run(20);check(!b.holder&&b.pos.z<3.4,'throw '+b.pos)
+ run(160);check(!b.doll.live,'recover')
+ stagePair();keys.add('KeyE');run(6)
+ for(let i=0;i<3;i++){b.action('Space');run(1)}
+ check(!b.holder,'escape')
+ stagePair()
+ for(const [actor,x] of [[a,-.62],[c,.62]]){
+   const delta=V(x-actor.pos.x,0,5-actor.pos.z)
+   for(const part of [actor.core,...actor.limbs.map(l=>l.b)])part.position.vadd(delta,part.position)
+ }
+ keys.add('KeyQ');keys.add('KeyF');c.setPad([false,false,false,true,false,false,true],[])
+ run(65);check(b.carriers.size===2&&b.pos.y>1.5,'team lift '+b.pos+' '+b.carriers.size)
+ players.forEach(p=>p.pose())
+ leave(c);check(b.holder===a,'handoff')
+ leave(b);check(!a.captive&&world.constraints.length===4,'release on leave')
+ keys.clear();reset()
+ }
  window.cleanup=()=>{
  navigator.getGamepads=()=>[]
  poll(6000)
@@ -44,6 +81,7 @@ const fs=require('fs'),{chromium}=require('playwright')
  await p.evaluate(()=>verify())
  await p.screenshot({path:'../four.png'})
  await p.evaluate(()=>cleanup())
+ await p.evaluate(()=>spar())
  console.log('Passed four controllers, movement, grip disconnect, leave, rejoin, keyboard')
  }finally{await browser.close()}
 })()

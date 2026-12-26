@@ -25,7 +25,7 @@ export function controls({canvas,look,action}){
    const key=b.dataset.action
    b.onpointerdown=e=>{
      b.setPointerCapture(e.pointerId)
-     if(key==='Space'||key==='KeyT'){
+     if(['Space','KeyT','KeyZ','KeyX','KeyC','KeyV'].includes(key)){
        action(key)
        if(key==='KeyT')state.held.clear()
      }else if(state.held.has(key))state.held.delete(key)

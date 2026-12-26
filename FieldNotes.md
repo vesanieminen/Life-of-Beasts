@@ -1,3 +1,5 @@
+> Historical design notes from the original solo build. Use [README](README.md) for live controls and [HANDOFF](HANDOFF.md) for implementation status.
+
 # Tumble Bay | Practice Pier
 ## What the three recordings show
 

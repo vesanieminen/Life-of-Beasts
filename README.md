@@ -1,7 +1,7 @@
 # Life of Beasts
 Tumble Bay is the working title of the one-to-four-player Practice Pier experiment.
 
-Open TumbleBay.html in a desktop browser with WebGL 2. Press H for controls. See [Motion direction](Motion.md) for current physics decisions and [Field notes](FieldNotes.md) for reference observations, controls and roadmap.
+Open TumbleBay.html in a desktop browser with WebGL 2. Press H for controls. See [Motion direction](Motion.md) for current physics decisions and [Field notes](FieldNotes.md) for historical observations. Start with [Handoff](HANDOFF.md) and [Roadmap](ROADMAP.md) for current status and priorities.
 
 From playground, run npm ci, npm test and npm run build with Node 22 or later. Set CHROMIUM to the browser executable if needed. The build generates the standalone file in the project root. For static hosting, copy that file to dist/index.html. Runtime assets are procedural or bundled with notices. Reference recordings are excluded.
 
@@ -12,6 +12,22 @@ On a standard gamepad, press a button to activate. Move with the left stick, pre
 
 ## Local split-screen
 
-Play on one device with up to four people. Each player gets a camera and a color. All players share the pier, props and hoop score. For gamepads only, press Start on each standard controller. To mix keyboard and pads, move with WASD first and then press Start on each pad. Pressing Start on an assigned pad pauses or resumes the session. Hold View / Select or both bumpers for one second to leave. Disconnecting releases held objects. When the last player leaves the game returns to solo keyboard control.
+Play on one device with up to four people. Each player gets a camera and a color. All players share the pier, props and hoop score. For gamepads only, press Start on each standard controller. To mix keyboard and pads, move with WASD first and then press Start on each pad. Pressing Start on an assigned pad pauses or resumes the session. Hold View / Select for one second to leave. Disconnecting releases held objects. When the last player leaves the game returns to solo keyboard control.
 
 Press 2 or click + P2 for an additional keyboard player. Press 2 again to leave. Use arrows to move, right Shift to sprint, Enter to jump, J and L to grip, I to lift, K to throw and M to fall. R resets the whole pier. Touch controls serve one player. Browser gamepad support and the number of controllers available depend on the device. Run npm test in playground for locomotion and simulated multiplayer checks.
+
+## Friendly sparring
+
+Face someone on the pier. A punch staggers, a quick second punch can topple them, a kick knocks them down and a shove creates space. Every attack has a short windup and recovery. No damage meter or elimination.
+
+| Action | Main keyboard | Arrow player | Standard pad |
+|---|---|---|---|
+| Move / sprint | WASD / left Shift | Arrows / right Shift | Left stick / L3 |
+| Left / right punch | Z / X | U / O | LB / RB |
+| Kick / shove | C / V | P / Y | D-pad down / up |
+| Grip left / right | Q / E | J / L | LT / RT |
+| Lift / throw | F / T | I / K | Y / X |
+| Jump / escape | Space | Enter | A |
+| Fall | G | M | B |
+
+Hold either grip near a player. Keep holding while lifting or moving. Release to drop or tap throw. Two carriers can grab the same player and must both lift to raise them. A held player can tap Jump three times to break free. On touch use Jab, Kick and Push with the existing grip toggles. The bumpers now punch, so use View / Select to leave.
