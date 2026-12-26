@@ -133,3 +133,5 @@ Try all five featured jobs on one device. Compare balances after joining mid-ses
 - [x] **Phase 3 · Heists and jail.** Added bank and armored truck heists, private coupe theft, co-op roles, police searchlights, wanted levels and multiple jail escapes.
 
 - [x] **Phase 4 · Homes, businesses and professions.** Added furnished apartments, businesses with repair-dependent income, personal vehicle upgrades, four profession unlocks and a shared local world save.
+
+- [x] **Phase 5 · Sixteen local games.** Doubled the local picker to 16 games with downhill cart racing, vehicle derby, King of the hill, Floor is lava, Tug of war, Dodgeball, Giant vs three and co-op Zombie survival.

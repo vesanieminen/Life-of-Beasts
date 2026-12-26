@@ -243,3 +243,7 @@ bank.js and heist-truck.js share a mission board in heists.js. law.js tracks sta
 ### Phase 4 · Homes, businesses and professions
 
 Version 4 player saves hold per-slot business interests and vehicle tuning and accept versions 1 to 3. Garage bonuses follow the driver. Profession equipment applies in the open world only. businesses.js pays active owners every 60 seconds of trading time. housing.js adds two elevated apartments reached by ramp. world-save.js uses location and kind to save structural HP at two-second intervals and on leaving, independently of player export files. Furniture ownership restores from profiles. Cargo, moving vehicles, live incidents, mission progress and police heat reset between sessions. Partial damage retains its HP and a crack marker.
+
+### Phase 5 · Sixteen local games
+
+courts.js registers eight additional lazy venues from island-games.js, motor-games.js, tug-dodge.js and monster-games.js. Each supplies its rules, scene setup and controls to local-games.js. CPU seats fill the giant matchup. Zombie survival uses the four extra collision layers. The local picker sets role, time and CPU choices according to the game. Timers, hit points and scoring thresholds are balance choices.

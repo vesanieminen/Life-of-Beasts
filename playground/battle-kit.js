@@ -49,7 +49,7 @@ export function battleKit({scene,world,arenas,party,weapons,fx}){
      if(hp!==tag.hp)tag.draw(p,hp)
      tag.visible=true
      tag.position.copy(p.pos)
-     tag.position.y+=party.current.owner===p?3.15:1.88
+     tag.position.y+=m.local?.giant===p?3.72:party.current.owner===p?3.15:1.88
    }
  }
  return {settings,clear,reset,prepare,after}
@@ -69,7 +69,7 @@ function makeTag(scene){
    c.beginPath();c.roundRect(5,5,182,54,27);c.fill()
    c.lineWidth=5;c.strokeStyle='#fffaf0';c.stroke()
    c.fillStyle='white';c.font='900 38px Bay,sans-serif'
-   const text=hp?(p.cpu?'Foe':'P'+(p.slot+1))+' · '+hp+' HP':(p.cpu?'CPU ':'P')+(p.slot+1)
+   const text=hp?(p.cpu?(p.slot<4?'CPU':'Foe'):'P'+(p.slot+1))+' · '+hp+' HP':(p.cpu?'CPU ':'P')+(p.slot+1)
    c.textAlign='center';c.fillText(text,96,45,158)
    map.needsUpdate=true
  }

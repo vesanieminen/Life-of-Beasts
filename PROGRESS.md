@@ -263,3 +263,11 @@ Added furnished apartments, businesses with repair-dependent income, personal ve
 Version 4 player saves hold per-slot business interests and vehicle tuning and accept versions 1 to 3. Garage bonuses follow the driver. Profession equipment applies in the open world only. businesses.js pays active owners every 60 seconds of trading time. housing.js adds two elevated apartments reached by ramp. world-save.js uses location and kind to save structural HP at two-second intervals and on leaving, independently of player export files. Furniture ownership restores from profiles. Cargo, moving vehicles, live incidents, mission progress and police heat reset between sessions. Partial damage retains its HP and a crack marker.
 
 Passed node ledger-test.cjs, node reload-test.cjs (two document reloads), node career-test.cjs, node apartment-test.cjs, node vehicle-upgrades-test.cjs, node professions-test.cjs, node saves-test.cjs and node local.cjs --demolition (5,614 harbor pieces). Browser checkpoint only. Next up are eight local games.
+
+### Phase 5 · Sixteen local games
+
+Doubled the local picker to 16 games with downhill cart racing, vehicle derby, King of the hill, Floor is lava, Tug of war, Dodgeball, Giant vs three and co-op Zombie survival.
+
+courts.js registers eight additional lazy venues from island-games.js, motor-games.js, tug-dodge.js and monster-games.js. Each supplies its rules, scene setup and controls to local-games.js. CPU seats fill the giant matchup. Zombie survival uses the four extra collision layers. The local picker sets role, time and CPU choices according to the game. Timers, hit points and scoring thresholds are balance choices.
+
+Passed node local-games-test.cjs, node island-games-test.cjs, node motor-games-test.cjs, node tug-dodge-test.cjs and node monster-games-test.cjs. The rotation test starts each new mode, renders a frame, checks scores, finishes timed rounds and restarts before returning to the pier. Browser checkpoint only. Next up are presentation, performance and controller polish.

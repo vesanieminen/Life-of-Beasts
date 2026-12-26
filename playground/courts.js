@@ -1,4 +1,8 @@
 import * as T from 'three'
+import {teamExtras,buildTeams,playTeams} from './tug-dodge.js'
+import {motorGames,buildMotors,playMotors} from './motor-games.js'
+import {monsterGames,buildMonsters,playMonsters} from './monster-games.js'
+import {islandGames,buildIsland,playIsland} from './island-games.js'
 import {buildTrack} from './kart.js'
 import {buildLanes} from './bowling.js'
 
@@ -27,6 +31,16 @@ export const games={
  demolition:{name:'Demolition',venue:'Wrecking Yard',
    blurb:'The yard is packed with targets. Break crates for 1, blue safes for 2, gold vaults for 4.',
    tip:'Punch and kick through the targets. The last hit scores. Most points when time or targets run out.'}
+}
+// Keep rules and venues together. The picker, simulation and replay use
+// the same game IDs even when the arena is first created for a preview.
+for(const [list,build,play] of [
+ [motorGames,({id,a,...tools})=>buildMotors(a,tools,id),playMotors],
+ [islandGames,buildIsland,playIsland],
+ [teamExtras,buildTeams,playTeams],
+ [monsterGames,buildMonsters,playMonsters]
+]){
+ for(const [id,g] of Object.entries(list))games[id]={...g,build,play}
 }
 export const red=0xed4145,blue=0x1374d7,ink=0x183458,gold=0xffcf2e,ivory=0xfffae6
 export const side=t=>t===1?1:-1
@@ -65,6 +79,7 @@ export function registerCourts(arenas,helpers){
        }
      }
      const tools={...helpers,line,circle,panel}
+     if(game.build)return game.build({id,a,...tools,stands})
      if(id==='kart')return buildTrack(a,tools)
      if(id==='bowling')return buildLanes(a,tools)
      const soccer=id==='soccer',basket=id==='basketball'

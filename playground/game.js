@@ -236,7 +236,7 @@ for(let side of [-1,1])for(let arm of [true,false]){
      if(!paused)for(const [i,name] of [[4,'left'],[5,'right'],[1,'shove']])
        if(buttons[i]&&!pad[i])player.request=name
      if(!paused){if(buttons[0]&&!pad[0])jump=true;if(buttons[2]&&!pad[2]){
-       if((bay&&player.tool)||player.car||player.haul||player.weapon||player.captive||limbs.some(l=>l.item))player.action('KeyT')
+       if((bay&&player.tool)||match?.local?.action||player.car||player.haul||player.weapon||player.captive||limbs.some(l=>l.item))player.action('KeyT')
        else player.request='kick'
      }}
      pad=buttons;axes=sticks
@@ -324,7 +324,7 @@ function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelo
  }
  place(core,x,.89+height,z);core.quaternion.setFromAxisAngle(V(0,1,0),face)
  pinned=false;limp=rising=0;core.fixedRotation=true;core.updateMassProperties();grace=0
- pitch=match?.65:bay?.39:.34;zoom=match?(arenas.current.xl?15:11):bay?8:7
+ pitch=match?.65:bay?.39:.34;zoom=match?(arenas.current.xl?15:match.mode==='hill'||match.mode==='lava'?14:11):bay?8:7
  hang=null;lock=false
  aboard=false
 }
@@ -391,7 +391,7 @@ function prepare(){
  pitch+=(axes[3]||0)*step*1.6*menu.speed
  let x=down('KeyD')-down('KeyA')+input.x+(axes[0]||0),z=down('KeyS')-down('KeyW')+input.z+(axes[1]||0)
  if(match?.local){
-   const use=toss||player.request==='kick'
+   const use=toss?!player.captive&&!limbs.some(l=>l.item):!match.local.action&&player.request==='kick'
    if(match.local.input(player,x,z,jump,use)){
      jump=toss=player.fire=false;player.request=null;jumpBuffer=0
      return
@@ -730,7 +730,7 @@ function view(){
    return
  }
  if(match){aim.x-=T.MathUtils.clamp(aim.x*.38,-1.7,1.7);aim.z-=T.MathUtils.clamp(aim.z*.38,-1.7,1.7);aim.y-=.32}
- aim.y+=carryView*.8+hookView
+ aim.y+=carryView*.8+hookView+(match?.local?.lift||0)
  if(waterEntry)aim.set(waterEntry.x,.34,waterEntry.z)
  let dir=new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
  let dist=(zoom+Math.abs(carryView)*1.3)*Math.min(1.48,Math.max(1,.79/camera.aspect))
@@ -796,7 +796,7 @@ function setMap(id){
  if(bay){bay.history.write();bay.mount(false)}
  bay=null
  const practice=id===0
- horizon.visible=id!==-1
+ horizon.visible=id!==-1&&id!=='carts'
  pier.visible=practice
  for(const b of pierBodies){
    if(practice&&!b.world)world.addBody(b)
@@ -871,7 +871,7 @@ function beginRound(){
  const count=local?botCount(match,players.length):Math.min(4-players.length,match.teams?4:match.cpu)
  while(match.bots.length>count)releaseBot(match.bots.at(-1).slot)
  while(match.bots.length<count){
-   const slot=match.mode==='survival'?4+match.bots.length:colors.findIndex((_,i)=>!fighters().some(p=>p.slot===i))
+   const slot=['survival','zombies'].includes(match.mode)?4+match.bots.length:colors.findIndex((_,i)=>!fighters().some(p=>p.slot===i))
    const p=cpuPool[slot]??=createPlayer(slot%4,true,slot)
    p.slot=slot
    p.attach();match.bots.push(p)
@@ -884,7 +884,7 @@ function beginRound(){
    match.local=localGames({m:match,arena:arenas,world,roster,knockOut,restore,fx:fxPool,dt:step,
      name:fighterName,wreck,physics:localPhysics,party,
      actionKey:p=>p.controller!==null?'X':p.arrows?'K':primary.mode==='touch'?'Tap':'T'})
-   if(local.team||match.mode==='survival')battles.reset(match,roster)
+   if(local.team||['survival','giant','zombies'].includes(match.mode))battles.reset(match,roster)
    return
  }
  const starts=arenas.starts(roster.length)
@@ -942,7 +942,7 @@ function matchTick(){
  m.time+=step
  if(m.local){
    m.local.tick()
-   if(games[m.mode].team||m.mode==='survival')battles.after(m,fighters().filter(p=>!p.out))
+   if(games[m.mode].team||['survival','giant','zombies'].includes(m.mode))battles.after(m,fighters().filter(p=>!p.out))
    return
  }
  if(m.time>1.3)$('result').textContent=''
@@ -1356,11 +1356,12 @@ function frame(now){
 
  const actors=fighters()
  actors.forEach(p=>{if(!p.out)p.pose()})
+ match?.local?.pose?.()
  gear.pose();winch.pose()
  weapons.pose(actors)
- const first=players[0],label=match?.local?.action||first.car?.actionName|| (toolReady(first)?toolLabel(first):first.weapon&&!first.haul&&!first.captive&&!first.limbs.some(l=>l.item)?'Use':'Throw')
+ const first=players[0],label=match?.mode==='dodgeball'?(match.local.hands.get(first)?.ball?'Throw':'Catch'):match?.local?.action||first.car?.actionName|| (toolReady(first)?toolLabel(first):first.weapon&&!first.haul&&!first.captive&&!first.limbs.some(l=>l.item)?'Use':'Throw')
  useButton.hidden=!!first.car&&(first.car.driver!==first||!first.car.actionName)
- const driving=!!first.car,brake=driving||match?.mode==='kart'?'Brake':'Jump'
+ const driving=!!first.car,brake=driving||['kart','carts','derby'].includes(match?.mode)?'Brake':'Jump'
  document.body.classList.toggle('driving',driving)
  if(jumpButton.textContent!==brake)jumpButton.textContent=brake
  if(useButton.textContent!==label)useButton.textContent=label

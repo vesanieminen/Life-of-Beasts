@@ -7,7 +7,8 @@ import {teamGames} from './team-games.js'
 import {challenge} from './challenges.js'
 
 export function botCount(m,n){
- if(m.mode==='survival')return 4
+ if(m.mode==='survival'||m.mode==='zombies')return 4
+ if(m.mode==='giant')return 4-n
  const total=Math.min(4,Math.max(2,n+m.cpu))
  return (games[m.mode].team&&total===3?4:total)-n
 }
@@ -47,7 +48,7 @@ export function localGames(deps){
    for(const p of winners)if(!p.out)fx.burst(p.pos,'score',1.2)
  }
  const args={...deps,layout:arena.layout,spawn,respawn,controls,finish}
- const game=(mode==='kart'?race:mode==='bowling'?bowling:g.team?teamGames:challenge)(args)
+ const game=(g.play||(mode==='kart'?race:mode==='bowling'?bowling:g.team?teamGames:challenge))(args)
  result.textContent=mode==='kart'||mode==='survival'?g.name:''
  const cover=mode==='hide'||mode==='flags'||mode==='demolition'
  const view=cover?fieldCamera(deps.world,roster,game.seeker):game.view&&(function(p,camera,yaw,pitch,zoom){
@@ -56,7 +57,7 @@ export function localGames(deps){
    game.view(p,camera,yaw-Math.atan2(x,z),Math.min(1.13,Math.max(.23,pitch))-.65,zoom/11)
  })
  return Object.assign(Object.create(game),{
-   action:g.action,view,
+   action:game.action||g.action,view,
    close(){
      game.close?.()
      if(game.seeker)for(const p of roster)p.scene.visible=!p.out&&!!p.core.world
@@ -79,7 +80,8 @@ export function localGames(deps){
      if(!game.manual){
        deps.physics(active,game.strike,game.hit,game.broken,game.noCombat)
        for(const p of active)if(p.pos.y< -1.45||p.crushed){
-         if(mode==='survival')knockOut(p)
+         if(game.lose)game.lose(p)
+         else if(['survival','giant','zombies'].includes(mode))knockOut(p)
          else {game.lost?.(p);respawn(p)}
        }
      }

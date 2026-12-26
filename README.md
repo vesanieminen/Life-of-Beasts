@@ -322,3 +322,7 @@ On the map choose **Heists**. At the bank west of Market, interact with the alar
 ### Homes, businesses and professions
 
 Open **My Bay**. Furnish Reef Flat or Dusk Loft above the North Quay arcade. In Garage, buy a vehicle and add power, brakes, handling or armor. The four professions in Jobs each equip a tool after five qualifying jobs. Under Shops, buy a business for regular income. You earn while your player is in the open world and the counter, floor and at least half the roof are intact. The browser remembers shared structural damage between visits. Rebuild clears that damage and keeps purchases.
+
+### Sixteen local games
+
+From **Battle Mode → Local games**, choose any of 16 games. The action button is T, K or controller X. Hop crates in Shopping carts. Ram broadside in Demolition derby. Jump brakes in both. Hold the golden hill alone for 15 seconds or survive the lava on blue stones. In Tug of war pull on green. In Dodgeball use the same action to throw and catch. In Giant vs three, stomp as the giant or jump the shockwave as a hunter. In Zombie survival, flash to repel zombies and use first aid to recover or revive a teammate.

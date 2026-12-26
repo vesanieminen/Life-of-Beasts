@@ -46,10 +46,12 @@ export function localPicker(preview,battle,hint){
    $('arenaTip').textContent=g.blurb
    $('ruleTip').textContent=g.tip+(g.action?hint(' '+g.action+' with T / K or pad X.'):'')
    $('sportNote').textContent=g.team?'CPUs balance teams. Seats alternate red and blue.':
-     id==='survival'?'All local players fight together, including late arrivals.':'Auto adds a CPU when you play alone.'
-   $('sportCPU').parentNode.hidden=id==='survival'
-   $('sportTime').parentNode.hidden=['survival','bowling','kart'].includes(id)
-   $('seeker').parentNode.hidden=id!=='hide'
+     id==='giant'?'CPUs fill the other seats for a 1 vs 3 showdown.':
+     id==='survival'||id==='zombies'?'All local players fight together, including late arrivals.':'Auto adds a CPU when you play alone.'
+   $('sportCPU').parentNode.hidden=['survival','giant','zombies'].includes(id)
+   $('sportTime').parentNode.hidden=['survival','bowling','kart','carts'].includes(id)
+   $('seeker').parentNode.firstChild.nodeValue=id==='giant'?'Giant':'Seeker'
+   $('seeker').parentNode.hidden=id!=='hide'&&id!=='giant'
    preview(id)
  }
  mode.onclick=()=>{
