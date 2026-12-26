@@ -3,7 +3,9 @@
 Use these IDs in commits and future tickets. Everything unchecked is proposed work. Update this file when work ships. [Setup and architecture](HANDOFF.md) · [Controls](README.md) · [Reference analysis](FieldNotes.md)
 
 ## Playable baseline
-- [x] Local last-player-standing matches, selectable point targets, timers and three rotating arenas.
+- [x] Solid hoop and supports, momentum-based crate knockdowns, directional double jump and tucked somersaults.
+- [x] Three XL maps with moving platforms, branching routes, cargo and per-player minimaps.
+- [x] Local last-player-standing matches, selectable point targets, timers and six rotating arenas.
 - [x] Neck anchoring, boot alignment, higher jumps and single-carrier turning.
 - [x] Embedded sound effects, harbor ambience, mute, separate levels and audio smoke test.
 - [x] P02 first pass. Animated fall entry, point velocities, nearby obstruction check, orientation-dependent recovery and 100 flat-ground trials.

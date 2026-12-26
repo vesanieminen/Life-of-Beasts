@@ -13,10 +13,10 @@ export function effects(scene){
  }
  let index=0
  function burst(pos,kind,strength=1){
-   const wet=kind==='splash',hit=kind==='hit',win=kind==='score'
+   const wind=kind==='wind',wet=kind==='splash',hit=kind==='hit',win=kind==='score'
    const y=wet?-.91:pos.y
-   const count=wet?82:win?38:hit?14:10
-   if(!hit&&!win)for(let i=0;i<(wet?3:1);i++){
+   const count=wet?82:wind?26:win?38:hit?14:10
+   if(!hit&&!win)for(let i=0;i<(wet?3:wind?2:1);i++){
      const mesh=rings[index++%rings.length]
      mesh.position.set(pos.x,y+.01*i,pos.z)
      mesh.material.color.set(i===1?0x89faff:0xffffff)
@@ -26,7 +26,7 @@ export function effects(scene){
      const angle=i*2.39996+Math.random()*.38
      const radius=(wet?1.1+Math.random()*2.9:hit?3+Math.random()*3:2+Math.random()*1.7)*strength
      const vy=wet?(i%3?4+Math.random()*5:1+Math.random()*2)*strength:hit?Math.random()*7-3:win?Math.random()*6:Math.random()*1.6
-     const palette=wet?[0xffffff,0x80eaff,0xbefaff]:hit||win?[0xffc628,0xff7146,0xfff9d1]:[0xffedcc,0xffd49a]
+     const palette=wind?[0xf8ffff,0x68edff,0xaefbff]:wet?[0xffffff,0x80eaff,0xbefaff]:hit||win?[0xffc628,0xff7146,0xfff9d1]:[0xffedcc,0xffd49a]
      particles.push({x:pos.x,y,z:pos.z,vx:Math.cos(angle)*radius,vz:Math.sin(angle)*radius,vy,
        life:wet?1.12:hit?.21:win?.73:.32,age:0,wet,hit,size:(.04+Math.random()*.097)*strength,color:palette[i%3]||palette[0]})
    }

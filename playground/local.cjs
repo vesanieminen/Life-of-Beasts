@@ -117,6 +117,44 @@ const fs=require('fs'),{chromium}=require('playwright')
  freePlay();check(!match&&pier.visible&&pierBodies.every(b=>b.world===world),'practice')
  leave(b)
  }
+ window.challengeTests=()=>{
+ const check=(v,m)=>{if(!v)throw Error(m)}
+ const run=n=>{while(n--)tick()}
+ const a=players[0]
+ function move(p,x,y,z){
+   const delta=V(x-p.pos.x,y-p.pos.y,z-p.pos.z)
+   for(const body of [p.core,...p.limbs.map(l=>l.b)])body.position.vadd(delta,body.position)
+ }
+ keys.clear();reset();run(30)
+ a.action('Space');run(42);keys.add('KeyD');a.action('Space');run(25);a.pose()
+ check(a.pos.y>4.5&&a.pos.x>1&&a.tuck>.9,'directional flip')
+ const vy=a.core.velocity.y;a.action('Space');run(2)
+ check(a.core.velocity.y<vy,'third jump')
+ keys.clear();run(124);check(!a.limp&&a.pos.y<1,'flip landing')
+ a.action('Space');run(22);check(a.pos.y>2,'recharge')
+ for(let i=0;i<8;i++){
+   reset()
+   const angle=i*Math.PI/4
+   move(a,1.47*Math.cos(angle),2.45+1.47*Math.sin(angle),-5.67)
+   run(1);check(world.contacts.some(c=>c.bi===rim&&c.bj===a.core||c.bj===rim&&c.bi===a.core),'rim '+i)
+ }
+ reset();move(a,1.27,.89,-5);keys.add('KeyW');run(48)
+ check(a.pos.z>-5.8,'support')
+ keys.clear();reset()
+ const b=join(null,true)
+ move(b,0,.89,-.5)
+ const crate=props[3].b
+ a.place(crate,0,.51,3.8);run(36)
+ keys.add('KeyQ');keys.add('KeyE');run(34)
+ check(a.limbs.some(l=>l.item===crate),'crate acquired')
+ a.action('KeyT');run(35);keys.clear()
+ check(b.limp>0&&b.pos.z<-.65,'crate knockdown '+b.pos)
+ for(const id of [4,5,6]){
+   $('level').value=id;startMatch();run(150)
+   check(match.id===id&&!a.out&&!b.out&&activeProps.length===3&&activeProps.every(o=>o.b.world===world),'arena '+id)
+ }
+ freePlay();leave(b);reset()
+ }
  window.cleanup=()=>{
  navigator.getGamepads=()=>[]
  poll(6000)
@@ -132,6 +170,7 @@ const fs=require('fs'),{chromium}=require('playwright')
  await p.evaluate(()=>cleanup())
  await p.evaluate(()=>spar())
  await p.evaluate(()=>roundTests())
- console.log('Passed four controllers, movement, grip disconnect, leave, rejoin, keyboard, model, jump, rotating carry, arena scoring and draws')
+ await p.evaluate(()=>challengeTests())
+ console.log('Passed four controllers, movement, grip disconnect, leave, rejoin, keyboard, model, jump, rotating carry, arena scoring, draws, double jump, hoop, crate knockdown and XL maps')
  }finally{await browser.close()}
 })()
