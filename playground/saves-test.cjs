@@ -16,8 +16,10 @@ const source=`
  window.state=()=>profiles.map(p=>p.snapshot())
  window.prepare=()=>{
    const p=profiles[0]
-   p.earn(450,'delivery')
+   p.earn(525,'delivery')
    p.purchase('homes','lemon');p.purchase('furniture','lemon:arcade');p.purchase('vehicles','bike')
+   p.purchase('upgrades','lemon:tank');p.repaint('bike',4,1)
+   p.style(3,10);p.pearl('nest')
    p.buy(racks[0].items[4]);p.star(0);p.star(14)
    p.record('drive');p.record('win');p.record('repair')
    profiles[1].earn(20,'taxi')
@@ -50,9 +52,15 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','')
    }
    await boot()
    await p.evaluate(()=>prepare())
-   const before=await state()
    await click('homeSettings');await click('showSaves')
+   await p.fill('#profileName','<unsafe>');await click('saveName')
+   assert.equal((await state())[0].details.name,'')
+   await p.fill('#profileName','Mäx 2');await click('saveName')
+   const before=await state()
+   assert.equal(before[0].details.name,'Mäx 2')
+   assert.deepEqual(before[0].details.paint,{bike:[4,1]})
    const data=await download()
+   assert.equal(data.version,3)
    assert.deepEqual(data.profile,before[0])
    assert.deepEqual(Object.keys(data).sort(),['format','profile','version'])
    await click('saveSlots button:nth-child(3)')
@@ -66,7 +74,11 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','')
    assert(await p.locator('#saveSlots button').first().isDisabled())
    await click('saveCancel')
    assert.deepEqual(await state(),before)
-   const noCareer={...old.profile};delete noCareer.career
+   const v2={...old.profile};delete v2.details
+   await upload({...old,version:2,profile:v2})
+   assert.match(await p.textContent('#saveIncoming'),/57 coins/)
+   await click('saveCancel')
+   const noCareer={...v2};delete noCareer.career
    await upload({...old,version:1,profile:noCareer})
    assert.match(await p.textContent('#saveIncoming'),/57 coins/)
    await click('saveCancel')
@@ -76,7 +88,10 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','')
          {career:{...data.profile.career,runs:{other:1}}},
          {career:{...data.profile.career,vehicles:['unknown']}},
          {career:{...data.profile.career,homes:['lemon','lemon']}},
-         {look:[12,12,12,11,10]},
+         {look:[12,12,12,11,10]},{look:[15,0,0,0,0]},{look:[0,0,0,0,13]},
+         ...[{shape:9},{color:-1},{name:'<script>'},{name:' Name '},{pearls:['reef','reef']},{pearls:['fake']},
+           {paint:{bike:[21,0]}},{paint:{bike:[1,9]}},{paint:{boat:[1,1]}},{upgrades:['mint:pad']},
+           {upgrades:['lemon:tv']}].map(d=>({details:{...data.profile.details,...d}})),
          {coins:-1},{coins:1.2},{stars:[0,0]},{stars:[15]},{jobs:['bad']},{completed:0},
          {owned:[]},{owned:['hat:123']},{look:[0,0]},{extra:'unknown'}].map(patch=>({...data,profile:{...data.profile,...patch}}))]){
      await upload(invalid)
@@ -89,7 +104,7 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','')
    assert(await p.locator('#saves').isVisible())
    assert.deepEqual(await state(),before)
    await upload(data);await click('saveReplace')
-   assert.deepEqual(await p.evaluate(()=>applied),[[1,before[0].look]])
+   assert.deepEqual(await p.evaluate(()=>applied),[[0,before[0].look],[1,before[0].look]])
    const expected=before.slice();expected[1]=before[0]
    assert.deepEqual(await state(),expected)
    await p.reload();await boot()

@@ -198,5 +198,5 @@ export function breakables(world,root,body){
      }
    }
  }
- return {pieces,land,add,floor,at,support,cargo,cloud,restore,reset,safe,replenish}
+ return {pieces,land,add,floor,at,support,cargo,cloud,restore,reset,safe,occupied,replenish}
 }

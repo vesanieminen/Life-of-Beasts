@@ -3,6 +3,7 @@ import {Vec3} from 'cannon-es'
 import {sound} from './audio.js'
 import {clearReach} from './combat.js'
 import {rotation} from './harbor-jobs.js'
+import {eastJobs,extraListings} from './east-jobs.js'
 import {worksites} from './worksites.js'
 
 // Longer contracts share a single objective across the couch. Activities
@@ -14,7 +15,8 @@ export const listings=[
  ['food','Pizza run',40,'Scooter','Stop at Market on the scooter. Follow the pizza order to the waiting customer. Arrive early for a tip.'],
  ['build','Crane crew',55,'West wharf','Load a crate with the forklift. Drop it in the gold ring by the crane. Step out and use the green console.'],
  ['pet','Lost pup',30,'Rescue','Find the wandering pup. Stay close and walk it back to its owner at Rescue.'],
- ['crash','Road rescue',35,'Breakdown','Look for a car with flashing lights. Help its driver, then clear the road by pushing the car onto the shoulder.']
+ ['crash','Road rescue',35,'Breakdown','Look for a car with flashing lights. Help its driver, then clear the road by pushing the car onto the shoulder.'],
+ ...extraListings
 ].map(([id,name,pay,tag,description])=>({id,name,pay,tag,description}))
 
 const gold=0xffc526,white=0xfff9df,red=0xec4039,ink=0x203758,sea=0x00d3ba,orange=0xf59328
@@ -29,7 +31,8 @@ const center={x:0,z:34},market={x:-19.5,z:-5.05},pizza={x:-15.3,z:-5.1},shelter=
 
 export function contracts(options){
  const {root,world,site,group,body,box,egg,cyl,mesh,cars,jobs}=options
- const works=worksites(options)
+ const works=worksites(options),extra=eastJobs(options)
+ const expanded=id=>extraListings.some(row=>row[0]===id)
  const stage=group(root),marker=group(stage)
  const ring=mesh(marker,new T.RingGeometry(1.48,1.67,48),sea,0,.101,0)
  ring.rotation.x=-Math.PI/2;ring.material=new T.MeshBasicMaterial({color:sea})
@@ -137,6 +140,7 @@ export function contracts(options){
  const select=(name,point)=>{task=name;target=point}
  const isDriver=(p,kind)=>p.car?.driver===p&&p.car.kind===kind
  function off(){
+   extra.off?.()
    if(wasActive&&!jobs.active)jobs.toggle()
    wasActive=false
    if(state.angler)leave(state.angler)
@@ -163,7 +167,8 @@ export function contracts(options){
    level=Math.min(...players.map(p=>p.profile.level(id)))
    if(accept)return true
    const s=state
-   if(id==='move'){
+   if(expanded(id))extra.start(id,players,level,s,select)
+   else if(id==='move'){
      works.restoreSofa();select('Lift both sofa ends',works.seat.position)
    }else if(id==='build'){
      works.resetBuild();select('Stage a crate at the crane',works.pad)
@@ -197,7 +202,7 @@ export function contracts(options){
    return true
  }
  function leave(p){
-   works.letGo(p)
+   works.letGo(p);extra.leave?.(p);options.east.leave?.(p)
    if(p===state.angler){state.angler=null;p.fishing=null;rod.visible=line.visible=false}
    if(state.leader===p)state.leader=null
    if(state.rider===p){state.rider=null;boxStack.visible=false}
@@ -211,6 +216,7 @@ export function contracts(options){
    off();wait=42+Math.random()*35
  }
  function prompt(p,fx,announce){
+   if(active&&expanded(active.id))return extra.prompt?.(p,fx,announce)
    if(p.disabled||p.holder||p.captive||p.out)return
    if(offer&&at(p,target,2.86))return {label:'Join '+offer.name,use:()=>start(offer.id,crew)}
    if(!active)return
@@ -272,6 +278,10 @@ export function contracts(options){
    elapsed+=dt
    if(offer&&elapsed>55)return off()
    const {id}=active||offer,s=state
+   if(expanded(id)){
+     extra.update(players,dt,fx,announce,select,amount=>pay(fx,announce,amount))
+     if(!active)return
+   }
    if(id==='fish')angling(s,announce)
    if(id==='move'){
      if(!works.couch.hp||works.seat.position.y< -1.05){
@@ -358,7 +368,7 @@ export function contracts(options){
    flag.rotation.y=elapsed*2;flag.position.y=3.12+.21*Math.sin(elapsed*4)
  }
  function pose(){works.pose()}
- return {start,off,reset,update,prompt,pose,leave,works,puppy,driver,fires,
+ return {start,off,reset,update,prompt,pose,leave,works,extra,puppy,driver,fires,
    get state(){return state},get active(){return active},get target(){return active?target:null},get incident(){return offer?target:null},get task(){return task},
    get offer(){return offer},get level(){return level}}
 }

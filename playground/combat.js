@@ -23,7 +23,7 @@ function release(p){
  q.holder=[...q.carriers][0]||null
  p.grabWait=cooldown
  if(!q.holder){q.escape=0;q.protection=cooldown;q.heldTime=0}
- p.captive=null
+ p.captive=p.gripPart=null
  p.blockGrip=!!(p.left||p.right)
 }
 export function unlink(p){
@@ -45,7 +45,7 @@ function nearest(p,players,range,grabbing){
  const x=Math.sin(p.face),z=Math.cos(p.face)
  for(const q of players){
    if(p.team&&p.team===q.team)continue
-   if(q.out||q.car||q.guard>0||q===p||Math.abs(q.pos.y-p.pos.y)>.93)continue
+   if(q.out||q.attraction||q.swim||q.car||q.guard>0||q===p||Math.abs(q.pos.y-p.pos.y)>.93)continue
    // A low dodge ducks a straight punch. Kicks, shoves and grips still connect.
    if(!grabbing&&p.attack?.side&&q.motion?.low&&q.motion.t>.12&&q.motion.t<.84)continue
    if(grabbing&&(q.protection>0||q.carriers?.size>=2||q.captive))continue
@@ -67,7 +67,17 @@ export function windUp(p,delta,dt,loaded){
  p.wind=Math.abs(speed)>1.5?Math.max(-5,Math.min(5,p.wind+speed*dt)):p.wind*.91
  p.power=Math.min(1,Math.abs(p.wind)/4.6)*Math.min(1,Math.abs(p.spin)/5)
 }
-export function grapple(p,players,left,right,toss,jump){
+// Single grips target the nearest exposed hand/head or foot of a prone rival.
+// The selected endpoint stays fixed until the grip or body state changes.
+function grip(p,q){
+ if(p.lift||!q.doll.live){p.gripPart=null;return}
+ const candidates=q.limbs.filter(l=>l.arm===!!p.left).map(l=>l.end)
+ if(p.left)candidates.push(q.doll.skull)
+ if(candidates.includes(p.gripPart)&&clearReach(p,p.gripPart.position))return
+ p.gripPart=candidates.sort((a,b)=>a.position.distanceTo(p.pos)-b.position.distanceTo(p.pos))
+   .find(b=>p.pos.distanceTo(b.position)<2.06&&clearReach(p,b.position))
+}
+export function grapple(p,players,left,right,toss,jump,slam=false){
  const raised=p.lift||p.liftGrace>0
  p.left=left;p.right=right;p.lift=left&&right
  if(!left&&!right)p.blockGrip=false
@@ -78,6 +88,22 @@ export function grapple(p,players,left,right,toss,jump){
  if(p.captive){
    const q=p.captive
    if(!clearReach(p,q.pos)){release(p);return true}
+   grip(p,q)
+   if(raised&&slam&&p.lift&&!p.disabled&&q.carriers.size===1){
+     release(p)
+     p.request=null;p.strikeWindow=0
+     q.doll.launch(Math.sin(p.face)*3.1,-13,Math.cos(p.face)*3.1,0)
+     q.fall(.94);p.launchFx(.82);p.chainLabel='Body slam';p.labelTime=.7
+     return true
+   }
+   if(!raised&&p.request==='shove'&&!p.disabled&&q.carriers.size===1){
+     const dir=left?1:-1
+     release(p)
+     p.request=null;p.strikeWindow=0
+     q.doll.launch(Math.cos(p.face)*dir*6.8,2.4,-Math.sin(p.face)*dir*6.8,dir*9)
+     q.fall(.62);p.launchFx(.55);p.chainLabel='Hip toss';p.labelTime=.7
+     return true
+   }
    if(raised&&p.request==='shove'&&!p.disabled&&q.carriers.size===1){
      release(p)
      p.request=null;p.strikeWindow=0
@@ -108,7 +134,7 @@ export function grapple(p,players,left,right,toss,jump){
  if(!p.disabled&&!p.stagger&&!p.grabWait&&!p.attack&&!p.blockGrip&&(left||right)&&!p.limbs.some(l=>l.item)){
    const q=nearest(p,players,1.72,true)
    if(q){
-     resetChain(p);resetChain(q);p.captive=q
+     resetChain(p);resetChain(q);p.captive=q;grip(p,q)
      q.carriers??=new Set();q.carriers.add(p);q.doll.carriedBy(q.carriers)
      if(!q.holder){q.holder=p;q.escape=0;q.heldTime=0}
      q.attack=null;q.releaseProps()
@@ -139,7 +165,7 @@ export function resolve(players,dt,props=[],feedback,scenery,onHit){
    if(p.request){p.pendingStrike=p.request;p.strikeWindow=.17;p.request=null}
    p.strikeWindow=Math.max(0,(p.strikeWindow||0)-dt)
    const kind=p.strikeWindow?p.pendingStrike:null
-   if(p.disabled||p.holder||p.captive){
+   if(p.disabled||p.haul||p.holder||p.captive){
      p.attack=null;p.strikeWindow=0;resetChain(p);continue
    }
    if(p.attack?.pause>0){p.attack.pause-=dt;continue}
@@ -148,6 +174,10 @@ export function resolve(players,dt,props=[],feedback,scenery,onHit){
    if(kind&&(!p.attack||link)&&!p.stagger&&!p.limbs.some(l=>l.item)){
      const linked=p.chainTime>0
      p.attack={...moves[kind],kind,time:0,linked}
+     if(kind==='shove'&&p.running&&!linked){
+       const v=p.core.velocity,forward=v.x*Math.sin(p.face)+v.z*Math.cos(p.face)
+       if(forward>5.3)Object.assign(p.attack,{tackle:true,push:6+Math.min(5,forward*.56),up:2.43,range:1.75,contact:.07})
+     }
      if(linked){
        p.attack.range+=.21;p.attack.contact*=.81
        p.attack.uppercut=!!p.attack.side&&p.hits===2
@@ -202,7 +232,9 @@ export function resolve(players,dt,props=[],feedback,scenery,onHit){
    unlink(q);q.releaseProps()
    q.flash=.24;q.stagger=a.kind==='shove'?.28:.215
    q.core.velocity.set(Math.sin(angle)*push,up,Math.cos(angle)*push)
-   if(a.kind==='kick'||(a.side&&end))q.fall(a.finisher?.67:.49)
+   if(a.tackle){
+     q.fall(.79);p.fall(.32);p.chainLabel='Tackle';p.labelTime=.7
+   }else if(a.kind==='kick'||(a.side&&end))q.fall(a.finisher?.67:.49)
  }
  // Damped, capped pursuit lets a held body collide with the world and break free.
  for(const p of players){
@@ -223,6 +255,19 @@ export function resolve(players,dt,props=[],feedback,scenery,onHit){
        const w=q.core.angularVelocity
        w[axis]+=(gain*diff[axis]-w[axis])*.26
      }
+   }
+   if(!high&&team.length===1&&p.gripPart&&q.doll.live){
+     // A gentle tug on the selected extremity and a weaker pull on the torso
+     // keep the hinge limits in control. No position snaps or vertical stacking.
+     q.fall(.19)
+     const tip=p.gripPart,delta=p.pos.vsub(tip.position)
+     delta.x+=.66*Math.sin(p.face);delta.z+=.66*Math.cos(p.face);delta.y-=.26
+     for(const axis of ['x','y','z']){
+       const goal=Math.max(-5,Math.min(5,delta[axis]*10+p.core.velocity[axis]))
+       tip.velocity[axis]+=(goal-tip.velocity[axis])*.45
+       if(axis!=='y')q.core.velocity[axis]+=(goal-q.core.velocity[axis])*.11
+     }
+     continue
    }
    const distance=high?.81:.99
    const v=q.core.velocity

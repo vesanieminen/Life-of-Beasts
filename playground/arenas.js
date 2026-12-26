@@ -335,7 +335,7 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
          for(const g of part.extras)g.visible=true
        }
      }
-     config=id>0?maps[id]:null
+     config=typeof id==='string'||id>0?maps[id]:null
      active=config?load(id):null
      if(active){active.root.visible=true;active.bodies.forEach(b=>world.addBody(b));this.step(0)}
    },

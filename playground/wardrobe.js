@@ -2,6 +2,7 @@ import * as T from 'three'
 import {categories,costumes,slots} from './costumes.js'
 import {racks} from './progress.js'
 import {makePreview} from './preview.js'
+import {colors,shapes} from './catalog.js'
 
 const $=id=>document.getElementById(id)
 const names=Object.keys(costumes)
@@ -12,6 +13,36 @@ function preset(look){
 function shopCards(){
  const style=document.createElement('style')
  style.textContent=`
+ #clothes{gap:7px}
+ #clothes button{height:39px}
+ #clothes [data-category=shape],#clothes [data-category=color]{background:#e2f5dc;box-shadow:0 3px #abd6bd}
+ #clothes [data-category=color] strong:before{content:'';display:inline-block;vertical-align:-1px;width:.9em;height:.9em;margin-right:.42em;border-radius:50%;background:var(--swatch);box-shadow:0 0 0 1px #16365144}
+ @media(max-width:590px),(max-height:590px){
+   #clothes{gap:6px}
+   #clothes button{height:33px;font-size:14px}
+ }
+ @media(max-width:515px) and (orientation:portrait){
+   #clothes button{height:clamp(28px,calc(4.5dvh - 2px),39px)}
+   #wardrobe:not(.shopping) #studio{height:clamp(102px,calc(65dvh - 248px),248px)}
+ }
+ @media(max-height:460px) and (orientation:landscape){
+   #clothes{gap:4px}
+   #clothes button{height:clamp(20px,calc(11dvh - 16px),32px);font-size:13px;border-radius:8px}
+ }
+ @media(max-width:515px) and (max-height:640px) and (orientation:portrait){
+   #wardrobe:not(.shopping){gap:7px}
+   #wardrobe:not(.shopping) #studio{height:clamp(88px,calc(70dvh - 301px),145px)}
+   #clothes{gap:4px}
+   #saveLook{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:84vw}
+ }
+ @media(max-height:360px) and (orientation:landscape){
+   #wardrobe:not(.shopping){gap:6px 12px}
+   #clothes{gap:3px}
+   #saveLook{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+   #saveLook span{display:none}
+   article:has(#wardrobe:not(.shopping):not([hidden])){padding:7px 13px 10px}
+   article:has(#wardrobe:not(.shopping):not([hidden])) h2{margin-bottom:6px}
+ }
  #merch{gap:9px}
  #merch button{height:48px}
  #merch svg{height:33px;width:33px;border-radius:10px}
@@ -62,10 +93,20 @@ export function makeWardrobe(renderer,mascot,outfits,profiles,apply){
    const profile=profiles[slot]
    if(shopping)return displayStock(profile)
    const {look,coins,saved}=profile
-   $('saveLook').textContent='P'+(slot+1)+' · '+coins+' coins · '+(saved?'Shop in Open World':'Session only')
+   $('saveLook').textContent=profile.label+' · '+coins+' coins'+(saved?'':' · Session only')
+   if(saved){
+     const hint=document.createElement('span');hint.textContent=' · Shop in Open World'
+     $('saveLook').append(hint)
+   }
    seats.forEach((seat,i)=>seat.setAttribute('aria-pressed',String(i===slot)))
    for(const [category,row] of rows){
      const idx=slots.indexOf(category)
+     if(category==='shape'||category==='color'){
+       const [value,tint]=(category==='shape'?shapes:colors)[profile[category]]
+       row.querySelector('strong').textContent=value
+       if(category==='color')row.style.setProperty('--swatch',tint?'#'+tint.toString(16).padStart(6,'0'):['#ffbd18','#32cedd','#c58bff','#88d547'][slot])
+       continue
+     }
      row.querySelector('strong').textContent=idx<0?names[preset(look)]||'Custom':categories[category][look[idx]]
    }
    showLook(look)
@@ -83,6 +124,12 @@ export function makeWardrobe(renderer,mascot,outfits,profiles,apply){
  }
  function change(category,direction){
    const look=profiles[slot].look.slice(),index=slots.indexOf(category)
+   if(category==='shape'||category==='color'){
+     const {shape,color}=profiles[slot]
+     const cycle=(n,list)=>(n+list.length+direction)%list.length
+     profiles[slot].style(category==='shape'?cycle(shape,shapes):shape,category==='color'?cycle(color,colors):color)
+     angle=-.18;apply(slot);render();return
+   }
    if(index<0){
      const unlocked=names.filter(name=>costumes[name].every((n,i)=>profiles[slot].owns(i,n)))
      const i=unlocked.indexOf(names[preset(look)])
@@ -97,7 +144,7 @@ export function makeWardrobe(renderer,mascot,outfits,profiles,apply){
      choose(look)
    }
  }
- for(const category of ['costume',...slots]){
+ for(const category of ['costume',...slots,'shape','color']){
    const row=document.createElement('button')
    row.dataset.category=category
    row.innerHTML='<span>'+category+'</span><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg><strong></strong><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>'
@@ -114,12 +161,12 @@ export function makeWardrobe(renderer,mascot,outfits,profiles,apply){
      return choices[Math.floor(Math.random()*choices.length)]
    }))
  }
- $('clearLook').onclick=()=>{angle=-.18;choose(costumes.Plain.slice())}
+ $('clearLook').onclick=()=>{angle=-.18;profiles[slot].style(0,0);choose(costumes.Plain.slice())}
  // The shopper is fixed until checkout closes. Browsing changes only the
  // preview. Every quote is recomputed against that slot at purchase time.
  function displayStock(profile){
    const {title,items}=racks[rack]
-   $('shopper').textContent='Player '+(slot+1)
+   $('shopper').textContent=profile.nickname?profile.label:'Player '+(slot+1)
    $('balance').textContent=profile.coins+' coins'
    $('rackName').textContent=title
    for(const [i,card] of cards.entries()){

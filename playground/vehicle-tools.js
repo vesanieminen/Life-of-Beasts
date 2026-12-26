@@ -44,7 +44,7 @@ export function hauling({world,cargo}){
    }
    let nearest,distance=forks?1.6:1.75
    for(const {b} of cargo){
-     if(!b.world||b.loadedBy||b.mass<1||players.some(p=>p.limbs.some(l=>l.item===b)))continue
+     if(!b.world||b.loadedBy||b.teamLoad||b.mass<1||players.some(p=>p.limbs.some(l=>l.item===b)))continue
      const r=b.position.distanceTo(target)
      if(r>=distance||blocked(car,b,b.position))continue
      nearest=b;distance=r

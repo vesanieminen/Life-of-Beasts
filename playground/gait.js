@@ -67,6 +67,7 @@ export function createGait({scene,hero,spine,chest,neck,head,limbs,group,egg}){
      }
      if(a.linked&&kick)spine.rotation.y+=.5*kick
    }
+   if(a?.tackle)spine.rotation.x+=.56*strike
    if(player.flash)spine.rotation.x-=.36*player.flash/.24
    if(player.captive)spine.rotation.x-=player.lift?.18:.04
    const tuck=player.tuck||0
@@ -114,14 +115,20 @@ export function createGait({scene,hero,spine,chest,neck,head,limbs,group,egg}){
        if(kneel>0)wrist.lerp(new T.Vector3(s*.43,-.58,.23).applyQuaternion(hero.quaternion).add(hero.position),kneel*1.6)
        if(slip||slide||vault)wrist.lerp(new T.Vector3(s*.44,.2*slip-.29*slide-.36*vault,.64*slip-.23*slide+.38*vault).applyQuaternion(hero.quaternion).add(hero.position),Math.min(1,slip+slide+vault))
        if(player.climbing)wrist.set(s*.32,.45+s*.29*climb,.48).applyQuaternion(hero.quaternion).add(hero.position)
-       const target=player.moving||player.ride?.wrist||(s>0&&player.fishing)
+       if(player.attraction){
+         const mode=player.attraction.pose
+         wrist.set(s*.33,mode==='up'?.77:mode==='ladder'?.38+s*.26*Math.sin(player.attraction.point.y*4):.02,mode==='up'?.06:.49).applyQuaternion(hero.quaternion).add(hero.position)
+       }
+       if(player.swim)wrist.set(s*.53,.22*Math.sin(player.swim.t*6),.33+.36*Math.cos(player.swim.t*6)).applyQuaternion(hero.quaternion).add(hero.position)
+       const target=player.haul?.point||player.moving||player.ride?.wrist||(s>0&&player.fishing)
        if(target){
          wrist.copy(target)
-         if(player.moving||player.ride)wrist.add(new T.Vector3(.19*s,.07,0).applyQuaternion(hero.quaternion))
+         if(player.haul||player.moving||player.ride)wrist.add(new T.Vector3(.19*s,.07,0).applyQuaternion(hero.quaternion))
          wrist.sub(pivot).clampLength(0,.91).add(pivot)
        }
        if(player.captive&&(player.lift||(s>0?player.left:player.right))){
          const contact=new T.Vector3(s*.34,player.lift?-.26:0,-.19).applyQuaternion(hero.quaternion).add(player.captive.pos)
+         if(player.gripPart)contact.copy(player.gripPart.position)
          wrist.copy(contact).sub(pivot).clampLength(0,player.lift?1.69:.71).add(pivot)
        }
        if(a&&(a.side===s||a.kind==='shove')){
@@ -142,6 +149,12 @@ export function createGait({scene,hero,spine,chest,neck,head,limbs,group,egg}){
      }
      const hip=new T.Vector3(s*.166+.034*shift*gait,-.207+dy,s*.047*wave*gait)
      const ankle=new T.Vector3(s*.176,-.739+lift*(.17+.115*run)*gait+air*(.136+s*.07+clamp(vy*.01,-.05,.05)),travel*gait+air*s*.15)
+     if(player.attraction){
+       const mode=player.attraction.pose
+       if(!mode)ankle.set(s*.19,-.37,.54)
+       if(mode==='ladder')ankle.set(s*.21,-.51+s*.22*Math.sin(player.attraction.point.y*4),.26)
+     }
+     if(player.swim)ankle.set(s*.17,-.43+s*.15*Math.sin(player.swim.t*6),-.46)
      if(tuck){ankle.y+=tuck*(.4+s*.1);ankle.z+=tuck*.26}
      if(brace>0){ankle.y+=brace*(.18+.07*s);ankle.z+=brace*(prone?-.19:.18)}
      if(kneel>0)ankle.z+=s*.5*kneel

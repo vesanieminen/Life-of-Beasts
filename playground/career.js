@@ -1,12 +1,25 @@
 import {costumes} from './costumes.js'
 import {jobNames} from './progress.js'
-import {cottages,vehicles,furniture,milestones,rewards} from './catalog.js'
+import {cottages,vehicles,furniture,milestones,rewards,upgrades,colors as swatches,finishes,feats} from './catalog.js'
 import {doorstep} from './housing.js'
 
 const $=id=>document.getElementById(id)
 const colors=['#ec3933','#008ec9','#8841de','#27904a']
 const hex=c=>'#'+c.toString(16).padStart(6,'0')
+const allRewards=[...rewards,...feats]
 const art={
+ garden:'M12 21V10m0 8Q3 19 3 12q8 0 9 6m0 0q1-6 9-6 0 7-9 6M8 3l4 2 4-2v4a4 4 0 1 1-8 0Z',
+ tank:'M3 4h18v16H3Zm0 3h18m-5 6q-3-5-7 0 4 5 7 0Zm-7 0-3-2v4Z',
+ pad:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 7v10M15 7v10m-6-5h6',
+ ambulance:'M2 5h13v4h4l3 4v4H2ZM6 10h5m-2.5-2.5v5M9 17a3 3 0 1 1-6 0m18 0a3 3 0 1 1-6 0',
+ garbage:'M3 5h11v9H3Zm11 3h5l3 5v4H2M6 8v3m5-3v3M9 17a3 3 0 1 1-6 0m18 0a3 3 0 1 1-6 0',
+ bulldozer:'M2 10h6V5h7v10H2Zm2 5h10a3 3 0 0 1 0 6H5a3 3 0 0 1 0-6Zm13 3h3m-1-8 2 10h2',
+ tow:'M2 12h11V6h5l4 6v5H2Zm10 0L4 3v5H2M9 17a3 3 0 1 1-6 0m18 0a3 3 0 1 1-6 0',
+ tractor:'M10 15a4 4 0 1 1-8 0 4 4 0 1 1 8 0m11 1a3 3 0 1 1-6 0 3 3 0 1 1 6 0M4 10V4h8v6h7l3 4M10 15h5m2-5V6',
+ cap:'M3 15v-4q0-7 8-7t8 7v4ZM4 15q10 8 18 2l-3-2M11 4q4 2 4 11',
+ wrench:'M21 5a5 5 0 0 1-6 7L6 21q-5 1-4-4l9-9a5 5 0 0 1 7-6l-4 4 3 3Z',
+ kite:'M4 9 10 2l10 4-3 13Zm0 0 16-3M10 2l7 17q-7 6-10 0t-4-2',
+ jelly:'M3 14q0-10 9-10t9 10Zm3 1q-2 2 0 5m6-5q-2 2 0 5m6-5q-2 2 0 5M9 9v1m6-1v1',
  home:'M2 12 12 3l10 9M5 10v11h14V10M10 21v-7h4v7',
  bike:'M10 16a4 4 0 1 1-8 0 4 4 0 0 1 8 0m12 0a4 4 0 1 1-8 0 4 4 0 0 1 8 0M6 16l4-8h5l-4 8H6m5 0L8 5m-2 0h4m8 11L14 4h3',
  scooter:'M7 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0m14 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0M5 15h8l4-5m2 6L15 4h-3',
@@ -52,44 +65,69 @@ export function makeCareer({profiles,getBay,getPlayers,applyLook}){
  <div id="careerTabs">${['Homes','Garage','Jobs','Rewards'].map(t=>'<button>'+t+'</button>').join('')}</div>
  <div id="careerBody"></div><div id="careerNote" role="status"></div>`
  const seats=[...$('careerSeats').children],tabs=[...$('careerTabs').children],body=$('careerBody')
- let slot=0,page=0,home=cottages[0],vehicle=vehicles[0],selected=''
+ let slot=0,page=0,home=cottages[0],vehicle=vehicles[0],selected='',second=false
  const active=()=>!document.body.classList.contains('home')&&getBay()&&getPlayers().find(p=>p.slot===slot&&!p.cpu)
  seats.forEach((b,i)=>b.onclick=()=>{slot=i;selected='';render()})
- tabs.forEach((b,i)=>b.onclick=()=>{page=i;selected='';render()})
+ tabs.forEach((b,i)=>b.onclick=()=>{page=i;selected='';second=false;vehicle=vehicles[0];render()})
  function button(id,text,disabled=false,pressed=false){
    return '<button data-choice="'+id+'" '+(disabled?'disabled ':'')+(pressed?'aria-pressed="true"':'')+'>'+text+'</button>'
  }
  function purchase(p,label,cost){
    return button('buy',cost>p.coins?'Need '+(cost-p.coins)+' more':label+' · '+cost+' coins',cost>p.coins)
  }
+ function switcher(a,b){
+   return '<div class="careerSwitch">'+button('first',a,false,!second)+button('second',b,false,second)+'</div>'
+ }
  function homes(p){
-   const bought=p.ownsHome(home.id),item=furniture.find(f=>f.id===selected)
+   const list=second?upgrades:furniture
+   const bought=p.ownsHome(home.id),item=list.find(f=>f.id===selected)
+   const owned=f=>second?p.upgraded(home.id,f.id):p.furnished(home.id,f.id)
    const nav=cottages.map(h=>button(h.id,icon('home')+h.name,false,h===home)).join('')
-   const decor=furniture.map(f=>button(f.id,icon(f.id)+'<span>'+f.name+'</span>'+(p.furnished(home.id,f.id)?'✓':f.price),!bought||p.furnished(home.id,f.id),selected===f.id)).join('')
+   const decor=list.map(f=>button(f.id,icon(f.id)+'<span>'+f.name+'</span>'+(owned(f)?'✓':f.price),!bought||owned(f),selected===f.id)).join('')
    body.innerHTML=`
      <div class="bayChoices homes">${nav}</div>
      <div class="bayOffer">
        <div>${postcard(home)}<strong>${home.name}</strong>${home.area}</div>
        <div class="bayDisplay">
-         <strong>${bought?'Furnish your home':'Furniture options'}</strong>
-         <div class="bayChoices decor">${decor}</div>
+         ${switcher('Furniture','Upgrades')}
+         <div class="bayChoices decor">${decor}${second?button('roof','Go to roof',!active()||!p.upgraded(home.id,'pad')):''}</div>
          ${!bought?purchase(p,'Buy house',home.price):item?purchase(p,'Buy '+item.name,item.price):
              button('visit',active()?'Go home':'Visit in Open World',!active())}
        </div>
      </div>`
+   if(second)return 'Plant flowers, add a fish tank or build a roof pad for rooftop travel.'
    return bought?'Your furniture stays here for everyone to enjoy.':'Buy this house to furnish it and travel here from anywhere in town.'
+ }
+ function paintShop(p){
+   const [tone,finish]=p.snapshot().details.paint[vehicle.id]||[0,0]
+   const [name,color]=swatches[tone]
+   body.innerHTML=`
+     <div class="vehicleInfo paintInfo"><strong>${vehicle.name} · ${name}</strong>
+       ${button('paint','Back to garage')}</div>
+     <div class="paintSample" data-style="${finishes[finish]}" style="--coat:${hex(color??0xcfdae3)};--trim:${hex(p.paint(vehicle.id)?.trim??0xffffff)}">
+       ${icon(vehicle.id)}</div>
+     <div class="paintChoices">${swatches.slice(1).map(([label,tint],i)=>button('hue'+(i+1),
+       '<i style="background:'+hex(tint)+'"></i><span>'+label+'</span>',false,tone===i+1)).join('')}</div>
+     <div class="bayChoices paintFinish">${finishes.map((title,i)=>button('finish'+i,title,!tone,tone>0&&i===finish)).join('')}
+       ${button('hue0','Factory',false,!tone)}</div>`
+   return 'Pick a color and finish. Your design appears when you call or drive the vehicle.'
  }
  function garage(p){
    const licensed=p.ownsVehicle(vehicle.id)
-   body.innerHTML=`<div class="bayChoices garage">${vehicles.map(v=>button(v.id,icon(v.id)+'<span>'+v.name+'</span>'+
+   if(licensed&&selected==='paint')return paintShop(p)
+   const fleet=second?vehicles.slice(8):vehicles.slice(0,8)
+   body.innerHTML=switcher('Town & travel','Work vehicles')+`
+     <div class="bayChoices garage">${fleet.map(v=>button(v.id,icon(v.id)+'<span>'+v.name+'</span>'+
      (p.ownsVehicle(v.id)?'✓':v.price),false,v===vehicle)).join('')}</div>
      <div class="vehicleInfo"><strong>${vehicle.name}</strong>
-     ${licensed?button('call',active()?'Call vehicle':'Call in Open World',!active()):purchase(p,'Unlock',vehicle.price)}</div>`
-   return 'Unlock a vehicle to call it from your garage. Boats return to the dock.'
+     ${licensed?button('paint','Paint')+button('call',active()?'Call vehicle':'Call in town',!active()):purchase(p,'Unlock',vehicle.price)}</div>`
+   return 'Unlock a vehicle to customize and call it. Boats return to the dock.'
  }
  function jobs(p){
    const {runs}=p.snapshot().career
-   body.innerHTML='<div class="careerJobs">'+[...jobNames].map(([id,name])=>{
+   const mid=Math.ceil(jobNames.size/2)
+   body.innerHTML=switcher('Jobs 1–'+mid,'Jobs '+(mid+1)+'–'+jobNames.size)+'<div class="careerJobs">'+
+     [...jobNames].slice(second?mid:0,second?jobNames.size:mid).map(([id,name])=>{
      const level=p.level(id),n=runs[id]||0,goal=milestones[level]
      const progress=goal?100*(n-milestones[level-1])/(goal-milestones[level-1]):100
      return `<div><strong>${name}</strong><div><span>Lv ${level}</span>${goal?n+' / '+goal:'Max'}${level>1?'<span class="rankPay"> · +'+p.bonus(id)+'</span>':''}</div>
@@ -100,23 +138,29 @@ export function makeCareer({profiles,getBay,getPlayers,applyLook}){
  function prizeLook(p,reward){
    if(reward.index===undefined)return costumes[reward.name]
    const look=p.look.slice()
-   look[reward.index]=costumes.Starbound[reward.index]
+   look[reward.index]=reward.n??costumes.Starbound[reward.index]
    return look
  }
  function prizes(p){
    const stats=p.stats
-   body.innerHTML='<div class="bayChoices rewards">'+rewards.map((r,i)=>{
-     const n=r.career?stats.best:stats.stars.length,won=n>=r.target
+   body.innerHTML=switcher('Stars & jobs','Achievements')+'<div class="bayChoices rewards">'+(second?feats:rewards).map((r,i)=>{
+     const n=r.key?stats[r.key]:r.career?stats.best:stats.stars.length,won=n>=r.target
      const wearing=prizeLook(p,r).every((part,j)=>p.look[j]===part)
-     const progress=r.career?'Job level '+n+' / '+r.target:n+' / '+r.target+' stars'
-     return button(i,icon(['boots','wand','star','dragon'][i])+'<span>'+r.name+'<span>'+(won?wearing?'Wearing':'Wear now':progress)+'</span></span>',!won||wearing,won)
+     const progress=r.tip|| (r.career?'Job level '+n+' / '+r.target:n+' / '+r.target+' stars')
+     return button(i+(second?4:0),icon((second?['cap','wrench','kite','jelly']:['boots','wand','star','dragon'])[i])+'<span>'+(r.item||r.name)+'<span>'+(won?wearing?'Wearing':'Wear now':progress)+'</span></span>',!won||wearing,won)
    }).join('')+'</div>'
+   if(second)return 'See Trophies for achievement progress and clues to hidden pearls.'
    return 'Find distinct stars and level up jobs. Unlocked pieces also appear in your wardrobe.'
  }
  function render(message){
    const focus=body.contains(document.activeElement)?document.activeElement.dataset.choice:null
    const p=profiles[slot]
-   seats.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===slot)))
+   seats.forEach((b,i)=>{
+     b.setAttribute('aria-pressed',String(i===slot))
+     b.title=profiles[i].label
+     const name=document.createElement('span')
+     name.textContent=profiles[i].name;b.replaceChildren(name)
+   })
    tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===page)))
    $('careerWallet').textContent=p.coins+' coins'
    const hint=[homes,garage,jobs,prizes][page](p)
@@ -131,11 +175,23 @@ export function makeCareer({profiles,getBay,getPlayers,applyLook}){
    const b=e.target.closest('button')
    if(!b||b.disabled)return
    const id=b.dataset.choice,p=profiles[slot],bay=getBay()
-   if(id==='visit')return render(bay.homes.visit(active(),home))
+   if(id==='first'||id==='second'){
+     second=id==='second';selected=''
+     if(page===1)vehicle=vehicles[second?8:0]
+     return render()
+   }
+   if(id==='visit'||id==='roof')return render(bay.homes.visit(active(),home,id==='roof'))
+   if(id==='paint'){selected=selected==='paint'?'':'paint';return render()}
+   if(id.startsWith('hue')||id.startsWith('finish')){
+     const [tone,finish]=p.snapshot().details.paint[vehicle.id]||[0,0]
+     const color=id.startsWith('hue')
+     if(p.repaint(vehicle.id,color?Number(id.slice(3)):tone,color?finish:Number(id.slice(6)))&&active())bay.cars.paint?.(active(),vehicle.id)
+     return render()
+   }
    if(id==='call')return render(bay.cars.recall(active(),vehicle.id))
    if(id==='buy'){
-     const item=furniture.find(f=>f.id===selected)
-     const kind=page===1?'vehicles':item?'furniture':'homes'
+     const item=(second?upgrades:furniture).find(f=>f.id===selected)
+     const kind=page===1?'vehicles':item?(second?'upgrades':'furniture'):'homes'
      const key=page===1?vehicle.id:item?home.id+':'+item.id:home.id
      if(!p.purchase(kind,key))return render('Check your wallet and try again.')
      selected=''
@@ -148,7 +204,7 @@ export function makeCareer({profiles,getBay,getPlayers,applyLook}){
      else selected=id===selected?'':id
    }else if(page===1)vehicle=vehicles.find(v=>v.id===id)
    else if(page===3){
-     const reward=rewards[+id]
+     const reward=allRewards[+id]
      if(p.wear(prizeLook(p,reward)))applyLook(slot)
    }
    render()
@@ -158,7 +214,7 @@ export function makeCareer({profiles,getBay,getPlayers,applyLook}){
    if(!visible)return
    selected=''
    if(playerSlot!==undefined){
-     slot=playerSlot;page=0;home=doorstep(active())||home
+     slot=playerSlot;page=0;second=false;home=doorstep(active())||home
    }
    getBay()?.homes.sync()
    render()
@@ -175,8 +231,24 @@ article:has(#career:not([hidden])) h2{text-align:left;margin:0 0 16px}
 #career button:hover{background:#ffedab}
 #career button[aria-pressed=true]{border-color:#163651;box-shadow:0 3px #163651;background:#ffdf72}
 #careerSeats,#careerTabs,.bayChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-#careerSeats button:before{content:'';border-radius:50%;background:var(--seat);width:13px;height:13px}
+#careerSeats button:before{flex:none;content:'';border-radius:50%;background:var(--seat);width:13px;height:13px}
+#careerSeats span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #careerTabs{margin:16px 0}
+.bayChoices.homes{grid-template-columns:repeat(3,minmax(0,1fr))}
+.careerSwitch{display:flex;gap:6px;margin-bottom:10px}
+#careerBody .careerSwitch button{background:#d6e5ed;font-size:14px;height:32px}
+#careerBody .careerSwitch button[aria-pressed=true]{background:#ffdf72}
+.bayOffer .careerSwitch{margin:0}
+#careerBody .paintInfo{margin:0;padding:7px 12px}
+#careerBody .paintInfo button{max-width:38%}
+#careerBody .paintSample{background:var(--coat);border-radius:16px;position:relative;display:grid;place-items:center;margin:10px 0;overflow:hidden;height:72px}
+#careerBody .paintSample[data-style=stripe]{background:linear-gradient(112deg,var(--coat) 33%,var(--trim) 33% 41%,var(--coat) 41%)}
+#careerBody .paintSample[data-style=rally]{background:linear-gradient(112deg,var(--coat) 25%,var(--trim) 25% 35%,var(--coat) 35% 39%,var(--trim) 39% 43%,var(--coat) 43%)}
+#careerBody .paintSample svg{width:63px;height:63px;stroke:var(--ink);fill:white}
+.paintChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:11px}
+.paintChoices i{display:block;width:17px;height:17px;border-radius:50%;border:1px solid #16365144;flex:none}
+#careerBody .paintChoices button{justify-content:flex-start;padding:0 10px}
+.paintFinish button{text-transform:capitalize}
 #careerTabs button{background:#dcebf4}
 #careerTabs button[aria-pressed=true]{background:#087d81;color:white}
 #careerBody button{font-size:15px;gap:6px}
@@ -234,6 +306,9 @@ article:has(#career:not([hidden])) h2{text-align:left;margin:0 0 16px}
 }
 @media(max-width:510px){
  #careerTabs button{font-size:12px}
+ .paintChoices{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #careerBody .paintChoices button{font-size:11px;padding:0 3px;gap:3px}
+ .paintChoices i{width:12px;height:12px}
  .bayChoices.homes,.bayChoices.garage{grid-template-columns:repeat(2,minmax(0,1fr))}
  .bayOffer{grid-template-columns:1fr}
  .bayOffer .bayDisplay{gap:7px}
@@ -261,6 +336,18 @@ article:has(#career:not([hidden])) h2{text-align:left;margin:0 0 16px}
  .careerJobs span{margin-right:5px}
  .jobProgress{clear:both;height:4px}
 }
+@media(max-width:370px){
+ #careerBody .garage button{font-size:12px;padding:0 4px;gap:3px}
+ #careerBody .garage svg{width:17px}
+}
+@media(max-height:625px) and (max-width:510px){
+ #careerBody .postcard{max-width:65px}
+ #careerBody .homes button{height:30px}
+ .bayOffer .bayDisplay{gap:5px}
+ .bayOffer{margin-top:7px;gap:6px}
+ .bayOffer>div{padding:5px}
+ #careerNote{font-size:11px;margin-top:8px}
+}
 @media(max-height:690px) and (max-width:510px){
  .careerJobs{gap:4px}
  .careerJobs>div{line-height:1.12;padding:3px 6px}
@@ -271,10 +358,28 @@ article:has(#career:not([hidden])) h2{text-align:left;margin:0 0 16px}
  .careerJobs .rankPay{display:none}
  .careerJobs strong{font-size:11px}
 }
+@media(max-height:570px),(max-width:615px){
+ #careerBody .careerSwitch button{font-size:12px;height:27px}
+ .careerSwitch{margin-bottom:7px}
+}
+@media(max-height:450px) and (min-width:511px){
+ .bayChoices.homes{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #careerBody .homes svg{display:none}
+ #careerBody .homes button{font-size:11px}
+ #careerBody .paintSample{display:none}
+ #careerBody .paintInfo{margin-bottom:8px;padding:3px 8px}
+ #careerBody .garage button{height:46px}
+ #careerBody .garage svg{width:20px;height:18px}
+ .vehicleInfo{margin-top:8px;padding:5px 8px}
+}
 @media(max-height:360px) and (min-width:511px){
  #career:not([hidden]){gap:7px}
  #careerBody button{height:27px}
- #careerBody .garage button{height:48px}
+ #careerBody .garage button{display:flex;height:33px;padding:0 4px;font-size:11px}
+ #careerBody .rewards button{height:56px}
+ #careerBody .paintChoices button{height:26px}
+ .paintChoices{margin-bottom:7px;gap:5px}
+ #careerBody .careerSwitch button{height:24px}
  .vehicleInfo{margin-top:10px;padding:7px}
  #careerBody .postcard{max-width:119px;margin-bottom:3px}
  .bayOffer .bayDisplay{gap:4px}

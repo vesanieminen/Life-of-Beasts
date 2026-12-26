@@ -68,7 +68,21 @@ export function contactFeedback(world,actors,props,dt,sound,damage){
    }
    for(const {p,o,b,other,speed,at,down} of sources.values()){
      const source=p||o
-     if(!other||source.bumpWait>0)continue
+     if(!other)continue
+     // A floor thump must not cancel the next impact against a rival.
+     const target=sources.get(other.collisionFilterGroup)?.p
+     if(p?.limp&&target&&target!==p&&speed>7.5&&!target.limp&&!target.guard&&
+         !target.disabled&&!target.holder&&(!p.team||p.team!==target.team)){
+       const incoming=sources.get(b.collisionFilterGroup).v
+       const toward=target.pos.vsub(p.pos);toward.y=0;toward.normalize()
+       if(incoming.dot(toward)>5.5){
+         const push=Math.min(8,speed*.54)
+         target.releaseProps();target.fall(.51);target.flash=.19
+         target.core.velocity.set(toward.x*push,2.1,toward.z*push)
+         b.velocity.scale(.64,b.velocity)
+       }
+     }
+     if(source.bumpWait>0)continue
      source.bumpWait=.22
      const pan=p?.pan??Math.max(-.65,Math.min(.65,at.x/12))
      const mat=other.cloud?'cloud':other.piece?.material

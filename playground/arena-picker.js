@@ -1,9 +1,10 @@
+import {localPicker} from './local-picker.js'
 import {makePreview} from './preview.js'
 import * as T from 'three'
 
 // Render the real arena into a small offscreen target only when the selection
 // changes. Never install preview bodies or advance the live match clock.
-export function setupPicker(arenas,renderer){
+export function setupPicker(arenas,renderer,hint){
  battleOptions()
  const $=id=>document.getElementById(id)
  const select=$('level'),canvas=$('arenaView'),ctx=canvas.getContext('2d')
@@ -100,7 +101,7 @@ export function setupPicker(arenas,renderer){
    if(e.target!==select||!['ArrowRight','ArrowLeft'].includes(e.code))return
    e.preventDefault();cycle(e.code==='ArrowRight'?1:-1)
  })
- return update
+ return localPicker(preview,update,hint)
 }
 
 // The normal picker stays one page. Advanced rules use the same dialog,

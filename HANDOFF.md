@@ -17,6 +17,11 @@ npm run build
 npm test
 node menu-test.cjs
 node world-test.cjs
+node islands-test.cjs
+node east-test.cjs
+node wrestling-test.cjs
+node local-games-test.cjs
+node district-render-test.cjs
 node work-vehicle-test.cjs
 node career-test.cjs
 node battle-options-test.cjs
@@ -40,7 +45,7 @@ From `playground`, run `node local.cjs --probe-combat` for the two tables. Both 
 
 ### Local world and menus
 
-`setMap(-1)` lazily creates the neighborhood and mounts its bodies. ID 0 is the pier. IDs 1–18 are arenas. Use `activeProps` for the current physics scene. The world owns a dedicated parcel, three balls and six crates. A pickup arms delivery. At level one a slow, released parcel within two units of the destination earns 25 coins for each player. Each destination becomes the next pickup. Start on the promenade with a delivery to Rescue, then shuffle the nine stops. Every second delivery offers a 10-coin bonus for the first 20 seconds from pickup. Dropping, recalling or losing the parcel keeps the clock running. A new session resets the route, star flags and ferry clock. The ferry moves by kinematic velocity before the solver. Floor contact adds the deck speed to locomotion and subtracts it from gait travel.
+`setMap(-1)` lazily creates the neighborhood and mounts its bodies. ID 0 is the pier. IDs 1–18 are regular arenas. Local games register dedicated courts separately and keep the regular arena rotations unchanged. Use `activeProps` for the current physics scene. The world owns a dedicated parcel, three balls, eight standard crates and two heavy loads. A pickup arms delivery. At level one a slow, released parcel within two units of the destination earns 25 coins for each player. Each destination becomes the next pickup. Start on the promenade with a delivery to Rescue, then shuffle the nine stops. Every second delivery offers a 10-coin bonus for the first 20 seconds from pickup. Dropping, recalling or losing the parcel keeps the clock running. A new session resets the route, star flags and ferry clock. The ferry moves by kinematic velocity before the solver. Floor contact adds the deck speed to locomotion and subtracts it from gait travel.
 
 The title has a separate scene and a copy of the initial player rig. During menus, poll devices for navigation but skip simulation. Open the map and job board with Tab, D-pad up or a click on the objective. Confirm all players can switch between the neighborhood and pier and that the map never obscures touch buttons.
 
@@ -66,7 +71,7 @@ The seven original presets stay free. Each paid costume comprises five individua
 
 Each slot has one versioned localStorage record, `bay-player-v1-1` through `bay-player-v1-4`. Money, owned item IDs, the equipped look, star and job IDs, job totals, match wins, kart entries and repairs are written together. Read the slot from `bay-wardrobe-v1` if no newer look exists. Filter invalid IDs, balances and unowned choices on load. A failed write keeps the session playable, flags it as unsaved and preserves the last complete record. Saves belong to this browser and origin. There are no accounts.
 
-The medal screen derives achievements from each profile. Keep the 15 star IDs stable in bay.js. An area's current star flags are independent of each player's permanent collection. Export one slot through Settings → Player saves. The version 2 file accepts version 1 imports and uses the `tumble-bay-player` format with a 16 KB limit. Validate completely before preview, require Replace for the selected slot, then write before changing the live profile. A failed import must preserve the previous profile. Keyboard bindings use `bay-keys-v1` and stay on this browser.
+The medal screen derives achievements from each profile. Keep the 15 star IDs stable in bay.js. An area's current star flags are independent of each player's permanent collection. Export one slot through Settings → Player saves. The version 3 file accepts version 1 and 2 imports and uses the `tumble-bay-player` format with a 16 KB limit. Validate completely before preview, require Replace for the selected slot, then write before changing the live profile. A failed import must preserve the previous profile. Keyboard bindings use `bay-keys-v1` and stay on this browser.
 
 Award the full shared job payout once to every slot present at completion. Taxi fares are individual. Featured jobs, recycling and deliveries call the same award function including bonuses. The counters used to check session totals reset with the area. Keep wallet changes out of reset, HUD and rendering paths. Run `node shop-test.cjs` to exercise a stable browser origin, all four wallets, old and malformed data, purchases, touch, controller ownership, job pay, destruction, reload and failed storage writes.
 
@@ -92,9 +97,17 @@ Run `node local.cjs --jobs` from `playground` for the 20 layouts, shared rescue 
 
 Open the map from the HUD, Tab or D-pad up. Contracts are a separate selectable activity. Accepting one freezes the featured job. Completion, abandonment and a rebuild release all grips and cargo and restore the previous featured-job state. During normal play, one of three temporary incidents appears after 45–75 seconds. It keeps its location if accepted and expires after 55 seconds. A call alone never stops a featured job. `world-test.cjs` covers the board, on-foot work, incident lifecycle, city, doors, bus grips and traversal. `work-vehicle-test.cjs` covers the scooter, forklift, crane and fire engine. Browser tests stage some long trips and run the fixed simulation through the actual interactions.
 
-The 13-vehicle fleet shares one physics world. Keep pilot and passenger inputs separate. Cargo uses `loadedBy` and retains its body identity during loading, unloading, destruction, reset and disconnect. Free aircraft fly at an assisted altitude. Service rings repair a stopped vehicle. Licenses allow recall while keeping public spawns available. Traffic, sliding doors and the ferry use kinematic bodies. Door trim and the camera blocker must follow the collider. The ground lookup indexes static tiles in placement order so broken ground at a seam resolves consistently.
+The 21-vehicle fleet shares one physics world. Keep pilot and passenger inputs separate. Cargo uses `loadedBy` and retains its body identity during loading, unloading, destruction, reset and disconnect. Free aircraft fly at an assisted altitude. Service rings repair a stopped vehicle. Licenses allow recall while keeping public spawns available. Traffic, sliding doors and the ferry use kinematic bodies. Door trim and the camera blocker must follow the collider. The ground lookup indexes static tiles in placement order so broken ground at a seam resolves consistently.
 
-Profiles extend the existing four keys with `career` data. Earlier saves preserve total completions and assign each previously seen job one run because per-job counts are unavailable. Keep stable catalog IDs for 15 job types, four homes, 16 furnishing slots, eight vehicle unlocks and milestone wearables. Shared jobs use the lowest participating rank for difficulty. Each player earns a five-coin bonus per level above one. The initial harbor has 2,717 active pieces and 16 optional fixtures. Inactive furniture must stay hidden, undamaged and outside the physics world until purchased. `career-test.cjs` covers purchase, recovery, recall, migration and rewards.
+Profiles extend the existing four keys with `career` and `details` data. Version 3 adds appearance, a slot name, paint, pearls and house upgrades. Versions 1 and 2 receive defaults during import. Earlier saves preserve total completions and assign each previously seen job one run because per-job counts are unavailable. Keep stable catalog IDs for 22 job types, six homes, 24 furnishing slots, 18 upgrades, 13 vehicle unlocks and milestone wearables. Shared jobs use the lowest participating rank for difficulty. Each player earns a five-coin bonus per level above one. The initial harbor has 5,215 active pieces and 42 optional fixtures. Inactive furniture must stay hidden, undamaged and outside the physics world until purchased. `career-test.cjs` covers purchase, recovery, recall, migration and rewards.
+
+### Island simulation and dedicated games
+
+Run `node islands-test.cjs` for travel, sleeping freight, conveyor, shutter, lift, rides, ladder, zip line, swing, swimming, fire and two-player cargo. `node east-test.cjs` stages long trips, then uses the actual prompts, vehicle tools, payout and cancellation paths. Check the original contracts separately. A stopped car or load may sleep on static ground. Keep the support identity and wake on removal, relocation or interaction. Test full teardown with `node local.cjs --demolition`. Compare broadphase order with `node local.cjs --profile`.
+
+Fixed steps advance attractions before physics and align riders after physics. Clear seat masks on jump, breakage, departure, restart and map changes. Reapply the water pass only for submerged cameras, then restore surface, sky and fog. Scenery batches must preserve per-piece damage state across shadow updates and both halves of a split view. Run `node district-render-test.cjs` after changing materials, visibility, camera passes or batching.
+
+Use `node wrestling-test.cjs` for limb targeting, hip toss, body slam, tackle and secondary knockdown. `node local-games-test.cjs` covers the eight dedicated competitions, results, previews, bots and teardown. Survival can have four humans plus four enemies. AI actors have separate collision bits and never own a camera or collect a saved reward. Keep ordinary arena scoring and modifiers isolated from local game rules.
 
 ## How it fits together
 
@@ -103,6 +116,14 @@ Profiles extend the existing four keys with `career` data. Earlier saves preserv
 | shell.html, build.cjs | Controls, responsive overlay, esbuild bundle, Nunito and license notices |
 | game.js | Three.js pier and actor meshes, Cannon world, player pool, controls, fixed tick, scoring, camera viewports |
 | bay.js | Neighborhood, collision bodies, minimap and map, star hunt, deliveries and ferry |
+| travel.js, contract-board.js | Safe party and individual travel, two-page job board |
+| west.js, fair.js, freight.js, haul.js | Seat lifecycle, fair rides, sorting shed, climbing and cooperative loads |
+| east.js, east-props.js, east-jobs.js | Flight line, construction, farmland, animals and seven east contracts |
+| vehicle-work.js, vehicle-paint.js | Work vehicles, equipment, towing and custom paint |
+| lagoon.js, incidents.js | Swimming, underwater view, fuel and fire incidents, resident alarm |
+| district-render.js, rest.js | Per-view batching, distance-based detail and static support tracking |
+| courts.js, local-picker.js, local-games.js | Dedicated arenas, local game selection, roster and scoring |
+| bowling.js, kart.js, team-games.js, challenges.js | Lane physics, track, sports, capture, hiding, survival and demolition |
 | breakables.js | Free play scenery, support relationships, spawn recovery, timed cargo return and physics broadphase |
 | architecture.js, panels.js | Modular cottage and shop details, collision sections and clipping at damage boundaries |
 | harbor-jobs.js | Five activity types, route and reward logic, reusable models and job markers |

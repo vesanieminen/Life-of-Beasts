@@ -1,10 +1,11 @@
 import * as T from 'three'
 import {Body} from 'cannon-es'
-import {cottages} from './catalog.js'
+import {cottages,pearls,upgrades} from './catalog.js'
 
 export {cottages}
 
 const cream=0xfff5d6,wood=0xb75f31,ink=0x203456,gold=0xffc72a
+const padOffset=h=>h.villa?-1.84:0
 const spot=(p,h)=>Math.hypot(p.pos.x-h.x,p.pos.z-h.z-h.d/2)
 export function doorstep(p){
  return p&&!p.disabled&&!p.holder&&!p.car&&p.pos.y>.4&&p.pos.y<1.8?
@@ -12,13 +13,20 @@ export function doorstep(p){
 }
 
 export function housing({root,world,site,profiles=[],body,group,box,cyl,egg}){
- const rooms=[],signs=[]
+ const rooms=[],signs=[],shells=[]
  // Register every potential collider before the harbor broadphase is built.
  // Inactive pieces leave the world and cannot be selected by the repair tool.
- function furnishing(home,id,dx,dz,w,h,d){
+ function furnishing(home,id,dx,dz,w,h,d,y=0){
    const x=home.x+dx,z=home.z+dz
-   const b=body(0,x,h/2,z,w,h,d),g=group(root,x,h/2,z)
-   const part=site.support(site.add(id,b,g,'wood',4))
+   const b=body(0,x,h/2+y,z,w,h,d),g=group(root,x,h/2+y,z)
+   const roof=y?site.pieces.find(part=>{
+     if(part.kind!=='roof')return false
+     const panel=part.bodies[0]
+     if(panel.aabbNeedsUpdate)panel.updateAABB()
+     const {lowerBound:l,upperBound:u}=panel.aabb
+     return x>=l.x&&x<=u.x&&z>=l.z&&z<=u.z
+   }):undefined
+   const part=site.support(site.add(id,b,g,'wood',4),roof)
    rooms.push({home,id,part,base:part.base,b,active:false})
    return group(g,0,-h/2,0)
  }
@@ -34,7 +42,7 @@ export function housing({root,world,site,profiles=[],body,group,box,cyl,egg}){
    board.position.set(home.x,3.33,z+.24);root.add(board);wall.extras.push(board)
    let previous=''
    signs.push(()=>{
-     const owners=profiles.flatMap((p,i)=>p.ownsHome(home.id)?['P'+(i+1)]:[])
+     const owners=profiles.filter(p=>p.ownsHome(home.id)).map(p=>p.name)
      const label=owners.join(' + ')||'FOR SALE  ·  '+home.price+' COINS'
      if(previous===label)return
      previous=label
@@ -48,15 +56,15 @@ export function housing({root,world,site,profiles=[],body,group,box,cyl,egg}){
  }
  for(const home of cottages){
    plaque(home)
-   const edge=home.w/2-1.42
-   const bed=furnishing(home,'bed',-edge,-.98,1.58,.85,2.77)
+   const edge=home.w/2-1.42,depth=home.d/2-3
+   const bed=furnishing(home,'bed',-edge,-.98-depth,1.58,.85,2.77)
    box(bed,wood,0,.26,0,1.59,.48,2.79,.084)
    box(bed,wood,0,.65,-1.29,1.6,.93,.19,.082)
    box(bed,cream,0,.6,0,1.53,.28,2.7,.12)
    box(bed,home.roof,0,.725,.473,1.56,.234,1.8,.11)
    box(bed,home.color,0,.834,-.243,1.51,.06,.22,.025)
    box(bed,cream,0,.828,-.843,1.26,.215,.548,.105)
-   const pot=furnishing(home,'plant',-edge,1.55,.76,1.75,.76)
+   const pot=furnishing(home,'plant',-edge,1.55+depth,.76,1.75,.76)
    cyl(pot,0xcb6747,0,.347,0,.279,.62,.416)
    cyl(pot,cream,0,.58,0,.43,.127)
    cyl(pot,0x704125,0,.664,0,.39,.036)
@@ -65,13 +73,13 @@ export function housing({root,world,site,profiles=[],body,group,box,cyl,egg}){
      const stem=group(pot,0,1.54-i%3*.164,0);stem.rotation.y=i*2.39
      egg(stem,i%2?0x17a97b:0x77cd3d,.21,.172,0,.172,.434,.119).rotation.z=-.65-i%3*.35
    }
-   const lamp=furnishing(home,'lampstand',edge,1.47,.65,2.2,.65)
+   const lamp=furnishing(home,'lampstand',edge,1.47+depth,.65,2.2,.65)
    cyl(lamp,wood,0,.121,0,.352,.173)
    cyl(lamp,gold,0,.949,0,.057,1.82)
    egg(lamp,0xffdc71,0,1.635,0,.198)
    cyl(lamp,0xffda73,0,1.897,0,.483,.581,.279)
    for(const [y,r] of [[1.63,.489],[2.181,.289]])cyl(lamp,home.roof,0,y,0,r,.059)
-   const arcade=furnishing(home,'arcade',edge,-1.69,1.41,2.23,1.12)
+   const arcade=furnishing(home,'arcade',edge,-1.69-depth,1.41,2.23,1.12)
    box(arcade,ink,0,1.1,-.116,1.37,2.2,.854,.079)
    for(const s of [-1,1])box(arcade,home.roof,s*.639,1.122,0,.12,2.22,1.087,.044)
    box(arcade,0x71ddff,0,1.497,.327,1.059,.651,.058,.024)
@@ -85,6 +93,86 @@ export function housing({root,world,site,profiles=[],body,group,box,cyl,egg}){
    cyl(arcade,ink,-.294,1.178,.432,.038,.234)
    egg(arcade,0xff4644,-.294,1.32,.432,.089)
    for(const x of [.174,.372])cyl(arcade,x<.2?gold:0xff4644,x,1.09,.451,.08,.063)
+
+   const bedBox=furnishing(home,'garden',-home.w*.31,home.d/2+.92,2.14,.91,.9)
+   box(bedBox,wood,0,.21,0,2.14,.42,.9,.07)
+   box(bedBox,0x714431,0,.41,0,1.93,.11,.73,.041)
+   for(let i=0;i<5;i++){
+     const x=(i-2)*.388,z=i%2?.13:-.13,y=.81+.093*(i%3)
+     cyl(bedBox,0x228743,x,.585,z,.038,.52)
+     egg(bedBox,0x6ab331,x+.13,.59,z,.092,.225,.07).rotation.z=-.9
+     egg(bedBox,[0xff6291,gold,cream][i%3],x,y,z,.175,.162,.135)
+     egg(bedBox,0xee792c,x,y,z+.108,.077)
+   }
+
+   const tank=furnishing(home,'tank',0,-home.d/2+.92,2.33,1.81,.9)
+   box(tank,wood,0,.31,0,2.23,.62,.89,.06)
+   box(tank,0x33cdf5,0,1.15,0,2.19,1.11,.86,.06)
+   for(const y of [.64,1.72])box(tank,ink,0,y,0,2.33,.16,.956,.04)
+   for(let i=0;i<3;i++){
+     const x=(i-1)*.59,y=1.14+.14*Math.cos(i*4),tint=[gold,0xff6d49,cream][i]
+     egg(tank,tint,x,y,.438,.218,.14,.054)
+     egg(tank,tint,x-.219,y,.443,.078,.152,.036)
+     egg(tank,ink,x+.105,y+.024,.491,.032)
+     egg(tank,cream,x+.184,y+.137,.438,.038)
+   }
+
+   const pad=furnishing(home,'pad',1,padOffset(home),3.8,.14,3.8,home.height+1.08)
+   box(pad,ink,0,.067,0,3.8,.14,3.8,.065)
+   cyl(pad,gold,0,.145,0,1.73,.014);cyl(pad,ink,0,.155,0,1.58,.015)
+   for(const x of [-.56,.56]){
+     box(pad,cream,x,.165,0,.29,.02,2.03)
+     for(const z of [-1.62,1.62])cyl(pad,0x89ffe6,x*2.88,.18,z,.09,.09)
+   }
+   box(pad,cream,0,.165,0,1.03,.02,.28)
+ }
+ // The hedge path is open at alternating ends. Like the surrounding
+ // buildings each section can also be knocked out or repaired.
+ function hedge(x,z,w,d){
+   const b=body(0,x,.79,z,w,1.58,d),g=group(root,x,.79,z)
+   site.support(site.add('hedge',b,g,'wood',3))
+   box(g,0x238750,0,0,0,w,1.58,d,.24)
+   box(g,0x5bc555,0,.598,0,w+.022,.47,d+.022,.21)
+   for(let i=-1;i<=1;i++)egg(g,i?0xffacda:cream,i*w*.29,.49,d*.5,.092)
+ }
+ for(const x of [-24.5,-21.5,-18.5,-15.5])hedge(x,-34.54,3,.69)
+ for(const x of [-23,-20,-17])hedge(x,-38.81,3,.68)
+ hedge(-26,-36.52,.68,4.61);hedge(-14,-36.52,.68,4.61)
+ hedge(-22,-35.59,.68,2.18);hedge(-18,-35.59,.68,2.18)
+
+ for(const info of pearls){
+   const shell=group(root,info.x,info.y,info.z)
+   const orb=group(shell,0,0,0)
+   egg(orb,0xfff4e3,0,0,0,.302)
+   egg(orb,0xaffbff,.058,.103,.119,.201)
+   egg(orb,0xffffff,.127,.148,.204,.085)
+   for(let i=-2;i<=2;i++){
+     const blade=group(shell,0,-.418,0)
+     blade.rotation.y=i*.604
+     egg(blade,i%2?0xa669e4:0xd599ff,0,0,.208,.201,.094,.392)
+     egg(blade,gold,0,.043,.53,.069)
+   }
+   shells.push({info,shell,orb})
+ }
+ function pose(time){
+   for(const {orb,shell} of shells)if(shell.visible){
+     orb.position.y=.091*Math.sin(time*2.5)
+     orb.rotation.y=time*2.6
+   }
+ }
+ function update(players,fx,announce){
+   for(const {info,shell} of shells){
+     shell.visible=players.some(p=>!p.profile.discovered(info.id))
+     if(!shell.visible)continue
+     for(const p of players){
+       const {x,y,z}=p.pos
+       if((p.disabled&&!p.swim)||Math.hypot(info.x-x,info.y-y,info.z-z)>1.14)continue
+       for(const q of players)q.profile.pearl(info.id)
+       shell.visible=false;fx.burst(shell.position,'score')
+       announce('Pearl found · '+info.name)
+       break
+     }
+   }
  }
  function empty(b){
    if(b.aabbNeedsUpdate)b.updateAABB()
@@ -98,7 +186,8 @@ export function housing({root,world,site,profiles=[],body,group,box,cyl,egg}){
    signs.forEach(paint=>paint())
    for(const slot of rooms){
      const {home,id,b,base,part}=slot
-     const bought=profiles.some(p=>p.furnished(home.id,id==='lampstand'?'lamp':id))
+     const upgrade=upgrades.some(u=>u.id===id)
+     const bought=profiles.some(p=>upgrade?p.upgraded(home.id,id):p.furnished(home.id,id==='lampstand'?'lamp':id))
      if(bought&&slot.active)continue // Keep the current damage state.
      if(bought&&base?.hp&&empty(b)){
        slot.active=true;part.base=base;site.restore(part)
@@ -118,25 +207,44 @@ export function housing({root,world,site,profiles=[],body,group,box,cyl,egg}){
      c.fillRect(h.x-1.11,h.z-.11,2.22,1.23)
    }
  }
- function visit(p,h){
+ function visit(p,h,roof=false){
    if(!p||!p.profile.ownsHome(h.id))return 'Join the open world to visit.'
    if(p.car||p.disabled||p.holder||p.captive||p.limbs.some(l=>l.item))return 'Stand up with both hands free to travel.'
-   const z=h.z+h.d/2+1.51
-   for(const offset of [0,-1.65,1.65]){
+   const z=roof?h.z+padOffset(h):h.z+h.d/2+1.51,y=roof?h.height+1.22:0
+   if(roof&&(!p.profile.upgraded(h.id,'pad')||!rooms.some(r=>r.home===h&&r.id==='pad'&&r.part.hp)))return 'Rebuild your roof pad to travel there.'
+   for(const offset of roof?[1,.1,1.9]:[0,-1.65,1.65]){
      const x=h.x+offset
      if(!site.at(x,z)?.hp)continue
      const clear=world.bodies.every(q=>{
        if(q===p.core||p.limbs.some(l=>l.b===q))return true
        if(q.aabbNeedsUpdate)q.updateAABB()
        const {lowerBound:l,upperBound:u}=q.aabb
-       return u.y<.1||l.y>2.65||l.x>x+.65||l.z>z+.65||u.x<x-.65||u.z<z-.65
+       return u.y<y+.1||l.y>y+2.65||l.x>x+.65||l.z>z+.65||u.x<x-.65||u.z<z-.65
      })
      if(clear){
-       p.spawn({x,z,h:0})
-       return 'P'+(p.slot+1)+' arrived at '+h.name+'.'
+       p.spawn({x,z,h:y})
+       return p.profile.name+' arrived at '+h.name+'.'
      }
    }
-   return 'Clear the doorstep or rebuild the area.'
+   return roof?'Clear your landing pad.':'Clear the doorstep or rebuild the area.'
  }
- return {near:p=>!!doorstep(p),sync,radar,visit,rooms}
+ return {near:p=>!!doorstep(p),sync,radar,visit,rooms,update,pose}
+}
+
+export function estateDistrict({floor,block,house,tree,lamp,streets}){
+ floor(-20,-49,40,30,0x8ed76b)
+ const road=(x,z,w,d)=>{
+   streets.push([x,z,w,d])
+   block(0xfdeacb,x,.014,z,w+.75,.022,d)
+   block(0x89949d,x,.032,z,w,.012,d)
+ }
+ road(-20,-42,38,5)
+ road(-30,-36.79,4.6,5.58);road(-6,-36.79,4.6,5.58)
+ for(let x=-37;x<=-3;x+=3)block(0xffffff,x,.05,-42,1.35,.012,.13)
+ for(const h of cottages.filter(h=>h.villa)){
+   house(h.x,h.z,h.w,h.d,h.height,h.color,h.roof)
+   block(0xffedc4,h.x,.027,-45.5,2.4,.022,2)
+ }
+ for(const x of [-38.4,-21.5,-18.5,-1.6])lamp(x,-45.4)
+ for(const [x,z] of [[-38,-60],[-36,-62],[-30,-61],[-26,-62],[-21,-61],[-3,-61],[-37,-37],[-2,-37]])tree(x,z,.95)
 }

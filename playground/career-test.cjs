@@ -4,6 +4,7 @@ const {chromium}=require('playwright')
 
 const source=fs.readFileSync('game.js','utf8')+`
  import {costumes as presets} from './costumes.js'
+ import {pearls,feats} from './catalog.js'
  import {jobNames} from './progress.js'
  window.careerTest={
    state:()=>profiles.map(p=>p.snapshot()),
@@ -16,6 +17,31 @@ const source=fs.readFileSync('game.js','utf8')+`
    audit(){
      const h=bay.homes
      return h.rooms.filter(r=>r.part.hp&&r.part.g.visible&&r.b.world).map(r=>r.id)
+   },
+   painted(){
+     const bike=bay.cars.fleet.find(c=>c.kind==='bike'&&c.artist===0)
+     return bike?.finish
+   },
+   roofHeight(){return players[0].pos.y},
+   secrets(){
+     const p=profiles[0],player=players[0],b=join(null,true)
+     const check=(v,m)=>{if(!v)throw Error(m)}
+     check(!profiles[1].repaint('bike',1,1)&&!profiles[1].purchase('upgrades','lemon:garden'),'shared garage or upgrade')
+     check(feats.every(f=>!profiles[1].owns(f.index,f.n)),'early unlock')
+     for(const t of pearls){
+       player.spawn({x:t.x,z:t.z,h:t.y-1})
+       bay.homes.update(players,fxPool,announce)
+       check(p.discovered(t.id)&&profiles[1].discovered(t.id)&&!p.pearl(t.id),'shared pearl '+t.id)
+     }
+     for(let i=0;i<5;i++)p.record('repair')
+     for(let i=0;i<3;i++)p.record('win')
+     check(feats.every(f=>p.owns(f.index,f.n)),'missing achievement')
+     check(!profiles[2].stats.found&&!profiles[1].owns(0,14),'cross-slot achievement')
+     leave(b)
+   },
+   look(){
+     const scene=players[0].scene
+     return [scene.getObjectByName('bodyHead').scale.x,scene.getObjectByName('skin').material.color.getHex()]
    },
    nearby(){return bay.homes.near(players[0])},
    break(){
@@ -83,12 +109,28 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','').replace('FO
    assert.equal((await run('state'))[0].coins,740)
    await choose('call')
    assert.doesNotMatch(await p.textContent('#careerNote'),/Buy a garage/)
+   await choose('paint');await choose('hue4');await choose('finish2')
+   assert.deepEqual(await run('painted'),{color:0x88d547,trim:0xfff4db,style:'rally'})
+   await choose('paint');await choose('second');await choose('tractor');await choose('buy')
    await run('careers')
+   await tab(1);await choose('tide');await choose('buy');await choose('second')
+   for(const id of ['garden','tank','pad']){await choose(id);await choose('buy')}
+   assert.equal((await run('audit')).length,7)
+   await choose('roof')
+   assert((await run('roofHeight'))>7)
+   await run('secrets')
    await tab(4);await choose(2)
    assert.deepEqual((await run('state'))[0].look,[12,12,12,11,10])
    await choose(3)
+   assert.deepEqual((await run('state'))[0].look,[13,13,13,12,11])
+   await choose('second')
+   for(const n of [4,5,6,7])await choose(n)
+   assert.deepEqual((await run('state'))[0].look,[15,13,13,12,13])
+   await click('#panelBack');await click('#showWardrobe')
+   await click('[data-category=shape]');await click('[data-category=color]');await click('[data-category=color]')
+   assert.deepEqual(await run('look'),[.93,0x32cedd])
    const expected=await run('state')
-   assert.deepEqual(expected[0].look,[13,13,13,12,11])
+   assert.deepEqual(expected[0].details.paint,{bike:[4,2]})
    await p.reload();await boot()
    assert.deepEqual(await run('state'),expected)
    await click('#homeSettings');await click('#homeCareer')
@@ -96,11 +138,13 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','').replace('FO
      await p.setViewportSize({width,height})
      for(let n=1;n<=4;n++){
        await tab(n)
-       const fits=await p.locator('article').evaluate(a=>a.scrollWidth===a.clientWidth&&a.scrollHeight===a.clientHeight)
-       assert(fits,'Career menu overflow at '+width+'×'+height+', page '+n)
+       const fits=async()=>assert(await p.locator('article').evaluate(a=>a.scrollWidth===a.clientWidth&&a.scrollHeight===a.clientHeight),'Career overflow at '+width+'×'+height+', page '+n)
+       await fits()
+       if(n===2){await choose('paint');await fits();await choose('paint')}
+       await choose('second');await fits()
      }
    }
    assert.deepEqual(errors,[])
-   console.log('Home travel, furniture, rebuilding, personal garage, job ranks, collectible outfits and saves passed')
+   console.log('Homes, upgrades, garages, paint, jobs, stars, pearls, achievements, body customization and saves passed')
  }finally{await b.close()}
 })()

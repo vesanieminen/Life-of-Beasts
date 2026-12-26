@@ -1,3 +1,4 @@
+import {eastFleet,truckBed,workBody} from './vehicle-work.js'
 import * as T from 'three'
 
 const ink=0x172842,cream=0xfff3d9,gold=0xffc42d,orange=0xff920e,red=0xf03434,steel=0x9eb7c9
@@ -11,7 +12,8 @@ const specs=[
  ['scooter','Pizza scooter',-12.15,-5.7,0x00b88d,.8,.93,2.23,16,0],
  ['boat','Speedboat',28.2,31.2,0xf45139,2.25,1.18,3.98,15,0],
  ['helicopter','Helicopter',37,15.3,gold,2.3,1.19,3.4,14,Math.PI],
- ['plane','Airplane',-37,24.5,0xe44238,2.25,1.24,4.38,19,Math.PI/2]
+ ['plane','Airplane',-37,24.5,0xe44238,2.25,1.24,4.38,19,Math.PI/2],
+ ...eastFleet
 ]
 
 // The rigid chassis stays in Cannon. Only articulated parts (wheels, prop,
@@ -123,7 +125,7 @@ export function workVehicles({root,site,group,body,box,cyl,egg},batch){
      strip(paint,0,.936,-2.859,.169,.851,.587,.072).rotation.x=-.25
      strip(cream,0,1.079,-2.928,.18,.124,.567)
      if(plane){
-       strip(red,0,.146,.119,6.11,.196,1.003,.094)
+       strip(paint,0,.146,.119,6.11,.196,1.003,.094)
        for(const s of [-1,1]){
          for(const offset of [2.4,2.72])strip(cream,s*offset,.147,.117,.15,.213,.986)
          wheel(s*.798,.456,.307,.19)
@@ -144,7 +146,7 @@ export function workVehicles({root,site,group,body,box,cyl,egg},batch){
          strip(ink,s*.929,-.438,1.457,.115,.153,.379,.052).rotation.x=-.416
          tube(shell,ink,[s*.823,.403,-.522],[s*.855,2.267,-.61],.071)
        }
-       strip(gold,0,2.275,-.052,2.153,.208,1.648,.103)
+       strip(paint,0,2.275,-.052,2.153,.208,1.648,.103)
        cyl(shell,ink,0,2.447,0,.091,.336)
        const rotor=car.rotor=group(g,0,2.633,0)
        for(let i=0;i<2;i++)box(rotor,ink,0,0,0,5.86,.062,.197).rotation.y=i*Math.PI/2
@@ -155,6 +157,8 @@ export function workVehicles({root,site,group,body,box,cyl,egg},batch){
        for(let i=0;i<2;i++)box(tail,ink,0,0,0,.066,.829,.095).rotation.x=i*Math.PI/2
        batch(tail)
      }
+   }else if(kind==='tractor'||kind==='bulldozer'){
+     workBody(car,{batch,group,strip,box,cyl,egg,tube,seat,wheel,headlights})
    }else if(kind==='forklift'){
      strip(ink,0,-.053,0,1.424,.284,1.88,.099)
      strip(paint,0,.211,-.36,1.44,.535,1.152,.142)
@@ -190,7 +194,9 @@ export function workVehicles({root,site,group,body,box,cyl,egg},batch){
        strip(0xffdf84,s*.904,.605,-1.961,.19,.16,.08)
      }
      seat(.52,.79,.493,true);seat(-.52,.79,.493)
-     if(!fire){
+     if(!fire&&kind!=='pickup'){
+       truckBed(car,{batch,group,strip,box,cyl,egg,tube})
+     }else if(!fire){
        strip(ink,0,.366,-.979,1.865,.072,1.791)
        for(const s of [-1,1])strip(paint,s*.984,.587,-.988,.152,.478,1.855,.068)
        strip(paint,0,.592,-1.89,2.078,.479,.142,.051)

@@ -314,7 +314,9 @@ const fs=require('fs'),{chromium}=require('playwright')
    move(a,-12,.94,7);run(28)
    check(a.pos.y>3,'trampoline '+a.pos)
    move(a,50,-1,22);run(92)
-   check(Math.abs(a.pos.z-22)<.2&&a.pos.y>.8,'bay water respawn')
+   check(a.swim&&a.pos.y<-.55,'bay swimming')
+   a.action('Space');run(19)
+   check(!a.swim&&a.pos.y>.3,'jump out of water')
    for(let i=0;i<2;i++){
      freePlay();run(1)
      check(pier.visible&&!bay&&!parcel.world&&world.bodies.length===pierCount,'pier restore')
@@ -910,7 +912,7 @@ const fs=require('fs'),{chromium}=require('playwright')
    smash(item.piece);run(1);recallParcel();run(2)
    check(item.world&&activeProps.filter(o=>o.b===item).length===1,'manual parcel replacement')
    rebuild(true);run(2)
-   check(recycle.coins===30&&hull.world&&site.at(0,14).hp&&bay.cargo.length===10&&activeProps.length===bay.cargo.length,'harbor repair')
+   check(recycle.coins===30&&hull.world&&site.at(0,14).hp&&bay.cargo.length===14&&activeProps.length===bay.cargo.length,'harbor repair')
    reset();check(recycle.coins===0,'new session clears earnings')
    const counts=[],team=[join(1),join(2),join(3)]
    for(const id of [0,-1]){
@@ -918,7 +920,7 @@ const fs=require('fs'),{chromium}=require('playwright')
      const area=bay?.site||dock,count=world.bodies.length,cargoCount=activeProps.length
      const absent=new Set(area.pieces.filter(p=>!p.hp))
      // Purchasable furniture stays out of the physical world until bought.
-     check(absent.size===(bay?16:0),'only unpurchased furniture hidden '+id)
+     check(absent.size===(bay?bay.homes.rooms.filter(r=>!r.active).length:0),'only unpurchased furniture hidden '+id)
      counts.push(area.pieces.length-absent.size)
      check(world.bodies.every(b=>b.collisionFilterGroup!==1||b.piece),'every solid destructible '+id)
      for(const part of area.pieces)smash(part)

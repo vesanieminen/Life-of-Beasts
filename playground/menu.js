@@ -1,3 +1,4 @@
+import {travelMenu} from './travel.js'
 import {contractBoard} from './contract-board.js'
 const $=id=>document.getElementById(id)
 export function makeMenu({getBay,getPlayers,career,renderer,wardrobe,trophies,keyboard,saves,previewArena,enter,pause,rebuild,recall,map,toggleArrows}){
@@ -31,6 +32,7 @@ export function makeMenu({getBay,getPlayers,career,renderer,wardrobe,trophies,ke
    trophies.show(name==='Trophies')
    career?.show(name==='My Bay',slot)
    contracts(name==='Contracts')
+   travel(name==='Travel')
    $('options').hidden=name!=='Settings'
    $('roster').hidden=name!=='Local players'
    $('wardrobe').hidden=!shopper&&name!=='Wardrobe'
@@ -95,7 +97,7 @@ export function makeMenu({getBay,getPlayers,career,renderer,wardrobe,trophies,ke
    $('seats').replaceChildren(...players.map(p=>{
      const row=document.createElement('div')
      row.style.backgroundColor=p.color
-     row.textContent='P'+(p.slot+1)+' · '+(p.arrows?'Arrows':p.controller===null?'Keyboard / touch':'Gamepad '+(p.controller+1))
+     row.textContent=(p.profile.label||'P'+(p.slot+1))+' · '+(p.arrows?'Arrows':p.controller===null?'Keyboard / touch':'Gamepad '+(p.controller+1))
      return row
    }))
    $('count').textContent=players.length===1&&players[0].controller===null?'1–4 local players':
@@ -147,6 +149,7 @@ export function makeMenu({getBay,getPlayers,career,renderer,wardrobe,trophies,ke
    if(shopper&&el?.parentElement===$('merch')&&!$('checkout').disabled)select($('checkout'),pad)
  }
  function key(e){
+   if(e.target?.id==='profileName')return true
    if(!open())return false
    const k=e.code
    if(k==='Digit2'&&atHome()&&(!screen||screen==='Local players')&&!setup.open){
@@ -194,6 +197,7 @@ export function makeMenu({getBay,getPlayers,career,renderer,wardrobe,trophies,ke
      else activate(el,true)
    }
  }
+ const travel=travelMenu(getBay,getPlayers,show)
  const contracts=contractBoard(getBay,getPlayers,show)
  main()
  return {atHome,open,show,key,pad,roster,

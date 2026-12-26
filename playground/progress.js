@@ -1,5 +1,5 @@
 import {categories,costumes,slots} from './costumes.js'
-import {cottages,vehicles,furniture,levelFor,rewards} from './catalog.js'
+import {cottages,vehicles,furniture,levelFor,rewards,colors,shapes,finishes,pearls,feats,upgrades} from './catalog.js'
 
 // The shop only sells additions to the original wardrobe. Each set consists
 // of the very same pieces sold separately, so a partially owned set gets
@@ -31,7 +31,9 @@ export const jobNames=new Map([
  ['delivery','Parcel delivery'],['recycle','Recycling'],['ducks','Duck patrol'],
  ['fire','Bucket brigade'],['dash','Harbor dash'],['hoops','Sky hoops'],['ball','Beach bowling'],
  ['taxi','Taxi ride'],['fish','Reel deal'],['move','Sofa shuffle'],['rescue','Fire brigade'],
- ['food','Pizza run'],['build','Crane crew'],['pet','Lost pup'],['crash','Road rescue']
+ ['food','Pizza run'],['build','Crane crew'],['pet','Lost pup'],['crash','Road rescue'],
+ ['garbage','Bin patrol'],['ambulance','Ambulance call'],['demolition','Wrecking crew'],['tow','Tow patrol'],
+ ['farm','Harvest run'],['mail','Air mail'],['animals','Sky shepherd']
 ])
 // IDs follow the original bay.js star order. Keep these positions stable
 // across rebuilds, even if a landmark moves.
@@ -59,9 +61,27 @@ function validCareer(c,jobs,total){
  for(const [kind,items] of offers)if(!validList(c[kind],items.size,id=>items.has(id)))return false
  return c.furniture.every(id=>c.homes.includes(offers.get('furniture').get(id).home))
 }
+// Each profile keeps body, paint and home upgrades separate from paid
+// garments. Slot colors and original proportions remain the default.
+const defaults=()=>({name:'',color:0,shape:0,paint:{},pearls:[],upgrades:[]})
+const validName=text=>typeof text==='string'&&text===text.trim()&&(!text||/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._-]{0,13}$/u.test(text))
+const validIndex=(n,list)=>Number.isInteger(n)&&n>=0&&n<list.length
+const improvements=new Map(cottages.flatMap(h=>upgrades.map(u=>[h.id+':'+u.id,{...u,home:h.id}])))
+function validDetails(d,c){
+ if(!d||Object.keys(d).length!==6||!validName(d.name)||!validIndex(d.color,colors)||!validIndex(d.shape,shapes))return false
+ if(!validList(d.pearls,pearls.length,key=>pearls.some(t=>t.id===key))||
+   !validList(d.upgrades,improvements.size,key=>c.homes.includes(improvements.get(key)?.home)))return false
+ return d.paint&&typeof d.paint==='object'&&!Array.isArray(d.paint)&&Object.entries(d.paint).every(([id,a])=>
+   c.vehicles.includes(id)&&Array.isArray(a)&&a.length===2&&validIndex(a[0],colors)&&a[0]>0&&validIndex(a[1],finishes))
+}
+function milestoneStats(totals,career,details){
+ return {...totals,found:details.pearls.length,variety:Object.keys(career.runs).length}
+}
 function bestLevel(c){return levelFor(Math.max(0,...Object.values(c.runs)))}
-function available(owned,stars,career,i,n){
+function available(owned,stars,career,stats,i,n){
  if(!Number.isInteger(n)||n<0||n>=categories[slots[i]].length)return false
+ const reward=feats.find(r=>r.index===i&&r.n===n)
+ if(reward)return stats[reward.key]>=reward.target
  if(n===costumes.Dragon[i])return bestLevel(career)>=rewards[3].target
  if(n===costumes.Starbound[i])return stars>=(rewards.find(r=>r.index===i)||rewards[2]).target
  return !stock.has(id(i,n))||owned.has(id(i,n))
@@ -70,19 +90,22 @@ function available(owned,stars,career,i,n){
 // complete and valid before it can touch another player's save.
 export function validProfile(data){
  const counts=['coins','win','repair','drive','completed']
- if(!data||typeof data!=='object'||Object.keys(data).length!==counts.length+5||
+ if(!data||typeof data!=='object'||Object.keys(data).length!==counts.length+6||
    !counts.every(k=>Number.isSafeInteger(data[k])&&data[k]>=0)||
    !validList(data.owned,stock.size,key=>stock.has(key))||
    !validList(data.stars,starNames.length,validStar)||
    !validList(data.jobs,jobNames.size,id=>jobNames.has(id))||
    data.completed<data.jobs.length||!!data.completed!==!!data.jobs.length||
-   !validCareer(data.career,data.jobs,data.completed))return false
+   !validCareer(data.career,data.jobs,data.completed)||!validDetails(data.details,data.career))return false
  const owned=new Set(data.owned)
- return Array.isArray(data.look)&&data.look.length===slots.length&&slots.every((_,i)=>available(owned,data.stars.length,data.career,i,data.look[i]))
+ return Array.isArray(data.look)&&data.look.length===slots.length&&slots.every((_,i)=>available(owned,data.stars.length,data.career,milestoneStats(data,data.career,data.details),i,data.look[i]))
 }
 export function importedProfile(data,version){
- if(version===1&&Array.isArray(data?.jobs)&&!Object.hasOwn(data,'career'))data={...data,career:legacyCareer(data.jobs)}
- else if(version!==2)return null
+ if(version===1&&Array.isArray(data?.jobs)&&!Object.hasOwn(data,'career')){
+   data={...data,career:legacyCareer(data.jobs)};version=2
+ }
+ if(version===2&&data&&!Object.hasOwn(data,'details'))data={...data,details:defaults()}
+ else if(version!==3)return null
  return validProfile(data)?data:null
 }
 
@@ -95,10 +118,17 @@ function profile(slot,legacy){
    completed:jobs.size?Math.max(jobs.size,count(data?.completed)):0}
  let coins=count(data?.coins),saved=true,notify
  let career=validCareer(data?.career,[...jobs],totals.completed)?data.career:legacyCareer([...jobs])
- const owns=(i,n)=>available(owned,stars.size,career,i,n)
+ let details=validDetails(data?.details,career)?data.details:defaults()
+ const owns=(i,n)=>available(owned,stars.size,career,milestoneStats(totals,career,details),i,n)
  const level=id=>levelFor(career.runs[id]||0)
  const bonus=id=>jobNames.has(id)?(level(id)-1)*5:0
  function purchase(kind,key){
+   if(kind==='upgrades'){
+     const item=improvements.get(key)
+     if(!item||coins<item.price||!career.homes.includes(item.home)||details.upgrades.includes(key))return false
+     coins-=item.price;details.upgrades.push(key);save()
+     return true
+   }
    const item=offers.get(kind)?.get(key)
    if(!item||coins<item.price||career[kind].includes(key)||item.home&&!career.homes.includes(item.home))return false
    coins-=item.price;career[kind].push(key);save()
@@ -107,7 +137,7 @@ function profile(slot,legacy){
  const initial=data?.look??legacy
  let look=slots.map((_,i)=>owns(i,initial?.[i])?initial[i]:0)
  function snapshot(){
-   return {coins,owned:[...owned],look:look.slice(),stars:[...stars],jobs:[...jobs],career:structuredClone(career),...totals}
+   return {coins,owned:[...owned],look:look.slice(),stars:[...stars],jobs:[...jobs],career:structuredClone(career),details:structuredClone(details),...totals}
  }
  function replace(next){
    if(!validProfile(next))return false
@@ -118,7 +148,7 @@ function profile(slot,legacy){
      set.clear()
      for(const value of list)set.add(value)
    }
-   coins=next.coins;look=next.look.slice();career=structuredClone(next.career)
+   coins=next.coins;look=next.look.slice();career=structuredClone(next.career);details=structuredClone(next.details)
    for(const key of Object.keys(totals))totals[key]=next[key]
    saved=true;notify?.(true)
    return true
@@ -158,6 +188,38 @@ function profile(slot,legacy){
    return wear(next)
  }
  return {owns,wear,quote,buy,snapshot,replace,purchase,level,bonus,
+   get name(){return details.name||'P'+(slot+1)},
+   get label(){return 'P'+(slot+1)+(details.name?' · '+details.name:'')},
+   get safeLabel(){return this.label},
+   get nickname(){return details.name},
+   get color(){return details.color},
+   get shape(){return details.shape},
+   rename(text){
+     if(!validName(text))return false
+     details.name=text;save();return true
+   },
+   style(shape,color){
+     if(!validIndex(color,colors)||!validIndex(shape,shapes))return false
+     details.color=color;details.shape=shape;save();return true
+   },
+   paint(id){
+     const choice=details.paint[id]
+     if(!choice||!career.vehicles.includes(id))return null
+     const color=colors[choice[0]][1]
+     return {color,trim:[1,3,7,9,10].includes(choice[0])?0x162d58:0xfff4db,style:finishes[choice[1]]}
+   },
+   repaint(id,color,finish){
+     if(!career.vehicles.includes(id)||!validIndex(color,colors)||!validIndex(finish,finishes))return false
+     if(color)details.paint[id]=[color,finish]
+     else delete details.paint[id]
+     save();return true
+   },
+   upgraded:(home,id)=>details.upgrades.includes(home+':'+id),
+   discovered:id=>details.pearls.includes(id),
+   pearl(id){
+     if(details.pearls.includes(id)||!pearls.some(t=>t.id===id))return false
+     details.pearls.push(id);save();return true
+   },
    ownsVehicle:id=>career.vehicles.includes(id),
    ownsHome:id=>career.homes.includes(id),
    furnished:(home,id)=>career.furniture.includes(home+':'+id),
@@ -182,7 +244,7 @@ function profile(slot,legacy){
      totals[event]=increment(totals[event]);save()
    },
    onProgress(fn){notify=fn},
-   get stats(){return {...totals,stars:[...stars],jobs:[...jobs],pieces:owned.size,stock:stock.size,best:bestLevel(career)}},
+   get stats(){return {...milestoneStats(totals,career,details),pearls:details.pearls.slice(),stars:[...stars],jobs:[...jobs],pieces:owned.size,stock:stock.size,best:bestLevel(career)}},
    get coins(){return coins},get look(){return look},get saved(){return saved}
  }
 }

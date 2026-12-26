@@ -1,3 +1,5 @@
+import {workTools} from './vehicle-work.js'
+import {finishVehicle} from './vehicle-paint.js'
 import {workVehicles} from './vehicle-models.js'
 import {hauling,hose,garages} from './vehicle-tools.js'
 import {taxi} from './taxi.js'
@@ -76,10 +78,18 @@ export function vehicles(options){
  // the controller for tire grip while driving and normal friction to park.
  const normal=fleet[0].b.material,tires=new Material()
  world.addContactMaterial(new ContactMaterial(normal,tires,{friction:0}))
+ const tools=workTools(options,fleet,tires,normal)
+ function paint(p,id){
+   for(const car of fleet)if(car.kind===id&&(car.driver===p||!car.driver&&car.artist===p.slot))finishVehicle(car,p)
+ }
  function park(car,x=car.x,z=car.z,yaw=car.heading){
    const {b,g,shell,lamp}=car
    Object.assign(car,{yaw,steer:0,speed:0,brake:0,exit:null,blocked:0,wait:0,bump:0,ground:false,
      airborne:false,landing:false,service:0,spin:0,aim:yaw,jet:0,raised:false,request:false})
+   tools.unlink(car)
+   car.working=car.flashing=false;car.cycle=car.press=0
+   if(car.beacon)car.beacon.visible=false
+   if(car.tool)car.tool.position.y=.296
    b.vehicle=car.part.vehicle=true
    b.wakeUp();car.support=null
    b.position.set(x,car.water?-.38:car.h/2+.06,z);b.velocity.setZero();b.angularVelocity.setZero()
@@ -94,7 +104,7 @@ export function vehicles(options){
    for(const car of fleet){
      if(car.passenger)release(car.passenger)
      if(car.driver)release(car.driver)
-     freight.detach(car);park(car)
+     freight.detach(car);park(car);finishVehicle(car,null)
    }
  }
  reset()
@@ -104,6 +114,7 @@ export function vehicles(options){
    let result,range=Infinity
    for(const car of fleet){
      const {b,driver,ground}=car
+     if(car.towedBy||car.reserved)continue
      if(driver&&(car.seats.length<2||car.passenger||car.exit))continue
      if(!ground||car.airborne||!b.world||b.velocity.length()>2.2)continue
      const target=b.position.clone()
@@ -161,7 +172,7 @@ export function vehicles(options){
    if(!car)return false
    unlink(p);p.releaseProps();p.guard=0
    if(car.driver)car.passenger=p
-   else car.driver=p
+   else {car.driver=p;finishVehicle(car,p)}
    p.car=car;car.b.material=tires;car.b.wakeUp()
    p.seatFilters=[p.core,...p.limbs.map(l=>l.b)].map(b=>[b,b.collisionFilterMask])
    for(const [b] of p.seatFilters)b.collisionFilterMask=0
@@ -179,7 +190,7 @@ export function vehicles(options){
    cab.cancel(car)
    if(car.turret)jet.stop(car)
    car.driver=car.passenger;car.passenger=null;car.brake=0;car.steer=0;car.request=false
-   if(car.driver)mount(car.driver)
+   if(car.driver){mount(car.driver);finishVehicle(car,car.driver)}
    else car.b.material=normal
  }
 
@@ -201,17 +212,17 @@ export function vehicles(options){
  function recall(p,id){
    if(!p.profile.ownsVehicle(id))return 'Buy a garage license first'
    if(p.car||p.disabled||p.holder||p.captive)return 'Stand on foot to call a vehicle'
-   const car=fleet.find(k=>k.kind===id&&k.b.world&&!k.driver&&!k.load&&!k.airborne&&k.b.velocity.length()<2.2)
+   const car=fleet.find(k=>k.kind===id&&k.b.world&&!k.driver&&!k.load&&!k.tow&&!k.towedBy&&!k.reserved&&!k.inService&&!k.airborne&&k.b.velocity.length()<2.2)
    if(!car)return 'Vehicle in use or recovering'
    if(car.water){
      if(!parking(car))return 'Dock blocked'
-     park(car);return 'Boat waiting by East Dock'
+     park(car);finishVehicle(car,p);return 'Boat waiting by East Dock'
    }
    for(const r of [3.4,5.5,8])for(let i=0;i<8;i++){
      const angle=p.face+i*Math.PI/4
      const x=p.pos.x+r*Math.sin(angle),z=p.pos.z+r*Math.cos(angle)
      if(!parking(car,x,z,p.face))continue
-     park(car,x,z,p.face)
+     park(car,x,z,p.face);finishVehicle(car,p)
      return car.name+' parked nearby'
    }
    return 'Move to open ground'
@@ -272,15 +283,15 @@ export function vehicles(options){
      const next=forward+clamp(target-forward,-limit,limit)
      v.x=fx*next+fz*slip;v.z=fz*next-fx*slip
    }
-   car.speed=speed
+   car.speed=speed;car.pushing=!!(throttle>.2&&!stopping)
    car.lamp.visible=!!stopping||throttle*speed<-.2
    const bank=car.airborne||car.kind==='bike'||car.kind==='scooter'?.28:.087
    shell.rotation.z+=(car.steer*clamp(speed/12,-1,1)*bank-shell.rotation.z)*dt*7
    shell.rotation.x+=(clamp((speed-v.x*Math.sin(car.yaw)-v.z*Math.cos(car.yaw))*.17,-.05,.065)-shell.rotation.x)*dt*9
    const key=p.controller!==null?'A':p.arrows?'Enter':touch?'Tap':'Space'
    const use=p.controller!==null?'X':p.arrows?'K':touch?'Tap':'T'
-   car.actionName=car.forks?car.load?'Drop':'Lift':car.kind==='pickup'?car.load?'Unload':'Load':
-     car.air?car.airborne?'Land':'Fly':car.water?'Dock':car.turret?'Spray':''
+   car.actionName=car.job?.label?.(car)||tools.tool(car)||(car.forks?car.load?'Drop':'Lift':car.kind==='pickup'?car.load?'Unload':'Load':
+     car.air?car.airborne?'Land':'Fly':car.water?'Dock':car.turret?'Spray':'')
    const blocked=car.airborne?'Find clear land':car.water?'Approach shore or dock':'Move to clear ground to exit'
    const label=car.landing?'Landing…':car.exit?'Parking…':car.actionName?use+' '+car.actionName:key+' Brake'
    const status=car.part.hp<car.part.max?' · '+Math.round(car.part.hp/car.part.max*100)+'%':''
@@ -316,11 +327,13 @@ export function vehicles(options){
      }
    }
  }
- function special(car,players,announce,dt,fx){
+ function special(car,players,announce,dt,fx,wreck){
    const {b,driver:p,water,air}=car
-   if(car.request&&p){
-     car.request=false
-     if(air){
+   const action=car.request&&p
+   car.request=false
+   if(action&&!car.job?.use?.(car,fx,announce)){
+     if(tools.tool(car))tools.use(car,announce,wreck)
+     else if(air){
        if(!car.airborne){car.airborne=true;car.landing=false;sound('whip',.38,.68,p.pan)}
        else if(car.landing){car.landing=false;car.exit=null}
        else land(car)
@@ -331,6 +344,7 @@ export function vehicles(options){
        else announce('East Dock blocked')
      }
    }
+   tools.update(car,dt,time,wreck)
    if(car.forks||car.kind==='pickup')freight.follow(car,dt)
    if(car.turret)jet.update(car,dt,time,fx)
    if(air){
@@ -368,7 +382,7 @@ export function vehicles(options){
      if(!p){b.velocity.x*=.948;b.velocity.z*=.948}
    }
    if(car.airborne||water){
-     for(const a of ['x','z'])if(Math.abs(b.position[a])>59&&b.velocity[a]*b.position[a]>0){
+     for(const a of ['x','z'])if(Math.abs(b.position[a])>98&&b.velocity[a]*b.position[a]>0){
        b.velocity[a]=-Math.sign(b.position[a])*1.9
      }
    }
@@ -376,7 +390,7 @@ export function vehicles(options){
  function lost(car,fx,announce){
    const {b,g,part}=car,v=b.position
    const riders=[car.passenger,car.driver].filter(Boolean)
-   freight.detach(car)
+   freight.detach(car);tools.unlink(car)
    if(!part.hp){
      for(const p of riders){
        release(p)
@@ -413,7 +427,7 @@ export function vehicles(options){
      }
      car.bump=Math.max(0,car.bump-dt)
      contact(car,players,fx,wreck)
-     special(car,players,announce,dt,fx)
+     special(car,players,announce,dt,fx,wreck)
      g.position.copy(v);g.rotation.y=car.yaw
      for(const {wheel,axle,front,r=.352} of car.wheels){
        wheel.rotation.x+=dt*car.speed/r
@@ -426,7 +440,7 @@ export function vehicles(options){
      }else{
        car.speed=b.velocity.x*Math.sin(car.yaw)+b.velocity.z*Math.cos(car.yaw)
        car.lamp.visible=false;car.shell.rotation.set(0,0,0)
-       if(car.support&&!car.water&&!car.airborne&&!car.load&&car.spin<.015&&b.velocity.lengthSquared()<.0001)b.sleep()
+       if(!car.towedBy&&!car.tow&&!car.cycle&&!car.flashing&&car.support&&!car.water&&!car.airborne&&!car.load&&car.spin<.015&&b.velocity.lengthSquared()<.0001)b.sleep()
      }
      shops.service(car,dt,fx,announce)
    }
@@ -471,12 +485,12 @@ export function vehicles(options){
      if(b.piece.kind!=='kart'){
        c.fillStyle='#192e52';c.fillRect(-2.51,-2.62,5.02,4.76)
        c.font='900 4.2px sans-serif';c.textAlign='center';c.fillStyle='#fffbcc'
-       const initials={plane:'A',helicopter:'H',pickup:'P',fire:'F',forklift:'L',scooter:'S',bike:'B',boat:'⚓'}
+       const initials={plane:'A',helicopter:'H',pickup:'P',fire:'F',forklift:'L',scooter:'S',bike:'B',boat:'⚓',tractor:'T',bulldozer:'D',ambulance:'+',garbage:'G',tow:'W'}
        c.fillText(initials[b.piece.kind],0,1.42)
      }
      c.restore()
    }
    shops.radar(c);cab.radar(c)
  }
- return {cab,fleet,recall,prompt,use,reset,release,drive,update,seat,radar}
+ return {cab,fleet,paint,recall,untow:tools.unlink,prompt,use,reset,release,drive,update,seat,radar}
 }

@@ -122,7 +122,7 @@ export function city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors}){
    for(const npc of people){
      const [x,z]=npc.points[0]
      npc.g.position.set(x,0,z)
-     Object.assign(npc,{next:1,dir:1,wait:npc.i*.21,phase:0})
+     Object.assign(npc,{fright:0,next:1,dir:1,wait:npc.i*.21,phase:0})
    }
  }
  reset()
@@ -207,7 +207,12 @@ export function city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors}){
      const distracted=players.find(p=>Math.hypot(v.x-p.pos.x,v.z-p.pos.z)<1.8)
      const hold=crossing&&Math.abs(v.z)>4.4&&d>8&&light!==0
      const pace=(1.34+.19*(i%4))*dt
-     if(!w.wait&&!hold&&d>pace&&site.at(v.x,v.z)?.hp&&!distracted){
+     if(w.fright>0){
+       w.fright=Math.max(0,w.fright-dt)
+       const a=v.x+w.fleeX*dt*3.1,b=v.z+w.fleeZ*dt*3.1
+       if(site.at(a,b)?.hp&&!site.occupied(a,b)){v.x=a;v.z=b}
+       w.phase+=dt*15;g.rotation.y=Math.atan2(w.fleeX,w.fleeZ)
+     }else if(!w.wait&&!hold&&d>pace&&site.at(v.x,v.z)?.hp&&!distracted){
        const dx=(x-v.x)/d,dz=(z-v.z)/d
        if(site.at(v.x+dx*.7,v.z+dz*.7)?.hp){
          v.x+=dx*pace;v.z+=dz*pace;w.phase+=pace*5.7
@@ -219,11 +224,12 @@ export function city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors}){
        w.next+=w.dir;w.wait=.63
      }
      g.visible=!!site.at(v.x,v.z)?.hp
-     const swing=distracted||w.wait||hold?0:Math.sin(w.phase)*.5
+     const swing=w.fright?Math.sin(w.phase)*.83:distracted||w.wait||hold?0:Math.sin(w.phase)*.5
      v.y=.05+Math.abs(swing)*.08
      legs[0].rotation.x=arms[1].rotation.x=swing
      legs[1].rotation.x=arms[0].rotation.x=-swing
-     arms[1].rotation.z=distracted?2.3+Math.sin(time*8)*.21:.1
+     arms[0].rotation.z=w.fright?-2.5:-.1
+     arms[1].rotation.z=w.fright?2.5:distracted?2.3+Math.sin(time*8)*.21:.1
    }
  }
  return {before,update,reset,door,use,doors,traffic,people,get light(){return light}}

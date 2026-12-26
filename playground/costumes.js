@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {colors,shapes} from './catalog.js'
 
 const ink=new T.MeshBasicMaterial({color:0})
 const strokes=new Map()
@@ -32,11 +33,11 @@ export function makeFace(head,egg){
 const sun=0xffbd18,navy=0x193559,cream=0xfff8e6,red=0xf63835,leaf=0x57c53e,blue=0x1767bb
 const bodies=[sun,0x32cedd,0xc58bff,0x88d547]
 export const categories={
- hat:['None','Beanie','Skipper cap','Hard hat','Frog hood','Ball cap','Crown','Tricorn','Space helmet','Antennae','Trail hat','Nova visor','Star hat','Dragon hood'],
+ hat:['None','Beanie','Skipper cap','Hard hat','Frog hood','Ball cap','Crown','Tricorn','Space helmet','Antennae','Trail hat','Nova visor','Star hat','Dragon hood','Victory cap','Jelly hood'],
  shirt:['None','Hoodie','Sailor','Safety vest','Frog suit','Varsity','Hero suit','Sea coat','Space suit','Bee stripes','Field shirt','Nova armor','Star tunic','Scale armor'],
  pants:['None','Cargos','Whites','Jeans','Frog shorts','Track pants','Hero tights','Breeches','Orbit pants','Honey shorts','Hiking pants','Flex suit','Star pants','Scale pants'],
  shoes:['None','Sneakers','Deck shoes','Work boots','Wellies','High tops','Sea boots','Moon boots','Honey shoes','Hiking boots','Nova boots','Comet boots','Claw boots'],
- back:['None','Daypack','Life ring','Cape','Wings','Parrot','Jetpack','Bee wings','Camp pack','Star glider','Star wand','Dragon wings']
+ back:['None','Daypack','Life ring','Cape','Wings','Parrot','Jetpack','Bee wings','Camp pack','Star glider','Star wand','Dragon wings','Golden wrench','Festival kite']
 }
 // Hat, shirt, pants, shoes and back. Keep saved items independent of presets.
 export const costumes={
@@ -52,7 +53,7 @@ const sand=0xe6a24d,hide=0x72392a,pine=0x246956,orange=0xed4e26,iris=0x6044e4,fl
 const midnight=0x323089,amethyst=0xa278ff,ruby=0xbc2349,copper=0xff7227
 const trousers=[0,0x64623c,cream,0x3664a3,0x198c5e,navy,blue,plum,0xb7cfe9,coal,0x3f6141,0x302a67,midnight,ruby]
 
-export function makeCostumes({group,egg,cyl,box}){
+export function makeCostumes({group,egg,cyl,box,profiles}){
  const fabric=new Map(),templates=new Map()
  function material(color){
    if(!fabric.has(color))fabric.set(color,new T.MeshStandardMaterial({color}))
@@ -75,10 +76,12 @@ export function makeCostumes({group,egg,cyl,box}){
  // Sockets are part of the rig. The title and fitting room can clone the rig
  // and share geometry, while each player keeps their own material choices.
  function attach({head,chest,limbs}){
+   head.name='bodyHead'
+   const jacket=group(chest);jacket.name='bodyChest'
    egg(head,sun,0,0,0,.503,.48,.483).name='skin'
-   egg(chest,sun,0,0,0,.38,.43,.29).name='torso'
+   egg(jacket,sun,0,0,0,.38,.43,.29).name='torso'
    group(head).name='hat'
-   for(const key of ['shirt','pants','back'])group(chest).name=key
+   for(const key of ['shirt','pants','back'])group(jacket).name=key
    for(const l of limbs){
      if(l.arm){
        l.upper.name='sleeve';l.lower.name='forearm';l.hand.name='skin'
@@ -87,18 +90,28 @@ export function makeCostumes({group,egg,cyl,box}){
        l.thigh.name='thigh';l.calf.name='shin'
        group(l.boot).name='shoes'
      }
+     for(const m of l.arm?[l.upper,l.lower,l.cuff,l.hand]:[l.thigh,l.calf])
+       m.userData.originalWidth=[m.scale.x,m.scale.z]
    }
  }
  function dress(root,slot,[hat,shirt,pants,shoes,back]){
-   const skin=bodies[slot],top=[skin,[0xff6816,0x00b8bc,0xc164e4,0x78b835][slot],navy,0xff721d,leaf,red,blue,0xbc2033,pearl,sun,0xffcf82,iris,midnight,ruby][shirt]
+   // Body choices change the rig and fitted gear together. Collision,
+   // locomotion and hand reach use the same physical skeleton for everyone.
+   const profile=profiles?.[slot],skin=colors[profile?.color||0][1]??bodies[slot]
+   const [,faceW,faceH,chestW,chestH,girth]=shapes[profile?.shape||0]
+   const top=[skin,[0xff6816,0x00b8bc,0xc164e4,0x78b835][slot],navy,0xff721d,leaf,red,blue,0xbc2033,pearl,sun,0xffcf82,iris,midnight,ruby][shirt]
    const bottom=trousers[pants]||skin
    const palette={skin,torso:top,sleeve:top,forearm:shirt===5?cream:top,
      thigh:bottom,shin:pants===4||pants===9?skin:bottom}
    const items={hat,shirt,pants,shoes,back,wrist:shirt}
    root.traverse(m=>{
+     if(m.name==='bodyHead')m.scale.set(faceW,faceH,Math.sqrt(faceW))
+     if(m.name==='bodyChest')m.scale.set(chestW,chestH,Math.sqrt(chestW))
+     const width=m.userData.originalWidth
+     if(width){m.scale.x=width[0]*girth;m.scale.z=width[1]*girth}
      if(Object.hasOwn(palette,m.name))m.material=material(palette[m.name])
      if(!Object.hasOwn(items,m.name))return
-     const n=items[m.name],key=m.name+n+(m.name==='shoes'&&!n?'-'+slot:'')
+     const n=items[m.name],key=m.name+n+(m.name==='shoes'&&!n?'-'+skin:'')
      if(m.userData.item===key)return
      if(!templates.has(key)){
        const g=new T.Group()
@@ -235,6 +248,30 @@ export function makeCostumes({group,egg,cyl,box}){
          egg(g,ruby,s*.088,.343,.553,.027,.02,.014)
          cyl(g,cream,s*.261,.177,.451,.002,.138,.049)
        }
+     }else if(n===14){
+       egg(g,0x143050,0,.26,0,.531,.356,.512)
+       egg(g,sun,0,.216,.375,.517,.059,.391)
+       cyl(g,0xf6af21,0,.259,0,.533,.076)
+       star(g,0,.412,.482,.122)
+       for(const s of [-1,1])for(let i=0;i<4;i++){
+         const a=.31+i*.304
+         egg(g,sun,s*.491*Math.sin(a),.31+.054*i,.472*Math.cos(a),.042,.103,.038).rotation.z=s*.48
+       }
+       egg(g,sun,0,.621,0,.072,.054,.072)
+     }else if(n===15){
+       egg(g,0x9933cb,0,.145,-.169,.538,.481,.452)
+       egg(g,0xff70ba,0,.341,-.024,.615,.351,.581)
+       for(let i=0;i<12;i++){
+         const a=Math.PI*i/6
+         egg(g,i%2?0x77edff:0xffe6f4,Math.sin(a)*.491,.266,Math.cos(a)*.469,.128,.097,.125)
+       }
+       for(const s of [-1,1]){
+         egg(g,cream,.184*s,.501,.432,.085)
+         egg(g,coal,.184*s,.497,.498,.044)
+         for(let j=0;j<3;j++)
+           egg(g,j%2?0x77edff:0xff70ba,.471*s,-.067,.151-j*.161,.066,.329,.073).rotation.z=-s*.18
+       }
+       egg(g,cream,-.293,.529,.239,.094,.069,.081)
      }
    },
    shirt(g,n){
@@ -444,6 +481,27 @@ export function makeCostumes({group,egg,cyl,box}){
        }
        egg(g,ruby,0,-.091,-.318,.121,.265,.103)
        for(const y of [-.215,-.04,.135])cyl(g,copper,0,y,-.422,.071,.213,.011).rotation.x=-1.047
+     }else if(n===12){
+       const wrench=group(g,0,0,-.377)
+       wrench.rotation.z=.748
+       box(wrench,sun,0,0,0,.146,.847,.085,.037)
+       box(wrench,coal,0,-.098,-.041,.079,.498,.042,.019)
+       for(const [y,r,arc] of [[-.428,.12,2*Math.PI],[.446,.19,Math.PI*1.41]]){
+         const ring=new T.Mesh(new T.TorusGeometry(r,.062,8,24,arc),material(sun))
+         ring.rotation.z=Math.PI/2-arc/2+Math.PI;ring.position.y=y;wrench.add(ring)
+       }
+     }else if(n===13){
+       const kite=group(g,0,.007,-.411)
+       kite.rotation.z=-.173
+       for(let i=0;i<4;i++){
+         const wedge=group(kite);wedge.rotation.z=Math.PI*i/2
+         const face=new T.Shape()
+         face.moveTo(0,0);face.lineTo(.538,0);face.lineTo(0,.538);face.closePath()
+         wedge.add(new T.Mesh(new T.ExtrudeGeometry(face,{depth:.052,bevelEnabled:false}),material([red,ice,sun,leaf][i])))
+         cyl(wedge,cream,0,.267,0,.019,.535)
+       }
+       egg(kite,cream,0,0,0,.093)
+       for(let i=0;i<4;i++)box(kite,i%2?ice:red,Math.sin(i)*.068,-.54-i*.09,0,.09,.09,.041,.018).rotation.z=.76
      }
    }
  }

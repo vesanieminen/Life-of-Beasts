@@ -13,6 +13,8 @@ Choose a mode with a click, a tap, the arrow keys and Enter, or the gamepad D-pa
 
 ### Wardrobe
 
+Name a local slot in **Settings → Player saves → Save name**. In Wardrobe, pick Classic, Bean, Plump, Brawny or Chibi and choose the default body paint or one of twelve colors. Each P1–P4 slot keeps its own name, build, colors, money and purchases. The shape and color choices are cosmetic.
+
 Players start as plain toys. Open **Wardrobe** on the title screen (the shirt icon on phones) or in the pause menu. Pick **P1–P4**, even before that player joins. Use the arrows on a row or press left and right on the keyboard or D-pad. **Done** returns to the previous menu.
 
 Try **Classic** for the red beanie and hoodie, **Skipper**, **Builder**, **Froggy**, **Allstar**, **Superstar** or **Cherub**. Mix hats, shirts, pants, shoes and back accessories independently. Drag the preview to spin it or use the turn button. **Shuffle** picks a combination and **Reset** returns just that player to **Plain**.
@@ -27,9 +29,25 @@ The harbor goes from noon through sunset, moonlight and sunrise in eight minutes
 
 Use **F** on the main keyboard, **N** on the arrow keyboard, **D-pad down** or tap the nearby prompt to interact. Open and close cottage doors, hop in a vehicle, work a crane or take a sofa handle. Pedestrians walk the sidewalks and wait to cross. Watch for moving buses and cars, especially near the traffic lights.
 
+### Travel and exploration
+
+Follow the roads across the east and west bridges, or open **Tab → Travel**. The first button switches between moving everyone and a single player. Put down anything you are carrying and leave your ride first. A blocked landing sends the party to a nearby clear space or asks you to rebuild.
+
+| Stop | Things to try |
+|---|---|
+| Warehouse | Open the roller door, start the conveyor and ride the orange freight lift up to the gantry. Interact at a yellow handle on a long crate to drag it. Take opposite ends with a friend to lift it. Either player can throw in the direction they face. Interact again to let go. |
+| Zip tower | Interact by the ladder and again at the top to ride the line. Pump the rope swing back and forth. Jump to launch. |
+| Funfair and Sky wheel | Interact at a free gondola, bumper car or coaster seat. The coaster pauses at the station. Drive the bumpers into each other and use Jump to exit. There is a brake switch at the wheel. |
+| Airport, Construction and Farm | Try the flight line, swinging wrecking ball and fields. The east contracts use the vehicles parked here. |
+| North Gardens | Visit two larger homes, the orchard and hedge garden. Look for pearls and check **Trophies** for clues. |
+
+In open water, steer to swim. Hold Fall (**G**, **M**, gamepad **D-pad down** or the touch button) to dive. Release to hold depth. Jump once to surface and again to leap onto land. Air lasts up to 18 seconds underwater, then the swimmer rises. Each view handles the waterline separately. Holes in broken ground still trigger rescue. Practice Pier and Battle Mode keep their own water rules.
+
+Red fuel drums explode after a short delay. Nearby drums can set one another off and wood can catch fire. Turn the fire engine's camera to aim the spray. Residents run from nearby damage, fires and fast vehicles.
+
 ### Contracts
 
-Open **Open World → Tab → Contracts**. D-pad up or a tap on the objective opens the same map. Choose a job to pause the rotating activity. Follow the mint diamond, complete the job or choose **End contract** to return to the board. During free play a red dot marks a temporary call. Interact at the scene or pick the matching card to join. Ignoring a call costs nothing.
+Open **Open World → Tab → Contracts**. D-pad up or a tap on the objective opens the same map. Switch between **Harbor jobs** and **East island jobs** for 14 contracts. Choose a job to pause the rotating activity. Follow the mint diamond, complete the job or choose **End contract** to return to the board. During free play a red dot marks a temporary call. Interact at the scene or pick the matching card to join. Ignoring a call costs nothing.
 
 | Job | How to play | Base coins each |
 |---|---|---:|
@@ -40,19 +58,26 @@ Open **Open World → Tab → Contracts**. D-pad up or a tap on the objective op
 | Crane crew | Move a crate into the gold ring on the west wharf by hand or forklift. Step up to the green controls and run the crane. | 55 |
 | Lost pup | Find the dog and walk it to Rescue. If it loses you, return to its last position. | 30 |
 | Road rescue | Interact with the stranded driver. Get behind the broken car and push it toward the ring off the road. | 35 |
+| Bin patrol | Back the bin truck up to a green bin. Brake and press Use to compact it. Return the load to Recycling. | 45 |
+| Ambulance call | Interact at the stretcher, then load it at the parked ambulance. Drive to the clinic and unload. | 65 |
+| Wrecking crew | Start the swinging ball at its console. Lower the bulldozer blade and push through the barriers. | 65 |
+| Tow patrol | Reverse up to the smoking vehicle. Press Use to hook it. Tow it to the ring and release. | 50 |
+| Harvest run | Lower the tractor cutter, work through ripe corn and park at the barn. | 40 |
+| Air mail | Take off from the runway. Press Use over each ring to send down a parcel. | 65 |
+| Sky shepherd | Hover over a lost sheep and use the helicopter harness to return it to the pen. | 70 |
 
 ### My Bay
 
 Open **Pause → My Bay** during play, or **Settings → My Bay** from the title. Choose the correct player slot before buying. The homes, furniture, garage and job levels save with each slot on this browser.
 
-- **Homes** sells Lemon Cove, Mint Lodge, Rose House and Honey Hill for 100–200 coins. Buy a palm, lamp, bed or arcade cabinet for each home. Everyone sees the furniture in the shared world. Use **Go home** to travel to the entrance. An open front door also gives access to My Bay.
-- **Garage** unlocks eight vehicle types for 40–250 coins. Call a free vehicle to nearby clear ground. The boat returns to East Dock. You can still try all the public vehicles without buying them.
-- **Jobs** tracks each of the 15 types separately. Levels 2–5 start after 3, 7, 12 and 20 completions. Each promotion adds five coins per completion. Shared jobs use the least experienced participant's difficulty. Payouts follow individual levels.
-- **Rewards** unlocks Comet boots at five unique stars, the Star wand at ten and the Starbound outfit at fifteen. Reach level 3 in any job to unlock Dragon. Mix these pieces in Wardrobe.
+- **Homes** sells Lemon Cove, Mint Lodge, Rose House and Honey Hill for 100–200 coins. Iris Villa costs 380 and Tide Manor costs 520. Each address can have a garden, an aquarium and a roof pad for direct roof access. Buy a palm, lamp, bed or arcade cabinet for each home. Everyone sees the furniture in the shared world. Use **Go home** to travel to the entrance. An open front door also gives access to My Bay.
+- **Garage** unlocks 13 vehicle types for 40–250 coins across two pages. Pick a licensed vehicle to set its color and choose plain, stripe or rally paint. Call a free vehicle to nearby clear ground. The boat returns to East Dock. You can still try all the public vehicles without buying them.
+- **Jobs** tracks each of the 22 types separately. Levels 2–5 start after 3, 7, 12 and 20 completions. Each promotion adds five coins per completion. Shared jobs use the least experienced participant's difficulty. Payouts follow individual levels.
+- **Rewards** unlocks Comet boots at five unique stars, the Star wand at ten and the Starbound outfit at fifteen. Reach level 3 in any job to unlock Dragon. Mix these pieces in Wardrobe. The Achievements page adds a Victory cap for three battle wins, a Golden wrench for five repairs, a Festival kite for completing twelve job types and a Jelly hood for all six hidden pearls.
 
 ### Vehicles
 
-The harbor has four karts, two pickups, a bicycle, a scooter, a fire engine, a forklift, a speedboat, a helicopter and a plane. The pickups, fire engine, boat and aircraft have room for a friend. Interact beside a stopped vehicle to board. A passenger takes over if the driver leaves. Stop on a green wrench for repairs, including by East Dock for the boat.
+The 21 public vehicles include four karts, three pickups, a bicycle, a scooter, a fire engine, a forklift, a speedboat, two helicopters, two planes, a bin truck, an ambulance, a bulldozer, a tow truck and a tractor. The pickups, fire engine, boat and aircraft have room for a friend. Interact beside a stopped vehicle to board. A passenger takes over if the driver leaves. Stop on a green wrench for repairs, including by East Dock for the boat.
 
 Use **T**, **K**, gamepad **X** or the touch action for the vehicle's tool.
 
@@ -80,9 +105,9 @@ From the starting promenade, go diagonally forward and right. Look for the purpl
 
 ### Trophies and backups
 
-Open **Trophies** from the title medal or the pause menu. Select a slot to see eight medals, the 15 star locations and fifteen kinds of work. Shared job completions and star finds count for everyone playing at that moment. Repairs, taxi rides, purchases, driving and match wins count for the player who earned them. The world repopulates on a fresh start. Your collection keeps each unique star.
+Open **Trophies** from the title medal or the pause menu. Select a slot to see medals, 15 star locations, six pearl clues and 22 kinds of work. Shared job completions and star finds count for everyone playing at that moment. Repairs, taxi rides, purchases, driving and match wins count for the player who earned them. The world repopulates on a fresh start. Your collection keeps each unique star.
 
-**Settings → Player saves** lets you back up a slot as a JSON file for another browser or a downloaded build. Export the current slot before moving. In the destination browser, select the receiving slot, import the file and review both summaries. **Replace** overwrites that one slot, including purchases. **Cancel** leaves it unchanged. The file contains player progress, property, vehicle unlocks and clothes. Older backups retain lifetime totals and give one completion for each known job because those files only tracked which kinds you had finished. It excludes the current map, match, control bindings and browser settings.
+**Settings → Player saves** lets you back up a slot as a JSON file for another browser or a downloaded build. Export the current slot before moving. In the destination browser, select the receiving slot, import the file and review both summaries. **Replace** overwrites that one slot, including purchases. **Cancel** leaves it unchanged. The file contains player progress, name, appearance, property, vehicle unlocks, paint and clothes. Version 3 accepts backups from versions 1 and 2. Older backups retain lifetime totals and give one completion for each known job because those files only tracked which kinds you had finished. It excludes the current map, match, control bindings and browser settings.
 
 ### Rotating harbor jobs
 
@@ -143,6 +168,8 @@ Press 2 or click + P2 for an additional keyboard player. Press 2 again to leave.
 
 ## Friendly sparring
 
+Sprint into a **Shove** to tackle. Both players can tumble. While holding one grip, Shove performs a hip toss. On a downed rival, the left grip targets the nearest exposed hand or head and the right grip targets a foot. Add the other grip to lift. Tap Fall while lifting for a downward slam, or Shove for an upward launch. A thrown rival can knock another player down.
+
 Face someone nearby. A punch staggers, a third linked punch launches, a kick knocks them down and a shove creates space. Every attack has a short windup and recovery. Two punches that connect on the same simulation tick both land. An earlier hit can interrupt a later attack. Solid obstacles block strikes and grips on players and cargo. There is no damage meter. In matches, falling into the water eliminates you for that round.
 
 | Action | Main keyboard | Arrow player | Standard pad |
@@ -195,6 +222,23 @@ Cover blocks shots. A pickup returns after nine seconds if the platform survives
 Click or tap the game or press a keyboard key to unlock audio if your browser blocks automatic playback. The speaker button mutes the mix. Open **Settings** from the title or pause menu to change music, effects and harbor levels independently. **Mute music** silences only the soundtrack. The yellow next-track button skips to the next instrumental. The playlist cycles through *Boardwalk Bounce*, *Whirlwind Swing* and *Skyline Surf*. Preferences persist when browser storage is available. The standalone HTML includes all audio.
 
 ## Battle Mode
+
+### Local games
+
+Select **Battle Mode → Local games** to pick a game, CPU skill and time. One to four players can share the screen. CPUs fill an opposing spot when playing alone and balance the team games. Fixed playing surfaces keep the goals, lanes and course usable. Use **T**, **K**, gamepad **X** or the labeled touch button for the main action.
+
+| Game | Objective |
+|---|---|
+| Football | Dribble by running into the ball. Shoot near it to kick toward the opposite goal. First to three. |
+| Basketball | Run to pick up the ball. Shoot from the attacking half for two, or three from beyond the arc. Hit the carrier to steal. First to six. |
+| Bowling | Play three frames in parallel lanes. Move sideways and time the rolling arrow. Strikes add five points and spares add two. |
+| Kart racing | Steer through the gates for three laps. Karts accelerate automatically. Jump brakes, Boost spends a charge and lightning bolts refill it. |
+| Capture the flag | Touch the enemy flag, then return to your ring. Knock the other flag loose with a hit. First to three captures. |
+| Hide & seek | Hiders get eight seconds to scatter. The seeker tags by touch before time expires. |
+| Co-op survival | Beat three waves together. Push enemies into the sea or hit them three times. Surviving teammates bring everyone back for the next wave. |
+| Demolition | Land the last hit to score. Crates are worth one point, blue safes two and gold vaults four. |
+
+### Arena battles
 
 Select **Battle Mode** on the title screen or during play to compete on one device. Connect the controllers first and press Start on each. With **CPU rivals** off, starting solo adds an arrow-key player for a second person. Pick first to 1, 3, 5, 7 or 10 points and 45, 90, 180 seconds or unlimited time. The sole survivor wins a point. Simultaneous elimination and timeout score zero. After elimination your camera follows a survivor. The gold **Spectating** label shows their player number until the next round. Changing the roster restarts the round and departing players lose their points. R resets the match. After a win Start also rematches. Select Battle Mode → Practice Pier to return to the pier.
 

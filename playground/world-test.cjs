@@ -16,7 +16,7 @@ require('./browser-scenarios.cjs')(`
      start()
      const d=town.doors[0],npc=town.people[0].g,old=npc.position.x
      stand(a,d.x,d.z+1.53);advance(24)
-     check(town.doors.length===13&&visit(a)&&d.open,'open cottage')
+     check(town.doors.length===15&&visit(a)&&d.open,'open cottage')
      advance(48)
      check(d.b.position.x<d.x-2&&d.bounds.max.x<d.x-1,'door collider and camera blocker')
      keys.add('KeyW');advance(55);keys.clear();advance(14)

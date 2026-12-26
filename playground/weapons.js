@@ -158,7 +158,7 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
    fx.burst(center,'score',2);fx.burst(center,'wind',4)
    sound('boom',.81,1,s.owner.pan)
    for(const q of players){
-     if(q.car||q.out||q===s.owner||q===primary||allied(s.owner,q))continue
+     if(q.attraction||q.swim||q.car||q.out||q===s.owner||q===primary||allied(s.owner,q))continue
      const d=q.pos.vsub(center),distance=d.length()
      if(distance>3.6||!clearReach(q,center))continue
      hitPlayer(s.owner,q,rocket,d.unit(),1-distance*.14)
@@ -190,7 +190,7 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
      // A wide swing can hit several rivals, but never through cover.
      for(const q of players){
        const d=q.pos.vsub(p.pos)
-       if(q.car||q.out||q.guard>0||q===p||allied(p,q)||d.length()>toy.range||d.dot(dir)<.16*d.length()||!clearReach(p,q.pos))continue
+       if(q.attraction||q.swim||q.car||q.out||q.guard>0||q===p||allied(p,q)||d.length()>toy.range||d.dot(dir)<.16*d.length()||!clearReach(p,q.pos))continue
        hitPlayer(p,q,toy,d.unit())
      }
      const ray=new C.RaycastResult(),end=p.pos.vadd(dir.scale(1.45))
@@ -206,7 +206,7 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
    // sight line. The projectile itself travels only along the barrel's path.
    let best=toy.range,target
    for(const q of players){
-     if(q===p||q.out||q.car||allied(p,q))continue
+     if(q===p||q.out||q.attraction||q.swim||q.car||allied(p,q))continue
      const d=q.pos.vsub(p.pos),dist=d.length()
      if(dist>=best||d.dot(dir)<.963*dist||!clearReach(p,q.pos))continue
      best=dist;target=q.pos

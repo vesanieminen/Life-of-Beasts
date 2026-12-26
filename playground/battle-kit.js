@@ -41,11 +41,12 @@ export function battleKit({scene,world,arenas,party,weapons,fx}){
    for(const p of active)if(p.cpu)playCPU(p,m,active,arenas.tiles,weapons.rack,party,moving)
  }
  function after(m,survivors){
-   if(!m.teams&&!m.cpu)return
+   if(!m.teams&&!m.cpu&&!m.local)return
    for(const tag of tags)if(tag)tag.visible=false
    for(const p of survivors){
      if(!p.cpu&&!p.team)continue
-     const tag=tags[p.slot]
+     const tag=tags[p.slot],hp=m.local?.hp?.get(p)
+     if(hp!==tag.hp)tag.draw(p,hp)
      tag.visible=true
      tag.position.copy(p.pos)
      tag.position.y+=party.current.owner===p?3.15:1.88
@@ -61,13 +62,15 @@ function makeTag(scene){
  map.colorSpace=T.SRGBColorSpace
  const tag=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false}))
  tag.scale.set(1.46,.49,1);scene.add(tag);tag.visible=false
- tag.draw=p=>{
+ tag.draw=(p,hp)=>{
+   tag.hp=hp
    c.clearRect(0,0,192,64)
    c.fillStyle=p.team===1?'#ca3942':p.team===2?'#166cb3':p.color
    c.beginPath();c.roundRect(5,5,182,54,27);c.fill()
    c.lineWidth=5;c.strokeStyle='#fffaf0';c.stroke()
    c.fillStyle='white';c.font='900 38px Bay,sans-serif'
-   c.textAlign='center';c.fillText((p.cpu?'CPU ':'P')+(p.slot+1),96,45)
+   const text=hp?(p.cpu?'Foe':'P'+(p.slot+1))+' · '+hp+' HP':(p.cpu?'CPU ':'P')+(p.slot+1)
+   c.textAlign='center';c.fillText(text,96,45,158)
    map.needsUpdate=true
  }
  return tag

@@ -14,6 +14,7 @@ i{border-radius:8px;display:inline-block;background:#e8eff3;padding:3px 8px;font
 aside{position:fixed;inset:0;background:#16365168;display:grid;place-items:center;backdrop-filter:blur(5px)}
 article{padding:26px 30px;width:min(510px,95vw);max-height:93vh;overflow:auto}p{display:flex;justify-content:space-between;margin:9px 0;font-size:14px}article button{background:#ffcf47;width:100%;border-radius:16px;margin-top:20px}h3{margin:14px 0;color:#06898d;font-size:15px}
 @media(max-width:750px){footer{scale:.76;transform-origin:left bottom}header{left:10px}nav{right:10px}b{font-size:22px}}
+
 </style>
 <style>
 body{overscroll-behavior:none;touch-action:none}
@@ -329,7 +330,7 @@ article:has(#atlas:not([hidden])){width:min(870px,95vw);padding:20px 24px}
 @media(max-width:680px){
  #atlas{grid-template-columns:minmax(0,1fr);gap:12px}
  article:has(#atlas:not([hidden])){width:min(440px,96vw);padding:16px}
- #townMap{width:min(100%,28dvh);margin:auto}
+ #townMap{width:100%;margin:auto}
  #requests #pickWork{order:-1}
  #featured{padding:12px 14px}
  #jobTitle{font-size:18px}
@@ -548,6 +549,37 @@ body:has(aside:not([hidden])) canvas:not(#fitting){pointer-events:none}
  #setup figcaption{padding:7px 12px}
  #arenaView{height:0;flex:1 1 0px;contain:size}#setup #practice{padding:0 4px}
 }
+#requests .row.destinations{align-items:stretch}
+#requests .destinations #pickWork{flex:1;order:0}
+#requests #openTravel{width:auto;margin:0;height:auto;padding:0 12px;font-size:15px;background:#ffcf47;box-shadow:0 3px #d5982e}
+#requests #openTravel:hover{background:#fffaf0}
+#contracts #nextDistrict{display:block;text-align:center;padding:8px;background:#173f60;color:white;font-size:16px;box-shadow:0 3px #0e2943}
+#contracts #nextDistrict:hover{background:#007c83}
+#contracts [data-id=ambulance] svg,#contracts [data-id=demolition] svg{background:#ff9978}
+#contracts [data-id=mail] svg,#contracts [data-id=farm] svg{background:#ffce61}
+#travel:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+#travel p,#travel button:first-child{grid-column:1/-1;margin:0}
+#travel p{font-size:14px;min-height:22px}
+#travel button{display:grid;margin:0;padding:9px 5px;height:auto;gap:4px;background:#d6eefc;box-shadow:0 3px #a5c4db;font-size:16px}
+#travel button:first-child{background:#124968;color:white}
+#travel button:hover{background:#ffdb65;color:#112e50}
+#travel small{font-size:12px;letter-spacing:0;text-transform:none}
+article:has(#travel:not([hidden])){width:min(528px,96vw);padding:16px 21px 20px}
+article:has(#travel:not([hidden])) h2{margin-bottom:10px}
+#travel:not([hidden])~#panelBack{margin-top:12px;height:34px}
+#travel button:first-child{padding:7px}
+#travel button{padding:6px 5px}
+@media(min-width:681px){
+ #contracts>div{grid-column:1;align-self:center}
+ #contracts button:last-child{font-size:16px}
+}
+
+@media(max-width:680px){
+ #requests .row.destinations{order:-1}
+ #requests #openTravel{font-size:13px;padding:0 9px}
+ #requests .destinations #pickWork{font-size:13px}
+ #travel button{font-size:14px}
+}
 </style>
 <main id="home" aria-label="Main menu">
  <div id="choices">
@@ -621,7 +653,7 @@ body:has(aside:not([hidden])) canvas:not(#fitting){pointer-events:none}
  <div id="contracts" hidden></div>
  <div id="atlas" hidden>
   <div id="chart">
-   <canvas id="townMap" width="960" height="960" aria-label="Map of Tumble Bay with player positions, job markers, stars and delivery route"></canvas>
+   <canvas id="townMap" width="960" height="666" aria-label="Map of Tumble Bay with player positions, job markers, stars and delivery route"></canvas>
    <div id="key"><span>Job</span><span>Parcel</span><span>Scrap</span></div>
    <div id="storeRoute"></div>
   </div>
@@ -640,7 +672,7 @@ body:has(aside:not([hidden])) canvas:not(#fitting){pointer-events:none}
     <div id="brief"></div><div id="jobStats"></div>
     <div class="row"><button id="skipJob" title="Leave this job and start the next one">Next job →</button><button id="toggleJob">Pause jobs</button></div>
    </div>
-   <button id="pickWork">Contracts · 7 more jobs →</button>
+   <div class="row destinations"><button id="pickWork">Contracts · 14 jobs →</button><button id="openTravel">Travel</button></div>
    <div id="deliveryInfo">
     <svg viewBox="0 0 32 32"><rect x="4" y="5" width="24" height="22" rx="3"/><path d="M4 13h24M14 5h4v22h-4z" fill="#fff1d2"/></svg>
     <div><strong id="parcelPay">Parcel delivery · 25 coins</strong><div id="route"></div><div id="express"></div></div>
@@ -651,6 +683,7 @@ body:has(aside:not([hidden])) canvas:not(#fitting){pointer-events:none}
    </div>
   </div>
  </div>
+ <div id="travel" hidden></div>
  <div id="roster" hidden>
   <div id="seats"></div>
   <p>Press Start on each gamepad to join. Press 2 to add or remove a second keyboard player.</p>
@@ -675,24 +708,33 @@ body:has(aside:not([hidden])) canvas:not(#fitting){pointer-events:none}
   <h3>Open World</h3>
   Tap the objective, press Tab or use D-pad up to see the map and job board. Follow pink markers to play the featured job. Each win starts a different one. Next job skips the current activity. Pause jobs hides the pink markers and keeps your progress.
   <br><br>Find the gold parcel on the promenade. Bring it to the turquoise ring and release both grips to earn 25 coins. Every other delivery adds a 20-second express bonus worth 10 extra coins. Pause to recover lost cargo. Ride the ferry between the east and west docks or walk around the bay. Explore the footbridge, trampolines and rooftops for 15 stars. Returning to the main menu or resetting starts a fresh session.
+  <h3>Explore the islands</h3>
+  Open the map and choose Travel. Pick a player or the whole group, then choose a stop. Dismount and put down cargo first. You can also follow the roads across both bridges.
+  <br><br>At the warehouse, interact by the shutter, belt switch or freight lift. Grab a yellow handle on a long crate to drag it. Take opposite handles to lift together. Either player can throw.
+  <br><br>Interact at the ladder, zip line, rope swing or a free ride. The coaster waits at its station. Steer the bumper cars, or pump the swing back and forth. Jump to let go.
+  <br><br>Swim in open water. Hold Fall (G, M or D-pad down) to dive. Release it to hold depth. Jump to surface and jump again to climb ashore. Watch the air timer. Breaking a street panel still drops you into a respawn.
+  <br><br>Red fuel drums explode in a chain. Wood catches fire nearby. Aim the fire engine hose to put it out.
   <h3>Contracts &amp; street calls</h3>
+  Choose East island jobs on the contract board for the bin truck, ambulance, demolition, towing, harvesting, air mail or helicopter rescue. Travel to the airport, works or farm to reach the new vehicles.
+  <br><br>
   Open the map and pick Contracts to try fishing, a two-player sofa move, the fire engine, pizza deliveries, crane work, a lost pup or a breakdown. The featured job waits while you play. Follow the mint diamond. Red dots mark emergencies you can join in the street. Open Contracts again to end a job.
   <br><br>Interact with F, N for the arrow player, D-pad down or the on-screen prompt. Open cottage doors, cast and reel a fish, take a sofa handle, help a stranded driver or start the crane this way. For fishing, wait for the bobber to dip before reeling. Sell the catch at Market.
   <h3>My Bay</h3>
   Open My Bay from Pause, Settings or a home entrance. Buy a house, furnish the room or unlock vehicles for your personal garage. Call a free vehicle near your player in Open World. The speedboat returns to East Dock.
-  <br><br>All 15 jobs have five levels. Promotions add 5 coins each. Jobs get harder as the group levels up. Earn Dragon at level 3 in any job. Find 5, 10 and 15 different stars for Comet boots, a Star wand and Starbound.
+  <br><br>Visit North Gardens for two larger homes. Add a garden, aquarium or roof pad. Pick a licensed vehicle in Garage to choose a color and finish.
+  <br><br>All 22 jobs have five levels. Promotions add 5 coins each. Jobs get harder as the group levels up. Earn Dragon at level 3 in any job. Find 5, 10 and 15 different stars for Comet boots, a Star wand and Starbound.
   <h3>Driving &amp; taxis</h3>
   Find a kart near the starting parcel or on the loop road. Stand beside it and use F, N for the arrow player, D-pad down or tap Drive kart. Move forward to accelerate, back to reverse and sideways to steer. Tap Jump to brake, or use Brake on a touchscreen. Use the same interaction again to park and step out.
   <br><br>Stop at the yellow checker ring for a duck passenger. Follow the mint stop on the map and brake inside it. The driver earns at least 20 coins. Leaving the kart ends the fare. Wrecked karts return after six seconds if their parking spot is clear.
   <br><br>Interact beside a stopped pickup, fire engine, boat or aircraft to ride with a friend. Stop at a green wrench to repair damage. Use T, K for the arrow player, X on a controller or the touch action to operate special equipment.
   <br><br>Back a pickup toward a crate or parcel, or face a crate with the forklift. Stop and use the action to load or unload. Aim the fire hose with the camera. Aircraft climb automatically after takeoff. Land over open ground. Dock the boat to return to East Dock.
   <h3>Trophies</h3>
-  Visit the medal button on the title screen or Trophies in the pause menu. Track eight medals, jobs and unique stars for each player. Restarting a session brings stars back to the world and keeps your collection.
+  Visit the medal button on the title screen or Trophies in the pause menu. Track medals, jobs, stars and six hidden pearls per player. Check the clues and look for achievement prizes in My Bay → Rewards. Restarting a session brings stars back to the world and keeps your collection.
   <h3>Bay Threads</h3>
   Everyone playing when a shared job finishes earns the full reward. Follow the purple shirt on the map, just east of the starting parcel. Stand on the shop mat or walk inside. Press F, N for the arrow player, D-pad down or tap Shop. Change racks with left and right. Try on pieces for free, then choose Buy &amp; wear. You only pay for missing pieces. If the entrance or counter breaks, pause and rebuild the area.
   <br><br>Coins, purchases and outfits save separately for P1–P4 in this browser when local storage is available. Each slot keeps its wallet across sessions and resets. Use Settings → Player saves to export a backup or review a file before replacing a slot.
   <h3>Wardrobe</h3>
-  Open the shirt button on the title screen or choose Wardrobe while paused. Pick P1–P4 and use left and right to try costumes or mix pieces. Drag the preview to turn. Reset removes all clothing for the selected player. Looks save in this browser.
+  Name each player in Settings → Player saves. Choose a body shape and color in Wardrobe.<br><br>Open the shirt button on the title screen or choose Wardrobe while paused. Pick P1–P4 and use left and right to try costumes or mix pieces. Drag the preview to turn. Reset removes all clothing for the selected player. Looks save in this browser.
   <h3>Smash and rebuild</h3>
   Kick empty ground to crack a panel. In town you can punch small holes in walls or break through part of a roof. Knock out the last supporting wall to bring the roof down. Look for a rocket and a pistol on the promenade. In free play a rocket can blast several nearby pieces at once. In Tumble Bay, collect three green nuts together and bring them to the lime ring for 30 coins. The first is at the Garage. Check the map for the next one.
   <br><br>Use one nut to repair a damaged section instead. Face the gap and check the spanner. Mint means ready, amber means you need scrap, a support or a clear space. Press F, N, D-pad down or tap Fix.
@@ -709,6 +751,11 @@ body:has(aside:not([hidden])) canvas:not(#fitting){pointer-events:none}
   <br><br>Open Settings to change the keyboard controls, harbor light or weather.
   <h3>Play together</h3>
   Press Start on each gamepad to join. Hold View to leave. Press 2 for a second keyboard player. Use arrows, comma / period to turn the camera, right Shift to toggle running, Enter to jump, J / L to grip, K to throw, M to fall, U / O to punch and P / Y to kick or shove.
+  <h3>Wrestling</h3>
+  Run toward a rival and Shove to tackle. On a downed rival, use the left grip for a hand or head and the right grip for a foot. Shove while holding one grip to hip toss. Hold both to lift, then tap Fall to slam or Shove to launch.
+  <h3>Local games</h3>
+  Open Battle Mode → Local games. Use T, K, gamepad X or the action button to shoot in football and basketball, bowl or boost a kart. Steer the kart through the gates and Jump to brake. In bowling, line up the arrow before rolling.
+  <br><br>In Capture the flag, bring the other flag to your ring. In Hide &amp; seek, tag by touch. Team up against three waves in Co-op survival or break targets for points in Demolition.
   <h3>Toy weapons &amp; Battle Mode</h3>
   Walk over a colored pad to equip a toy. Face your rival and tap Use once per shot. The pop pistol and sky rocket are single-shot. Try a bubble blower, boxing glove or mallet for more uses. Throw takes priority when carrying. Pads refill after nine seconds. Colored diamonds mark them on XL minimaps.
   <br><br>Rotate all shuffles all 18 arenas. Spinners speed up. Jump over cars and stay clear of descending platforms. If you’re out, your view follows a survivor until the next round.

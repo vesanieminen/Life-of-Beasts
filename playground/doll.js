@@ -136,5 +136,5 @@ export function makeDoll(world,core,limbs,head,hero,material){
      body.angularVelocity.y+=spin*.32
    }
  }
- return {set,render,limit,carriedBy,turn,crawl,launch,head,get live(){return live},touches:b=>live&&parts.some(p=>p.b===b)}
+ return {set,render,limit,carriedBy,turn,crawl,launch,head,skull,get live(){return live},touches:b=>live&&parts.some(p=>p.b===b)}
 }

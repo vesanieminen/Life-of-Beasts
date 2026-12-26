@@ -19,7 +19,7 @@ const source=fs.readFileSync('game.js','utf8')+`
    finish(){
      const p=profiles[0]
      p.earn(500,'delivery')
-     for(const id of ['recycle','ducks','fire','dash','hoops','ball','taxi','fish','move','rescue','food','build','pet','crash'])p.earn(30,id)
+     for(const id of ['recycle','ducks','fire','dash','hoops','ball','taxi','fish','move','rescue','food','build','pet','crash','garbage','ambulance','demolition','tow','farm','mail','animals'])p.earn(30,id)
      for(const item of racks[0].items)p.buy(item)
      for(let i=-1;i<=15;i++)p.star(i)
      const car=bay.cars.fleet[0]
@@ -78,8 +78,8 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','').replace('FO
    const after=await run('state')
    assert.deepEqual(after.map(s=>s.win),[1,0,0,0])
    assert.deepEqual(after.map(s=>s.drive),[1,0,0,0])
-   assert.equal(after[0].completed,16)
-   assert.equal(after[0].jobs.length,15)
+   assert.equal(after[0].completed,23)
+   assert.equal(after[0].jobs.length,22)
    assert.equal(after[0].pieces,25)
    assert.deepEqual(after[0].look,[11,11,11,10,9])
    assert.equal(after[0].stars.length,15)
@@ -89,13 +89,14 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','').replace('FO
    await click('homeTrophies')
    for(const [width,height] of [[960,620],[320,568],[568,320],[390,844],[844,390]]){
      await p.setViewportSize({width,height})
-     for(const [i,n] of [8,15,15].entries()){
+     for(const [i,n] of [8,15,22,1,0].entries()){
        await click('trophyPages button:nth-child('+(i+1)+')')
        assert.equal(await p.locator('.prize.won').count(),n)
        const fits=await p.locator('article').evaluate(a=>a.scrollWidth===a.clientWidth&&a.scrollHeight===a.clientHeight)
        assert(fits,'Collection at '+width+'×'+height+', page '+i)
      }
    }
+   await click('trophyPages button:nth-child(3)')
    await click('trophyPlayers button:nth-child(2)')
    assert.equal(await p.locator('.prize.won').count(),1)
    await run('full')

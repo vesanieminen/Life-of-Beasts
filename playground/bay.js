@@ -1,6 +1,13 @@
+import {restLoads} from './rest.js'
+import {renderDistricts,sceneryBatches} from './district-render.js'
+import {freightLoads} from './haul.js'
 import {contracts} from './contracts.js'
 import {city} from './city.js'
-import {housing} from './housing.js'
+import * as estate from './housing.js'
+import {east} from './east.js'
+import {west} from './west.js'
+import {incidents} from './incidents.js'
+import {lagoon} from './lagoon.js'
 import {vehicles} from './vehicles.js'
 import {repairs} from './repairs.js'
 import {panels} from './panels.js'
@@ -16,7 +23,7 @@ import {sound} from './audio.js'
 
 // One continuous neighborhood. Its colliders live in the same Cannon world
 // as the players. Batch the fixed scenery by geometry to keep four views cheap.
-export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,profiles}){
+export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,profiles,wreck}){
  const root=group(scene),start=world.bodies.length
  // A matching T-shirt on the shop sign, minimaps and harbor chart.
  function shirtIcon(ctx,x,y,r){
@@ -371,6 +378,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
  // counter's damage state. Removed ground never acts as a shop trigger.
  const violet=0x8c43dd
  house(9,8.6,7.2,5.8,4,0xffbbd0,violet,'BAY THREADS',true)
+ estate.estateDistrict?.({floor,block,house,tree,lamp,streets})
  const till=counter(9,7.45,violet)
  const mat=group(root,9,.087,12.5)
  for(const [inner,outer,color] of [[0,1.39,violet],[1.39,1.51,gold],[1.51,1.59,cream]]){
@@ -415,7 +423,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
  cyl(ferry,ink,-2,1.23,-2.28,.048,2.38)
  box(ferry,gold,-1.55,2.15,-2.28,.9,.51,.055)
  function sail(dt){
-   town.before(dt)
+   town.before(dt);eastSide.before?.(dt);westSide.before(dt)
    if(!boat.hp)return
    const next=(time+dt)%28
    const u=T.MathUtils.clamp((next%14-5)/9,0,1)
@@ -459,37 +467,41 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
  for(const s of [-1,1])block(cream,14.7+s*1.2,.65,-7,.16,.9,.13)
  sign('RECYCLE',14.7,.8,-6.98,2.15,0x087759)
  const recycle=recycling({root,site,group,mesh,award})
+ // Bridges keep the outer islands traversable without loading another map.
+ floor(72,0,40,88,0x93d867)
+ floor(-72,0,40,68,0x78cd91)
+ for(const x of [-48,48]){
+   floor(x,0,8,7,road)
+   for(const s of [-1,1]){
+     block(cream,x,.04,s*3.23,8,.045,.22)
+     for(const a of [-2,2])block(cream,x+a,.04,0,1.8,.04,.16)
+   }
+ }
+ const setOwner=p=>{owner=p}
+ const district={root,world,site,cargo,group,body,box,egg,cyl,mesh,profiles,block,solid,ball,post,tree,paint:setOwner,setOwner,sign,streets,buildings,wreck}
+ const eastSide=east(district)
+ owner=null
+ const westSide=west(district)
+ owner=null
+ const seaLife=lagoon(district)
+ owner=null
+ const trouble=incidents(district)
+ owner=null
  // Small moored sailboats and offshore hills.
  for(let i=0;i<15;i++){
-   const x=i<8?(i%2?1:-1)*51:(i-11)*12,z=i<8?-30+i*9:47+3*(i%3)
+   const x=i<8?(i%2?1:-1)*104:(i-11)*12,z=i<8?-30+i*9:47+3*(i%3)
    solid('sailboat',x,1.46,z,3.6,4.65,.85,'wood',4,false)
    ball(i%2?red:sea,x,-.7,z,2.7,.77,1.15);post(wood,x,1.86,z,.082,4.4)
    for(let j=0;j<8;j++)block(white,x+.16+(8-j)*.13,.6+j*.4,z,(8-j)*.26,.42,.09)
  }
  for(let i=0;i<28;i++){
-   const a=i*Math.PI/14,x=67*Math.cos(a),z=69*Math.sin(a)
+   const a=i*Math.PI/14,x=114*Math.cos(a),z=88*Math.sin(a)
    solid('islet',x,(2+i%9)/2,z,11,4+i%9,12,'stone',6,false)
    ball(0x40b18d,x,-2,z,7,5+i%9,8)
    ball(0x8bda79,x,1+i%9*.6,z,6,3+i%9*.39,6)
  }
  owner=null
- // Keep the scenery batched by shape. Each breakable piece remembers its
- // own instance slots, including the fragments of painted ground surfaces.
- const hidden=new T.Matrix4().makeScale(0,0,0)
- for(const [geo,list] of batches){
-   const material=new T.MeshStandardMaterial({roughness:.84})
-   if([...lamps.values()].includes(geo)){
-     material.emissive.setHex(0xffad39);material.emissiveIntensity=0;lit.push(material)
-   }
-   const instances=new T.InstancedMesh(geo,material,list.length)
-   list.forEach(([matrix,color,part],i)=>{
-     instances.setMatrixAt(i,matrix);instances.setColorAt(i,color)
-     part.extras.push({set visible(on){
-       instances.setMatrixAt(i,on?matrix:hidden);instances.instanceMatrix.needsUpdate=true
-     }})
-   })
-   instances.receiveShadow=instances.castShadow=true;root.add(instances)
- }
+ const scenery=sceneryBatches(root,batches,lamps,lit)
  const shape=new T.Shape()
  for(let i=0;i<10;i++){
    const a=Math.PI*i/5,r=i%2?.28:.52
@@ -506,11 +518,12 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
    site.cargo(o,b.mass<1?'ball':b.mass===2?'crate':'parcel')
    return b
  }
- for(const [x,z,index] of [[-6,17,0],[31,23,1],[-32,15,2],[15,-11,3],[21,-10,3],[-20,36,3],[25,-5.8,3],[-30,34,3],[-32,34,3]]){
+ for(const [x,z,index] of [[-6,17,0],[31,23,1],[-32,15,2],[15,-11,3],[21,-10,3],[-20,36,3],[25,-5.8,3],[-30,34,3],[-32,34,3],[-82,-15,3],[-83.18,-15,3]]){
    const ball=index<3
    const g=props[index].g.clone();root.add(g)
    loose(g,body(ball?.8:2,x,.6,z,...(ball?[.46]:[1,1,1])),x,z)
  }
+ const haul=freightLoads(district)
  const stops=[
    {x:0,z:14,name:'Promenade'},{x:0,z:-7,name:'Rescue'},
    {x:-18,z:-5,name:'Market'},{x:18,z:14,name:'Surf Club'},
@@ -533,16 +546,22 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
  const pointer=group(root)
  const tip=mesh(pointer,new T.ConeGeometry(.37,.58,5),gold,0,0,0);tip.rotation.z=Math.PI
  box(pointer,cream,0,.41,0,.34,.34,.34,.05)
- const clouds=skyRoute(root,site.cloud,51,(x,z,i)=>Math.abs(x)>39?2.45+i%2:4.9+i%3,40)
+ const clouds=skyRoute(root,site.cloud,51,(x,z,i)=>{
+   // Leave standing room above the villa roofs and their landing pads.
+   if(x<0&&x> -40&&z< -44)return 11
+   return Math.abs(x)>39?2.45+i%2:4.9+i%3
+ },40)
  const repair=repairs({root,site,recycle,world,group})
- const cars=vehicles({root,site,world,group,body,egg,cyl,box,cargo})
- const homes=housing({root,world,site,profiles,body,group,box,cyl,egg})
+ const cars=vehicles({root,site,world,group,body,egg,cyl,box,cargo,profiles})
+ const homes=estate.housing({root,world,site,profiles,body,group,box,cyl,egg})
  const town=city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors})
- const work=contracts({root,world,site,cargo,group,body,box,egg,cyl,mesh,cars,jobs})
+ const work=contracts({root,world,site,cargo,group,body,box,egg,cyl,mesh,cars,jobs,east:eastSide,profiles,wreck})
+ renderDistricts(scene,root,scenery)
+ const rest=restLoads(world,cargo,work.works.seat,westSide.park.bumpers)
  const bodies=world.bodies.slice(start)
  function mount(on){
    world.broadphase.setHarbor(on?bodies:[])
-   if(!on){work.off();cars.reset()}
+   if(!on){rest.clear();work.off();cars.reset();westSide.clear();haul.clear();trouble.reset()}
    root.visible=on
    for(const b of bodies){
      if(on&&!b.world)world.addBody(b)
@@ -579,7 +598,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
      from=stops[0];to=stops[1]
      draw=rotation(stops,to)
    }
-   cars.reset();repair.reset();homes.sync();town.reset();work.reset()
+   rest.clear();cars.reset();repair.reset();homes.sync();town.reset();work.reset();eastSide.reset?.();westSide.reset();haul.clear();trouble.reset()
    jobs.reset(keep)
    recycle.reset(keep)
    time=0;held=picked=false
@@ -589,6 +608,10 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
  }
  function update(players,dt,fx,announce){
    time+=dt
+   eastSide.update?.(players,dt,fx,announce,wreck,cars)
+   westSide.update(players,dt,fx,announce)
+   homes.update?.(players,fx,announce)
+   trouble.update(players,dt,fx,cars,town,work)
    town.update(players,dt,fx)
    work.update(players,dt,fx,announce)
    if(goalDirty)moveGoal()
@@ -632,7 +655,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
    }
  }
  function pose(players){
-   work.pose()
+   work.pose();homes.pose?.(time);seaLife.pose(time);westSide.pose(time)
    repair.pose(players,time)
    mat.visible=shop.open
    ferry.position.set(hull.position.x,0,hull.position.z)
@@ -662,9 +685,11 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
    for(const {part,box} of blocks)if(part.hp&&ray.intersectBox(box,hit))dist=Math.min(dist,Math.max(.66,hit.distanceTo(aim)-.22))
    return dist
  }
- function radar(c,large=false){
+ function radar(c,large=false,focus={x:0,z:0}){
    c.fillStyle='#208eb0';c.fillRect(0,0,240,240)
-   c.translate(120,131);c.scale(2,2)
+   c.translate(120,120)
+   if(large){c.scale(1.19,1.19);c.translate(0,8)}
+   else{c.scale(2.35,2.35);c.translate(-focus.x,-focus.z)}
    // Paint continuous coastlines first to avoid seams on the small map.
    for(const {x,z,w,d,c:color} of regions){
      c.fillStyle='#'+color.toString(16).padStart(6,'0');c.fillRect(x-w/2,z-d/2,w,d)
@@ -693,29 +718,34 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
    if(work.offer){
      dot(work.incident,3.8,'#143c56');dot(work.incident,2.77,'#ff453d')
    }
+   eastSide.radar?.(c,large);westSide.radar(c,large)
    homes.radar(dot,c)
    cars.radar(c)
    recycle.radar(dot)
    if(item.world)dot(item.position,2.05,'#ffb314')
    jobs.radar(dot)
-   const t=target()
+   let t=target()
+   if(!large){
+     const x=t.x-focus.x,z=t.z-focus.z,d=Math.hypot(x,z)
+     if(d>45)t={x:focus.x+x*45/d,z:focus.z+z*45/d}
+   }
    dot(t,3.9,'#213558');dot(t,2.85,work.active?'#00ffda':held?'#00ffda':recyclingTrip()?'#a8ff37':onJob()?'#ff82b7':'#ffb314')
  }
  function map(canvas,players){
    const c=canvas.getContext('2d')
-   c.setTransform(canvas.width/240,0,0,canvas.height/240,0,0)
+   c.setTransform(canvas.width/240,0,0,canvas.width/240,0,(canvas.height-canvas.width)/2)
    radar(c,true)
    const destinationPoint=goal.position
    c.beginPath();c.arc(destinationPoint.x,destinationPoint.z,2.45,0,Math.PI*2)
    c.lineWidth=.93;c.strokeStyle='#00ffda';c.stroke()
-   c.font='bold 3.3px sans-serif';c.textAlign='center';c.lineJoin='round'
+   c.font='bold 5.2px sans-serif';c.textAlign='center';c.lineJoin='round'
    function label(text,x,z){
-     c.lineWidth=1.35;c.strokeStyle='#143354';c.fillStyle='white'
+     c.lineWidth=1.74;c.strokeStyle='#143354';c.fillStyle='white'
      c.strokeText(text,x,z);c.fillText(text,x,z)
    }
-   for(const [text,x,z] of [['Lighthouse',12,-58],['Garage',18,-15],['Market',-18,-14],
-     ['Rescue',0,-16],['Surf Club',20,7],['Shop',9,19],['Promenade',-17,20],['East Dock',25,48],
-     ['West Beach',-33,14],['Crane',-36,43],['Fish',0,39],['West Dock',-23,48],['Ferry',1,46],['N ↑',-50,-55]]){
+   for(const [text,x,z] of [['Airport',73,-41],['Works',76,-8],['Farm',76,40],['Warehouse',-73,-32],['Funfair',-70,33],['North Gardens',-20,-66],['Lighthouse',12,-58],['Garage',23,-17],['Market',-23,-17],
+     ['Rescue',0,-23],['Surf Club',26,5],['Shop',16,20],['Promenade',-20,25],['East Dock',32,51],
+     ['West Beach',-35,12],['Crane',-42,41],['Fish',0,36],['West Dock',-31,51],['Ferry',1,49],['N ↑',-88,-56]]){
      if(text!=='Ferry'||boat.hp)label(text,x,z)
    }
    if(recycle.zone.visible)label('Recycle',recycle.zone.position.x,recycle.zone.position.z+4.4)
@@ -727,11 +757,11 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
    return origin().name+'  →  '+destination().name
  }
  function broken(part,point){
-   recycle.broken(part,point)
+   recycle.broken(part,point);eastSide.broken?.(part,point);trouble.broken(part,point)
    if(part.floor)jobs.damage()
    if(part.floor&&part===site.at(goal.position.x,goal.position.z))goalDirty=true
  }
- return {site,town,homes,work,buildings,lights,get time(){return time},shop,cars,repair,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
+ return {site,town,homes,work,rest,east:eastSide,west:westSide,haul,seaLife,trouble,buildings,lights,get time(){return time},shop,cars,repair,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
    get held(){return held},
    get destination(){return goal.position},
    summary(coins){
