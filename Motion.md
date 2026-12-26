@@ -13,3 +13,8 @@ Use separate pelvis, torso, upper and lower limbs, and neck with anatomical swin
 
 ## Regression checks
 Run npm test inside playground. A held collapse from rest must settle below 0.55 world units at the core with under 0.2 horizontal drift. Releasing must restore standing height above 0.8. A 3.5 unit drop must trigger a temporary fall and return to standing. Retest both hand grips, controlled throws and climbing after changing the solver.
+
+## Locomotion update
+The rendered legs now use a hip, knee and ankle solution during locomotion. Stance travel follows horizontal displacement measured after each physics step. The other foot swings forward with toe rotation, and the torso leans, twists and shifts over the supporting foot. Running increases stride and adds a brief flight phase. Jumping uses a tucked pose and landing briefly compresses the body. Hands defer to physical constraints during interaction. Ragdoll simulation retains the original rigid limb proxies. On turns and uneven surfaces some visual foot sliding is still possible.
+
+The straight-line stride test checks vertical body excursion, foot clearance and per-step stance drift. Run node devices.cjs after building for emulated touch and controller checks.

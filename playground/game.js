@@ -1,3 +1,5 @@
+import {controls} from './input.js'
+import {createGait} from './gait.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import * as C from 'cannon-es'
@@ -6,14 +8,14 @@ const canvas=renderer.domElement
 document.body.append(canvas)
 renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFSoftShadowMap
-function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(1.6,devicePixelRatio));renderer.setSize(innerWidth,innerHeight)}
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(matchMedia("(pointer:coarse)").matches?1.15:1.6,devicePixelRatio));renderer.setSize(innerWidth,innerHeight)}
 onresize=resize;resize()
 scene.background=new T.Color(0x82d6ff);scene.fog=new T.Fog(0xbdeeff,24,90)
 scene.add(new T.HemisphereLight(0xfffaff,0xffddb4,1.8))
 let sun=new T.DirectionalLight(0xfff4dd,2.1)
 sun.position.set(-9,17,7);sun.castShadow=true
 Object.assign(sun.shadow.camera,{left:-17,right:17,top:17,bottom:-17,far:60})
-sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.018;scene.add(sun)
+const shadowSize=matchMedia("(pointer:coarse)").matches?1024:2048;sun.shadow.mapSize.set(shadowSize,shadowSize);sun.shadow.normalBias=.018;scene.add(sun)
 const white=0xfff6df,red=0xec3933,blue=0x157da5,teal=0x08b5ae,gold=0xffb514,black=0x241527,brown=0x623029,orange=0xff6816,skin=0xffbc13
 const sphere=new T.SphereGeometry(1,24,16),cube=new T.BoxGeometry(),mats=new Map()
 function put(parent,obj,x,y,z){parent.add(obj);obj.position.set(x,y,z);return obj}
@@ -135,10 +137,13 @@ for(let side of [-1,1])for(let arm of [true,false]){
  }
  limbs.push({side,arm,b,g,pivot})
 }
-const $=id=>document.getElementById(id),keys=new Set(),down=k=>keys.has(k)
+const $=id=>document.getElementById(id),keys=new Set(),down=k=>keys.has(k)||input.held.has(k)
 let yaw=0,pitch=.34,zoom=7,face=Math.PI,phase=0,limp=0,hang=null,paused=false,score=0,notice='',timer=0,lock=false
 let jump=false,toss=false,pad=[],axes=[]
+const gait=createGait({scene,hero,head,limbs,group,egg,cyl,box})
+const input=controls({canvas,look:(x,y)=>{if(!paused){yaw-=x*.006;pitch+=y*.005}},action:k=>{if(k==='Space')jump=true;else toss=true}})
 function pauseGame(title){
+ input.clear()
  paused=!!title;document.querySelector('aside').hidden=!paused;$('heading').textContent=title;keys.clear();jump=toss=false
 }
 $('help').onclick=()=>pauseGame('Controls')
@@ -153,12 +158,10 @@ onkeydown=e=>{
 }
 onkeyup=e=>keys.delete(e.code)
 onblur=()=>keys.clear()
-canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
-canvas.onpointermove=e=>{if(e.buttons&&!paused){yaw-=e.movementX*.006;pitch+=e.movementY*.005}}
 canvas.onwheel=e=>zoom=Math.max(3,Math.min(11,zoom+e.deltaY*.005))
 function poll(){
- let p=navigator.getGamepads?.()[0],next=p?.buttons.map(a=>a.pressed)||[]
- axes=p?.axes.map(a=>Math.abs(a)>.16?a:0)||[]
+ const {buttons:next,axes:sticks}=input.pad()
+ axes=sticks
  if(next[9]&&!pad[9])pauseGame(paused?'':'Paused')
  if(!paused){if(next[0]&&!pad[0])jump=true;if(next[2]&&!pad[2])toss=true;if(next[8]&&!pad[8])reset()}
  pad=next
@@ -169,6 +172,7 @@ function drop(l){
 }
 function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelocity.setZero();b.quaternion.set(0,0,0,1);b.aabbNeedsUpdate=true}
 function reset(){
+ input.clear()
  for(let {b,x,z} of props)place(b,x,.56,z)
  for(let l of limbs){drop(l);place(l.b,-l.side*.4,l.arm?.8:.4,5);l.b.quaternion.setFromAxisAngle(V(0,1,0),Math.PI)}
  place(core,0,.89,5);yaw=limp=rising=timer=score=0;core.fixedRotation=true;core.updateMassProperties();grace=0;pitch=.34;zoom=7;face=Math.PI;hang=null;lock=false
@@ -203,7 +207,7 @@ let grounded=false,grace=0
 const step=1/90
 function tick(){
  yaw-=(axes[2]||0)*step*2.7;pitch+=(axes[3]||0)*step*1.6
- let x=down('KeyD')-down('KeyA')+(axes[0]||0),z=down('KeyS')-down('KeyW')+(axes[1]||0)
+ let x=down('KeyD')-down('KeyA')+input.x+(axes[0]||0),z=down('KeyS')-down('KeyW')+input.z+(axes[1]||0)
  let dx=x*Math.cos(yaw)+z*Math.sin(yaw),dz=z*Math.cos(yaw)-x*Math.sin(yaw),speed=Math.hypot(dx,dz)
  let left=down('KeyQ')||pad[6],right=down('KeyE')||pad[7],lift=down('KeyF')||pad[3]
  if(!left&&!right)lock=false
@@ -231,18 +235,19 @@ function tick(){
  let fx=Math.sin(face),fz=Math.cos(face)
  if(!limp&&!rising){
  core.quaternion.setFromAxisAngle(V(0,1,0),face)
- let rate=(down('ShiftLeft')||down('ShiftRight')||pad[10]?7:4.2)/Math.max(1,speed)
+ let rate=(down('ShiftLeft')||down('ShiftRight')||pad[10]||Math.hypot(input.x,input.z)>.94?7:4.2)/Math.max(1,speed)
  let blend=grounded?.19:.075
  vel.x+=(dx*rate-vel.x)*blend;vel.z+=(dz*rate-vel.z)*blend
  if(hang){
  vel.set(0,Math.max(-5,Math.min(5,(hang.h-.28-pos.y)*15)),0)
  if(jump){pos.set(hang.x,hang.h+.96,hang.z);vel.y=1.6;hang=null;lock=true}
  }else if(jump&&grace>0){vel.y=7.6;grace=0}
- phase+=Math.min(1,speed)*rate*step*2.6
+ 
  }
  let thrown=new Set()
  for(let l of limbs){
  let {b,side,arm}=l,reach=arm&&(side>0?left:right)&&!limp&&!lock
+ l.reach=reach
  if(!reach||toss){
  if(l.item&&toss)thrown.add(l.item)
  drop(l)
@@ -273,8 +278,10 @@ function tick(){
  for(let o of thrown){o.velocity.set(fx*11.6+vel.x,7.3,fz*11.6+vel.z);lock=true}
  jump=toss=false
  let before=props.map(o=>o.b.position.z),fall=vel.y
+ const px=pos.x,pz=pos.z
  world.step(step)
  grounded=world.contacts.some(c=>c.bi===core&&c.ni.y<-.6||c.bj===core&&c.ni.y>.6)
+ phase=gait.advance(Math.hypot(pos.x-px,pos.z-pz),step,grounded&&!limp&&!rising,fall)
  grace=grounded?.105:grace-step
  if(grounded&&!limp&&!rising&&fall< -9.2)limp=Math.min(1.2,.36+(-fall-9.2)*.14)
  timer-=step
@@ -288,6 +295,8 @@ function tick(){
  if(pos.y< -3)reset()
  let held=limbs.some(l=>l.item)
  let msg=timer>0?notice:limp?'Down':rising?'Getting up…':hang?'Space  ·  Pull up':held?'F  Lift     /     T  Throw     /     Release to drop':edge?'Hold Q or E to hang':props.some(o=>o.b.position.distanceTo(pos)<1.7)?'Hold Q or E to grab':''
+ if(input.mode==='touch')msg=msg.replace('Space','Jump').replace('F  Lift     /     T  Throw     /     Release to drop','Tap grip to drop').replace('Hold Q or E','Tap a grip')
+ if(input.mode==='pad')msg=msg.replace('Space','A').replace('F  Lift','Y  Lift').replace('T  Throw','X  Throw').replace('Q or E','LT or RT')
  if($('hint').textContent!==msg)$('hint').textContent=msg
 }
 let acc=0,last=performance.now()
@@ -297,19 +306,20 @@ function frame(now){
  if(paused)return
  acc+=dt
  while(acc>=step){tick();acc-=step}
- hero.position.copy(pos);hero.quaternion.copy(core.quaternion)
- head.rotation.z=limp?.18:Math.sin(phase)*Math.min(.025,Math.hypot(vel.x,vel.z)*.005)
- for(let {g,b} of [...limbs,...props]){g.position.copy(b.position);g.quaternion.copy(b.quaternion)}
+ gait.pose(pos,core.quaternion,limp>0||rising>0,hang,vel.y)
+ for(let {g,b} of props){g.position.copy(b.position);g.quaternion.copy(b.quaternion)}
  pitch=Math.min(1.18,Math.max(.02,pitch))
  let aim=new T.Vector3(pos.x,Math.max(.6,pos.y+.41),pos.z)
  let dir=new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
- let dist=zoom
+ let dist=zoom*Math.min(1.48,Math.max(1,.79/camera.aspect))
  for(let {x,z,w,h,d} of ledges){
  let hit=new T.Ray(aim,dir).intersectBox(new T.Box3(new T.Vector3(x-w/2,0,z-d/2),new T.Vector3(x+w/2,h,z+d/2)),new T.Vector3())
  if(hit)dist=Math.min(dist,Math.max(1.1,hit.distanceTo(aim)-.2))
  }
  camera.position.copy(aim).addScaledVector(dir,dist);camera.lookAt(aim)
  let hud='<i>W A S D</i> Move <i>Space</i> Jump <i>Q</i><i>E</i> Grab <i>G</i> Tumble <em></em> Hoops '+score
+ if(input.mode==='touch')hud='Hoops '+score
+ if(input.mode==='pad')hud='<i>LS</i> Move <i>A</i> Jump <i>LT / RT</i> Grab <i>B</i> Tumble <em></em> Hoops '+score
  if($('bar').innerHTML!==hud)$('bar').innerHTML=hud
  renderer.render(scene,camera)
 }
