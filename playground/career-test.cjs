@@ -143,6 +143,8 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','').replace('FO
        if(n===2){await choose('paint');await fits();await choose('paint')}
        await choose('second');await fits()
      }
+     await tab(5)
+     assert(await p.locator('article').evaluate(a=>a.scrollWidth===a.clientWidth&&a.scrollHeight===a.clientHeight),'Shops overflow at '+width+'×'+height)
    }
    assert.deepEqual(errors,[])
    console.log('Homes, upgrades, garages, paint, jobs, stars, pearls, achievements, body customization and saves passed')

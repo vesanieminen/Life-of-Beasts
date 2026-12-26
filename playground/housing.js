@@ -8,25 +8,102 @@ const cream=0xfff5d6,wood=0xb75f31,ink=0x203456,gold=0xffc72a
 const padOffset=h=>h.villa?-1.84:0
 const spot=(p,h)=>Math.hypot(p.pos.x-h.x,p.pos.z-h.z-h.d/2)
 export function doorstep(p){
- return p&&!p.disabled&&!p.holder&&!p.car&&p.pos.y>.4&&p.pos.y<1.8?
-   cottages.find(h=>spot(p,h)<2.1):undefined
+ return p&&!p.disabled&&!p.holder&&!p.car?
+   cottages.find(h=>spot(p,h)<2.1&&Math.abs(p.pos.y-(h.floor||0)-1.1)<.7):undefined
 }
 
-export function housing({root,world,site,profiles=[],body,group,box,cyl,egg}){
+export function housing({root,world,site,blocks=[],buildings=[],profiles=[],body,group,box,cyl,egg}){
  const rooms=[],signs=[],shells=[]
- // Register every potential collider before the harbor broadphase is built.
- // Inactive pieces leave the world and cannot be selected by the repair tool.
- function furnishing(home,id,dx,dz,w,h,d,y=0){
-   const x=home.x+dx,z=home.z+dz
-   const b=body(0,x,h/2+y,z,w,h,d),g=group(root,x,h/2+y,z)
-   const roof=y?site.pieces.find(part=>{
-     if(part.kind!=='roof')return false
+ // Two studios over a public arcade. Each storey is a separate structural
+ // frame, so holes can undermine the upstairs walls and their roof.
+ function panel(kind,x,y,z,w,h,d,color,base){
+   const b=body(0,x,y,z,w,h,d),g=group(root,x,y,z)
+   const part=site.add(kind,b,g,'stone',6)
+   if(Array.isArray(base)){
+     part.supports=base
+     for(const support of base)site.support(part,support)
+     buildings.push({part,x,z,w,d,c:color})
+   }else site.support(part,base)
+   box(g,color,0,0,0,w,h,d)
+   blocks.push({part,box:new T.Box3().setFromCenterAndSize(g.position,new T.Vector3(w,h,d))})
+   return part
+ }
+ function slabAt(kind,x,z){
+   return site.pieces.find(part=>{
+     if(part.kind!==kind)return false
      const panel=part.bodies[0]
      if(panel.aabbNeedsUpdate)panel.updateAABB()
      const {lowerBound:l,upperBound:u}=panel.aabb
      return x>=l.x&&x<=u.x&&z>=l.z&&z<=u.z
-   }):undefined
-   const part=site.support(site.add(id,b,g,'wood',4),roof)
+   })
+ }
+ for(const h of cottages.filter(h=>h.apartment)){
+   const {x,z,roof,color,floor}=h,columns=[],walls=[]
+   for(const a of [-3.6,3.6])for(const b of [-2.6,2.6]){
+     const foot=panel('column',x+a,.8,z+b,.68,1.6,.68,roof)
+     const top=panel('column',x+a,2.4,z+b,.68,1.6,.68,cream,foot)
+     box(top.g,roof,0,.62,0,.86,.35,.86)
+     box(foot.g,cream,0,-.61,0,.86,.38,.86)
+     columns.push(top)
+   }
+   for(const a of [-3,-1,1,3])for(const b of [-2,0,2,4]){
+     const tile=panel('balcony',x+a,floor-.2,z+b,2,.4,2,b===4?roof:cream,columns)
+     if(b===4)box(tile.g,cream,0,.07,1,2,.1,.04)
+     if(Math.abs(a)===1&&b===0){
+       box(tile.g,roof,0,.212,0,2,.024,1.9)
+       box(tile.g,color,-Math.sign(a)*.1,.23,0,1.8,.02,1.53)
+     }
+   }
+   function wall(a,b,w,d,window=false){
+     const u=x+a,v=z+b
+     const low=panel('wall',u,floor+.9,v,w,1.8,d,color,slabAt('balcony',u,v))
+     const high=panel('wall',u,floor+2.7,v,w,1.8,d,color,low)
+     walls.push(high)
+     box(low.g,cream,0,-.69,0,w+.03,.42,d+.03)
+     if(window)for(const half of [low,high]){
+       const dy=half===low?.41:-.41
+       for(const s of [-1,1]){
+         box(half.g,cream,0,dy,s*.18,1.6,.98,.08)
+         box(half.g,0x459ad3,0,dy,s*.23,1.39,.81,.05)
+         box(half.g,cream,0,dy,s*.26,.08,.84,.04)
+       }
+     }
+   }
+   const step=(h.d-.68)/3
+   for(const a of [-3,-1,1,3])wall(a,-2.83,2,.34,Math.abs(a)===3)
+   for(const s of [-1,1]){
+     for(const b of [-step,0,step])wall(s*3.83,b,.34,step)
+     wall(s*3,2.83,2,.34,true)
+     wall(s*1.6,2.83,.8,.34)
+   }
+   for(const a of [-3,-1,1,3])for(const b of [-2,0,2]){
+     const tile=panel('roof',x+a,floor+3.8,z+b,2,.4,2,roof,walls)
+     box(tile.g,cream,0,-.11,0,2.05,.15,2.05)
+   }
+   panel('lintel',x,floor+3.18,z+2.83,2.4,.84,.34,roof,slabAt('roof',x,z+2.83))
+ }
+ // A shared sloping walkway lets visitors walk up from the waterfront.
+ const rise=3.6,run=6,angle=Math.atan2(rise,run)
+ panel('landing',-50,3.4,-49,2,.4,2,cream,slabAt('balcony',-51,-49))
+ let ramp
+ for(let i=0;i<4;i++){
+   const k=(i+.5)/4,length=Math.hypot(run,rise)/4
+   const part=panel('ramp',-50,rise*k-.12,-42-run*k,2,.2,length,wood,ramp)
+   ramp=part
+   part.g.rotation.x=angle
+   const b=part.bodies[0]
+   b.quaternion.copy(part.g.quaternion);b.updateAABB()
+   blocks.at(-1).box.min.copy(b.aabb.lowerBound);blocks.at(-1).box.max.copy(b.aabb.upperBound)
+   for(const s of [-1,1])box(part.g,gold,s*.92,.11,0,.12,.02,length)
+   for(const dz of [-.5,0,.5])box(part.g,cream,0,.11,dz,1.35,.02,.08)
+ }
+ // Register every potential collider before the harbor broadphase is built.
+ // Inactive pieces leave the world and cannot be selected by the repair tool.
+ function furnishing(home,id,dx,dz,w,h,d,y=home.floor||0){
+   const x=home.x+dx,z=home.z+dz
+   const b=body(0,x,h/2+y,z,w,h,d),g=group(root,x,h/2+y,z)
+   const support=y?slabAt(y===home.floor?'balcony':'roof',x,z):undefined
+   const part=site.support(site.add(id,b,g,'wood',4),support)
    rooms.push({home,id,part,base:part.base,b,active:false})
    return group(g,0,-h/2,0)
  }
@@ -39,7 +116,7 @@ export function housing({root,world,site,profiles=[],body,group,box,cyl,egg}){
    const ctx=canvas.getContext('2d')
    const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
    const board=new T.Mesh(new T.PlaneGeometry(3.35,.785),new T.MeshBasicMaterial({map,transparent:true}))
-   board.position.set(home.x,3.33,z+.24);root.add(board);wall.extras.push(board)
+   board.position.set(home.x,(home.floor||0)+3.33,z+.24);root.add(board);wall.extras.push(board)
    let previous=''
    signs.push(()=>{
      const owners=profiles.filter(p=>p.ownsHome(home.id)).map(p=>p.name)
@@ -94,6 +171,17 @@ export function housing({root,world,site,profiles=[],body,group,box,cyl,egg}){
    egg(arcade,0xff4644,-.294,1.32,.432,.089)
    for(const x of [.174,.372])cyl(arcade,x<.2?gold:0xff4644,x,1.09,.451,.08,.063)
 
+   const music=furnishing(home,'stereo',edge,0,.78,1.13,1.44)
+   music.rotation.y=-Math.PI/2
+   box(music,wood,0,.24,0,1.44,.48,.78,.05)
+   box(music,ink,0,.78,0,1.4,.67,.67,.06)
+   box(music,home.roof,0,.78,.34,.47,.42,.04)
+   for(const s of [-1,1]){
+     for(const [z,r,c] of [[.35,.207,cream],[.384,.158,ink],[.41,.066,gold]])
+       egg(music,c,s*.46,.785,z,r,r,.037)
+     egg(music,cream,s*.11,.69,.38,.049)
+   }
+   for(let i=-2;i<=2;i++)box(music,0x82ffca,i*.07,.89,.372,.042,i%2?.13:.07,.03)
    const bedBox=furnishing(home,'garden',-home.w*.31,home.d/2+.92,2.14,.91,.9)
    box(bedBox,wood,0,.21,0,2.14,.42,.9,.07)
    box(bedBox,0x714431,0,.41,0,1.93,.11,.73,.041)
@@ -210,11 +298,11 @@ export function housing({root,world,site,profiles=[],body,group,box,cyl,egg}){
  function visit(p,h,roof=false){
    if(!p||!p.profile.ownsHome(h.id))return 'Join the open world to visit.'
    if(p.car||p.disabled||p.holder||p.captive||p.limbs.some(l=>l.item))return 'Stand up with both hands free to travel.'
-   const z=roof?h.z+padOffset(h):h.z+h.d/2+1.51,y=roof?h.height+1.22:0
+   const z=roof?h.z+padOffset(h):h.z+h.d/2+1.51,y=roof?h.height+1.22:h.floor||0
    if(roof&&(!p.profile.upgraded(h.id,'pad')||!rooms.some(r=>r.home===h&&r.id==='pad'&&r.part.hp)))return 'Rebuild your roof pad to travel there.'
    for(const offset of roof?[1,.1,1.9]:[0,-1.65,1.65]){
      const x=h.x+offset
-     if(!site.at(x,z)?.hp)continue
+     if(!(h.apartment?slabAt(roof?'roof':'balcony',x,z):site.at(x,z))?.hp)continue
      const clear=world.bodies.every(q=>{
        if(q===p.core||p.limbs.some(l=>l.b===q))return true
        if(q.aabbNeedsUpdate)q.updateAABB()
@@ -222,7 +310,7 @@ export function housing({root,world,site,profiles=[],body,group,box,cyl,egg}){
        return u.y<y+.1||l.y>y+2.65||l.x>x+.65||l.z>z+.65||u.x<x-.65||u.z<z-.65
      })
      if(clear){
-       p.spawn({x,z,h:y})
+       p.spawn({x,z,h:y,yaw:h.apartment&&!roof?0:undefined})
        return p.profile.name+' arrived at '+h.name+'.'
      }
    }
@@ -233,12 +321,16 @@ export function housing({root,world,site,profiles=[],body,group,box,cyl,egg}){
 
 export function estateDistrict({floor,block,house,tree,lamp,streets}){
  floor(-20,-49,40,30,0x8ed76b)
+ floor(-50,-50,20,24,0x89d7aa)
+ block(0xfdeacb,-50,.015,-41,19,.03,4)
+ for(const x of [-58,-42])lamp(x,-44.5)
+ for(const x of [-57,-53,-47,-43])tree(x,-59,.92)
  const road=(x,z,w,d)=>{
    streets.push([x,z,w,d])
    block(0xfdeacb,x,.014,z,w+.75,.022,d)
    block(0x89949d,x,.032,z,w,.012,d)
  }
- road(-20,-42,38,5)
+ road(-20,-42,38,5);road(-43,-42,8,5)
  road(-30,-36.79,4.6,5.58);road(-6,-36.79,4.6,5.58)
  for(let x=-37;x<=-3;x+=3)block(0xffffff,x,.05,-42,1.35,.012,.13)
  for(const h of cottages.filter(h=>h.villa)){

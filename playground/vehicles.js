@@ -1,3 +1,4 @@
+import {equipVehicle} from './vehicle-upgrades.js'
 import {vehicleDamage} from './vehicle-damage.js'
 import {workTools} from './vehicle-work.js'
 import {finishVehicle} from './vehicle-paint.js'
@@ -80,8 +81,15 @@ export function vehicles(options){
  const normal=fleet[0].b.material,tires=new Material()
  world.addContactMaterial(new ContactMaterial(normal,tires,{friction:0}))
  const tools=workTools(options,fleet,tires,normal)
+ function customize(car,p){
+   finishVehicle(car,p)
+   equipVehicle(car,p?.profile)
+ }
+ function tune(p,id){
+   for(const car of fleet)if(car.kind===id&&(car.driver===p||!car.driver&&car.artist===p.slot))equipVehicle(car,p.profile)
+ }
  function paint(p,id){
-   for(const car of fleet)if(car.kind===id&&(car.driver===p||!car.driver&&car.artist===p.slot))finishVehicle(car,p)
+   for(const car of fleet)if(car.kind===id&&(car.driver===p||!car.driver&&car.artist===p.slot))customize(car,p)
  }
  function park(car,x=car.x,z=car.z,yaw=car.heading){
    const {b,g,shell,lamp}=car
@@ -105,7 +113,7 @@ export function vehicles(options){
    for(const car of fleet){
      if(car.passenger)release(car.passenger)
      if(car.driver)release(car.driver)
-     freight.detach(car);damage.repair(car);park(car);finishVehicle(car,null)
+     freight.detach(car);damage.repair(car);park(car);customize(car,null)
    }
  }
  reset()
@@ -173,7 +181,7 @@ export function vehicles(options){
    if(!car||car.private&&!car.stolen&&!car.driver&&!steal)return false
    unlink(p);p.releaseProps();p.guard=0
    if(car.driver)car.passenger=p
-   else {car.driver=p;finishVehicle(car,p)}
+   else {car.driver=p;customize(car,p)}
    p.car=car;car.b.material=tires;car.b.wakeUp()
    p.seatFilters=[p.core,...p.limbs.map(l=>l.b)].map(b=>[b,b.collisionFilterMask])
    for(const [b] of p.seatFilters)b.collisionFilterMask=0
@@ -191,7 +199,7 @@ export function vehicles(options){
    cab.cancel(car)
    if(car.turret)jet.stop(car)
    car.driver=car.passenger;car.passenger=null;car.brake=0;car.steer=0;car.request=false
-   if(car.driver){mount(car.driver);finishVehicle(car,car.driver)}
+   if(car.driver){mount(car.driver);customize(car,car.driver)}
    else car.b.material=normal
  }
 
@@ -222,13 +230,13 @@ export function vehicles(options){
    if(!car)return 'Vehicle in use or recovering'
    if(car.water){
      if(!parking(car))return 'Dock blocked'
-     park(car);finishVehicle(car,p);return 'Boat waiting by East Dock'
+     park(car);customize(car,p);return 'Boat waiting by East Dock'
    }
    for(const r of [3.4,5.5,8])for(let i=0;i<8;i++){
      const angle=p.face+i*Math.PI/4
      const x=p.pos.x+r*Math.sin(angle),z=p.pos.z+r*Math.cos(angle)
      if(!parking(car,x,z,p.face))continue
-     park(car,x,z,p.face);finishVehicle(car,p)
+     park(car,x,z,p.face);customize(car,p)
      return car.name+' parked nearby'
    }
    return 'Move to open ground'
@@ -278,13 +286,13 @@ export function vehicles(options){
      // turn, and let Cannon handle the normal force, gravity and obstacles.
      const turn=car.water?1.86:car.kind==='bike'?3:2.36
      const rate=car.airborne?car.landing?0:car.prop?1.22:2.26:clamp(speed*.61,-turn,turn)
-     car.yaw-=(car.steer*(1-car.drag*.52)+(car.airborne?0:car.pull))*rate*dt
+     car.yaw-=(car.steer*(1-car.drag*.52)+(car.airborne?0:car.pull))*rate*car.turnRatio*dt
      b.quaternion.setFromAxisAngle(up,car.yaw);b.aabbNeedsUpdate=true
      const fx=Math.sin(car.yaw),fz=Math.cos(car.yaw)
-     const forward=v.x*fx+v.z*fz,slip=(v.x*fz-v.z*fx)*(1-dt*(car.water?5:11))
-     const limit=dt*(stopping?37:throttle*forward<0?27:throttle?20:car.airborne&&car.prop?9:2.4)
+     const forward=v.x*fx+v.z*fz,slip=(v.x*fz-v.z*fx)*(1-dt*car.traction)
+     const limit=dt*(stopping?car.braking:throttle*forward<0?27:throttle?car.acceleration:car.airborne&&car.prop?9:2.4)
      let target=stopping?0:throttle*(throttle<0?7:car.maxSpeed)
-     if(car.airborne&&car.prop&&!stopping)target=clamp(14+throttle*7,8,21)
+     if(car.airborne&&car.prop&&!stopping)target=clamp(14+throttle*7,8,21)*car.powerRatio
      if(car.airborne&&b.position.y<3.6&&!car.landing)target=0
      target*=1-car.drag
      const next=forward+clamp(target-forward,-limit,limit)
@@ -501,5 +509,5 @@ export function vehicles(options){
    }
    shops.radar(c);cab.radar(c)
  }
- return {cab,fleet,tires,normal,damage,paint,recall,nearest,returnPrivate,untow:tools.unlink,prompt,use,reset,release,drive,update,seat,radar}
+ return {cab,fleet,tires,normal,damage,paint,tune,recall,nearest,returnPrivate,untow:tools.unlink,prompt,use,reset,release,drive,update,seat,radar}
 }

@@ -1,0 +1,57 @@
+import {Body} from 'cannon-es'
+
+// The local party shares a harbor. Save the difference from an intact map.
+// IDs use the original location, never Cannon's transient body IDs or the
+// order of unrelated pieces. Furniture comes from individual save slots.
+const key='tumble-bay-world-v1'
+export function worldSave(site,homes,crews,wreck){
+ const index=new Map(),skip=new Set(homes.rooms.map(r=>r.part))
+ const live=new Map()
+ for(const p of site.pieces){
+   const b=p.bodies[0]
+   if(skip.has(p)||p.cargo||p.vehicle||b.type!==Body.STATIC&&p.kind!=='door'||
+     ['test wall','barricade','fuel drum'].includes(p.kind))continue
+   const base=p.kind+':'+b.position.toArray().map(n=>Math.round(n*100)).join(',')
+   let id=base,n=1
+   while(index.has(id))id=base+'#'+n++
+   index.set(id,p)
+ }
+ let delay=0,previous='',ok=true
+ function write(){
+   delay=0
+   live.clear()
+   for(const [id,p] of index)if(p.hp<p.max)live.set(id,p.hp)
+   const next=JSON.stringify([...live])
+   if(previous===next&&ok)return
+   try{
+     if(live.size)localStorage.setItem(key,next)
+     else localStorage.removeItem(key)
+     ok=true
+   }catch{ok=false}
+   previous=next
+ }
+ function read(){
+   let rows
+   try{
+     const raw=localStorage.getItem(key)
+     rows=raw&&raw.length<1000000?JSON.parse(raw):[]
+   }catch{ok=false;rows=[...live]}
+   if(!Array.isArray(rows)||rows.length>12000)return 0
+   let count=0
+   for(const pair of rows){
+     if(!Array.isArray(pair)||pair.length!==2)continue
+     const [id,hp]=pair,p=index.get(id)
+     if(!p||!Number.isInteger(hp)||hp<0||hp>=p.max||p.hp!==p.max)continue
+     p.hp=hp;count++
+     if(hp){wreck.markDamage(p);continue}
+     for(const b of p.bodies)if(b.world)b.world.removeBody(b)
+     p.g.visible=false
+     for(const extra of p.extras)extra.visible=false
+     // Never replay an explosion, reward, sound or mission trigger on load.
+     crews.broken(p)
+   }
+   previous='';delay=0
+   return count
+ }
+ return {write,read,get ok(){return ok},update(dt){if((delay+=dt)>=2)write()}}
+}

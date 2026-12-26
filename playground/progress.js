@@ -1,3 +1,5 @@
+import {tuning} from './vehicle-upgrades.js'
+import {businesses} from './businesses.js'
 import {categories,costumes,slots} from './costumes.js'
 import {cottages,vehicles,furniture,levelFor,rewards,colors,shapes,finishes,pearls,feats,upgrades} from './catalog.js'
 
@@ -35,6 +37,18 @@ export const jobNames=new Map([
  ['garbage','Bin patrol'],['ambulance','Ambulance call'],['demolition','Wrecking crew'],['tow','Tow patrol'],
  ['farm','Harvest run'],['mail','Air mail'],['animals','Sky shepherd']
 ])
+// The jobs already stored in every career determine its equipment. This
+// gives returning players credit and avoids a second source of unlock flags.
+export const professions=[
+ {id:'boots',name:'Courier',gear:'Speed boots',effect:'Run 10% faster',jobs:['delivery','food','mail','taxi','dash']},
+ {id:'harness',name:'Builder',gear:'Lift harness',effect:'50% lighter cargo',jobs:['build','move','tow','demolition','garbage','recycle']},
+ {id:'springs',name:'Rescuer',gear:'Jump springs',effect:'Jump 10% higher',jobs:['rescue','fire','ambulance','crash','hoops']},
+ {id:'gloves',name:'Ranger',gear:'Power gloves',effect:'Throw 15% faster',jobs:['fish','farm','animals','pet','ducks','ball']}
+]
+export const trainingGoal=5
+const tracks=new Map(professions.map(t=>[t.id,t]))
+const parts=new Map(tuning.map(t=>[t.id,t]))
+const shops=new Map(businesses.map(t=>[t.id,t]))
 // IDs follow the original bay.js star order. Keep these positions stable
 // across rebuilds, even if a landmark moves.
 export const starNames=['Town square','West street','East street','Rescue','Market',
@@ -63,12 +77,20 @@ function validCareer(c,jobs,total){
 }
 // Each profile keeps body, paint and home upgrades separate from paid
 // garments. Slot colors and original proportions remain the default.
-const defaults=()=>({name:'',color:0,shape:0,paint:{},pearls:[],upgrades:[]})
+const additions=()=>({businesses:[],tuning:{}})
+const defaults=()=>({name:'',color:0,shape:0,paint:{},pearls:[],upgrades:[],...additions()})
+function migrateDetails(d){
+ if(!d||Object.keys(d).length!==6||Object.hasOwn(d,'businesses')||Object.hasOwn(d,'tuning'))return null
+ return {...d,...additions()}
+}
 const validName=text=>typeof text==='string'&&text===text.trim()&&(!text||/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._-]{0,13}$/u.test(text))
 const validIndex=(n,list)=>Number.isInteger(n)&&n>=0&&n<list.length
 const improvements=new Map(cottages.flatMap(h=>upgrades.map(u=>[h.id+':'+u.id,{...u,home:h.id}])))
 function validDetails(d,c){
- if(!d||Object.keys(d).length!==6||!validName(d.name)||!validIndex(d.color,colors)||!validIndex(d.shape,shapes))return false
+ if(!d||Object.keys(d).length!==8||!validName(d.name)||!validIndex(d.color,colors)||!validIndex(d.shape,shapes))return false
+ if(!validList(d.businesses,shops.size,id=>shops.has(id))||!d.tuning||typeof d.tuning!=='object'||
+   Array.isArray(d.tuning)||!Object.entries(d.tuning).every(([id,list])=>c.vehicles.includes(id)&&
+     validList(list,parts.size,key=>parts.has(key))&&list.length))return false
  if(!validList(d.pearls,pearls.length,key=>pearls.some(t=>t.id===key))||
    !validList(d.upgrades,improvements.size,key=>c.homes.includes(improvements.get(key)?.home)))return false
  return d.paint&&typeof d.paint==='object'&&!Array.isArray(d.paint)&&Object.entries(d.paint).every(([id,a])=>
@@ -105,7 +127,8 @@ export function importedProfile(data,version){
    data={...data,career:legacyCareer(data.jobs)};version=2
  }
  if(version===2&&data&&!Object.hasOwn(data,'details'))data={...data,details:defaults()}
- else if(version!==3)return null
+ else if(version===3&&data)data={...data,details:migrateDetails(data.details)}
+ else if(version!==4)return null
  return validProfile(data)?data:null
 }
 
@@ -118,11 +141,24 @@ function profile(slot,legacy){
    completed:jobs.size?Math.max(jobs.size,count(data?.completed)):0}
  let coins=count(data?.coins),saved=true,notify
  let career=validCareer(data?.career,[...jobs],totals.completed)?data.career:legacyCareer([...jobs])
- let details=validDetails(data?.details,career)?data.details:defaults()
+ const loaded=migrateDetails(data?.details)||data?.details
+ let details=validDetails(loaded,career)?loaded:defaults()
+ function training(id){
+   const trade=tracks.get(id)
+   return trade?trade.jobs.reduce((n,key)=>n+(career.runs[key]||0),0):0
+ }
+ const equipped=id=>training(id)>=trainingGoal
+ const tuned=(vehicle,id)=>career.vehicles.includes(vehicle)&&!!details.tuning[vehicle]?.includes(id)
  const owns=(i,n)=>available(owned,stars.size,career,milestoneStats(totals,career,details),i,n)
  const level=id=>levelFor(career.runs[id]||0)
  const bonus=id=>jobNames.has(id)?(level(id)-1)*5:0
  function purchase(kind,key){
+   if(kind==='businesses'){
+     const item=shops.get(key)
+     if(!item||coins<item.price||details.businesses.includes(key))return false
+     coins-=item.price;details.businesses.push(key);save()
+     return true
+   }
    if(kind==='upgrades'){
      const item=improvements.get(key)
      if(!item||coins<item.price||!career.homes.includes(item.home)||details.upgrades.includes(key))return false
@@ -187,7 +223,15 @@ function profile(slot,legacy){
    for(const key of missing)owned.add(key)
    return wear(next)
  }
- return {owns,wear,quote,buy,snapshot,replace,purchase,level,bonus,
+ return {owns,wear,quote,buy,snapshot,replace,purchase,level,bonus,training,equipped,tuned,
+   ownsBusiness:id=>details.businesses.includes(id),
+   tune(vehicle,id){
+     const item=parts.get(id)
+     if(!item||coins<item.price||!career.vehicles.includes(vehicle)||tuned(vehicle,id))return false
+     coins-=item.price
+     ;(details.tuning[vehicle]??=[]).push(id)
+     save();return true
+   },
    get name(){return details.name||'P'+(slot+1)},
    get label(){return 'P'+(slot+1)+(details.name?' · '+details.name:'')},
    get safeLabel(){return this.label},
@@ -232,7 +276,9 @@ function profile(slot,legacy){
        jobs.add(job);totals.completed=increment(totals.completed)
        career.runs[job]=increment(career.runs[job]||0)
      }
-     save(level(job)>before?jobNames.get(job)+' · Level '+level(job):null)
+     const trade=professions.find(t=>t.jobs.includes(job)&&training(t.id)===trainingGoal)
+     const rank=level(job)>before?jobNames.get(job)+' · Level '+level(job):''
+     save([rank,trade?.gear].filter(Boolean).join(' · ')||null)
      return payment
    },
    star(id){

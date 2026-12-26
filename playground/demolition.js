@@ -102,6 +102,22 @@ export function demolition(scene,world,fx){
    debris.count=n
    if(n){debris.instanceMatrix.needsUpdate=true;debris.instanceColor.needsUpdate=true}
  }
+ function markDamage(part,at=part.bodies[0].position){
+   const {g,cargo,floor}=part
+   if(!part.mark){
+     part.mark=new T.LineSegments(crack,fissure)
+     g.add(part.mark)
+     if(cargo)cargo.breakMark=part.mark
+   }
+   const mark=part.mark
+   mark.visible=true;damaged.add(part)
+   if(floor)mark.position.set(0,floor.cloud?.13:.075,0)
+   else{
+     const local=g.worldToLocal(new T.Vector3(at.x,at.y,at.z))
+     mark.position.copy(local);mark.rotation.x=Math.PI/2
+   }
+   mark.scale.setScalar((floor?Math.min(floor.w,floor.d)*.46:.5)*(1-.6*part.hp/part.max))
+ }
  function flush(props,players,onBreak){
    for(const [part,{amount,at,pan}] of pending){
      // Let a later support collapse requeue a piece we already grazed this tick.
@@ -115,19 +131,7 @@ export function demolition(scene,world,fx){
      sound(broken?fracture[material]:material==='metal'?'clang':material==='cloud'?'puff':'crack',
        broken?.75:.39,broken?.93:1.04+part.hp*.07,pan)
      if(!broken){
-       if(!part.mark){
-         part.mark=new T.LineSegments(crack,fissure)
-         g.add(part.mark)
-         if(cargo)cargo.breakMark=part.mark
-       }
-       const mark=part.mark
-       mark.visible=true;damaged.add(part)
-       if(floor)mark.position.set(0,floor.cloud?.13:.075,0)
-       else{
-         const local=g.worldToLocal(new T.Vector3(at.x,at.y,at.z))
-         mark.position.copy(local);mark.rotation.x=Math.PI/2
-       }
-       mark.scale.setScalar((floor?Math.min(floor.w,floor.d)*.46:.5)*(1-.6*part.hp/part.max))
+       markDamage(part,at)
        continue
      }
      if(cargo){
@@ -147,5 +151,5 @@ export function demolition(scene,world,fx){
      if(material!=='cloud')sound('boom',.34,1.42,pan)
    }
  }
- return {reset,prepareCrate,scatter,hit,strike,flush,update}
+ return {reset,markDamage,prepareCrate,scatter,hit,strike,flush,update}
 }

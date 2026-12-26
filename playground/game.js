@@ -501,12 +501,12 @@ function prepare(){
  let fx=Math.sin(face),fz=Math.cos(face)
  if(!limp&&!rising){
  core.quaternion.setFromAxisAngle(V(0,1,0),face)
- let rate=(player.running?7:4.2)*1.08/Math.max(1,speed)
+ let rate=(player.running?(bay&&player.profile.equipped('boots')?7.7:7):4.2)*1.08/Math.max(1,speed)
  if(keyboardSpin)rate=0
  else if(player.haul)rate*=.49
  else if(player.captive)rate*=lift?.59:.77
  const massHeld=limbs.reduce((m,l)=>Math.max(m,l.item?.mass||0),0)
- if(massHeld)rate*=1/(1+massHeld*.077)
+ if(massHeld)rate*=1/(1+massHeld*(bay&&player.profile.equipped('harness')?.0385:.077))
  if(player.stumble)rate*=1-.56*player.stumble
  if(player.attack)rate*=.42
  const reverse=dx*vel.x+dz*vel.z<-.1
@@ -520,7 +520,7 @@ function prepare(){
  if(jumpBuffer>0){jumpBuffer=0;pos.set(hang.x,hang.h+.96,hang.z);vel.y=1.6;hang=null;lock=true}
  }else if(jumpBuffer>0&&grace>0&&grounded&&speed>.4&&moves.vault(dx/speed,dz/speed)){
    jumpBuffer=grace=0;extraJump=true
- }else if(jumpBuffer>0&&grace>0){jumpBuffer=0;sound("swish",.23,1.35,player.pan);vel.y=10.4;grace=0;extraJump=true}
+ }else if(jumpBuffer>0&&grace>0){jumpBuffer=0;sound("swish",.23,1.35,player.pan);vel.y=bay&&player.profile.equipped('springs')?10.9:10.4;grace=0;extraJump=true}
  else if(jumpBuffer>0&&extraJump&&!player.holder&&!player.captive&&!player.stagger){
    jumpBuffer=0;extraJump=false;flip=.56;player.doubleLanding=true
    flipYaw=speed>.12?Math.atan2(dx,dz):face
@@ -577,7 +577,7 @@ function prepare(){
  o.velocity.lerp(pull,.19,o.velocity)
  }
  for(let o of thrown){lock=true;if(fighters().some(p=>p!==player&&p.limbs.some(l=>l.item===o)))continue;const heavy=o.mass>=1
- const boost=player.power||0,power=(heavy?13:11.6)+boost*10
+ const boost=player.power||0,power=((heavy?13:11.6)+boost*10)*(bay&&player.profile.equipped('gloves')?1.15:1)
  o.velocity.set(fx*power+vel.x,(heavy?3.7:7.3)+boost*2.7,fz*power+vel.z)
  if(boost>.18)player.launchFx(boost)
  if(heavy||boost)o.angularVelocity.set(fz*3,1+player.spin*boost,-fx*3)}
@@ -793,7 +793,7 @@ function award(team,amount,job){
 function setMap(id){
  clearTools()
  if(pier.visible)dock.reset()
- if(bay)bay.mount(false)
+ if(bay){bay.history.write();bay.mount(false)}
  bay=null
  const practice=id===0
  horizon.visible=id!==-1
@@ -910,7 +910,7 @@ function startMatch(){
 function freePlay(id=0){
  closeBattle()
  match=null;setMap(id);$('result').textContent=''
- players.forEach(restore);reset()
+ players.forEach(restore);score=0;rebuild(false,true)
 }
 function knockOut(p){
  const {controller,arrows}=p
@@ -1025,7 +1025,7 @@ function reset(){
  score=0
  rebuild(false)
 }
-function rebuild(keep){
+function rebuild(keep,resume=false){
  if(match)return
  primary.clear();timer=0;wreck.reset()
  const site=bay?.site||dock
@@ -1033,7 +1033,11 @@ function rebuild(keep){
  activeProps=(bay?.cargo||props).slice()
  for(const p of players)p.spawn()
  for(const o of activeProps)o.bumpWait=o.b.cooldown=0
- if(bay)bay.reset(players[0].place,keep)
+ if(bay){
+   bay.reset(players[0].place,keep)
+   if(resume)bay.resume(players)
+   else bay.history.write()
+ }
  else for(const {b,x,z} of props)players[0].place(b,x,.56,z)
  const pads=bay?[[4,18],[-16,4],[-4,18],[19,-5],[11,4]]:
    [[-3,1],[7.6,4.5],[-7.6,4.5],[5,-4,2],[-5,-6,3]]
@@ -1087,6 +1091,8 @@ const menu=makeMenu({announce,getBay:()=>bay,getPlayers:()=>players,career,rende
  else freePlay(mode==='world'?-1:0)
 }})
 window.addEventListener('resize',menu.redraw)
+window.addEventListener('pagehide',()=>bay?.history.write())
+document.addEventListener('visibilitychange',()=>{if(document.hidden)bay?.history.write()})
 $('reset').onclick=reset
 
 // Only the player who pressed the button may use their nearest action.
@@ -1442,7 +1448,7 @@ function frame(now){
  }
  const board=$('points')
  const wallet=profiles[players[0].slot]
- const scores=bay?bay.summary(n===1?wallet.coins:null)+(players.some(p=>!profiles[p.slot].saved)?' · Unsaved':''):match?battleScores():'<span>Hoops</span><strong style="background:#067f85"><b>'+score+'</b></strong>'
+ const scores=bay?bay.summary(n===1?wallet.coins:null)+(!bay.history.ok||players.some(p=>!profiles[p.slot].saved)?' · Unsaved':''):match?battleScores():'<span>Hoops</span><strong style="background:#067f85"><b>'+score+'</b></strong>'
  if(board.dataset.score!==scores){board.dataset.score=scores;board.innerHTML=scores}
  hud=hud.replace(/Team hoops [0-9]+   ·   /,'').replace(/<em><\/em> Hoops [0-9]+/,'')
  if(!match&&input.mode==='touch')hud='Practice Pier'

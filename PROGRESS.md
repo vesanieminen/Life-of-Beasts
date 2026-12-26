@@ -255,3 +255,11 @@ Added bank and armored truck heists, private coupe theft, co-op roles, police se
 bank.js and heist-truck.js share a mission board in heists.js. law.js tracks stars, pursuit, jail state and release per local player. The maximum sentence is 30 seconds. Travel is unavailable during pursuit or detention. Pursuit speed scales with movement mode to allow a solo runner to complete the cash route. Heist payouts go to wallets without counting as civilian promotions. Ordinary transport remains free.
 
 Passed node heists-test.cjs, node bank-test.cjs, node truck-test.cjs, node law-test.cjs, node local.cjs --demolition and node vehicle-test.cjs drive service. Checked packaged heist navigation at three sizes. Fixed the full rebuild invariant for parked police helicopters. Browser checkpoint only. Next up are ownership and persistence.
+
+### Phase 4 · Homes, businesses and professions
+
+Added furnished apartments, businesses with repair-dependent income, personal vehicle upgrades, four profession unlocks and a shared local world save.
+
+Version 4 player saves hold per-slot business interests and vehicle tuning and accept versions 1 to 3. Garage bonuses follow the driver. Profession equipment applies in the open world only. businesses.js pays active owners every 60 seconds of trading time. housing.js adds two elevated apartments reached by ramp. world-save.js uses location and kind to save structural HP at two-second intervals and on leaving, independently of player export files. Furniture ownership restores from profiles. Cargo, moving vehicles, live incidents, mission progress and police heat reset between sessions. Partial damage retains its HP and a crack marker.
+
+Passed node ledger-test.cjs, node reload-test.cjs (two document reloads), node career-test.cjs, node apartment-test.cjs, node vehicle-upgrades-test.cjs, node professions-test.cjs, node saves-test.cjs and node local.cjs --demolition (5,614 harbor pieces). Browser checkpoint only. Next up are eight local games.

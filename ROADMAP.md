@@ -131,3 +131,5 @@ Try all five featured jobs on one device. Compare balances after joining mid-ses
 - [x] **Phase 2 · Physical damage and gear.** Added vehicle damage and moving grabs, grappling, parachutes, rope winches, support-based collapse and blast fragments that damage nearby objects.
 
 - [x] **Phase 3 · Heists and jail.** Added bank and armored truck heists, private coupe theft, co-op roles, police searchlights, wanted levels and multiple jail escapes.
+
+- [x] **Phase 4 · Homes, businesses and professions.** Added furnished apartments, businesses with repair-dependent income, personal vehicle upgrades, four profession unlocks and a shared local world save.

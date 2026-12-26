@@ -15,11 +15,14 @@ export const cottages=[
  {id:'rose',height:4,name:'Rose House',area:'North of Rescue',price:175,x:0,z:-29,w:8,d:6,color:0xf89aaa,roof:0xef473c},
  {id:'honey',height:7,name:'Honey Hill',area:'North of the garage',price:200,x:24,z:-29,w:8,d:6,color:0xffe6a2,roof:0x193559},
  {id:'orchid',name:'Iris Villa',area:'North Gardens · West',price:380,x:-30,z:-53,w:13.6,d:11.2,height:5.5,color:0xdfbeff,roof:0x7045ae,villa:true},
- {id:'tide',name:'Tide Manor',area:'North Gardens · East',price:520,x:-10,z:-53,w:15,d:12,height:5.5,color:0xadf2ea,roof:0x176bb8,villa:true}
+ {id:'tide',name:'Tide Manor',area:'North Gardens · East',price:520,x:-10,z:-53,w:15,d:12,height:5.5,color:0xadf2ea,roof:0x176bb8,villa:true},
+ {id:'reef',name:'Reef Flat',area:'North Quay · West',price:85,x:-55,z:-53,w:8,d:6,height:6.52,floor:3.6,apartment:true,color:0x8be4f3,roof:0x007892},
+ {id:'dusk',name:'Dusk Loft',area:'North Quay · East',price:115,x:-45,z:-53,w:8,d:6,height:6.52,floor:3.6,apartment:true,color:0xffb394,roof:0xca4269}
 ]
 export const furniture=[
  {id:'plant',name:'Palm',price:15},{id:'lamp',name:'Lamp',price:20},
- {id:'bed',name:'Bed',price:35},{id:'arcade',name:'Arcade',price:50}
+ {id:'bed',name:'Bed',price:35},{id:'arcade',name:'Arcade',price:50},
+ {id:'stereo',name:'Stereo',price:28}
 ]
 export const milestones=[0,3,7,12,20]
 export function levelFor(n){

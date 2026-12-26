@@ -1,3 +1,5 @@
+import {worldSave} from './world-save.js'
+import {tradeLedger} from './businesses.js'
 import {lawEnforcement} from './law.js'
 import {bankHeist} from './bank.js'
 import {truckHeist} from './heist-truck.js'
@@ -561,7 +563,8 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
  },40)
  const repair=repairs({root,site,recycle,world,group})
  const cars=vehicles({root,site,world,group,body,egg,cyl,box,cargo,profiles})
- const homes=estate.housing({root,world,site,profiles,body,group,box,cyl,egg})
+ const homes=estate.housing({root,world,site,profiles,body,group,box,cyl,egg,blocks,buildings})
+ const trade=tradeLedger(site,profiles)
  const town=city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wreck})
  const work=contracts({root,world,site,cargo,group,body,box,egg,cyl,mesh,cars,jobs,east:eastSide,profiles,wreck})
  const law=lawEnforcement({...district,cars,town})
@@ -579,6 +582,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
  function resetCrime(){bank.reset();truck.reset();law.reset()}
  const structures=structuralSupport(district)
  const crews=constructionCrews({...district,repair,work,jobs,trouble})
+ const history=worldSave(site,homes,crews,wreck)
  const events=cityEvents({...district,town,work,trouble,crews})
  renderDistricts(scene,root,scenery)
  const rest=restLoads(world,cargo,work.works.seat,westSide.park.bumpers)
@@ -637,6 +641,8 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
    homes.update?.(players,fx,announce)
    trouble.update(players,dt,fx,cars,town,work)
    town.update(players,dt,fx)
+   history.update(dt)
+   trade.update(players,dt,announce)
    law.update(dt,players,fx,announce)
    bank.update(dt,players,fx,announce)
    truck.update(dt,players,fx,announce)
@@ -751,7 +757,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
    }
    eastSide.radar?.(c,large);westSide.radar(c,large)
    homes.radar(dot,c)
-   cars.radar(c);events.radar(c)
+   cars.radar(c);events.radar(c);trade.radar(c)
    law.radar(c);bank.radar(c);truck.radar(c)
    recycle.radar(dot)
    if(item.world)dot(item.position,2.05,'#ffb314')
@@ -775,7 +781,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
      c.lineWidth=1.74;c.strokeStyle='#143354';c.fillStyle='white'
      c.strokeText(text,x,z);c.fillText(text,x,z)
    }
-   for(const [text,x,z] of [['Jail',31,-57],['Bank',-28,-12],['Airport',73,-41],['Works',76,-8],['Farm',76,40],['Warehouse',-73,-32],['Funfair',-70,33],['North Gardens',-20,-66],['Lighthouse',12,-58],['Garage',23,-17],['Market',-18,-17],
+   for(const [text,x,z] of [['Flats',-50,-59],['Jail',31,-57],['Bank',-28,-12],['Airport',73,-41],['Works',76,-8],['Farm',76,40],['Warehouse',-73,-32],['Funfair',-70,33],['North Gardens',-20,-66],['Lighthouse',12,-58],['Garage',23,-17],['Market',-18,-17],
      ['Rescue',0,-23],['Surf Club',26,5],['Shop',16,20],['Promenade',-20,25],['East Dock',32,51],
      ['West Beach',-35,12],['Crane',-42,41],['Fish',0,36],['West Dock',-31,51],['Ferry',1,49],['N ↑',-88,-56]]){
      if(text!=='Ferry'||boat.hp)label(text,x,z)
@@ -793,7 +799,14 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
    if(part.floor)jobs.damage()
    if(part.floor&&part===site.at(goal.position.x,goal.position.z))goalDirty=true
  }
- return {site,town,homes,work,law,bank,truck,get caper(){return caper()},structures,crews,events,rest,east:eastSide,west:westSide,haul,seaLife,trouble,buildings,lights,get time(){return time},shop,cars,repair,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
+ return {site,town,homes,history,trade,work,law,bank,truck,get caper(){return caper()},structures,crews,events,rest,east:eastSide,west:westSide,haul,seaLife,trouble,buildings,lights,get time(){return time},shop,cars,repair,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
+   resume(players){
+     const count=history.read()
+     if(!count)return
+     if(!site.at(item.position.x,item.position.z)?.hp)recall(players[0].place)
+     moveGoal();jobs.damage()
+     for(const p of players)p.spawn()
+   },
    get held(){return held},
    get destination(){return goal.position},
    summary(coins){

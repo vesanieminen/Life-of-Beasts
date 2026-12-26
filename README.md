@@ -318,3 +318,7 @@ Open **Harbor map → Gear** to choose a tool for each player. Use empty hands a
 ### Heists and jail
 
 On the map choose **Heists**. At the bank west of Market, interact with the alarm and stop the dial on green twice. The blue lookout radio adds 20 seconds. Grab the green bag for West Dock. On the truck, hold a grip, use the action to cut the lock, then take the gold to the hideout. The action key is **F**, **N**, **D-pad down** or the on-screen prompt. Each job pays 95 coins per free player. An assisted truck getaway adds 15. To steal a marked private coupe use its Steal prompt, then park and exit on the red pad for 35 coins. Get out of sight or outrun the light for seven seconds per star. In jail, follow the pad sequence and unlock the gate, break through, wait out the sentence or ask a teammate to pull the outside lever.
+
+### Homes, businesses and professions
+
+Open **My Bay**. Furnish Reef Flat or Dusk Loft above the North Quay arcade. In Garage, buy a vehicle and add power, brakes, handling or armor. The four professions in Jobs each equip a tool after five qualifying jobs. Under Shops, buy a business for regular income. You earn while your player is in the open world and the counter, floor and at least half the roof are intact. The browser remembers shared structural damage between visits. Rebuild clears that damage and keeps purchases.

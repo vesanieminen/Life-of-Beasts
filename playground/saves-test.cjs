@@ -16,9 +16,12 @@ const source=`
  window.state=()=>profiles.map(p=>p.snapshot())
  window.prepare=()=>{
    const p=profiles[0]
-   p.earn(525,'delivery')
+   p.earn(720,'delivery')
+   if(p.tune('bike','motor')||p.purchase('businesses','bad'))throw Error('invalid purchase')
    p.purchase('homes','lemon');p.purchase('furniture','lemon:arcade');p.purchase('vehicles','bike')
    p.purchase('upgrades','lemon:tank');p.repaint('bike',4,1)
+   if(!p.tune('bike','motor')||p.tune('bike','motor')||!p.tuned('bike','motor')||
+     !p.purchase('businesses','market')||!p.ownsBusiness('market')||p.purchase('businesses','market'))throw Error('duplicate debit')
    p.style(3,10);p.pearl('nest')
    p.buy(racks[0].items[4]);p.star(0);p.star(14)
    p.record('drive');p.record('win');p.record('repair')
@@ -60,7 +63,9 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','')
    assert.equal(before[0].details.name,'Mäx 2')
    assert.deepEqual(before[0].details.paint,{bike:[4,1]})
    const data=await download()
-   assert.equal(data.version,3)
+   assert.equal(data.version,4)
+   assert.deepEqual(data.profile.details.businesses,['market'])
+   assert.deepEqual(data.profile.details.tuning,{bike:['motor']})
    assert.deepEqual(data.profile,before[0])
    assert.deepEqual(Object.keys(data).sort(),['format','profile','version'])
    await click('saveSlots button:nth-child(3)')
@@ -74,6 +79,12 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','')
    assert(await p.locator('#saveSlots button').first().isDisabled())
    await click('saveCancel')
    assert.deepEqual(await state(),before)
+   const v3=structuredClone(data.profile)
+   delete v3.details.tuning;delete v3.details.businesses
+   await upload({...data,version:3,profile:v3})
+   assert.match(await p.textContent('#saveIncoming'),/Mäx 2/)
+   assert.match(await p.textContent('#saveIncoming'),/0 businesses · 0 vehicle upgrades/)
+   await click('saveCancel')
    const v2={...old.profile};delete v2.details
    await upload({...old,version:2,profile:v2})
    assert.match(await p.textContent('#saveIncoming'),/57 coins/)
@@ -83,6 +94,7 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','')
    assert.match(await p.textContent('#saveIncoming'),/57 coins/)
    await click('saveCancel')
    for(const invalid of ['bad JSON','x'.repeat(16385),{...data,version:999},{...data,format:'other'},null,
+       {...data,version:3},{...data,profile:v3},
        ...[
          {career:{...data.profile.career,homes:[]}},
          {career:{...data.profile.career,runs:{other:1}}},
@@ -91,7 +103,9 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','')
          {look:[12,12,12,11,10]},{look:[15,0,0,0,0]},{look:[0,0,0,0,13]},
          ...[{shape:9},{color:-1},{name:'<script>'},{name:' Name '},{pearls:['reef','reef']},{pearls:['fake']},
            {paint:{bike:[21,0]}},{paint:{bike:[1,9]}},{paint:{boat:[1,1]}},{upgrades:['mint:pad']},
-           {upgrades:['lemon:tv']}].map(d=>({details:{...data.profile.details,...d}})),
+           {upgrades:['lemon:tv']},{businesses:['fake']},{businesses:['market','market']},
+           {tuning:null},{tuning:[]},{tuning:{bike:[]}},{tuning:{bike:['fake']}},{tuning:{boat:['motor']}},
+           {tuning:{bike:['motor','motor']}},{tuning:{bike:'motor'}}].map(d=>({details:{...data.profile.details,...d}})),
          {coins:-1},{coins:1.2},{stars:[0,0]},{stars:[15]},{jobs:['bad']},{completed:0},
          {owned:[]},{owned:['hat:123']},{look:[0,0]},{extra:'unknown'}].map(patch=>({...data,profile:{...data.profile,...patch}}))]){
      await upload(invalid)
@@ -107,6 +121,8 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','')
    assert.deepEqual(await p.evaluate(()=>applied),[[0,before[0].look],[1,before[0].look]])
    const expected=before.slice();expected[1]=before[0]
    assert.deepEqual(await state(),expected)
+   await p.evaluate(v3=>localStorage.setItem('bay-player-v1-4',JSON.stringify(v3)),v3)
+   expected[3]={...v3,details:{...v3.details,businesses:[],tuning:{}}}
    await p.reload();await boot()
    assert.deepEqual(await state(),expected)
    await click('homeSettings');await click('showSaves')
