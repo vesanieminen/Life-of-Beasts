@@ -158,6 +158,69 @@ button:focus-visible,select:focus-visible,input:focus-visible,button.padFocus{ou
 #homeTools button:hover{background:var(--yellow)}
 #homeTools svg{width:57%;height:57%}
 #homeTools svg circle,#homeTools svg path{stroke-width:2.35}
+#homeTools #homeWardrobe{aspect-ratio:auto;width:auto;border-radius:22px;padding:0 16px;gap:8px;font-size:clamp(15px,1.35vw,22px)}
+#homeWardrobe svg{width:1.55em}
+article:has(#wardrobe:not([hidden])){width:min(674px,96vw);position:relative;padding:19px 22px 24px;max-height:96dvh}
+article:has(#wardrobe:not([hidden])) h2{text-align:left;margin:0 0 15px}
+#wardrobe:not([hidden])~#panelBack{position:absolute;right:22px;top:15px;margin:0;width:105px;background:var(--yellow);box-shadow:0 3px #d99822;height:40px}
+#wardrobe:not([hidden]){display:grid;grid-template-columns:43% 1fr;gap:14px 18px}
+#wardrobe button{margin:0;height:42px}
+#dressSeats{grid-column:span 2;display:flex;gap:10px}
+#dressSeats button{border:2px solid #16365144;height:39px;background:#fff;box-shadow:0 2px #16365139}
+#dressSeats button:before{content:'';border-radius:50%;width:13px;height:13px;background:var(--badge)}
+#dressSeats button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 3px var(--ink);background:#ffde72}
+#studio{position:relative;display:grid;place-items:center;overflow:hidden;border-radius:21px;border:2px solid #98d7e5;background:radial-gradient(ellipse at 50% 63%,#fffef2,transparent 58%),linear-gradient(#72daf9,#b5f6ef 76%,#5ed2cc 76%,#91f7d9)}
+#studio:before,#studio:after{content:'';position:absolute;top:28%;left:-12%;border-radius:50px;width:43%;height:6%;background:#fffc;box-shadow:12px -10px 0 -2px #fffd}
+#studio:after{left:auto;right:-16%;top:42%;transform:scale(.78)}
+#fitting{height:100%;width:100%;position:absolute;object-fit:contain;inset:0;z-index:1;cursor:grab}
+#fitting:active{cursor:grabbing}
+#studio #turnLook{position:absolute;bottom:9px;right:9px;width:46px;background:#fffef1;box-shadow:0 3px #1e697d6b;z-index:2}
+#turnLook svg{width:26px;height:26px}
+#clothes{display:grid;gap:9px}
+#clothes button{display:grid;grid-template-columns:29% 24px 1fr 24px;gap:0;padding:0 10px 0 14px;background:#e8f4fa;border-radius:13px;height:45px}
+#clothes [data-category=costume]{background:#ffdf79;box-shadow:0 3px #e5a839}
+#clothes button:hover,#dressSeats button:hover,#studio button:hover{background:#ffedab}
+#clothes button span{text-align:left;color:#32627c;font-size:14px;text-transform:capitalize}
+#clothes [data-category=costume] span{color:#7b501e}
+#clothes svg{width:20px;justify-self:center}
+#clothes strong{font-weight:900}
+#lookActions{display:flex;gap:10px}
+#lookActions button{background:#ffe5cb;box-shadow:0 3px #ecc49a}
+#lookActions button:hover{background:#ffd290}
+#saveLook{display:grid;place-items:center;color:#327088;font-size:14px;text-align:center}
+@media(max-aspect-ratio:84/100),(max-width:640px){
+ #homeTools #homeWardrobe{width:46px;padding:0;border-radius:50%}
+ #homeWardrobe span{display:none}
+}
+@media(max-width:590px),(max-height:515px){
+ article:has(#wardrobe:not([hidden])){padding:10px 13px 15px;border-radius:21px}
+ article:has(#wardrobe:not([hidden])) h2{font-size:23px;margin-bottom:10px}
+ #wardrobe:not([hidden])~#panelBack{right:12px;top:8px;width:84px;font-size:15px;height:31px}
+ #wardrobe:not([hidden]){gap:9px 12px;grid-template-columns:38% 1fr}
+ #wardrobe button,#clothes button,#dressSeats button{height:34px;font-size:14px}
+ #clothes{gap:7px}
+ #clothes button{grid-template-columns:28% 18px 1fr 18px;padding:0 6px}
+ #clothes button span,#saveLook{font-size:12px}
+ #clothes svg{width:16px}
+}
+@media(max-width:515px) and (orientation:portrait){
+ #wardrobe:not([hidden]){grid-template-columns:1fr}
+ #dressSeats{grid-column:auto}
+ #studio{height:clamp(142px,31vh,270px)}
+ #clothes button{height:clamp(33px,5vh,44px);font-size:16px;padding:0 12px;grid-template-columns:28% 24px 1fr 24px}
+ #clothes button span{font-size:14px}
+ #saveLook{grid-row:5}
+}
+@media(max-height:650px) and (orientation:portrait){
+ #studio{height:clamp(110px,calc(92dvh - 418px),175px)}
+ #clothes{gap:5px}
+}
+@media(max-height:400px) and (orientation:landscape){
+ #wardrobe:not([hidden]){gap:8px 12px}
+ #clothes{gap:6px}
+ #wardrobe button,#clothes button,#dressSeats button{height:clamp(25px,7.6vh,32px)}
+ #clothes button,#dressSeats button{border-radius:10px}
+}
 #seats div{padding:9px 14px;margin:6px 0;color:white;border-radius:14px}
 #roster p{display:block;line-height:1.4;margin-top:12px}
 #localNote:hover{background:#ffedab}
@@ -195,6 +258,11 @@ body[data-mode=touch].bay:not(.multi) .radar{bottom:auto!important;top:90px;left
  #choices button{position:absolute;left:50%;translate:-50% 0;width:min(78vw,41vh);height:6.25vh;min-height:36px;font-size:min(5.6vw,3vh);border-width:3px}
  #explore{bottom:25%}#playPier{bottom:17%}#playMatch{bottom:9%}
 }
+@media(max-width:380px) and (max-aspect-ratio:84/100){
+ #homeTools{right:3%;gap:5px}
+ #homeTools button,#homeTools #homeWardrobe{height:36px;width:38px;min-width:38px}
+ #localNote{left:2%;padding:5px 8px;gap:4px;font-size:11px}
+}
 aside{z-index:5;touch-action:pan-y}
 article,#setup{border:4px solid #153554;box-shadow:0 7px 0 #153554;width:min(450px,94vw);max-height:90dvh;padding:24px;background:var(--paper);border-radius:28px;touch-action:pan-y;overscroll-behavior:contain}
 article h2,#setup b{font-size:30px;text-align:center;letter-spacing:-1px;margin:0 0 18px}
@@ -229,7 +297,7 @@ article button:hover,#setup button:hover{background:#ffe488}
 #job{height:auto}
 #job:hover{background:#ffcb33}
 article:has(#atlas:not([hidden])){width:min(870px,95vw);padding:20px 24px}
-#atlas{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:20px;font-size:14px}
+#atlas:not([hidden]){display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:20px;font-size:14px}
 #townMap{width:100%;height:auto;border-radius:20px;touch-action:pan-y}
 #key{display:flex;justify-content:center;gap:10px;font-size:12px;margin:6px 0 0}
 #key span:before{content:'';display:inline-block;width:10px;height:10px;background:#ff82b7;border:2px solid #502687;border-radius:50%;margin-right:4px;vertical-align:-2px}
@@ -305,7 +373,7 @@ body[data-mode=touch].bay.multi #job{bottom:35px}
  .bay:not(.multi) #points,.bay:not(.multi) #job{font-size:12px;padding:8px 10px}
 }
 @media(max-height:520px){#localNote{padding:3px 12px}.bay #pauseActions{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}.bay #pauseActions[hidden]{display:none}.bay #pauseActions button{font-size:14px}}
-body:has(aside:not([hidden])) canvas{pointer-events:none}
+body:has(aside:not([hidden])) canvas:not(#fitting){pointer-events:none}
 @media(max-height:500px){
  article,#setup{padding:14px 20px}
  article h2,#setup b{font-size:23px;margin:0 0 8px}
@@ -400,6 +468,7 @@ body:has(aside:not([hidden])) canvas{pointer-events:none}
  <button id="playMatch"><svg viewBox="0 0 24 24" style="color:#eb5540"><path d="M8 3h8v7a4 4 0 0 1-8 0ZM8 5H3q0 7 6 7m7-7h5q0 7-6 7M12 14v6m-5 1h10"/></svg>Battle Mode<svg class="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
  </div>
  <div id="homeTools">
+  <button id="homeWardrobe" title="Wardrobe" aria-label="Wardrobe"><svg viewBox="0 0 24 24"><path d="M8 3Q12 10 16 3L22 6L20 12L17 11V21H7V11L4 12L2 6Z" fill="#ffb237"/></svg><span>Wardrobe</span></button>
   <button id="homeHelp" title="Controls" aria-label="Controls"><svg viewBox="0 0 24 24"><path d="M7 8a5 5 0 1 1 8 4q-3 1-3 4m0 4h.01"/></svg></button>
   <button id="homeSettings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M3 6h3m5 0h10M3 12h10m5 0h3M3 18h4m5 0h9"/><circle cx="8.5" cy="6" r="2.5"/><circle cx="15.5" cy="12" r="2.5"/><circle cx="9.5" cy="18" r="2.5"/></svg></button>
  </div>
@@ -413,9 +482,23 @@ body:has(aside:not([hidden])) canvas{pointer-events:none}
   <button id="showMap">Harbor map &amp; jobs</button>
   <button id="recall">Return parcel to pickup</button>
   <button id="rebuild">Rebuild area · Keep score</button>
+  <button id="showWardrobe">Wardrobe</button>
   <button id="showGuide">Controls</button>
   <button id="showOptions">Settings</button>
   <button id="toMenu">Main menu</button>
+ </div>
+ <div id="wardrobe" hidden>
+  <div id="dressSeats" aria-label="Player">
+   <button style="--badge:#ec3933">P1</button><button style="--badge:#008ec9">P2</button>
+   <button style="--badge:#8841de">P3</button><button style="--badge:#27904a">P4</button>
+  </div>
+  <div id="studio">
+   <canvas id="fitting" width="528" height="580" aria-label="Costume preview. Drag to turn."></canvas>
+   <button id="turnLook" aria-label="Turn around" title="Turn around"><svg viewBox="0 0 24 24"><path d="M9 16c-4-.7-7-2.1-7-4.5C2 5 22 5 22 11.5c0 2.4-3 3.8-7 4.5m3-4-4 4 4 4"/></svg></button>
+  </div>
+  <div id="clothes"></div>
+  <div id="saveLook" role="status">Each player has their own look</div>
+  <div id="lookActions"><button id="shuffleLook">Shuffle</button><button id="clearLook">Reset</button></div>
  </div>
  <div id="atlas" hidden>
   <div id="chart">
@@ -469,8 +552,10 @@ body:has(aside:not([hidden])) canvas{pointer-events:none}
   <h3>Open World</h3>
   Tap the objective, press Tab or use D-pad up to see the map and job board. Follow pink markers to play the featured job. Each win starts a different one. Next job skips the current activity. Pause jobs hides the pink markers and keeps your progress.
   <br><br>Find the gold parcel on the promenade. Bring it to the turquoise ring and release both grips to earn 25 coins. Every other delivery adds a 20-second express bonus worth 10 extra coins. Pause to recover lost cargo. Ride the ferry between the east and west docks or walk around the bay. Explore the footbridge, trampolines and rooftops for 15 stars. Returning to the main menu or resetting starts a fresh session.
+  <h3>Wardrobe</h3>
+  Open the shirt button on the title screen or choose Wardrobe while paused. Pick P1–P4 and use left and right to try costumes or mix pieces. Drag the preview to turn. Reset removes all clothing for the selected player. Looks save in this browser.
   <h3>Smash and rebuild</h3>
-  Kick empty ground to crack a panel. Break doors to get inside houses, or knock out the walls to bring down a roof. Look for a rocket and a pistol on the promenade. In free play a rocket can blast several nearby pieces at once. In Tumble Bay, collect three green nuts together and bring them to the lime ring for 30 coins. The first is at the Garage. Check the map for the next one.
+  Kick empty ground to crack a panel. In town you can punch small holes in walls or break through part of a roof. Knock out the last supporting wall to bring the roof down. Look for a rocket and a pistol on the promenade. In free play a rocket can blast several nearby pieces at once. In Tumble Bay, collect three green nuts together and bring them to the lime ring for 30 coins. The first is at the Garage. Check the map for the next one.
   <br><br>Broken balls, crates and parcels return in six seconds. Choose Rebuild area while paused to restore the harbor or pier and return everyone to the start with your score. R starts fresh.
   <h3>Controls</h3>
   <div class="touchguide">Drag the stick to move. Tap Run to toggle sprint. Swipe to look around, even while lifting. Hold Spin L or Spin R to wind up a throw. Tap a grip to toggle it. Use both to lift, then tap Throw. Hold Fall to tumble. Tap Jump again in the air to flip.</div>

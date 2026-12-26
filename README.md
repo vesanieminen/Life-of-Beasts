@@ -9,6 +9,14 @@ From playground, run npm ci, npm test and npm run build with Node 22 or later. S
 
 Choose a mode with a click, a tap, the arrow keys and Enter, or the gamepad D-pad and A. Open **Local players** at the bottom of the title screen to check the roster or add an arrow-key player. Use Esc or Start to pause, resume, open controls or settings, or return to the title. Camera speed, shadows and sound settings persist when browser storage is available.
 
+### Wardrobe
+
+Players start as plain toys. Open **Wardrobe** on the title screen (the shirt icon on phones) or in the pause menu. Pick **P1–P4**, even before that player joins. Use the arrows on a row or press left and right on the keyboard or D-pad. **Done** returns to the previous menu.
+
+Try **Classic** for the red beanie and hoodie, **Skipper**, **Builder**, **Froggy**, **Allstar**, **Superstar** or **Cherub**. Mix hats, shirts, pants, shoes and back accessories independently. Drag the preview to spin it or use the turn button. **Shuffle** picks a combination and **Reset** returns just that player to **Plain**.
+
+Looks apply immediately in all three modes. Each player's look saves in this browser when local storage is available. The slot keeps its look if someone leaves and rejoins. Outfits are cosmetic and keep the same movement, mass and reach. P1 models the selected look on the title screen.
+
 ### Open World
 
 Explore the waterfront, walk through the market and rescue station, bounce onto roofs and cross the northern bridge to the lighthouse. Find 15 gold stars together. On the south shore, a ferry runs between the east and west docks. Walk aboard from either side. It waits five seconds at each stop and carries loose cargo.
@@ -35,7 +43,7 @@ The small map keeps north up. The white arrow shows your camera heading. Drag th
 
 In **Open World** and **Practice Pier**, punch a target, throw something heavy or use a toy weapon. Kick with **C**, **P** on the arrow keyboard, **X** on an unarmed controller or **Kick** on touch. With no target in front you'll hit the ground ahead. Try two kicks on the same wooden panel at the pier or three on the promenade. Watch for cracks and be ready to jump.
 
-- In Tumble Bay, kick a cottage door twice and walk in. Break the last wall to bring down the roof. You can also smash roads, shop fixtures, trees, trampolines, bridges, boats, the ferry, the lighthouse and even cloud platforms.
+- In Tumble Bay, kick a cottage door twice and walk in. A broken street panel opens a 2 × 2 metre hole. Walls, roofs, shop awnings, shelves and signs break in sections. Try knocking a hole in a wall while leaving the roof intact. Break the last supporting wall to bring the roof down. You can also smash roads, shop fixtures, trees, trampolines, bridges, boats, the ferry, the lighthouse and even cloud platforms.
 - On the pier, break a climbing platform or knock out a hoop post. Once the rim comes down, throwing a ball through the gap no longer scores.
 - Trim and small decorations break with their supporting piece. The sky, water and game markers stay in place. Broken balls, crates and the parcel come back after six seconds. If the original landing spot is gone, the game looks for surviving ground.
 

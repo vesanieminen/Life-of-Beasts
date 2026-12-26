@@ -1,4 +1,6 @@
 import {setupPicker} from './arena-picker.js'
+import {makeCostumes,loadLooks,makeFace} from './costumes.js'
+import {makeWardrobe} from './wardrobe.js'
 import {makeMenu} from './menu.js'
 import {makeTitle} from './title.js'
 import {createBay} from './bay.js'
@@ -37,7 +39,7 @@ let sun=new T.DirectionalLight(0xfff4dd,2.1)
 sun.position.set(-9,17,7);sun.castShadow=true
 Object.assign(sun.shadow.camera,{left:-17,right:17,top:17,bottom:-17,far:60})
 const shadowSize=software?640:matchMedia("(pointer:coarse)").matches?1024:2048;sun.shadow.mapSize.set(shadowSize,shadowSize);sun.shadow.normalBias=.018;scene.add(sun)
-const white=0xfff6df,red=0xec3933,blue=0x157da5,teal=0x08b5ae,gold=0xffb514,black=0x241527,brown=0x623029,orange=0xff6816,skin=0xffbc13
+const white=0xfff6df,red=0xec3933,blue=0x157da5,teal=0x08b5ae,gold=0xffb514,brown=0x623029
 const sphere=new T.SphereGeometry(1,24,16),cube=new T.BoxGeometry(),mats=new Map()
 function put(parent,obj,x,y,z){parent.add(obj);obj.position.set(x,y,z);return obj}
 function group(p,x=0,y=0,z=0){return put(p,new T.Group(),x,y,z)}
@@ -46,6 +48,10 @@ function box(p,c,x,y,z,w,h,d,r=0){let m=mesh(p,r?new RoundedBoxGeometry(w,h,d,2,
 function egg(p,c,x,y,z,a,b=a,d=a){let m=mesh(p,sphere,c,x,y,z);m.scale.set(a,b,d);return m}
 function cyl(p,c,x,y,z,r,h,t=r){return mesh(p,new T.CylinderGeometry(t,r,h,32),c,x,y,z)}
 const world=new C.World({gravity:new C.Vec3(0,-16,0),broadphase:new SceneryBroadphase()})
+// Only a few bodies touch each tick. Avoid clearing the dense array of all
+// possible panel pairs at 90 Hz, and keep contacts stable across removals.
+world.collisionMatrix=new C.ObjectCollisionMatrix()
+world.collisionMatrixPrevious=new C.ObjectCollisionMatrix()
 world.solver.iterations=16
 world.defaultContactMaterial.friction=.35
 const slick=new C.Material(),normal=new C.Material();world.addContactMaterial(new C.ContactMaterial(slick,normal,{friction:0}))
@@ -161,55 +167,25 @@ const $=id=>document.getElementById(id),keys=new Set(),step=1/90
 let paused=false,score=0,notice='',timer=0
 const colors=[0xec3933,0x008ec9,0x8841de,0x27904a]
 const players=[],pool=[]
+const looks=loadLooks(),costumes=makeCostumes({group,egg,cyl,box})
 const neutral={x:0,z:0,held:new Set(),mode:'pad'}
 const arrows={KeyW:'ArrowUp',KeyA:'ArrowLeft',KeyS:'ArrowDown',KeyD:'ArrowRight',KeyQ:'KeyJ',KeyE:'KeyL',KeyG:'KeyM',KeyZ:'KeyU',KeyX:'KeyO',ShiftLeft:'ShiftRight'}
 function createPlayer(slot){
- const scene=group(stage),red=colors[slot],orange=[0xff6816,0x00b8bc,0xc164e4,0x78b835][slot]
+ const scene=group(stage),red=colors[slot]
  const bit=2<<slot
  const down=k=>player.arrows?keys.has(arrows[k]):slot===0&&(keys.has(k)||input.held.has(k))
  const input=slot===0?primary:neutral
  const joints=[]
 // Local forward is +Z. The physical core stays upright during locomotion.
 const hero=group(scene),spine=group(hero,0,-.17,0),chest=group(spine,0,.17,0),neck=group(chest,0,.31,0),head=group(neck,0,.44,0)
-egg(chest,orange,0,0,0,.38,.43,.29)
-egg(chest,white,0,0,.18,.21,.38,.14)
-egg(chest,white,0,.3,-.08,.43,.16,.38)
-const eyes=[]
-for(let s of [-1,1]){
- cyl(chest,white,s*.116,.11,.31,.022,.28)
- const eye=egg(head,black,.19*s,0,.443,.051,.092,.032)
- const shine=egg(head,white,.19*s+.014,.04,.47,.016)
- const brow=egg(head,brown,.19*s,.146,.414,.075,.025,.027)
- eyes.push({eye,shine,brow,s})
- egg(head,brown,s*.45,.09,.13,.09,.22,.18)
-}
-egg(head,skin,0,0,0,.503,.48,.483)
-egg(head,brown,0,.06,-.095,.531,.48,.458)
-const mouth=egg(head,black,0,-.142,.469,.096,.073,.018)
-const tongue=egg(head,0xff6863,0,-.171,.484,.059,.03,.01)
-// Width, height, eye opening, brow tilt, tongue visibility
-const expressions={
- relaxed:[.073,.018,1,-.12,false],happy:[.119,.083,.74,-.23,true],
- focused:[.068,.014,.61,.43,false],hurt:[.094,.035,.13,-.42,false],
- startled:[.052,.076,1.22,-.3,false]
-}
+const setMouth=makeFace(head,egg)
 function emote(){
  const mood=player.holder||waterEntry?'startled':player.flash||limp||rising?'hurt':
    player.attack||player.captive||hang?'focused':extraJump||player.doubleLanding?'happy':
    !grounded&&vel.y< -4?'startled':'relaxed'
  player.expression=mood
- const [w,h,open,tilt,smile]=expressions[mood]
- mouth.scale.set(w,h,.018);tongue.visible=smile
- for(const {eye,brow,shine,s} of eyes){
-   eye.scale.y=.092*open;shine.visible=open>.4;shine.position.y=.04*open
-   brow.rotation.z=s*tilt;brow.position.y=open>1?.175:.14
- }
+ setMouth(mood)
 }
-for(let i=-2;i<=2;i++)egg(head,brown,i*.147,.267,.39-i*i*.021,.105,.165,.075).rotation.z=.62
-egg(head,red,0,.365,0,.552,.413,.531)
-cyl(head,red,0,.322,0,.558,.168)
-for(let i=0;i<56;i++)egg(head,red,.547*Math.sin(i*.1122),.322,.547*Math.cos(i*.1122),.036,.103,.036)
-box(head,gold,-.32,.32,.474,.177,.123,.046,.018).rotation.y=-.54
 const core=body(6,0,.89,5,.34,null,null,2)
 core.shapeOffsets[0].y=-.53;core.addShape(new C.Sphere(.335),V(0,.1,0));core.addShape(new C.Sphere(.48),V(0,.81,0))
 core.fixedRotation=true;core.updateMassProperties()
@@ -220,15 +196,6 @@ for(let side of [-1,1])for(let arm of [true,false]){
  b.shapeOffsets[0].y=-.216;b.updateBoundingRadius()
  let joint=new C.PointToPointConstraint(core,pivot,b,V(0,.277,0),400)
  joints.push(joint)
- if(arm){
- egg(g,orange,0,.1,0,.151,.253,.156);cyl(g,0xd95116,0,-.06,0,.148,.086)
- egg(g,skin,0,-.211,0,.148)
- }else{
- egg(g,0x636035,0,.102,0,.166,.265,.166);cyl(g,0xb29b73,0,-.05,0,.16,.089)
- box(g,red,0,-.17,.045,.29,.221,.436,.098)
- box(g,white,0,-.255,.045,.296,.092,.45,.045)
- egg(g,white,0,-.176,.176,.144,.084,.109)
- }
  limbs.push({side,arm,b,g,pivot})
 }
 
@@ -303,7 +270,9 @@ for(let side of [-1,1])for(let arm of [true,false]){
  }
 let yaw=0,pitch=.34,zoom=7,face=Math.PI,phase=0,limp=0,hang=null,lock=false
 let jump=false,toss=false,pad=[],axes=[]
-const gait=createGait({scene,hero,spine,chest,neck,orange,head,limbs,group,egg,cyl,box})
+const gait=createGait({scene,hero,spine,chest,neck,head,limbs,group,egg})
+costumes.attach({head,chest,limbs})
+costumes.dress(scene,slot,looks[slot])
 
  const doll=makeDoll(world,core,limbs,head,hero,slick)
  player.doll=doll;player.gait=gait
@@ -836,7 +805,11 @@ function pauseGame(value){
 }
 const mascot=players[0].greeting()
 let drawTitle
-const menu=makeMenu({renderer,previewArena,pause:pauseGame,rebuild:()=>rebuild(true),recall:recallParcel,toggleArrows,map:(canvas,action)=>{
+const wardrobe=makeWardrobe(renderer,mascot,costumes,looks,slot=>{
+ if(pool[slot])costumes.dress(pool[slot].scene,slot,looks[slot])
+ if(slot===0){costumes.dress(mascot,slot,looks[slot]);menu.redraw()}
+})
+const menu=makeMenu({renderer,wardrobe,previewArena,pause:pauseGame,rebuild:()=>rebuild(true),recall:recallParcel,toggleArrows,map:(canvas,action)=>{
  const {jobs,recycle}=bay
  if(action)bay.selectJob(action)
  $('route').textContent=bay.map(canvas,players)

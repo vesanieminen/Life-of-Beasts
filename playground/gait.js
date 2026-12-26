@@ -7,23 +7,19 @@ function segment(mesh,a,b){
  mesh.scale.y=axis.length()*.5+.068
  mesh.quaternion.setFromUnitVectors(up,axis.normalize())
 }
-export function createGait({scene,hero,spine,chest,neck,orange,head,limbs,group,egg,cyl,box}){
+export function createGait({scene,hero,spine,chest,neck,head,limbs,group,egg}){
  const rig=group(scene)
  for(const l of limbs){
    if(l.arm){
-     l.upper=egg(scene,orange,0,0,0,.149,.2,.149)
-     l.lower=egg(scene,orange,0,0,0,.13,.2,.13)
+     l.upper=egg(scene,0xffbc13,0,0,0,.149,.2,.149)
+     l.lower=egg(scene,0xffbc13,0,0,0,.13,.2,.13)
      l.hand=egg(scene,0xffbc13,0,0,0,.144)
-     l.cuff=cyl(scene,0x56372e,0,0,0,.128,.057)
+     l.cuff=group(scene)
      continue
    }
    l.thigh=egg(rig,0x64623c,0,0,0,.151,.22,.155)
    l.calf=egg(rig,0x565637,0,0,0,.137,.2,.14)
    l.boot=group(rig)
-   cyl(l.boot,0xb29b73,0,.112,0,.151,.082)
-   box(l.boot,0xec3933,0,0,.045,.29,.221,.436,.098)
-   box(l.boot,0xfff6df,0,-.085,.045,.296,.092,.45,.045)
-   egg(l.boot,0xfff6df,0,-.006,.176,.144,.084,.109)
  }
  let weight=0,run=0,land=0,air=0,time=0,phase=0
  function advance(distance,dt,onFloor,impact){

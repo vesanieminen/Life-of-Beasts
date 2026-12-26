@@ -1,3 +1,4 @@
+import {makePreview} from './preview.js'
 import * as T from 'three'
 
 // Render the real arena into a small offscreen target only when the selection
@@ -34,8 +35,7 @@ export function setupPicker(arenas,renderer){
    waves.setMatrixAt(i,transform)
  }
  scene.add(waves)
- let target
- const pixels=new Uint8Array(width*height*4),image=ctx.createImageData(width,height)
+ const draw=makePreview(renderer,canvas)
  function preview(id){
    const {root,tiles}=arenas.load(id)
    const original=root.parent,visible=root.visible
@@ -54,20 +54,11 @@ export function setupPicker(arenas,renderer){
    camera.left=center.x-half*ratio;camera.right=center.x+half*ratio
    camera.top=center.y+half;camera.bottom=center.y-half
    camera.updateProjectionMatrix()
-   if(!target){
-     target=new T.WebGLRenderTarget(width,height,{samples:2})
-     target.texture.colorSpace=T.SRGBColorSpace
-   }
-   const previous=renderer.getRenderTarget()
    try{
      root.visible=true;scene.add(root)
-     renderer.setRenderTarget(target);renderer.render(scene,camera)
-     renderer.readRenderTargetPixels(target,0,0,width,height,pixels)
-     const stride=width*4
-     for(let i=0;i<height;i++)image.data.set(pixels.subarray(i*stride,(i+1)*stride),(height-1-i)*stride)
-     ctx.putImageData(image,0,0)
+     draw(scene,camera)
    }finally{
-     renderer.setRenderTarget(previous);original.add(root);root.visible=visible
+     original.add(root);root.visible=visible
    }
  }
  function update(){

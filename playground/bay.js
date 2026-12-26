@@ -1,3 +1,5 @@
+import {panels} from './panels.js'
+import {makeFace} from './costumes.js'
 import {architecture} from './architecture.js'
 import {harborJobs,rotation} from './harbor-jobs.js'
 import {recycling} from './recycling.js'
@@ -19,10 +21,16 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
  const site=breakables(world,root,body)
  let owner
  function add(geo,c,x,y,z,w,h,d,angle=0,tilt=0){
+   if(owner?.split&&geo===cube&&!angle&&!tilt){
+     owner.split(x,y,z,w,h,d,(part,a,b,e,width,height,depth)=>{
+       instance(part,geo,c,a,b,e,width,height,depth,0,0)
+     })
+   }else instance(owner?.pick?.(x,y,z)||owner||site.at(x,z),geo,c,x,y,z,w,h,d,angle,tilt)
+ }
+ function instance(part,geo,c,x,y,z,w,h,d,angle,tilt){
    if(!batches.has(geo))batches.set(geo,[])
    dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.rotation.set(0,angle,tilt)
    dummy.updateMatrix()
-   const part=owner||site.at(x,z)
    if(!part)throw Error('Missing support at '+x+', '+z)
    batches.get(geo).push([dummy.matrix.clone(),new T.Color(c),part])
  }
@@ -43,13 +51,13 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
  function solid(kind,x,y,z,w,h,d,material='wood',hp=4,base){
    const b=body(0,x,y,z,w,h,d)
    owner=site.add(kind,b,null,material,hp)
-   if(base!==false)site.support(owner,base)
+   if(base!==false)site.support(owner,base?.pick?.(x,y,z)||base)
    if(h>.4)blocks.push({part:owner,box:new T.Box3().setFromCenterAndSize(new T.Vector3(x,y,z),new T.Vector3(w,h,d))})
    return owner
  }
  function floor(x,z,w,d,c){
    regions.push({x,z,w,d,c})
-   const cols=Math.ceil(w/4.5),rows=Math.ceil(d/4.5),dx=w/cols,dz=d/rows
+   const cols=Math.ceil(w/2),rows=Math.ceil(d/2),dx=w/cols,dz=d/rows
    for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
      const a=x-w/2+dx*(i+.5),b=z-d/2+dz*(j+.5)
      const g=group(root,a,0,b),wooden=c===wood
@@ -96,8 +104,17 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
    }
    ctx.fillStyle='white';ctx.font='900 62px sans-serif';ctx.fillText(title,256,70,accent?330:485)
    const map=new T.CanvasTexture(el);map.colorSpace=T.SRGBColorSpace
-   const board=new T.Mesh(new T.PlaneGeometry(w,w*96/512),new T.MeshBasicMaterial({map}))
-   board.position.set(x,y,z);root.add(board);owner.extras.push(board)
+   const material=new T.MeshBasicMaterial({map})
+   function section(part,a,b,e,width,height){
+     const geo=new T.PlaneGeometry(width,height),uv=geo.attributes.uv
+     for(let i=0;i<uv.count;i++){
+       uv.setXY(i,.5+(a-x+width*(uv.getX(i)-.5))/w,.5+(b-y+height*(uv.getY(i)-.5))/(w*96/512))
+     }
+     const board=new T.Mesh(geo,material)
+     board.position.set(a,b,e);root.add(board);part.extras.push(board)
+   }
+   if(owner.split)owner.split(x,y,z,w,w*96/512,.01,section)
+   else section(owner,x,y,z,w,w*96/512)
  }
  function tree(x,z,s=1){
    const part=solid('tree',x,1.4*s,z,.52*s,2.8*s,.52*s)
@@ -120,26 +137,43 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
    const face=group(root,x,1.65,z-.26)
    const skin=0xffb624
    egg(face,color,0,-.63,0,.4,.47,.33)
-   egg(face,skin,0,0,0,.49,.48,.47)
+   egg(face,skin,0,0,0,.503,.48,.483)
    for(const s of [-1,1]){
-     egg(face,ink,s*.18,.02,.435,.047,.085,.025)
      egg(face,skin,s*.38,-.47,.36,.13)
    }
-   egg(face,ink,0,-.12,.45,.11,.058,.018)
+   makeFace(face,egg)
    cyl(face,color,0,.32,0,.53,.2,.44)
    egg(face,color,0,.38,0,.46,.23,.46)
    egg(face,color,0,.27,.39,.45,.052,.32)
    egg(face,white,0,.4,.45,.105)
    clerks.push(face);owner.extras.push(face);owner=null
  }
+ let houseCount=0
  const trim=architecture({add,cube,block,ball,post})
  function house(x,z,w,d,h,c,roof,name='',open=false){
-   const front=z+d/2,back=z-d/2,walls=[],style=buildings.length%3
-   function wall(a,b,width,depth){
-     walls.push(solid('wall',a,h/2,b,width,h,depth,'stone',6))
-     block(c,a,h/2,b,width,h,depth)
+   const front=z+d/2,back=z-d/2,walls=[],style=houseCount++%3
+   function sections(kind,x,y,z,w,h,d,material,hp,base){
+     owner=panels(x,y,z,w,h,d,(...box)=>solid(kind,...box,material,hp,base))
+     return owner
    }
-   wall(x,back+.2,w,.4)
+   function wall(a,b,width,depth){
+     const grid=sections('wall',a,h/2,b,width,h,depth,'stone',6,false)
+     for(const {X,Y,Z,part} of grid.cells){
+       walls.push(part)
+       if(Y.lo===-Infinity)site.support(part)
+       else{
+         // The masonry can bridge a single hole. Wider gaps bring down the
+         // sections above them without pulling down the opposite wall.
+         part.supports=grid.cells.filter(cell=>cell.Y.hi===Y.lo&&
+           Math.abs(X.center-cell.X.center)<=X.size*1.01&&Math.abs(Z.center-cell.Z.center)<=Z.size*1.01)
+           .map(cell=>cell.part)
+         for(const below of part.supports)site.support(part,below)
+       }
+     }
+     block(c,a,h/2,b,width,h,depth)
+     return grid
+   }
+   const rear=wall(x,back+.2,w,.4)
    if(open){
      for(let i=-1;i<=1;i++){
        const a=x+i*w*.28
@@ -159,7 +193,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
      block(cream,x,.49,back+.44,w-.6,.89,.12)
      solid('sofa',x, .59,back+1.03,2.46,1.18,.92,'wood',4)
      trim.sofa(x,back+1.03,roof)
-     owner=walls[0]
+     owner=rear
      for(const s of [-1,1])for(let y=1.84;y<h-1;y+=3){
        block(cream,x+s*w*.31,y,back-.08,2,1.88,.18)
        block(0x58bee1,x+s*w*.31,y,back-.18,1.73,1.6,.08)
@@ -179,7 +213,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
          block(cream,side+s*.15,2.3,a,.09,1.66,.08)
          block(roof,side+s*.1,1.35,a,.32,.13,d*.26)
        }
-       solid('shelves',x+s*(w/2-1),1.1,z,1.3,2.2,d-2)
+       sections('shelves',x+s*(w/2-1),1.1,z,1.3,2.2,d-2,'wood',4)
        for(let i=0;i<3;i++)block(wood,x+s*(w/2-1),.6+i*.8,z,1.3,.14,d-2)
        trim.stock(name,x+s*(w/2-1),z,s)
        const a=x+s*(w/2-.91)
@@ -224,18 +258,22 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
      block(cream,x,.046,z+.53,2.72,.012,1.83)
      block(c,x,.055,z+.53,2.61,.01,1.7)
    }
-   const top=solid('roof',x,h+.22,z,w+.65,.44,d+.65,'stone',6,false)
-   buildings.push({x,z,w,d,c:roof,part:top})
-   top.supports=walls
-   for(const side of walls)site.support(top,side)
+   const top=sections('roof',x,h+.22,z,w+.65,.44,d+.65,'stone',6,false)
+   for(const {X,Z,part} of top.cells){
+     buildings.push({x:X.center,z:Z.center,w:X.size,d:Z.size,c:roof,part})
+     part.supports=walls
+     for(const side of walls)site.support(part,side)
+   }
    block(cream,x,h,z,w+.78,.3,d+.78)
    block(roof,x,h+.29,z,w+.68,.3,d+.68)
    if(!name){
-     const lintel=body(0,x,(h+2.76)/2,front-.2,2,h-2.76,.4)
-     lintel.piece=top;top.bodies.push(lintel)
+     sections('lintel',x,(h+2.76)/2,front-.2,2,h-2.76,.4,'stone',6,top)
      block(c,x,(h+2.76)/2,front-.2,2,h-2.76,.4)
-     const cap=body(0,x,h+.76,z,w-.46,.64,d-.56)
-     cap.piece=top;top.bodies.push(cap)
+     owner=top
+     top.split(x,h+.76,z,w-.46,.64,d-.56,(part,a,y,b,width,height,depth)=>{
+       const body=part.bodies[0],p=body.position
+       body.addShape(new Box(new Vec3(width/2,height/2,depth/2)),new Vec3(a-p.x,y-p.y,b-p.z))
+     })
      block(roof,x,h+.73,z,w-.46,.67,d-.56)
      trim.roofline(x,z,w,h,front,roof,c,style)
      solid('chimney',x-w*.24,h+1.6,z-.87,1,1.24,1,'stone',3,top)
@@ -243,9 +281,9 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
      block(cream,x-w*.24,h+2.25,z-.87,1.24,.23,1.24)
    }else{
      trim.shopRoof(name,x,front,w,h,roof)
-     solid('awning',x,h-.37,front+.72,w,.4,1.6,'wood',3,top)
+     sections('awning',x,h-.37,front+.72,w,.4,1.6,'wood',3,top)
      trim.canopy(name,x,front,w,h,roof)
-     solid('sign',x,h+.83,front+.34,6.45,1.45,.31,'metal',3,top)
+     sections('sign',x,h+.83,front+.34,6.45,1.45,.31,'metal',3,top)
      block(cream,x,h+.83,front+.34,6.45,1.45,.31)
      sign(name,x,h+.83,front+.51,6.18,ink)
    }
@@ -380,7 +418,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
    ball(0x8bda79,x,1+i%9*.6,z,6,3+i%9*.39,6)
  }
  owner=null
- // Keep the three instanced draw calls. Each breakable piece remembers its
+ // Keep the scenery batched by shape. Each breakable piece remembers its
  // own instance slots, including the fragments of painted ground surfaces.
  const hidden=new T.Matrix4().makeScale(0,0,0)
  for(const [geo,list] of batches){

@@ -6,6 +6,13 @@ const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isM
 const errors=[]
 p.on('pageerror',e=>errors.push(e.message))
 await p.setContent(fs.readFileSync('../TumbleBay.html','utf8'))
+await p.setViewportSize({width:320,height:568})
+await p.locator('#homeWardrobe').tap()
+await p.locator('[data-category=hat]').tap()
+assert.equal(await p.textContent('[data-category=hat] strong'),'Beanie')
+await p.locator('#clearLook').tap()
+await p.locator('#panelBack').tap()
+await p.setViewportSize({width:390,height:844})
 await p.locator('#playPier').click()
 await p.waitForTimeout(600)
 await p.screenshot({path:'../portrait.png'})

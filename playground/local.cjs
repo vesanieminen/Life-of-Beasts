@@ -719,6 +719,14 @@ const fs=require('fs'),{chromium}=require('playwright')
    check(score===3&&rim.world&&hoop.visible&&!panel.mark.visible,'rebuild keeps hoops')
    freePlay(-1)
    const {site,item,hull,recycle}=bay
+   check(site.land.every(p=>p.floor.w<=2&&p.floor.d<=2),'small street and dock panels')
+   const pavement=site.at(7,1)
+   stand(a,7,1.81);kick();kick();kick()
+   check(!pavement.hp&&site.land.filter(p=>!p.hp).length===1,'kick opens just one street panel')
+   reset()
+   const panels=site.pieces.filter(p=>['roof','wall','lintel','shelves','sign','awning'].includes(p.kind))
+   check(panels.every(p=>p.bodies[0].shapes.every(s=>Math.max(...s.halfExtents.toArray())<=1.201)),
+     'building panels at most 2.4m across')
    const door=site.pieces.find(p=>p.kind==='door')
    const {x,z}=door.g.position
    stand(a,-4,18)
@@ -737,12 +745,18 @@ const fs=require('fs'),{chromium}=require('playwright')
    keys.add('KeyW');run(60);keys.clear()
    check(a.pos.z<z-.65,'walk inside cottage')
    const roof=site.pieces.find(p=>p.kind==='roof')
+   const sections=panels.filter(p=>p.kind==='roof'&&p.supports===roof.supports)
+   const fixtures=sections.flatMap(p=>p.fixtures||[])
+   check(sections.length>1&&fixtures.some(b=>b.piece.kind==='sign'),'roof panels support shop sign')
+   smash(roof.supports[1]);smash(sections[1]);run(1)
+   check(panels.filter(p=>!p.hp).length===2&&roof.hp&&roof.supports[0].hp,'local wall and roof holes')
+   reset()
    for(const wall of roof.supports.slice(1))smash(wall)
-   run(1);check(roof.hp>0,'roof with one support')
+   run(1);check(sections.every(p=>p.hp),'roof with one support')
    // A blast can graze a roof before taking out its last support on the same tick.
    wreck.hit(roof.bodies[0],1,roof.g.position)
    smash(roof.supports[0]);run(1)
-   check(!roof.hp&&roof.fixtures.every(b=>!b.world),'roof and attached signs collapse')
+   check(sections.every(p=>!p.hp)&&fixtures.every(b=>!b.world),'roof and attached signs collapse')
    reset()
    const b=join(null,true)
    const lamps=site.pieces.filter(p=>p.kind==='lamp')
@@ -919,6 +933,41 @@ const fs=require('fs'),{chromium}=require('playwright')
    leave(b);freePlay()
    return 'Passed all 20 job layouts, shared rescue and fire crews, jumps, relays, bowling, pause, skip, rebuild, relocation, 9 delivery stops, express bonuses and 4 recycling locations'
  }
+ window.lookTests=()=>{
+   const check=(v,m)=>{if(!v)throw Error(m)}
+   const a=players[0],run=n=>{while(n--)tick()}
+   const rig=a.scene,find=(g,key)=>g.getObjectByName(key)
+   const eyes=rig.getObjectsByProperty('name','dot')
+   check(eyes.length===2&&eyes.every(m=>m.scale.x===m.scale.y&&m.material.color.getHex()===0),'black dots')
+   const plain=()=>find(rig,'hat').userData.item==='hat0'&&find(rig,'torso').material===find(rig,'skin').material
+   const face=name=>{
+     a.pose()
+     const lines=['relaxed','focused','happy','hurt','startled'].map(k=>find(rig,k))
+     check(a.expression===name&&lines.every(m=>m.visible===(m.name===name)),'single mouth stroke '+name)
+   }
+   reset();run(30);face('relaxed');check(plain(),'plain by default')
+   const mass=a.core.mass,count=world.bodies.length
+   const pick=i=>$('dressSeats').children[i].click()
+   const next=()=>$('clothes').firstElementChild.click()
+   menu.show('Wardrobe')
+   pick(0);next()
+   check(find(mascot,'hat').userData.item==='hat1'&&!plain(),'title outfit')
+   pick(1);next();next();next()
+   check(world.bodies.length===count&&a.core.mass===mass,'visual changes leave physics alone')
+   menu.show('')
+   const b=join(null,true)
+   const equipped=()=>find(b.scene,'hat').userData.item==='hat3'&&find(b.scene,'back').userData.item==='back1'
+   check(equipped()&&find(rig,'hat').userData.item==='hat1','dress a future seat')
+   a.fall(.6);b.fall(.6);run(20);face('hurt');b.pose()
+   check(a.doll.live&&b.doll.live&&equipped()&&b.limbs.every(l=>l.arm?l.cuff.visible:l.boot.visible),'ragdoll outfit')
+   freePlay(-1);run(10);check(equipped(),'city outfit')
+   startMatch();run(10);check(equipped(),'battle outfit')
+   freePlay();leave(b);check(equipped()&&join(null,true)===b&&equipped(),'seat reuse')
+   leave(b);menu.show('Wardrobe')
+   pick(1);$('clearLook').click();pick(0);$('clearLook').click();menu.show('')
+   reset();check(plain()&&world.bodies.length===count,'restore plain')
+   return 'Passed dot eyes, mouth strokes, plain defaults, title, preselected outfits, ragdolls, mode changes and rejoining'
+ }
  window.cleanup=()=>{
  navigator.getGamepads=()=>[]
  poll(6000)
@@ -937,6 +986,7 @@ await p.evaluate(()=>document.getElementById('playPier').click())
      throw Error(JSON.stringify({trades,reach}))
    console.log('Passed simultaneous punches, interrupted kick and obstacle checks for players and cargo')
  }
+ if(process.argv.includes('--looks'))return console.log(await p.evaluate(()=>lookTests()))
  if(process.argv.includes('--jobs'))return console.log(await p.evaluate(()=>jobTests()))
  if(process.argv.includes('--demolition'))return console.log(await p.evaluate(()=>demolitionTests()))
  if(process.argv.includes('--orbit'))return console.log(await p.evaluate(()=>orbitTests()))
@@ -957,6 +1007,7 @@ await p.evaluate(()=>document.getElementById('playPier').click())
  console.log(await p.evaluate(()=>orbitTests()))
  console.log(await p.evaluate(()=>demolitionTests()))
  console.log(await p.evaluate(()=>jobTests()))
+ console.log(await p.evaluate(()=>lookTests()))
  console.log('Passed bay delivery, star, parcel recovery, shared play, ferry, trampoline, water, mode switching')
  console.log('Passed four controllers, movement, grip disconnect, leave, rejoin, keyboard, model, jump, rotating carry, combo finishers, grab cooldown, hold timeout, arena scoring, draws, double jump, hoop, crate knockdown, player slide-off and XL crate jumps')
  }finally{await browser.close()}

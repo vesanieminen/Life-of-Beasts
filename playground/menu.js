@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id)
-export function makeMenu({renderer,previewArena,enter,pause,rebuild,recall,map,toggleArrows}){
+export function makeMenu({renderer,wardrobe,previewArena,enter,pause,rebuild,recall,map,toggleArrows}){
  const home=$('home'),panel=document.querySelector('aside'),setup=$('setup')
  const article=panel.querySelector('article')
  let screen='',parent='',dirty=true,focus=null
@@ -22,18 +22,21 @@ export function makeMenu({renderer,previewArena,enter,pause,rebuild,recall,map,t
    parent=previous;screen=name
    panel.hidden=!name
    $('heading').textContent=name==='Harbor map'?'Harbor map & jobs':name
-   $('panelBack').textContent=name==='Harbor map'&&!previous?'Resume play':'Back'
+   $('panelBack').textContent=name==='Wardrobe'?'Done':name==='Harbor map'&&!previous?'Resume play':'Back'
    $('pauseActions').hidden=name!=='Paused'
    $('guide').hidden=name!=='Controls'
    $('options').hidden=name!=='Settings'
    $('roster').hidden=name!=='Local players'
+   $('wardrobe').hidden=name!=='Wardrobe'
+   if(name==='Wardrobe')wardrobe.open()
    $('atlas').hidden=name!=='Harbor map'
    if(name==='Harbor map')map($('townMap'))
    $('panelBack').hidden=!name||name==='Paused'
    pause(!!name)
    article.scrollTop=0
    select(null)
-   if(name==='Harbor map')$('panelBack').focus({preventScroll:true})
+   if(name==='Wardrobe')$('clothes').firstElementChild.focus({preventScroll:true})
+   else if(name==='Harbor map')$('panelBack').focus({preventScroll:true})
    else if(name&&name!=='Controls')options()[0]?.focus({preventScroll:true})
  }
  function back(){
@@ -66,6 +69,8 @@ export function makeMenu({renderer,previewArena,enter,pause,rebuild,recall,map,t
  $('recall').onclick=()=>{recall();back()}
  $('pause').onclick=()=>show('Paused')
  $('homeHelp').onclick=$('help').onclick=()=>show('Controls')
+ $('homeWardrobe').onclick=()=>show('Wardrobe')
+ $('showWardrobe').onclick=()=>show('Wardrobe','Paused')
  $('homeSettings').onclick=()=>show('Settings')
  $('localNote').onclick=()=>show('Local players')
  $('arrows').onclick=toggleArrows
@@ -127,6 +132,10 @@ export function makeMenu({renderer,previewArena,enter,pause,rebuild,recall,map,t
        else if(k==='KeyH')show('Controls')
      }
    }else if(k==='Tab')navigate(e.shiftKey?-1:1,false)
+   else if(screen==='Wardrobe'&&(k==='ArrowLeft'||k==='ArrowRight')){
+     const dx=k==='ArrowLeft'?-1:1
+     if(!wardrobe.step(document.activeElement,dx))navigate(dx,false)
+   }
    else if((k==='ArrowDown'||k==='ArrowUp')&&e.target.tagName!=='SELECT')navigate(k==='ArrowDown'?1:-1,false)
    else if(k==='Enter'||k==='Space'){
      if(e.target.tagName==='SELECT')return true
@@ -147,6 +156,7 @@ export function makeMenu({renderer,previewArena,enter,pause,rebuild,recall,map,t
    const el=options().find(e=>e===document.activeElement)||options()[0]
    if(!el)return
    if(dx){
+     if(screen==='Wardrobe'&&wardrobe.step(el,dx))return
      if(el.tagName==='SELECT'){
        el.selectedIndex=(el.selectedIndex+el.length+dx)%el.length
        el.dispatchEvent(new Event('change'))
@@ -163,6 +173,6 @@ export function makeMenu({renderer,previewArena,enter,pause,rebuild,recall,map,t
  return {atHome,open,show,key,pad,roster,get speed(){return speed.value/100},
    canJoin:()=>atHome()&&(!screen||screen==='Local players'),
    redraw(){dirty=true},
-   draw(fn){if(dirty){fn(renderer,innerWidth/innerHeight);dirty=false}}
+   draw(fn){if(dirty&&screen!=='Wardrobe'){fn(renderer,innerWidth/innerHeight);dirty=false}}
  }
 }
