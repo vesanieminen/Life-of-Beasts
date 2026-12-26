@@ -1,5 +1,5 @@
 # Life of Beasts
-Explore Tumble Bay with one to four local players. The title menu offers **Open World**, **Practice Pier** and **Local Matches**.
+Explore Tumble Bay with one to four local players. The title menu offers **Open World**, **Practice Pier** and **Battle Mode**.
 
 Open TumbleBay.html in a desktop browser with WebGL 2. Press H for controls. See [Motion direction](Motion.md) for current physics decisions and [Field notes](FieldNotes.md) for historical observations. Start with [Handoff](HANDOFF.md) and [Roadmap](ROADMAP.md) for current status and priorities.
 
@@ -13,9 +13,23 @@ Choose a mode with a click, a tap, the arrow keys and Enter, or the gamepad D-pa
 
 Explore the waterfront, walk through the market and rescue station, bounce onto roofs and cross the northern bridge to the lighthouse. Find 15 gold stars together. On the south shore, a ferry runs between the east and west docks. Walk aboard from either side. It waits five seconds at each stop and carries loose cargo.
 
-For the first optional delivery, walk straight toward the gold parcel. Hold both grips to pick it up, keep walking to the turquoise ring in front of Rescue and release both grips. A settled delivery pays the team 25 coins. The parcel is ready there for the next stop. The route loops through the promenade, Rescue, Market, Surf Club and both docks. Players can drop and hand off the parcel. Water returns it to its pickup point. Pause and choose **Return parcel to pickup** to recover a misplaced parcel once everyone has let go.
+### Harbor jobs
 
-Press Tab or D-pad up, or tap the objective to see the harbor map. The small map keeps north up. The white arrow shows your camera heading. Drag the scene or use the right stick to look around. The arrow-key player uses comma and period. Stars and coins are shared session scores. Resetting with R, starting another mode or reloading starts a fresh session.
+Press **Tab**, use **D-pad up** or tap **Jobs** to open the harbor map and job board. Follow the pink markers. The board shuffles all five activities before repeating one. Each activity has four different routes. Complete one for shared coins and the next starts automatically. **Next job** skips the current activity without a payout. **Pause jobs** hides the featured activity and freezes its timer and progress. Deliveries and recycling remain available.
+
+| Job | What to do | Shared reward |
+|---|---|---:|
+| Duck patrol | Approach three ducklings and lead them to the big duck in a captain’s hat. Split the flock between players or lead several at once. If you fall in the sea, your followers return to their starting spots. | 40 coins |
+| Bucket brigade | Fill up at the blue hydrant. Stand near a fire and face it to spray automatically. Each player gets two sprays. Refill or ask a teammate to handle the third fire. | 45 coins |
+| Sky hoops | Jump into all three pink hoops in any order. Double jump for the highest one. | 35 coins |
+| Harbor dash | Run through five gates in order. The clock starts at the first gate. Teammates can run separate legs. Finish even if the bonus timer expires. | 30 coins plus 15 for beating the clock |
+| Beach bowling | Find a beach ball at a white dot on the map. Kick, throw or roll it into two sets of pins in sequence. Release it before it reaches the target. | 35 coins |
+
+### Parcel delivery
+
+For the first optional delivery, walk straight toward the gold parcel. Hold both grips to pick it up, keep walking to the turquoise ring in front of Rescue and release both grips. A settled delivery pays the team 25 coins. The parcel is ready there for the next stop. After the first trip, destinations shuffle among the promenade, Rescue, Market, Surf Club, both docks, the Garage, the lighthouse and West Beach. Every second trip is an express delivery. Finish within 20 seconds of picking up the parcel for 10 extra coins. You still earn the base 25 coins if you arrive late. Players can drop and hand off the parcel. Water returns it to its pickup point. Pause and choose **Return parcel to pickup** to recover a misplaced parcel once everyone has let go.
+
+The small map keeps north up. The white arrow shows your camera heading. Drag the scene or use the right stick to look around. The arrow-key player uses comma and period. Stars and coins are shared session scores. Resetting with R, starting another mode or reloading starts a fresh session.
 
 ### Smash, recycle and rebuild
 
@@ -25,9 +39,9 @@ In **Open World** and **Practice Pier**, punch a target, throw something heavy o
 - On the pier, break a climbing platform or knock out a hoop post. Once the rim comes down, throwing a ball through the gap no longer scores.
 - Trim and small decorations break with their supporting piece. The sky, water and game markers stay in place. Broken balls, crates and the parcel come back after six seconds. If the original landing spot is gone, the game looks for surviving ground.
 
-**Garage recycling** is a repeatable job in Open World. Walk into the bright green nuts left by wreckage. Everyone shares the three scrap slots. Once they're full, any player can step into the lime ring in front of the Garage to earn **30 coins** for the team. Open the harbor map to check the count and find the ring. While someone carries the parcel, the delivery takes priority on the objective display.
+**Recycling** is a repeatable job in Open World. Walk into the bright green nuts left by wreckage. Everyone shares the three scrap slots. Once they're full, any player can step into the lime ring to earn **30 coins** for the team. Start at the Garage. Later batches rotate among the Garage, Market, Surf Club and West Dock. Open the harbor map to check the count and find the ring. While someone carries the parcel, the delivery takes priority on the objective display.
 
-Choose **Pause → Rebuild area · Keep score** to restore the scenery, restock the pads and bring everyone back to the start empty-handed. The team keeps its collected scrap, coins, stars, delivery stop and hoop score. The parcel returns to its current pickup. **R** clears the session and starts over.
+Choose **Pause → Rebuild area · Keep score** to restore the scenery, restock the pads and bring everyone back to the start empty-handed. The team keeps its completed job steps, collected scrap, coins, stars, delivery stop and hoop score. Refill water packs and pick up any unreturned ducklings again after a rebuild. The parcel returns to its current pickup. **R** clears the session and starts over.
 
 ### Movement and Practice Pier
 
@@ -99,18 +113,18 @@ Cover blocks shots. A pickup returns after nine seconds if the platform survives
 
 Click or tap the game or press a keyboard key to unlock audio if your browser blocks automatic playback. The speaker button mutes the mix. Open **Settings** from the title or pause menu to change music, effects and harbor levels independently. **Mute music** silences only the soundtrack. The yellow next-track button skips to the next instrumental. The playlist cycles through *Boardwalk Bounce*, *Whirlwind Swing* and *Skyline Surf*. Preferences persist when browser storage is available. The standalone HTML includes all audio.
 
-## Local matches
+## Battle Mode
 
-Select **Local Matches** on the title screen or **Matches** during play to compete on one device. Connect the controllers first and press Start on each. Starting solo adds an arrow-key opponent for a second person. Pick first to 1, 3, 5, 7 or 10 points and 45, 90, 180 seconds or unlimited time. The sole survivor wins a point. Simultaneous elimination and timeout score zero. After elimination your camera follows a survivor. The gold **Spectating** label shows their player number until the next round. Changing the roster restarts the round and departing players lose their points. R resets the match. After a win Start also rematches. Select Matches → Practice Pier to return to the pier.
+Select **Battle Mode** on the title screen or during play to compete on one device. Connect the controllers first and press Start on each. Starting solo adds an arrow-key opponent for a second person. Pick first to 1, 3, 5, 7 or 10 points and 45, 90, 180 seconds or unlimited time. The sole survivor wins a point. Simultaneous elimination and timeout score zero. After elimination your camera follows a survivor. The gold **Spectating** label shows their player number until the next round. Changing the roster restarts the round and departing players lose their points. R resets the match. After a win Start also rematches. Select Battle Mode → Practice Pier to return to the pier.
 
-Pick a **Game** on any of the 18 maps.
+**Smash** is selected by default. Change **Game** to try any of the four rules on all 18 maps.
 
 | Game | How to win |
 |---|---|
+| Smash | Knock everyone else into the sea. No timed hazards are added to the arena. |
 | Meteor Shower | Dodge the red circles. A meteor blasts a hole in the floor and flings nearby players. Be the last survivor. |
 | Hot Potato | Get close to a rival to pass the bomb. The 14-second fuse keeps counting down after a pass. The holder is out when it explodes. Survive the last blast. |
 | Crown Rush | Follow the gold arrow and collect the crown. Hit or grab its wearer to steal it. Wear it for a total of 12 seconds in one round or be the last survivor. |
-| Smash | Knock everyone else into the sea. No timed hazards are added to the arena. |
 
 **Break the arena.** Punch or kick cover, moving machinery and cargo. With no target in front, a kick hits the floor ahead. Watch for cracks. A hard throw can smash a panel, leaving a hole where a rival was standing. Even clouds can break. The arena rebuilds every round. The distant scenery around the battle arenas stays decorative.
 

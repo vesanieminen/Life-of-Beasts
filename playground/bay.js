@@ -1,3 +1,5 @@
+import {architecture} from './architecture.js'
+import {harborJobs,rotation} from './harbor-jobs.js'
 import {recycling} from './recycling.js'
 import {breakables} from './breakables.js'
 import {skyRoute} from './clouds.js'
@@ -73,13 +75,33 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
    const ctx=el.getContext('2d')
    ctx.fillStyle='#'+c.toString(16).padStart(6,'0')
    ctx.fillRect(0,0,512,96);ctx.fillStyle='white';ctx.textAlign='center'
-   ctx.font='900 62px sans-serif';ctx.fillText(title,256,70,485)
+   const accent={RESCUE:'#ed443b',GARAGE:'#ffb641',MARKET:'#39d6ac','SURF CLUB':'#30c5ff'}[title]
+   if(accent){
+     ctx.fillStyle=accent
+     for(const a of [46,466]){
+       ctx.beginPath();ctx.arc(a,48,29,0,Math.PI*2);ctx.fill()
+       ctx.save();ctx.translate(a,48);ctx.fillStyle='white'
+       if(title==='RESCUE'){ctx.fillRect(-6,-18,12,36);ctx.fillRect(-18,-6,36,12)}
+       if(title==='MARKET'){ctx.fillRect(-15,-4,30,18);ctx.fillRect(-19,-8,38,5);ctx.fillRect(-8,-16,16,6)}
+       if(title==='SURF CLUB'){
+         ctx.beginPath();ctx.moveTo(-20,5);ctx.bezierCurveTo(-3,6,0,-23,18,-11);ctx.bezierCurveTo(-4,-7,8,7,18,8);ctx.lineTo(-20,12);ctx.fill()
+       }
+       if(title==='GARAGE'){
+         ctx.fillRect(-18,-4,36,13);ctx.fillRect(-10,-12,20,11)
+         for(const d of [-11,11]){ctx.beginPath();ctx.arc(d,10,5,0,Math.PI*2);ctx.fill()}
+       }
+       ctx.restore()
+     }
+     ctx.fillRect(82,6,348,3);ctx.fillRect(82,87,348,3)
+   }
+   ctx.fillStyle='white';ctx.font='900 62px sans-serif';ctx.fillText(title,256,70,accent?330:485)
    const map=new T.CanvasTexture(el);map.colorSpace=T.SRGBColorSpace
    const board=new T.Mesh(new T.PlaneGeometry(w,w*96/512),new T.MeshBasicMaterial({map}))
    board.position.set(x,y,z);root.add(board);owner.extras.push(board)
  }
  function tree(x,z,s=1){
-   solid('tree',x,1.4*s,z,.52*s,2.8*s,.52*s)
+   const part=solid('tree',x,1.4*s,z,.52*s,2.8*s,.52*s)
+   blocks.push({part,box:new T.Box3().setFromCenterAndSize(new T.Vector3(x,3.35*s,z),new T.Vector3(3.55*s,3.56*s,2.38*s))})
    post(wood,x,1.23*s,z,.26*s,2.46*s)
    for(const [dx,y,c] of [[-.7,2.6,0x24ad65],[.72,2.9,0x47c963],[0,3.8,0x86d450]])
      ball(c,x+dx*s,y*s,z,1.23*s,1.46*s,1.28*s)
@@ -110,17 +132,34 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
    egg(face,white,0,.4,.45,.105)
    clerks.push(face);owner.extras.push(face);owner=null
  }
+ const trim=architecture({add,cube,block,ball,post})
  function house(x,z,w,d,h,c,roof,name='',open=false){
-   const front=z+d/2,back=z-d/2,walls=[]
+   const front=z+d/2,back=z-d/2,walls=[],style=buildings.length%3
    function wall(a,b,width,depth){
      walls.push(solid('wall',a,h/2,b,width,h,depth,'stone',6))
      block(c,a,h/2,b,width,h,depth)
    }
    wall(x,back+.2,w,.4)
    if(open){
-     block(ink,x,1.5,back+.44,w*.45,1.7,.12)
-     sign('TUMBLE BAY',x,1.55,back+.52,w*.42,sea)
+     for(let i=-1;i<=1;i++){
+       const a=x+i*w*.28
+       block(cream,a,2.46,back,2.32,1.64,.18)
+       block(0x278abc,a,2.46,back-.11,2.08,1.4,.09)
+       block(cream,a,2.46,back-.17,.13,1.41,.08)
+       block(cream,a,2.46,back-.17,2.09,.12,.08)
+     }
+     block(roof,x,.49,back,w,.98,.17)
+     const panel={RESCUE:'FIRST AID',MARKET:'FRESH TODAY',GARAGE:'PIT STOP','SURF CLUB':'CATCH A WAVE'}[name]
+     block(cream,x,2.14,back+.44,w*.5,1.4,.12)
+     sign(panel,x,2.14,back+.52,w*.47,roof)
+     for(let i=0;i<5;i++)block(roof,x,.19+i*.18,back+.44,w-.8,.14,.12)
+     for(const s of [-1,1])block(cream,x+s*w*.31,2,back+.5,.25,h-.08,.21)
    }else{
+     trim.inside(x,2.14,back+.43,roof)
+     block(cream,x,.49,back+.44,w-.6,.89,.12)
+     solid('sofa',x, .59,back+1.03,2.46,1.18,.92,'wood',4)
+     trim.sofa(x,back+1.03,roof)
+     owner=walls[0]
      for(const s of [-1,1])for(let y=1.84;y<h-1;y+=3){
        block(cream,x+s*w*.31,y,back-.08,2,1.88,.18)
        block(0x58bee1,x+s*w*.31,y,back-.18,1.73,1.6,.08)
@@ -129,23 +168,45 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
    for(const s of [-1,1]){
      wall(x+s*(w/2-.2),z,.4,d)
      if(open){
+       // Clerestory windows and a painted plinth along the side streets.
+       const side=x+s*w*.5
+       block(roof,side,.43,z,.14,.86,d)
+       for(let i=-1;i<=1;i++){
+         const a=z+i*d*.295
+         block(cream,side,2.3,a,.17,1.88,d*.24)
+         block(0x2a88ac,side+s*.09,2.3,a,.075,1.62,d*.21)
+         block(0x74d9ee,side+s*.13,2.69,a,.06,.74,d*.207)
+         block(cream,side+s*.15,2.3,a,.09,1.66,.08)
+         block(roof,side+s*.1,1.35,a,.32,.13,d*.26)
+       }
        solid('shelves',x+s*(w/2-1),1.1,z,1.3,2.2,d-2)
        for(let i=0;i<3;i++)block(wood,x+s*(w/2-1),.6+i*.8,z,1.3,.14,d-2)
-       for(let i=0;i<4;i++)block(i%2?gold:red,x+s*(w/2-1),1.78,z+i-1.6,.68,.58,.68)
+       trim.stock(name,x+s*(w/2-1),z,s)
+       const a=x+s*(w/2-.91)
+       wall(a,front-.2,1.81,.4)
+       trim.shopWall(name,a,front,h,roof,s)
      }else{
+       for(const end of [-1,1])block(cream,x+s*w*.5,h*.5,z+end*(d/2-.14),.25,h,.32)
        for(let y=1.84;y<h-1;y+=3)for(let k=-1;k<=1;k++){
          block(cream,x+s*(w/2+.03),y,z+k*d*.29,.14,1.92,1.65)
-         block(0x48a6cc,x+s*(w/2+.11),y,z+k*d*.29,.08,1.62,1.33)
+         const a=x+s*(w/2+.11),b=z+k*d*.29
+         block(0x48a6cc,a,y,b,.08,1.62,1.33)
+         block(cream,a+s*.04,y,b,.08,.08,1.33)
+         block(cream,a+s*.04,y,b,.08,1.62,.08)
+         block(roof,a+s*.06,y-.91,b,.26,.16,1.79)
        }
        const a=x+s*(w/4+.5)
        wall(a,front-.2,w/2-1,.4)
        block(cream,a,.26,front-.18,w/2-1,.52,.52)
+       for(let i=0;i<5;i++)block(cream,x+s*(w*.5-.3),h-.23-i*.54,front+.01,.47,.23,.13)
+       for(let y=.8;y<h-.2;y+=.38)block(c,a,y,front,w/2-1,.065,.09)
        for(let y=1.84;y<h-1;y+=3){
          block(white,a,y,front+.06,1.94,1.94,.18)
          block(0x409eca,a,y,front+.16,1.64,1.64,.1)
          block(0x8be4f3,a,y+.35,front+.22,1.59,.78,.05)
          block(cream,a,y,front+.26,.12,1.72,.05)
          block(cream,a,y-.96,front+.24,2.16,.19,.39)
+         trim.windowBox(a,y,front,roof,style)
        }
      }
    }
@@ -155,8 +216,14 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
      block(roof,x,1.31,front+.14,1.65,2.62,.12)
      block(0x75dbea,x,1.95,front+.22,1.15,.84,.04)
      ball(gold,x+.55,1.1,front+.24,.11)
+     trim.doorstep(x,front,roof)
    }
    owner=null;block(cream,x,.014,z,w,.03,d)
+   if(!open){
+     block(roof,x,.035,z+.53,2.95,.016,2.03)
+     block(cream,x,.046,z+.53,2.72,.012,1.83)
+     block(c,x,.055,z+.53,2.61,.01,1.7)
+   }
    const top=solid('roof',x,h+.22,z,w+.65,.44,d+.65,'stone',6,false)
    buildings.push({x,z,w,d,c:roof,part:top})
    top.supports=walls
@@ -170,16 +237,14 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
      const cap=body(0,x,h+.76,z,w-.46,.64,d-.56)
      cap.piece=top;top.bodies.push(cap)
      block(roof,x,h+.73,z,w-.46,.67,d-.56)
+     trim.roofline(x,z,w,h,front,roof,c,style)
      solid('chimney',x-w*.24,h+1.6,z-.87,1,1.24,1,'stone',3,top)
      block(c,x-w*.24,h+1.4,z-.87,1,1.6,1)
      block(cream,x-w*.24,h+2.25,z-.87,1.24,.23,1.24)
    }else{
+     trim.shopRoof(name,x,front,w,h,roof)
      solid('awning',x,h-.37,front+.72,w,.4,1.6,'wood',3,top)
-     for(let i=0;i<13;i++){
-       const a=x+(i-6)*w/13
-       block(i%2?white:roof,a,h-.37,front+.72,w/13,.17,1.6)
-       block(i%2?white:roof,a,h-.59,front+1.46,w/13,.47,.12)
-     }
+     trim.canopy(name,x,front,w,h,roof)
      solid('sign',x,h+.83,front+.34,6.45,1.45,.31,'metal',3,top)
      block(cream,x,h+.83,front+.34,6.45,1.45,.31)
      sign(name,x,h+.83,front+.51,6.18,ink)
@@ -216,11 +281,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
    const x=43*Math.cos(i*13.9),z=16+11*Math.abs(Math.sin(i*3.1))
    if(Math.abs(x)>6.7)ball(i%2?0xf9bf7e:cream,x,.02,z,.06+i%4*.06,.047,.09)
  }
- const rescue=house(0,-13,10,7,4.3,0xffdca2,red,'RESCUE',true)
- for(const x of [-4,4]){
-   solid('cross',x,1.6,-9.41,.72,.72,.14,'wood',2,rescue)
-   block(red,x,1.6,-9.41,.7,.23,.12);block(red,x,1.6,-9.41,.23,.72,.12);owner=null
- }
+ house(0,-13,10,7,4.3,0xffdca2,red,'RESCUE',true)
  house(-18,-11,11,8,4,0xffbc47,sea,'MARKET',true)
  for(const s of [-1,1]){
    solid('fruit stand',-18+s*3.6,.44,-6.34,1.78,.85,1.58)
@@ -235,7 +296,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
  const paint=[0xff9f73,0x8fe7cb,0xf5c673,0xf89aaa,0x9bc7ff,0xffe6a2]
  for(let i=0;i<6;i++)house(-36+i*12,-29,8,6,4+(i%3)*1.5,paint[i],[red,sea,ink][i%3])
  for(const s of [-1,1])for(let i=0;i<3;i++)house(s*40,-17+i*12,6,7,4+i,paint[i+1],[sea,red,ink][i])
- for(const [x,z] of [[-26,9],[-28,-9],[-10,-13],[9,-14],[27,-10],[27,10],[9,9],[-9,9],[-40,18],[39,19],[-11,22],[12,21],[-25,-28],[7,-29],[17,-27],[-6,-27],[-42,-27]])tree(x,z,1+(x*x%7)*.07)
+ for(const [x,z] of [[-26,9],[-28,-9],[-10,-13],[9,-14],[27,-10],[27,10],[9,9],[-9,9],[-40,18],[39,19],[-11,22],[12,21],[-29,-26],[6,-29],[18,-28],[-6,-27],[-42,-27]])tree(x,z,1+(x*x%7)*.07)
  for(let i=0;i<90;i++){
    const x=41*Math.sin(i*37),z=-13+5*Math.sin(i*29)
    if(Math.abs(x)<6||Math.abs(x)>29||Math.abs(Math.abs(x)-18)<6)continue
@@ -281,7 +342,8 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
  ball(red,12,14.14,-51,1.61,.91,1.61)
  owner=null;tree(6,-48);tree(18,-52)
  for(const [x,z] of [[-32,21],[-17,18],[18,23],[34,21]]){
-   solid('parasol',x,1.4,z,.22,2.8,.22,'wood',2)
+   const part=solid('parasol',x,1.4,z,.22,2.8,.22,'wood',2)
+   blocks.push({part,box:new T.Box3().setFromCenterAndSize(new T.Vector3(x,2.69,z),new T.Vector3(3.54,.8,3.54))})
    post(wood,x,1.4,z,.08,2.8)
    for(let i=0;i<10;i++){
      const a=i*Math.PI/5
@@ -356,7 +418,8 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
  const stops=[
    {x:0,z:14,name:'Promenade'},{x:0,z:-7,name:'Rescue'},
    {x:-18,z:-5,name:'Market'},{x:18,z:14,name:'Surf Club'},
-   {x:23,z:38,name:'East Dock'},{x:-21,z:38,name:'West Dock'}
+   {x:23,z:38,name:'East Dock'},{x:-21,z:38,name:'West Dock'},
+   {x:12,z:-46,name:'Lighthouse'},{x:21,z:-5,name:'Garage'},{x:-32,z:18,name:'West Beach'}
  ]
  const parcel=group(root)
  box(parcel,0xffa517,0,0,0,1,.97,1,.085)
@@ -367,6 +430,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
    box(parcel,white,.24,.11,s*.534,.2,.04,.02)
  }
  const item=loose(parcel,body(1.3,0,.56,14,1,1,1),0,14)
+ const jobs=harborJobs({root,site,cargo,group,mesh,box,cyl,egg})
  const goal=group(root)
  const ring=mesh(goal,new T.RingGeometry(1.75,2,56),0x00d7b4,0,.075,0)
  ring.rotation.x=-Math.PI/2
@@ -384,8 +448,15 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
  }
  mount(false)
  let deliveries=0,collected=0,time=0,held=false,picked=false
- let goalDirty=false
- const origin=()=>stops[deliveries%stops.length],destination=()=>stops[(deliveries+1)%stops.length]
+ let goalDirty=false,from,to,draw,elapsed=0,expressCoins=0,preferJob=false
+ const origin=()=>from,destination=()=>to
+ const express=()=>deliveries%2===1
+ const seconds=()=>Math.max(0,20-Math.floor(elapsed))
+ function nextStop(){
+   from=to
+   to=draw()
+   elapsed=0
+ }
  function recall(place){
    if(held)return
    const s=origin(),v=site.safe(s.x,s.z,item)
@@ -399,7 +470,12 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
    if(v)goal.position.set(v.x,0,v.z)
  }
  function reset(place,keep){
-   if(!keep){deliveries=collected=0;stars.forEach(({m})=>m.visible=true)}
+   if(!keep){
+     preferJob=false;deliveries=collected=elapsed=expressCoins=0;stars.forEach(({m})=>m.visible=true)
+     from=stops[0];to=stops[1]
+     draw=rotation(stops,to)
+   }
+   jobs.reset(keep)
    recycle.reset(keep)
    time=0;held=picked=false
    place(hull,16.5,-.35,38.85)
@@ -427,7 +503,10 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
        break
      }
    }
+   jobs.update(players,dt,time,fx,announce)
    recycle.update(players,time,fx,announce)
+   if(!recycle.ready)preferJob=false
+   if(express()&&(picked||elapsed>0))elapsed+=dt
    if(!item.world){held=picked=false;return}
    held=players.some(p=>p.limbs.some(l=>l.item===item))
    if(held)picked=true
@@ -435,8 +514,10 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
    if(v.y<-1.05&&!held){recall(players[0].place);announce('Parcel returned to '+origin().name)}
    if(goal.visible&&picked&&!held&&v.y<1.3&&v.y>.22&&Math.hypot(t.x-v.x,t.z-v.z)<2&&item.velocity.length()<2.3){
      fx.burst(v,'score',1.6);sound('bell',.36)
-     announce(destination().name+' delivered!  +25 coins')
-     deliveries++;recall(players[0].place)
+     const bonus=express()&&seconds()?10:0
+     expressCoins+=bonus
+     announce(destination().name+' delivered!  +'+(25+bonus)+' coins')
+     deliveries++;nextStop();recall(players[0].place)
    }
  }
  function pose(players){
@@ -452,14 +533,16 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
      clerk.position.y=1.65+.045*Math.sin(time*3+v.x)
    }
    for(const {m,y,x} of stars)if(m.visible){m.rotation.y=time*2+x;m.position.y=y+.13*Math.sin(time*3+x)}
-   pointer.visible=!!item.world||recyclingTrip()
+   pointer.visible=!!item.world||recyclingTrip()||onJob()
    const t=target()
-   pointer.position.set(t.x,(held||recyclingTrip()?2.45:(t.y||0)+1.38)+.16*Math.sin(time*4),t.z)
-   tip.material=held?ring.material:recyclingTrip()?greenMarker:parcelMarker
+   pointer.position.set(t.x,(onJob()?jobs.offer.id==='hoops'?6.6:4.15:held||recyclingTrip()?2.45:(t.y||0)+1.38)+.16*Math.sin(time*4),t.z)
+   tip.material=held?ring.material:recyclingTrip()?greenMarker:onJob()?jobMarker:parcelMarker
  }
  const parcelMarker=tip.material,greenMarker=new T.MeshStandardMaterial({color:0x9bfd43})
- function recyclingTrip(){return !held&&recycle.ready}
- function target(){return held?goal.position:recycle.ready?recycle.zone.position:!item.world?origin():item.position}
+ const jobMarker=new T.MeshStandardMaterial({color:0xff4b91})
+ function onJob(){return !held&&!recyclingTrip()&&jobs.active&&!!jobs.target}
+ function recyclingTrip(){return !held&&recycle.ready&&!(preferJob&&jobs.active)}
+ function target(){return held?goal.position:recyclingTrip()?recycle.zone.position:onJob()?jobs.target:!item.world?origin():item.position}
  function cameraDistance(aim,dir,dist){
    const ray=new T.Ray(aim,dir),hit=new T.Vector3()
    for(const {part,box} of blocks)if(part.hp&&ray.intersectBox(box,hit))dist=Math.min(dist,Math.max(.66,hit.distanceTo(aim)-.22))
@@ -491,8 +574,10 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
      }else dot({x,z},1.35,'#fff6b0')
    }
    recycle.radar(dot)
+   if(item.world)dot(item.position,2.05,'#ffb314')
+   jobs.radar(dot)
    const t=target()
-   dot(t,3.9,'#213558');dot(t,2.85,held?'#00ffda':recycle.ready?'#a8ff37':'#ffb314')
+   dot(t,3.9,'#213558');dot(t,2.85,held?'#00ffda':recyclingTrip()?'#a8ff37':onJob()?'#ff82b7':'#ffb314')
  }
  function map(canvas,players){
    const c=canvas.getContext('2d')
@@ -508,25 +593,40 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
    }
    for(const [text,x,z] of [['Lighthouse',12,-58],['Garage',18,-15],['Market',-18,-14],
      ['Rescue',0,-16],['Surf Club',18,7],['Promenade',-17,20],['East Dock',25,48],
-     ['West Dock',-23,48],['Ferry',1,46],['N ↑',-50,-55]]){
+     ['West Beach',-33,14],['West Dock',-23,48],['Ferry',1,46],['N ↑',-50,-55]]){
      if(text!=='Ferry'||boat.hp)label(text,x,z)
    }
-   label('Recycle',recycle.zone.position.x,recycle.zone.position.z+3.9)
+   if(recycle.zone.visible)label('Recycle',recycle.zone.position.x,recycle.zone.position.z+4.4)
    for(const p of players){
      c.fillStyle=p.color;c.strokeStyle='white';c.lineWidth=.42
      c.beginPath();c.arc(p.pos.x,p.pos.z,1.66,0,Math.PI*2);c.fill();c.stroke()
      label('P'+(p.slot+1),p.pos.x,p.pos.z-2.65)
    }
-   return recyclingTrip()?'3 scrap  →  Garage recycling':origin().name+'  →  '+destination().name
+   return origin().name+'  →  '+destination().name
  }
  function broken(part,point){
    recycle.broken(part,point)
+   if(part.floor)jobs.damage()
    if(part.floor&&part===site.at(goal.position.x,goal.position.z))goalDirty=true
  }
- return {site,recycle,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
+ return {site,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
    get held(){return held},
-   get score(){return collected+' / '+stars.length+'  ★　'+(deliveries*25+recycle.coins)+' coins'+(recycle.stock?' · '+recycle.stock+'/3 scrap':'')},
-   get job(){return recyclingTrip()?'Recycle at Garage':!item.world?'Replacing parcel…':held?'Drop in the ring at '+destination().name:'Pick up the parcel'},
+   get destination(){return goal.position},
+   get score(){return collected+' / '+stars.length+'  ★　'+(deliveries*25+expressCoins+recycle.coins+jobs.coins)+' coins'+(recycle.stock?' · '+recycle.stock+'/3 scrap':'')},
+   get express(){return express()&&seconds()},
+   selectJob(action){
+     if(action==='toggle'||!jobs.active)jobs.toggle()
+     if(action==='next')jobs.next()
+     preferJob=jobs.active
+   },
+   get recyclingTrip(){return recyclingTrip()},
+   get onJob(){return onJob()},
+   get job(){
+     if(held)return 'Drop at '+destination().name+(this.express?' · '+seconds()+'s':'')
+     if(recyclingTrip())return 'Recycle at '+recycle.stop
+     if(jobs.active)return jobs.task
+     return item.world?'Pick up the parcel':'Replacing parcel…'
+   },
    distance(p){const t=target();return Math.round(Math.hypot(t.x-p.pos.x,t.z-p.pos.z))}
  }
 }

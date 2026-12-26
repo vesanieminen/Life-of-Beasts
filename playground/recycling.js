@@ -1,3 +1,4 @@
+import {rotation} from './harbor-jobs.js'
 import * as T from 'three'
 import {sound} from './audio.js'
 
@@ -5,7 +6,10 @@ import {sound} from './audio.js'
 // parcel ring, so it remains usable even if the team smashes the machine.
 export function recycling({root,site,group,mesh}){
  const lime=0x9bfd43,green=0x007454,white=0xfaffdf
- const zone=group(root,14.7,.085,-5.45)
+ const garage={name:'Garage',x:14.7,z:-5.45}
+ const stops=[garage,{name:'Market',x:-26,z:-5},{name:'Surf Club',x:23,z:14},{name:'West Dock',x:-21,z:31}]
+ let stop=garage,draw
+ const zone=group(root,stop.x,.085,stop.z)
  function band(inner,outer,color){
    const ring=mesh(zone,new T.RingGeometry(inner,outer,48),color,0,0,0)
    ring.rotation.x=-Math.PI/2;ring.castShadow=false
@@ -34,8 +38,8 @@ export function recycling({root,site,group,mesh}){
  let stock=0,runs=0
  const pending=[]
  function reset(keep){
-   if(!keep)stock=runs=0
-   pending.length=0;zone.visible=true;zone.position.set(14.7,.085,-5.45)
+   if(!keep){stock=runs=0;stop=garage;draw=rotation(stops,garage)}
+   pending.length=0;zone.visible=true;zone.position.set(stop.x,.085,stop.z)
    for(const g of pool)g.visible=false
  }
  function broken(part,point){
@@ -69,7 +73,7 @@ export function recycling({root,site,group,mesh}){
      if(stock>=3||!players.some(p=>p.pos.y>.1&&p.pos.distanceTo(g.position)<1.55))continue
      stock++;g.visible=false
      sound('bell',.18,1+stock*.13);fx.burst(g.position,'wind',.65)
-     announce(stock===3?'Scrap ready · Visit the Garage':'Scrap collected · '+stock+' / 3')
+     announce(stock===3?'Scrap ready · Visit '+stop.name:'Scrap collected · '+stock+' / 3')
    }
    marker.position.y=stock===3?1.8+.15*Math.sin(time*4):.68
    marker.rotation.y=time*1.6
@@ -77,11 +81,14 @@ export function recycling({root,site,group,mesh}){
      stock=0;runs++
      sound('bell',.36,1.5);fx.burst(zone.position,'score',2)
      announce('Recycled!  +30 coins')
+     stop=draw()
+     zone.position.set(stop.x,.085,stop.z);zone.visible=false
    }
  }
  function radar(dot){
    for(const g of pool)if(g.visible)dot(g.position,1.16,'#bdff49')
+   if(!zone.visible)return
    dot(zone.position,2.4,'#00624a');dot(zone.position,1.65,'#a8ff37')
  }
- return {reset,broken,update,radar,zone,pool,get ready(){return stock===3},get stock(){return stock},get coins(){return runs*30}}
+ return {reset,broken,update,radar,zone,pool,get stop(){return stop.name},get ready(){return stock===3},get stock(){return stock},get coins(){return runs*30}}
 }

@@ -21,18 +21,20 @@ export function makeMenu({renderer,previewArena,enter,pause,rebuild,recall,map,t
  function show(name,previous=''){
    parent=previous;screen=name
    panel.hidden=!name
-   $('heading').textContent=name
+   $('heading').textContent=name==='Harbor map'?'Harbor map & jobs':name
+   $('panelBack').textContent=name==='Harbor map'&&!previous?'Resume play':'Back'
    $('pauseActions').hidden=name!=='Paused'
    $('guide').hidden=name!=='Controls'
    $('options').hidden=name!=='Settings'
    $('roster').hidden=name!=='Local players'
    $('atlas').hidden=name!=='Harbor map'
-   if(name==='Harbor map')$('route').textContent=map($('townMap'))
+   if(name==='Harbor map')map($('townMap'))
    $('panelBack').hidden=!name||name==='Paused'
    pause(!!name)
    article.scrollTop=0
    select(null)
-   if(name&&name!=='Controls')options()[0]?.focus({preventScroll:true})
+   if(name==='Harbor map')$('panelBack').focus({preventScroll:true})
+   else if(name&&name!=='Controls')options()[0]?.focus({preventScroll:true})
  }
  function back(){
    if(setup.open){setup.close();pause(false);return}
@@ -83,6 +85,8 @@ export function makeMenu({renderer,previewArena,enter,pause,rebuild,recall,map,t
  $('showGuide').onclick=()=>show('Controls','Paused')
  $('showOptions').onclick=()=>show('Settings','Paused')
  $('showMap').onclick=()=>show('Harbor map','Paused')
+ $('skipJob').onclick=()=>map($('townMap'),'next')
+ $('toggleJob').onclick=()=>map($('townMap'),'toggle')
  $('job').onclick=()=>show('Harbor map')
  function muteLabel(){
    const muted=$('sound').getAttribute('aria-pressed')==='true'

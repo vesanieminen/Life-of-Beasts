@@ -802,6 +802,123 @@ const fs=require('fs'),{chromium}=require('playwright')
    team.forEach(leave);freePlay()
    return 'Passed four-player demolition and rebuild of '+counts[0]+' pier and '+counts[1]+' harbor pieces, kicks, rocket cover, cottage access, roof collapse, safe respawns, ferry, parcel, hoop, weapon pads and shared recycling'
  }
+ window.jobTests=()=>{
+   const check=(v,m)=>{if(!v)throw Error(m)}
+   const a=players[0],run=n=>{while(n-->0)tick()}
+   keys.clear();freePlay(-1)
+   const {jobs,recycle,site,cargo,item}=bay
+   const b=join(null,true)
+   const stand=(p,v)=>p.spawn({x:v.x,z:v.z,h:0})
+   const move=(p,v)=>{stand(p,v);run(3)}
+   const types=new Set(),routes=new Set()
+   const count=world.bodies.length
+   let last,paid=0
+   for(let round=0;round<20;round++){
+     const {offer,pins,district}=jobs
+     const {id}=offer
+     const info=round+' '+id+' / '+district
+     if(round%5===0)types.clear()
+     check(id!==last&&!types.has(id)&&!routes.has(district),'repeated '+info)
+     types.add(id);routes.add(district);last=id
+     check(pins.every(p=>site.at(p.pos.x,p.pos.z)?.hp),'unsupported route '+info)
+     if(id==='ducks'){
+       move(a,pins[0].pos)
+       check(pins[0].leader===a,'duck follows '+info)
+       a.place(a.core,0,-1.8,25);run(3)
+       check(!pins[0].leader,'duck recovery '+info)
+       move(a,pins[0].pos);move(b,pins[1].pos);move(a,pins[2].pos)
+       move(a,pins[3].pos);check(jobs.count===2,'first rescuer '+info)
+       move(a,{x:0,z:16});move(b,pins[3].pos)
+     }else if(id==='hoops'){
+       for(const pin of pins.slice().reverse()){
+         const before=jobs.count
+         move(a,pin.pos);run(14)
+         check(jobs.count===before,'walking below hoop '+info)
+         a.action('Space');run(30)
+         if(pin.model.children[1].position.y>4)a.action('Space')
+         run(70)
+       }
+     }else if(id==='fire'){
+       move(a,pins[0].pos);run(65)
+       check(!jobs.count,'dry bucket '+info)
+       move(a,pins[3].pos)
+       check(jobs.resource.get(a)===2,'hydrant '+info)
+       move(a,pins[0].pos);run(65)
+       move(a,pins[1].pos);run(65)
+       check(jobs.count===2&&!jobs.resource.get(a),'metered spray '+info)
+       move(b,pins[3].pos);move(b,pins[2].pos);run(65)
+     }else if(id==='dash'){
+       move(a,pins[1].pos);check(jobs.count===0,'out of order '+info)
+       for(let i=0;i<5;i++){
+         move(i%2?a:b,pins[i].pos)
+         if(i===1){
+           jobs.toggle()
+           const at=jobs.task
+           move(a,pins[2].pos);run(100)
+           check(jobs.count===2&&jobs.task===at,'paused '+info)
+           jobs.toggle()
+         }
+       }
+       paid+=15
+     }else{
+       const ball=cargo[0].b
+       for(const pin of pins.slice()){
+         const before=jobs.count
+         a.place(ball,pin.pos.x,.46,pin.pos.z);run(3)
+         check(jobs.count===before,'stationary ball '+info)
+         a.place(ball,pin.pos.x,.46,pin.pos.z-.7);ball.velocity.z=6;run(3)
+       }
+     }
+     paid+=offer.pay
+     check(jobs.done===round+1&&jobs.coins===paid,'payout '+info+' '+jobs.task+' '+jobs.coins+' / '+paid)
+     rebuild(true);run(1)
+     check(jobs.done===round+1&&world.bodies.length===count,'rebuild '+info)
+   }
+   const next=jobs.target,part=site.at(next.x,next.z)
+   wreck.hit(part.bodies[0],part.max,next);run(2)
+   check(!part.hp&&jobs.target&&site.at(jobs.target.x,jobs.target.z)?.hp,'relocate job after demolition')
+   jobs.next()
+   check(jobs.coins===paid&&!jobs.count,'skip pays nothing')
+   reset();jobs.toggle();run(2)
+   check(!jobs.coins&&!jobs.done,'full reset')
+   const stops=new Set()
+   for(let i=0;i<4;i++){
+     for(const lamp of site.pieces.filter(p=>p.kind==='lamp').slice(0,3)){
+       wreck.hit(lamp.bodies[0],lamp.max,lamp.g.position);run(2)
+       const nut=recycle.pool.find(g=>g.visible)
+       check(nut,'loose scrap')
+       move(a,nut.position)
+     }
+     move(a,recycle.zone.position)
+     check(recycle.coins===(i+1)*30&&!stops.has(recycle.stop),'rotating recycling '+i)
+     stops.add(recycle.stop);rebuild(true);run(2)
+   }
+   reset();jobs.toggle();run(12)
+   const destinations=new Set()
+   let earnings=0
+   for(let i=0;i<10;i++){
+     const [from,to]=bay.map($('townMap'),players).split('  →  ')
+     check(from!==to&&(!i||!destinations.has(to)),'repeated parcel destination '+from+' '+to)
+     if(i)destinations.add(to)
+     const pickup=item.position
+     stand(a,{x:pickup.x,z:pickup.z+1.16})
+     a.turnWith(a,Math.PI-a.face)
+     keys.add('KeyQ');keys.add('KeyE');run(22)
+     check(bay.held,'lift parcel at '+from)
+     const express=bay.express
+     check(!!express===!!(i%2),'express '+i)
+     if(i===1){run(1810);check(!bay.express&&bay.held,'bonus expires without failing delivery')}
+     const target=bay.destination
+     keys.clear();run(2)
+     a.place(item,target.x,.51,target.z);run(8)
+     earnings+=25+(i%2&&i!==1?10:0)
+     check(bay.score.endsWith(earnings+' coins'),'delivery to '+to+' '+bay.score+' expected '+earnings)
+     run(18)
+   }
+   check(destinations.size===9&&stops.size===4,'job variety')
+   leave(b);freePlay()
+   return 'Passed all 20 job layouts, shared rescue and fire crews, jumps, relays, bowling, pause, skip, rebuild, relocation, 9 delivery stops, express bonuses and 4 recycling locations'
+ }
  window.cleanup=()=>{
  navigator.getGamepads=()=>[]
  poll(6000)
@@ -820,6 +937,7 @@ await p.evaluate(()=>document.getElementById('playPier').click())
      throw Error(JSON.stringify({trades,reach}))
    console.log('Passed simultaneous punches, interrupted kick and obstacle checks for players and cargo')
  }
+ if(process.argv.includes('--jobs'))return console.log(await p.evaluate(()=>jobTests()))
  if(process.argv.includes('--demolition'))return console.log(await p.evaluate(()=>demolitionTests()))
  if(process.argv.includes('--orbit'))return console.log(await p.evaluate(()=>orbitTests()))
  if(process.argv.includes('--battle'))return console.log(await p.evaluate(()=>battleTests()))
@@ -838,6 +956,7 @@ await p.evaluate(()=>document.getElementById('playPier').click())
  console.log(await p.evaluate(()=>battleTests()))
  console.log(await p.evaluate(()=>orbitTests()))
  console.log(await p.evaluate(()=>demolitionTests()))
+ console.log(await p.evaluate(()=>jobTests()))
  console.log('Passed bay delivery, star, parcel recovery, shared play, ferry, trampoline, water, mode switching')
  console.log('Passed four controllers, movement, grip disconnect, leave, rejoin, keyboard, model, jump, rotating carry, combo finishers, grab cooldown, hold timeout, arena scoring, draws, double jump, hoop, crate knockdown, player slide-off and XL crate jumps')
  }finally{await browser.close()}

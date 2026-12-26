@@ -634,8 +634,29 @@ function view(){
  let hit=new T.Ray(aim,dir).intersectBox(new T.Box3(new T.Vector3(x-w/2,0,z-d/2),new T.Vector3(x+w/2,h,z+d/2)),new T.Vector3())
  if(hit)dist=Math.min(dist,Math.max(1.1,hit.distanceTo(aim)-.2))
  }
- if(bay)dist=bay.cameraDistance(aim,dir,dist)
- camera.position.copy(aim).addScaledVector(dir,dist);camera.lookAt(aim)
+ if(bay){
+   // Lift the camera if a facade is too close behind the player. Aim ahead
+   // slightly from above so the player can still see where they are going.
+   const available=bay.cameraDistance(aim,dir,dist)
+   if(available<4.3){
+     const wanted=Math.min(dist,4.3+Math.min(2.6,4.3-available))
+     let best=available
+     const above=new T.Vector3()
+     for(let angle=pitch+.13;angle<1.57;angle+=.13){
+       above.set(Math.sin(yaw)*Math.cos(angle),Math.sin(angle),Math.cos(yaw)*Math.cos(angle))
+       const room=bay.cameraDistance(aim,above,wanted)
+       if(room>best){best=room;dir.copy(above)}
+       if(best>=wanted)break
+     }
+     dist=best
+   }else dist=available
+ }
+ camera.position.copy(aim).addScaledVector(dir,dist)
+ if(bay){
+   const ahead=Math.max(0,dir.y-Math.sin(pitch))*dist*.36
+   aim.x-=Math.sin(yaw)*ahead;aim.z-=Math.cos(yaw)*ahead
+ }
+ camera.lookAt(aim)
 
 }
 return player
@@ -815,9 +836,20 @@ function pauseGame(value){
 }
 const mascot=players[0].greeting()
 let drawTitle
-const menu=makeMenu({renderer,previewArena,pause:pauseGame,rebuild:()=>rebuild(true),recall:recallParcel,toggleArrows,map:canvas=>{
- $('scrapCount').textContent=bay.recycle.stock+' / 3'
- return bay.map(canvas,players)
+const menu=makeMenu({renderer,previewArena,pause:pauseGame,rebuild:()=>rebuild(true),recall:recallParcel,toggleArrows,map:(canvas,action)=>{
+ const {jobs,recycle}=bay
+ if(action)bay.selectJob(action)
+ $('route').textContent=bay.map(canvas,players)
+ $('express').textContent=bay.express?'Express · +10 coins within '+bay.express+'s':'Release in the turquoise ring.'
+ $('scrapCount').textContent=recycle.stock+' / 3'
+ $('scrapTip').textContent='Take three green nuts to '+recycle.stop+'.'
+ $('jobArea').textContent=jobs.district
+ $('jobIcon').dataset.id=jobs.offer.id
+ $('jobTitle').textContent=jobs.offer.name
+ $('pay').textContent=jobs.offer.pay+' coins'
+ $('brief').textContent=jobs.offer.tip
+ $('jobStats').textContent=(jobs.active?jobs.task:'On hold')+'  ·  '+jobs.done+(jobs.done===1?' job done':' jobs done')
+ $('toggleJob').textContent=jobs.active?'Pause jobs':'Resume jobs'
 },enter(mode){
  if(mode==='match')startMatch()
  else freePlay(mode==='world'?-1:0)
@@ -1081,10 +1113,14 @@ function frame(now){
  if(!match&&input.mode==='touch')hud='Practice Pier'
  if(bay){
    const distance=bay.distance(players[0])
-   $('job').classList.toggle('recycling',bay.recycle.ready&&!bay.held)
-   const label=bay.job+(n===1?' · '+distance+' m':'')
+   $('job').classList.toggle('recycling',bay.recyclingTrip)
+   $('job').classList.toggle('featured',bay.onJob)
+   const label='Jobs · '+bay.job+(n===1?' · '+distance+' m':'')
    if($('job').textContent!==label)$('job').textContent=label
-   if(n===1&&input.mode==='keyboard')hud='<i>W A S D</i> Move <i>Shift</i> Toggle run <i>Space</i> Jump <i>Q</i><i>E</i> Grab <i>Tab</i> Map'
+   hud=input.mode==='pad'?'<i>LS</i> Move <i>A</i> Jump <i>LT / RT</i> Grab <i>↑</i> Map &amp; jobs':
+     input.mode==='touch'?'Tap the objective for jobs':
+     '<i>W A S D</i> Move <i>Shift</i> Toggle run <i>Space</i> Jump <i>Q</i><i>E</i> Grab <i>Tab</i> Map &amp; jobs'
+   if(n>1)hud='Shared jobs  ·  Tab / D-pad ↑ for map'
  }
  const running=players[0].running
  if($('run').getAttribute('aria-pressed')!==String(running)){
