@@ -51,7 +51,10 @@ const fs=require('fs'),{chromium}=require('playwright')
  stagePair();b.request='kick';run(26);check(!a.flash,'backwards hit')
  stagePair();keys.add('KeyQ');keys.add('KeyF');run(65)
  check(a.captive===b&&b.pos.y>1.55&&b.doll.live,'lift '+b.pos)
- a.action('KeyT');run(20);check(!b.holder&&b.pos.z<3.4,'throw '+b.pos)
+ keys.add('KeyD');run(20);keys.delete('KeyD')
+ check(b.pos.x-a.pos.x>.7&&Math.abs(b.pos.z-a.pos.z)<.45&&b.holder===a,'rotate carrier')
+ const from=b.pos.x
+ a.action('KeyT');run(20);check(!b.holder&&b.pos.x>from+.5,'throw '+b.pos)
  run(160);check(!b.doll.live,'recover')
  stagePair();keys.add('KeyE');run(6)
  for(let i=0;i<3;i++){b.action('Space');run(1)}
@@ -68,6 +71,33 @@ const fs=require('fs'),{chromium}=require('playwright')
  leave(b);check(!a.captive&&world.constraints.length===4,'release on leave')
  keys.clear();reset()
  }
+ window.roundTests=()=>{
+ const check=(v,m)=>{if(!v)throw Error(m)}
+ const run=n=>{while(n--)tick()}
+ const a=players[0]
+ reset();run(40);a.action('Space');run(45);check(a.pos.y>2.9,'height')
+ run(69);check(!a.limp,'normal landing')
+ a.fall(.65);run(37);a.pose()
+ const head=a.doll.head
+ check(head.position.length()>.43&&head.position.length()<.45,'neck')
+ run(139);a.pose()
+ check(a.limbs.filter(l=>!l.arm).every(l=>Math.abs(l.boot.rotation.y)+Math.abs(l.boot.rotation.z)<.001),'shoe reset')
+ $('goal').value='3';startMatch()
+ const b=players[1]
+ const sink=p=>{for(const body of [p.core,...p.limbs.map(l=>l.b)])body.position.y=-4}
+ run(30);sink(b);run(1);check(match.points[0]===1&&b.out,'point')
+ run(250);check(match.id===2&&!b.out&&b.pos.y>.7,'reef')
+ sink(a);sink(b);run(1);check(match.points[0]===1&&match.points[1]===0,'draw')
+ run(240);check(match.id===3,'rotation')
+ sink(b);run(1);run(235);sink(b);run(1)
+ check(match.winner===a,'win')
+ reset();check(match.points[0]===0,'rematch')
+ $('level').value='3';$('limit').value='45';startMatch()
+ match.time=44.99;run(1);check(match.delay>0&&match.points[0]===0,'timeout')
+ run(240);check(match.id===3,'fixed level')
+ freePlay();check(!match&&pier.visible&&pierBodies.every(b=>b.world===world),'practice')
+ leave(b)
+ }
  window.cleanup=()=>{
  navigator.getGamepads=()=>[]
  poll(6000)
@@ -82,6 +112,7 @@ const fs=require('fs'),{chromium}=require('playwright')
  await p.screenshot({path:'../four.png'})
  await p.evaluate(()=>cleanup())
  await p.evaluate(()=>spar())
- console.log('Passed four controllers, movement, grip disconnect, leave, rejoin, keyboard')
+ await p.evaluate(()=>roundTests())
+ console.log('Passed four controllers, movement, grip disconnect, leave, rejoin, keyboard, model, jump, rotating carry, arena scoring and draws')
  }finally{await browser.close()}
 })()

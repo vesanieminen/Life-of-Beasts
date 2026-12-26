@@ -1,3 +1,4 @@
+import {titles,createArenas} from './arenas.js'
 import {sound,enable,quiet,initSound} from './audio.js'
 import {makeDoll} from './doll.js'
 import {bindings,second,resolve,grapple,unlink} from './combat.js'
@@ -52,40 +53,41 @@ for(let i=0;i<5;i++){
  cyl(boat,brown,0,2,0,.056,4)
  let sail=cyl(boat,white,.42,2,0,1,3,.01);sail.scale.z=.1;sail.rotation.z=.24
 }
+const pier=group(scene),pierStart=world.bodies.length
 body(0,0,-.35,0,20,.7,24)
-for(let i=0;i<48;i++)box(scene,[0xe9a869,0xf5bd7c,0xeeb173][i%3],0,-.17,i*.5-11.75,20,.34,.492,.022)
+for(let i=0;i<48;i++)box(pier,[0xe9a869,0xf5bd7c,0xeeb173][i%3],0,-.17,i*.5-11.75,20,.34,.492,.022)
 for(let s of [-1,1]){
- box(scene,white,9.85*s,.013,0,.27,.03,24)
+ box(pier,white,9.85*s,.013,0,.27,.03,24)
  for(let i=-11;i<12;i+=2.75){
- cyl(scene,0x935438,9.75*s,0,i,.21,2.2);cyl(scene,white,9.75*s,1.1,i,.23,.17)
- cyl(scene,teal,9.75*s,.86,i,.22,.21)
+ cyl(pier,0x935438,9.75*s,0,i,.21,2.2);cyl(pier,white,9.75*s,1.1,i,.23,.17)
+ cyl(pier,teal,9.75*s,.86,i,.22,.21)
  }
- let post=group(scene,8*s,0,-10)
+ let post=group(pier,8*s,0,-10)
  cyl(post,blue,0,2.35,0,.085,4.7);egg(post,gold,0,4.7,0,.16)
 }
 for(let i=0;i<30;i++){
  let x=(i-14.5)*.53,y=3.25+x*x*.021
- box(scene,brown,x,y,-10,.55,.033,.035).rotation.z=x*.042
- mesh(scene,new T.ConeGeometry(.26,.57,3),[red,white,gold,teal][i%4],x,y-.26,-10).rotation.z=Math.PI
+ box(pier,brown,x,y,-10,.55,.033,.035).rotation.z=x*.042
+ mesh(pier,new T.ConeGeometry(.26,.57,3),[red,white,gold,teal][i%4],x,y-.26,-10).rotation.z=Math.PI
 }
 const ledges=[]
 for(let [x,z,w,h,d] of [[-5,-2,4,1.55,4],[-5,-6,4,3,4],[5,-4,4,2,5]]){
  ledges.push({x,z,w,h,d});body(0,x,h/2,z,w,h,d)
- box(scene,blue,x,h/2,z,w,h,d,.08)
- box(scene,teal,x,h-.14,z,w+.04,.29,d+.04,.05)
- for(let i=-1.8;i<2;i+=.5)box(scene,white,x+i,h-.15,z+d/2+.03,.25,.27,.025).rotation.z=-.42
- for(let i=-1;i<=1;i++)box(scene,0x18567c,x+i,h/2,z+d/2,.095,h-.65,.12,.04)
+ box(pier,blue,x,h/2,z,w,h,d,.08)
+ box(pier,teal,x,h-.14,z,w+.04,.29,d+.04,.05)
+ for(let i=-1.8;i<2;i+=.5)box(pier,white,x+i,h-.15,z+d/2+.03,.25,.27,.025).rotation.z=-.42
+ for(let i=-1;i<=1;i++)box(pier,0x18567c,x+i,h/2,z+d/2,.095,h-.65,.12,.04)
 }
-const hoop=mesh(scene,new T.TorusGeometry(1.47,.115,16,64),gold,0,2.55,-6)
+const hoop=mesh(pier,new T.TorusGeometry(1.47,.115,16,64),gold,0,2.55,-6)
 for(let i=0;i<36;i++){let a=i*Math.PI/18;body(0,1.47*Math.cos(a),2.55+1.47*Math.sin(a),-6,.15).collisionFilterMask=1}
 for(let s of [-1,1]){
- cyl(scene,red,s*1.27,.96,-6,.097,1.92)
- for(let i=0;i<4;i++)cyl(scene,white,s*1.27,.25+i*.42,-6,.1,.2)
- cyl(scene,blue,s*1.27,.12,-6,.32,.24)
+ cyl(pier,red,s*1.27,.96,-6,.097,1.92)
+ for(let i=0;i<4;i++)cyl(pier,white,s*1.27,.25+i*.42,-6,.1,.2)
+ cyl(pier,blue,s*1.27,.12,-6,.32,.24)
 }
 const props=[]
 for(let [x,z,r] of [[-1,2,.46],[2.5,1,.46],[-3,4,.46],[4,3,0],[-5,2,0],[6,1,0]]){
- let g=group(scene),b=body(r?.8:2,x,.55,z,...(r?[r]:[1,1,1]))
+ let g=group(pier),b=body(r?.8:2,x,.55,z,...(r?[r]:[1,1,1]))
  if(r){
  for(let i=0;i<8;i++)mesh(g,new T.SphereGeometry(r,10,20,i*Math.PI/4,Math.PI/4),i%2?white:[red,gold,blue,teal][i/2],0,0,0)
  egg(g,gold,0,.445,0,.11,.025,.11);b.angularDamping=.55
@@ -99,6 +101,7 @@ for(let [x,z,r] of [[-1,2,.46],[2.5,1,.46],[-3,4,.46],[4,3,0],[-5,2,0],[6,1,0]])
  props.push({g,b,x,z})
 }
 
+const pierBodies=world.bodies.slice(pierStart)
 const $=id=>document.getElementById(id),keys=new Set(),step=1/90
 let paused=false,score=0,notice='',timer=0
 const colors=[0xec3933,0x008ec9,0x8841de,0x27904a]
@@ -158,8 +161,8 @@ for(let side of [-1,1])for(let arm of [true,false]){
    b.collisionFilterGroup=bit;b.collisionFilterMask=~bit
    world.removeBody(b)
  }
- const player={pan:0,slot,pos:core.position,limbs,core,scene,gait:null,controller:null,arrows:false,
-   get face(){return face},get disabled(){return limp>0||rising>0||!!hang},
+ const player={spawnX:[0,1.8,-1.8,3.6][slot],pan:0,slot,pos:core.position,limbs,core,scene,gait:null,controller:null,arrows:false,
+   get face(){return face},turnWith(holder,angle){face+=angle;doll.turn(holder.pos,angle)},get disabled(){return limp>0||rising>0||!!hang},
    releaseProps(){limbs.forEach(drop);hang=null;lock=true},
    fall(seconds){rising=0;limp=Math.max(limp,seconds);hang=null},
    setPad(buttons,sticks){
@@ -208,7 +211,7 @@ function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelo
  const x=[0,1.8,-1.8,3.6][slot]
  player.clear();grounded=false
  for(let l of limbs){drop(l);place(l.b,x-l.side*.4,l.arm?.8:.4,5);l.b.quaternion.setFromAxisAngle(V(0,1,0),Math.PI)}
- place(core,x,.89,5);yaw=limp=rising=0;core.fixedRotation=true;core.updateMassProperties();grace=0;pitch=.34;zoom=7;face=Math.PI;hang=null;lock=false
+ place(core,x,.89,5);yaw=limp=rising=0;core.fixedRotation=true;core.updateMassProperties();grace=0;pitch=match?.65:.34;zoom=match?10:7;face=Math.PI;hang=null;lock=false
 }
 let rising=0
 const restPose=new C.Quaternion()
@@ -234,7 +237,7 @@ function upright(active){
  }
 }
 function nearEdge(){
- for(let {x,z,w,h,d} of ledges){
+ for(let {x,z,w,h,d} of match?[]:ledges){
  let dx=pos.x-x,dz=pos.z-z
  if(h-pos.y<.24||h-pos.y>1.36)continue
  if(Math.abs(dx)<w/2&&Math.abs(Math.abs(dz)-d/2)<.74)return {x:pos.x,z:z+Math.sign(dz)*(d/2-.65),h}
@@ -283,7 +286,9 @@ function prepare(){
  if(limp||!(left||right))hang=null
  else if(!lock&&edge&&!limbs.some(l=>l.item))hang=edge
  if(hang){dx=hang.x-pos.x;dz=hang.z-pos.z}
+ const oldFace=face
  if((speed||hang)&&!player.holder&&!player.attack){let delta=Math.atan2(dx,dz)-face;face+=Math.atan2(Math.sin(delta),Math.cos(delta))*.155}
+ if(player.captive?.carriers.size===1&&face!==oldFace)player.captive.turnWith(player,face-oldFace)
  let fx=Math.sin(face),fz=Math.cos(face)
  if(!limp&&!rising){
  core.quaternion.setFromAxisAngle(V(0,1,0),face)
@@ -295,7 +300,7 @@ function prepare(){
  if(hang){
  vel.set(0,Math.max(-5,Math.min(5,(hang.h-.28-pos.y)*15)),0)
  if(jump){pos.set(hang.x,hang.h+.96,hang.z);vel.y=1.6;hang=null;lock=true}
- }else if(jump&&grace>0){sound("swish",.23,1.35,player.pan);vel.y=7.6;grace=0}
+ }else if(jump&&grace>0){sound("swish",.23,1.35,player.pan);vel.y=10.4;grace=0}
  
  }
  let thrown=new Set()
@@ -306,7 +311,7 @@ function prepare(){
  if(l.item&&toss)thrown.add(l.item)
  drop(l)
  }else if(!l.item&&!hang){
- let closest=props.map(({b})=>b).filter(o=>o.position.vsub(pos).dot(V(fx,0,fz))>-.22).sort((a,c)=>a.position.distanceTo(b.position)-c.position.distanceTo(b.position))[0]
+ let closest=(match?[]:props).map(({b})=>b).filter(o=>o.position.vsub(pos).dot(V(fx,0,fz))>-.22).sort((a,c)=>a.position.distanceTo(b.position)-c.position.distanceTo(b.position))[0]
  if(closest&&closest.position.distanceTo(b.position)<1.55){
  l.item=closest
  let offset=b.position.vsub(closest.position);offset.normalize();offset.scale(.43,offset)
@@ -356,9 +361,9 @@ function finish(){
  grace=grounded?.105:grace-step
  if(grounded&&!limp&&!rising&&fall< -9.2)limp=Math.min(1.2,.36+(-fall-9.2)*.14)
 
- if(pos.y< -3){sound('water',.8,.89,pan);spawn()}
+ if(!match&&pos.y< -3){sound('water',.8,.89,pan);spawn()}
  let held=limbs.some(l=>l.item)
- let msg=timer>0?notice:limp?'Down':rising?'Getting up…':hang?'Space  ·  Pull up':held?'F  Lift     /     T  Throw     /     Release to drop':edge?'Hold Q or E to hang':props.some(o=>o.b.position.distanceTo(pos)<1.7)?'Hold Q or E to grab':''
+ let msg=timer>0?notice:limp?'Down':rising?'Getting up…':hang?'Space  ·  Pull up':held?'F  Lift     /     T  Throw     /     Release to drop':edge?'Hold Q or E to hang':!match&&props.some(o=>o.b.position.distanceTo(pos)<1.7)?'Hold Q or E to grab':''
  if(input.mode==='touch'&&slot===0)msg=msg.replace('Space','Jump').replace('F  Lift     /     T  Throw     /     Release to drop','Tap grip to drop').replace('Hold Q or E','Tap a grip')
  if(player.controller!==null)msg=msg.replace('Space','A').replace('F  Lift','Y  Lift').replace('T  Throw','X  Throw').replace('Q or E','LT or RT')
 
@@ -376,9 +381,10 @@ function pose(){
 function view(){
  pitch=Math.min(1.18,Math.max(.02,pitch))
  let aim=new T.Vector3(pos.x,Math.max(.6,pos.y+.41),pos.z)
+ if(match){aim.x*=.62;aim.z*=.62;aim.y-=.32}
  let dir=new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
  let dist=zoom*Math.min(1.48,Math.max(1,.79/camera.aspect))
- for(let {x,z,w,h,d} of ledges){
+ for(let {x,z,w,h,d} of match?[]:ledges){
  let hit=new T.Ray(aim,dir).intersectBox(new T.Box3(new T.Vector3(x-w/2,0,z-d/2),new T.Vector3(x+w/2,h,z+d/2)),new T.Vector3())
  if(hit)dist=Math.min(dist,Math.max(1.1,hit.distanceTo(aim)-.2))
  }
@@ -387,6 +393,89 @@ function view(){
 }
 return player
 }
+let match=null
+const arenas=createArenas({world,scene,group,body,box,cyl,egg})
+function setMap(id){
+ const practice=!id
+ pier.visible=practice
+ for(const b of pierBodies){
+   if(practice&&!b.world)world.addBody(b)
+   if(!practice&&b.world)world.removeBody(b)
+ }
+ arenas.use(id)
+ document.querySelector('header small').textContent=titles[id];document.body.classList.toggle('competition',!!id)
+}
+function restore(p){
+ if(p.out){p.out=false;p.attach()}
+}
+function beginRound(){
+ match.roster=players.slice()
+ match.id=match.level||1+match.round%3
+ match.time=0;match.delay=0;match.round++
+ setMap(match.id)
+ primary.clear()
+ players.forEach((p,i)=>{
+   restore(p);p.spawn()
+   const x=i%2?4:-4,z=i<2?2.75:-2.75
+   for(const b of [p.core,...p.limbs.map(l=>l.b)]){
+     b.position.x+=x-p.spawnX;b.position.z+=z-5;b.position.y+=.21;b.aabbNeedsUpdate=true
+   }
+   p.request=null;p.hint=''
+ })
+ $('result').textContent=titles[match.id]+' · Round '+match.round
+}
+function startMatch(){
+ if(players.length===1)join(null,true)
+ match={level:+$('level').value,goal:+$('goal').value,limit:+$('limit').value,round:0,points:[0,0,0,0]}
+ score=timer=0
+ beginRound()
+}
+function freePlay(){
+ match=null;setMap(0);$('result').textContent=''
+ players.forEach(restore);reset()
+}
+function knockOut(p){
+ const {controller,arrows}=p
+ unlink(p);p.detach()
+ Object.assign(p,{controller,arrows,out:true,hint:'Out'})
+}
+function matchTick(){
+ const m=match
+ if(players.length<2){freePlay();return}
+ if(players.length!==m.roster.length||players.some((p,i)=>m.roster[i]!==p)){beginRound();return}
+ if(m.winner)return
+ if(m.delay>0){m.delay-=step;if(m.delay<=0)beginRound();return}
+ m.time+=step
+ if(m.time>1.3)$('result').textContent=''
+ arenas.step(m.time)
+ const active=players.filter(p=>!p.out)
+ active.forEach(p=>p.prepare())
+ resolve(active,step)
+ world.step(step)
+ active.forEach(p=>p.finish())
+ for(const p of active)if(p.pos.y< -1.45){sound('water',.82,1,p.pan);knockOut(p)}
+ const survivors=players.filter(p=>!p.out)
+ if(survivors.length>1&&(!m.limit||m.time<m.limit))return
+ const win=survivors.length===1?survivors[0]:null
+ m.delay=2.35
+ let result='Draw · No point'
+ if(win){
+   const number=++m.points[win.slot]
+   sound('bell',.24)
+   result='P'+(win.slot+1)+' takes the round!'
+   if(number>=m.goal){
+     m.winner=win
+     result='P'+(win.slot+1)+' wins the match!\nStart or R for a rematch'
+   }
+ }
+ $('result').textContent=result
+}
+$('match').onclick=()=>{keys.clear();primary.clear();$('setup').showModal();quiet(true)}
+$('setup').onclose=()=>quiet(paused)
+$('begin').onclick=()=>{$('setup').close();startMatch()}
+$('practice').onclick=()=>{$('setup').close();freePlay()}
+$('cancel').onclick=()=>$('setup').close()
+
 initSound()
 const stage=scene
 const primary=controls({canvas,look:(x,y)=>{if(!paused)players[0].look(x,y)},action:k=>players[0].action(k)})
@@ -400,6 +489,7 @@ function join(id=null,arrows=false){
 }
 join()
 function leave(p){
+ restore(p);if(match)match.points[p.slot]=0
  unlink(p)
  if(players.length===1){
    p.controller=null;p.arrows=false;p.clear();keyboardActive=false
@@ -410,6 +500,7 @@ function leave(p){
  p.detach();players.splice(players.indexOf(p),1)
 }
 function reset(){
+ if(match){startMatch();return}
  primary.clear();score=timer=0
  for(const p of players)p.spawn()
  for(const {b,x,z} of props)players[0].place(b,x,.56,z)
@@ -431,6 +522,7 @@ function toggleArrows(){
 }
 $('local').onclick=toggleArrows
 onkeydown=e=>{
+ if($('setup').open)return
  let k=e.code
  if(e.repeat)return
  if(k==='Escape'||k==='KeyH')pauseGame(paused?'':k==='Escape'?'Paused':'Controls')
@@ -475,7 +567,7 @@ function poll(now){
        p=players[0];p.controller=i
      }else if(start)p=join(i)
      if(!p)return
-   }else if(start)pauseGame(paused?'':'Paused')
+   }else if(start){if(match?.winner&&!paused)startMatch();else pauseGame(paused?'':'Paused')}
    if(buttons[8]){
      if(!leaving.has(i))leaving.set(i,now)
      if(now-leaving.get(i)>900){leave(p);return}
@@ -485,6 +577,7 @@ function poll(now){
  primary.updateMode(players[0].controller!==null)
 }
 function tick(){
+ if(match)return matchTick()
  const speeds=props.map(o=>o.b.velocity.clone())
  const before=props.map(o=>o.b.position.z)
  players.forEach(p=>p.prepare())
@@ -510,14 +603,14 @@ function tick(){
 }
 let acc=0,last=performance.now()
 function frame(now){
- requestAnimationFrame(frame);poll(now)
+ requestAnimationFrame(frame);if($('setup').open){last=now;return}poll(now)
  let dt=Math.min(.09,(now-last)/1000);last=now
  if(paused)return
  acc+=dt
  while(acc>=step){tick();acc-=step}
  for(let {g,b} of props){g.position.copy(b.position);g.quaternion.copy(b.quaternion)}
 
- players.forEach(p=>p.pose())
+ players.forEach(p=>{if(!p.out)p.pose()})
  const n=players.length,wide=innerWidth>=innerHeight
  renderer.setScissorTest(true)
  renderer.shadowMap.autoUpdate=false
@@ -532,7 +625,7 @@ function frame(now){
    const x=halfX?i%2*w:0,y=halfY&&i<(n===2?1:2)?h:0
    p.pan=halfX?(x?.53:-.53):0
    renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h)
-   camera.aspect=w/h;camera.updateProjectionMatrix();p.view()
+   camera.aspect=w/h;camera.updateProjectionMatrix();(p.out?players.find(q=>!q.out)||p:p).view()
    renderer.render(scene,camera)
    if(n>1){
      badge.style.left=x+w/2+'px';badge.style.top=innerHeight-y-h+10+'px'
@@ -555,6 +648,10 @@ function frame(now){
  else if(input.mode!=='touch')hud+=' <em></em> Start to join'
  document.getElementById('local').hidden=n===4&&!players.some(p=>p.arrows)
  $('local').textContent=players.some(p=>p.arrows)?'− P2':'+ P2'
+ if(match){
+   const clock=match.limit?' · '+Math.max(0,Math.ceil(match.limit-match.time))+'s':''
+   hud=titles[match.id]+' · First to '+match.goal+clock+' <em></em> '+players.map(p=>'<i style="color:#'+colors[p.slot].toString(16).padStart(6,'0')+'">P'+(p.slot+1)+' · '+match.points[p.slot]+'</i>').join(' ')
+ }
  if($('bar').innerHTML!==hud)$('bar').innerHTML=hud
 }
 requestAnimationFrame(frame)

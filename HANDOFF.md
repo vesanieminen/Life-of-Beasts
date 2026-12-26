@@ -52,3 +52,6 @@ Local multiplayer only. No account, game saves, netcode, vehicles, full wardrobe
 ## Audio pipeline
 
 The Sound-generated one-shots and crossfaded harbor bed are in playground/sounds. The build inlines these MP3s as AUDIO_BANK. Web Audio decodes on interaction and uses one compressor, separate gain buses, per-event cooldowns and screen-relative stereo positioning. Short synthetic transients cover grip, ball and hoop feedback. Steps follow gait phase. Actual contact velocity drives prop sounds. Keep clips short and trimmed at the transient. Rebuild before running audio-test.cjs. Audio node creation and decode checks cannot assess loudness on physical speakers.
+
+## Match architecture
+arenas.js builds reusable geometry and physics bodies for three competition maps. game.js switches active bodies, owns round state, and uses the existing player pool to spectate and restore eliminated players. Keep Practice Pier bodies and pickups out of matches. local.cjs covers rotation, timeout, draw, scoring, rematch, free play restoration, higher jumps, turning with cargo and model transforms. Additional manual checks should include multi-controller changes during match transitions and high-speed contacts with moving geometry.

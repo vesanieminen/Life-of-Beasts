@@ -121,7 +121,7 @@ export function createGait({scene,hero,spine,chest,neck,orange,head,limbs,group,
      mid.addScaledVector(new T.Vector3(0,leg.z,-leg.y).normalize(),bend)
      segment(l.thigh,hip,mid);segment(l.calf,mid,ankle)
      l.boot.position.copy(ankle)
-     l.boot.rotation.x=(s<0?-kick*1.1:0)+lift*gait*(.55-.9*u)+air*.24
+     l.boot.rotation.set((s<0?-kick*1.1:0)+lift*gait*(.55-.9*u)+air*.24,0,0)
    }
  }
  return {advance,pose}

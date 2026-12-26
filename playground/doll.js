@@ -69,14 +69,21 @@ export function makeDoll(world,core,limbs,head,hero,material){
  }
  function render(rig){
    rig.visible=true;rig.position.set(0,0,0);rig.quaternion.identity()
-   hero.updateWorldMatrix(true,true)
-   head.position.copy(skull.position);head.parent.worldToLocal(head.position)
-   head.quaternion.copy(hero.quaternion).invert().multiply(new T.Quaternion().copy(skull.quaternion))
+   // Keep the skull anchored to the neck even under constraint strain.
+   const relative=hero.quaternion.clone().invert().multiply(new T.Quaternion().copy(skull.quaternion))
+   const angle=relative.angleTo(new T.Quaternion())
+   if(angle>.74)relative.slerp(new T.Quaternion(),1-.74/angle)
+   head.position.set(0,.44,0).applyQuaternion(relative)
+   head.quaternion.copy(relative)
    for(const l of limbs){
      l.g.visible=false
      for(const [mesh,b] of [[l.upper||l.thigh,l.a],[l.lower||l.calf,l.c],[l.hand||l.boot,l.end]]){
        mesh.visible=true;mesh.position.copy(b.position);mesh.quaternion.copy(b.quaternion)
        if(b!==l.end)mesh.scale.y=.205
+     }
+     if(!l.arm){
+       const shin=new T.Quaternion().copy(l.c.quaternion)
+       l.boot.quaternion.copy(shin).rotateTowards(new T.Quaternion().copy(l.end.quaternion),.19)
      }
      if(l.arm){l.cuff.visible=true;l.cuff.position.copy(l.c.position).lerp(l.end.position,.5);l.cuff.quaternion.copy(l.c.quaternion)}
    }
@@ -93,5 +100,16 @@ export function makeDoll(world,core,limbs,head,hero,material){
      hinge.setMotorSpeed(-Math.max(-6,Math.min(6,error*18)))
    }
  }
- return {set,render,limit,get live(){return live},touches:b=>live&&parts.some(p=>p.b===b)}
+ function turn(origin,angle){
+   const yaw=new C.Quaternion().setFromAxisAngle(v(0,1,0),angle)
+   for(const b of [core,...limbs.map(l=>l.b),...(live?parts.map(p=>p.b):[])]){
+     const delta=b.position.vsub(origin)
+     yaw.vmult(delta).vadd(origin,b.position)
+     b.quaternion.copy(yaw.mult(b.quaternion))
+     b.angularVelocity.copy(yaw.vmult(b.angularVelocity))
+     b.velocity.copy(yaw.vmult(b.velocity))
+     b.aabbNeedsUpdate=true
+   }
+ }
+ return {set,render,limit,turn,head,get live(){return live},touches:b=>live&&parts.some(p=>p.b===b)}
 }

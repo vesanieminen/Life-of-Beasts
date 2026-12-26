@@ -35,3 +35,13 @@ Hold either grip near a player. Keep holding while lifting or moving. Release to
 ## Sound
 
 Click or tap the game or press a keyboard key to unlock audio if your browser blocks automatic playback. The speaker button mutes the mix. Open Help or Pause for separate effects and harbor levels. Preferences persist when browser storage is available. The standalone HTML includes all audio.
+
+## Local matches
+
+Select **Matches** to start a last-player-standing competition on one device. Connect the controllers first and press Start on each. Starting solo adds an arrow-key opponent for a second person. Pick first to 1, 3, 5, 7 or 10 points and 45, 90, 180 seconds or unlimited time. The sole survivor wins a point. Simultaneous elimination and timeout score zero. Eliminated players spectate. Changing the roster restarts the round and departing players lose their points. R resets the match. After a win Start also rematches. Select Matches → Free play for the pier.
+
+- **Beacon Spin** — Jump the striped sweeper as its rotation speeds up.
+- **Reef Crossing** — Fight across raised islands, lanes and open water.
+- **Breakaway Bay** — Flashing tiles sink in sequence, leaving one safe central tile.
+
+Choose a single arena or Rotate all. The points competition is local only.

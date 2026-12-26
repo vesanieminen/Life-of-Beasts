@@ -30,3 +30,6 @@ The current limp rig uses a torso, pelvis, skull and three bodies per limb. Cone
 ## Fall continuity
 
 On transition, sample the procedural pose, seed physical joint directions with bounded swing and inherit velocity at each body position. Recovery considers nearby cargo and player cores before standing. The torso orientation selects a prone or supine brace. The automated test cycles through 100 flat-ground falls in four directions. Validate slopes, steps, sustained overhead obstructions and interrupted recovery on devices next.
+
+## Rig and carry update
+The rendered head uses the neck anchor with bounded relative skull rotation. Reset all boot axes during procedural walking and limit free foot twist against the shin during falls. A solo carrier's turn rotates the held player's core, proxies, articulated bodies and velocities around the carrier. Two carriers continue to use an averaged position target. The jump launch speed is 10.4 with gravity 16. Test ordinary jump landings separately from high drops.
