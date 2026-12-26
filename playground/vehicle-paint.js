@@ -9,7 +9,7 @@ function mapPanels(car){
  map.colorSpace=SRGBColorSpace;map.generateMipmaps=true
  map.minFilter=LinearMipmapLinearFilter;map.magFilter=LinearFilter
  const value=new Color()
- for(const root of [car.shell,car.tool,car.scoop]){
+ for(const root of [car.shell,car.tool,car.scoop,...car.doors.map(d=>d.g)]){
    root?.traverse(m=>{
      const attrs=m.geometry?.attributes
      if(!attrs?.color||!attrs.uv)return
@@ -21,7 +21,7 @@ function mapPanels(car){
          uv.setXY(i,0,.5);continue
        }
        used=true
-       const x=position.getX(i),z=position.getZ(i)+root.position.z,y=position.getY(i)
+       const x=position.getX(i)+root.position.x,z=position.getZ(i)+root.position.z,y=position.getY(i)
        uv.setXY(i,Math.max(.15,.5+(z+.493*y+.47*x)*.126),.5)
        color.setXYZ(i,1,1,1)
      }

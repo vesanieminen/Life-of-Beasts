@@ -127,3 +127,5 @@ Try all five featured jobs on one device. Compare balances after joining mid-ses
 ## Six local browser milestones following 835ba2a
 
 - [x] **Phase 1 · Living city.** Added daily routines, collisions, ambulance and fire calls, police pursuits, dynamic incidents and gradual construction repairs.
+
+- [x] **Phase 2 · Physical damage and gear.** Added vehicle damage and moving grabs, grappling, parachutes, rope winches, support-based collapse and blast fragments that damage nearby objects.

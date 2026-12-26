@@ -35,6 +35,19 @@ export function makeMenu({announce,getBay,getPlayers,career,renderer,wardrobe,tr
    contracts(name==='Contracts')
    travel(name==='Travel')
    radio(name==='Bay radio')
+   $('kit').hidden=name!=='Gear'
+   if(name==='Gear'){
+     $('toolList').replaceChildren(...getPlayers().map(p=>{
+       const label=document.createElement('label'),pick=document.createElement('select')
+       label.textContent=p.profile.label
+       for(const [id,title] of [['','Empty hands'],['grapple','Grappling hook'],['parachute','Parachute'],['winch','Rope winch']])
+         pick.add(new Option(title,id))
+       pick.value=p.tool||''
+       pick.onchange=()=>p.tool=pick.value
+       label.append(pick)
+       return label
+     }))
+   }
    $('options').hidden=name!=='Settings'
    $('roster').hidden=name!=='Local players'
    $('wardrobe').hidden=!shopper&&name!=='Wardrobe'
@@ -79,6 +92,8 @@ export function makeMenu({announce,getBay,getPlayers,career,renderer,wardrobe,tr
  $('toMenu').onclick=main
  $('rebuild').onclick=()=>{rebuild();back()}
  $('recall').onclick=()=>{recall();back()}
+ $('gearOpen').onclick=()=>show('Gear','Harbor map')
+ $('useGear').onclick=()=>show('')
  $('pause').onclick=()=>show('Paused')
  $('homeHelp').onclick=$('help').onclick=()=>show('Controls')
  if(career){

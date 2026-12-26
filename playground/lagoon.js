@@ -61,7 +61,11 @@ export function lagoon({root,site,group,box,egg}){
    if(s.breath<=0)s.rise=true
    if(pos.y> -1.27&&s.breath>5)s.rise=false
    if(jump&&pos.y> -1.6){
-     p.swim=null;v.y=9.8;sound('water',.4,1.27,p.pan)
+     // Start the whole swimmer upward. Drag from submerged limbs made
+     // otherwise identical jumps depend on the last stroke and solver order.
+     p.swim=null;v.y=9.8
+     for(const {b} of p.limbs)b.velocity.y=v.y
+     sound('water',.4,1.27,p.pan)
      return
    }
    if(jump||s.rise)s.depth=-.94

@@ -120,6 +120,7 @@ export function createGait({scene,hero,spine,chest,neck,head,limbs,group,egg}){
          wrist.set(s*.33,mode==='up'?.77:mode==='ladder'?.38+s*.26*Math.sin(player.attraction.point.y*4):.02,mode==='up'?.06:.49).applyQuaternion(hero.quaternion).add(hero.position)
        }
        if(player.swim)wrist.set(s*.53,.22*Math.sin(player.swim.t*6),.33+.36*Math.cos(player.swim.t*6)).applyQuaternion(hero.quaternion).add(hero.position)
+       if(player.gearHands)wrist.copy(player.gearHands[s]).applyQuaternion(hero.quaternion).add(hero.position)
        const target=player.haul?.point||player.moving||player.ride?.wrist||(s>0&&player.fishing)
        if(target){
          wrist.copy(target)

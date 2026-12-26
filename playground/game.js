@@ -1,3 +1,5 @@
+import {makeGear} from './gear.js'
+import {makeWinch} from './winch.js'
 import {payRange} from './harbor-jobs.js'
 import {makeCareer} from './career.js'
 import {daylight} from './daylight.js'
@@ -234,7 +236,7 @@ for(let side of [-1,1])for(let arm of [true,false]){
      if(!paused)for(const [i,name] of [[4,'left'],[5,'right'],[1,'shove']])
        if(buttons[i]&&!pad[i])player.request=name
      if(!paused){if(buttons[0]&&!pad[0])jump=true;if(buttons[2]&&!pad[2]){
-       if(player.car||player.haul||player.weapon||player.captive||limbs.some(l=>l.item))player.action('KeyT')
+       if((bay&&player.tool)||player.car||player.haul||player.weapon||player.captive||limbs.some(l=>l.item))player.action('KeyT')
        else player.request='kick'
      }}
      pad=buttons;axes=sticks
@@ -255,6 +257,7 @@ for(let side of [-1,1])for(let arm of [true,false]){
      spawn()
    },
    detach(){
+     clearTools(player)
      doll.set(false)
      scene.visible=false
      limbs.forEach(drop)
@@ -284,7 +287,7 @@ for(let side of [-1,1])for(let arm of [true,false]){
    get hang(){return hang},get limp(){return limp}
  }
 let yaw=0,pitch=.34,zoom=7,face=Math.PI,phase=0,limp=0,hang=null,lock=false
-let jump=false,toss=false,pad=[],axes=[]
+let jump=false,toss=false,pad=[],axes=[],hookView=0
 const gait=createGait({scene,hero,spine,chest,neck,head,limbs,group,egg})
 costumes.attach({head,chest,limbs})
 costumes.dress(scene,slot,profiles[slot].look)
@@ -301,6 +304,8 @@ function drop(l){
 function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelocity.setZero();b.quaternion.set(0,0,0,1);b.aabbNeedsUpdate=true}
 
  function spawn(start){
+ hookView=0
+ clearTools(player)
  moves.reset()
  bay?.west.leave(player);bay?.haul.release(player);player.swim=null
  bay?.work.leave(player)
@@ -373,6 +378,8 @@ let extraJump=false,flip=0,flipYaw=0,flipTwist=1
 let grounded=false,aboard=false,grace=0,jumpBuffer=0,carryView=0,splashTime=0,waterEntry=null
 
 function prepare(){
+ const target=bay&&player.tool==='grapple'&&!player.disabled&&gear.target(player)
+ hookView+=((target?Math.min(2.45,Math.max(0,target.point.y-pos.y)*.48):0)-hookView)*.115
  scene.position.set(0,0,0);scene.quaternion.identity()
  flip=Math.max(0,flip-step)
  if(limp||player.holder||hang||waterEntry){flip=0;extraJump=false}
@@ -392,6 +399,7 @@ function prepare(){
    if(match.local.blind?.(player)){x=z=0;jump=false;jumpBuffer=0}
    if(match.local.noCombat){player.request=null;toss=false}
  }
+ if(player.car||player.attraction||player.swim)clearTools(player)
  if(player.attraction||player.swim){
    const dx=x*Math.cos(yaw)+z*Math.sin(yaw),dz=z*Math.cos(yaw)-x*Math.sin(yaw)
    if(player.attraction){
@@ -472,6 +480,7 @@ function prepare(){
  else if(!lock&&edge&&!limbs.some(l=>l.item))hang=edge
  if(hang){dx=hang.x-pos.x;dz=hang.z-pos.z}
  const oldFace=face
+ if(player.ride?.facing!==undefined)face=player.ride.facing
  const loaded=player.canSpin
  const keyboardSpin=loaded&&slot===0&&down('ShiftLeft')?keys.has('KeyA')-keys.has('KeyD'):0
  if(keyboardSpin&&pendingShift===player)pendingShift=null
@@ -526,6 +535,7 @@ function prepare(){
  
  }
  if(!limp&&!rising)moves.drive()
+ const useTool=toss&&toolReady(player)
  let thrown=new Set()
  for(let l of limbs){
  let {b,side,arm}=l,reach=arm&&(side>0?left:right)&&!limp&&!lock
@@ -571,6 +581,11 @@ function prepare(){
  o.velocity.set(fx*power+vel.x,(heavy?3.7:7.3)+boost*2.7,fz*power+vel.z)
  if(boost>.18)player.launchFx(boost)
  if(heavy||boost)o.angularVelocity.set(fz*3,1+player.spin*boost,-fx*3)}
+ if(toolReady(player)){
+   gear.step(player,player.tool,!!useTool,grounded,dx,dz,yaw,pitch,step)
+   if(player.tool==='winch')winch.step(player,useTool,yaw,bay.cars,activeProps,step)
+   else winch.clear(player)
+ }else clearTools(player)
  jump=toss=false
 
  // Start deflecting before the lower head can support the upper feet.
@@ -677,6 +692,10 @@ function finish(){
    const key=player.controller!==null?'X':player.arrows?'K':input.mode==='touch'?'Tap':'T'
    msg=player.weapon.toy.name+' ×'+player.weapon.ammo+' · '+(key==='Tap'?'Tap Use':'Press '+key)
  }
+ if(toolReady(player)&&timer<=0&&!player.flash&&(!msg||winch.active(player)||gear.active(player))){
+   const key=player.controller!==null?'X':player.arrows?'K':input.mode==='touch'?'Tap':'T'
+   msg=key+' · '+toolLabel(player)
+ }
  if(player.guard>0)msg='Melee guard · '+player.guard.toFixed(1)+'s'
  player.hint=player.haul?.hint||msg
 }
@@ -711,7 +730,7 @@ function view(){
    return
  }
  if(match){aim.x-=T.MathUtils.clamp(aim.x*.38,-1.7,1.7);aim.z-=T.MathUtils.clamp(aim.z*.38,-1.7,1.7);aim.y-=.32}
- aim.y+=carryView*.8
+ aim.y+=carryView*.8+hookView
  if(waterEntry)aim.set(waterEntry.x,.34,waterEntry.z)
  let dir=new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
  let dist=(zoom+Math.abs(carryView)*1.3)*Math.min(1.48,Math.max(1,.79/camera.aspect))
@@ -751,6 +770,13 @@ let match=null,activeProps=props.slice(),bay=null,neighborhood
 const arenas=createArenas({world,scene,group,body,box,cyl,egg})
 const fxPool=effects(scene)
 const wreck=demolition(scene,world,fxPool)
+const gear=makeGear({scene,world,fx:fxPool,announce})
+const winch=makeWinch({scene,world,announce})
+function clearTools(p){gear.clear(p);winch.clear(p)}
+function toolReady(p){
+ return bay&&p.tool&&!p.disabled&&!p.holder&&!p.haul&&!p.moving&&!p.fishing&&!p.weapon&&!p.captive&&!p.limbs.some(l=>l.item)
+}
+function toolLabel(p){return p.tool==='winch'?winch.label(p):gear.label(p,p.tool)}
 const drops=crateDrops(scene,world,props,wreck.prepareCrate)
 const party=partyGames({scene,world,group,egg,cyl,arenas,wreck,fx:fxPool,knockOut})
 const weapons=createWeapons({scene,world,group,box,cyl,egg,fx:fxPool,wreck,party})
@@ -765,6 +791,7 @@ function award(team,amount,job){
  return team.map(p=>p.profile.earn(amount,job))
 }
 function setMap(id){
+ clearTools()
  if(pier.visible)dock.reset()
  if(bay)bay.mount(false)
  bay=null
@@ -1309,8 +1336,9 @@ function frame(now){
 
  const actors=fighters()
  actors.forEach(p=>{if(!p.out)p.pose()})
+ gear.pose();winch.pose()
  weapons.pose(actors)
- const first=players[0],label=match?.local?.action||first.car?.actionName|| (first.weapon&&!first.haul&&!first.captive&&!first.limbs.some(l=>l.item)?'Use':'Throw')
+ const first=players[0],label=match?.local?.action||first.car?.actionName|| (toolReady(first)?toolLabel(first):first.weapon&&!first.haul&&!first.captive&&!first.limbs.some(l=>l.item)?'Use':'Throw')
  useButton.hidden=!!first.car&&(first.car.driver!==first||!first.car.actionName)
  const driving=!!first.car,brake=driving||match?.mode==='kart'?'Brake':'Jump'
  document.body.classList.toggle('driving',driving)

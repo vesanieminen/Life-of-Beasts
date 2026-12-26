@@ -59,11 +59,39 @@ export function demolition(scene,world,fx){
        color:i%4===0?0xffdb70:floor?.color||color[material]})
    }
  }
+ // Shrapnel shares the rendering pool. Sweep the entire path between
+ // samples, so a fast chip cannot pass through a pane or hit twice.
+ const from=new C.Vec3(),to=new C.Vec3(),ray=new C.RaycastResult()
+ function scatter(at,pan=0,normal){
+   const angle=Math.random()*Math.PI*2
+   for(let i=0;i<10;i++){
+     if(pool.length>=200)pool.shift()
+     const r=angle+i*Math.PI/5,s=10+Math.random()*4
+     if(normal&&s*(Math.cos(r)*normal.x+Math.sin(r)*normal.z)+(2.6+(i%3)*1.6)*normal.y<0)continue
+     pool.push({x:at.x,y:at.y,z:at.z,vx:s*Math.cos(r),vz:s*Math.sin(r),
+       vy:2.6+(i%3)*1.6,turn:r,age:0,size:.26+Math.random()*.16,
+       color:i%2?0xffaf39:0x623b4c,sweep:new C.Vec3(at.x,at.y,at.z),next:0,pan})
+   }
+ }
  function update(dt){
    let n=0
    for(let i=pool.length-1;i>=0;i--){
      const f=pool[i]
      f.age+=dt;f.vy-=19*dt;f.x+=f.vx*dt;f.z+=f.vz*dt;f.y+=f.vy*dt
+     if(f.sweep&&f.age>=f.next){
+       from.copy(f.sweep);to.set(f.x,f.y,f.z)
+       f.next=f.age+.032
+       if(world.raycastClosest(from,to,{collisionFilterMask:1},ray)){
+         const b=ray.body
+         if(!b.piece?.floor)hit(b,1,ray.hitPointWorld,f.pan)
+         if(b.type===C.Body.DYNAMIC&&!b.loadedBy){
+           b.wakeUp()
+           b.applyImpulse(new C.Vec3(f.vx*.12,f.vy*.12+.5,f.vz*.12),ray.hitPointWorld.vsub(b.position))
+         }
+         pool.splice(i,1);continue
+       }
+       f.sweep.copy(to)
+     }
      if(f.y< -1||f.age>1.3){pool.splice(i,1);continue}
      const size=f.size*Math.min(1,(1.3-f.age)*2)
      chip.position.set(f.x,f.y,f.z)
@@ -81,6 +109,7 @@ export function demolition(scene,world,fx){
      const {g,cargo,bodies,material,floor}=part
      if(!part.hp||!bodies[0].world)continue
      part.hp=Math.max(0,part.hp-amount)
+     part.damage?.(at,amount)
      const broken=!part.hp
      fx.burst(at,material==='cloud'?'wind':'hit',broken?1.55:.64)
      sound(broken?fracture[material]:material==='metal'?'clang':material==='cloud'?'puff':'crack',
@@ -118,5 +147,5 @@ export function demolition(scene,world,fx){
      if(material!=='cloud')sound('boom',.34,1.42,pan)
    }
  }
- return {reset,prepareCrate,hit,strike,flush,update}
+ return {reset,prepareCrate,scatter,hit,strike,flush,update}
 }

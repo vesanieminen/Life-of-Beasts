@@ -154,6 +154,7 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
    }
  }
  function blast(s,players,center,primary,direct){
+   wreck.scatter(center,s.owner.pan,direct&&ray.hitNormalWorld)
    if(freePlay)blastScenery(center,direct,s.owner.pan)
    fx.burst(center,'score',2);fx.burst(center,'wind',4)
    sound('boom',.81,1,s.owner.pan)

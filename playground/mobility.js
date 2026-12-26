@@ -1,18 +1,21 @@
 import {Vec3,RaycastResult,Body} from 'cannon-es'
 import {sound} from './audio.js'
 
+const transport=new Set(['traffic','bus','ferry','police','getaway','motorist','engine','medic'])
+const handhold=b=>b?.collisionFilterMask&&(b.vehicle||transport.has(b.piece?.kind))
+
 // Motion still goes through the player's physical body. The low profile
 // only applies during a dodge and standing back up requires headroom.
 export function mobility(p,world,dt,noHeadroom){
  const {core,pos}=p,v=core.velocity
  const hit=new RaycastResult(),mask={collisionFilterMask:1}
- let retreat=0,dodging=false,held=false,cooldown=0,stumble=0,oldSpeed=0
+ let leap=null,retreat=0,dodging=false,held=false,cooldown=0,stumble=0,oldSpeed=0
  function profile(low){
    core.shapeOffsets[2].y=low?.01:.81
    core.aabbNeedsUpdate=true
  }
  function reset(){
-   p.motion=p.ride=null
+   p.motion=p.ride=leap=null
    p.climbing=p.stumble=stumble=cooldown=oldSpeed=0
    held=dodging=false;profile(false)
  }
@@ -73,11 +76,20 @@ export function mobility(p,world,dt,noHeadroom){
    }
    const x=Math.sin(p.face),z=Math.cos(p.face)
    if(!p.ride&&cooldown<=0&&!p.blockGrip){
-     const b=cast(x,z,-.04,1.22)||cast(x,z,-.54,1.01)
-     const kind=b?.piece?.kind
-     if(b&&(b.vehicle||kind==='traffic'||kind==='bus'||kind==='ferry')){
-       const touch=hit.hitPointWorld
-       p.ride={b,local:b.pointToLocalFrame(pos),grip:b.pointToLocalFrame(touch),wrist:touch.clone()}
+     let b=cast(x,z,-.04,1.22)||cast(x,z,-.54,1.01)
+     // Sweep the hands a little wider for a passing vehicle. Never search
+     // around a wall or steal an existing crate grab.
+     if(!b&&!p.limbs.some(l=>l.item)){
+       for(const angle of [p.face-.58,p.face+.58]){
+         const side=cast(Math.sin(angle),Math.cos(angle),-.23,1.36)
+         if(handhold(side)&&side.velocity.lengthSquared()>.49){b=side;break}
+       }
+     }
+     if(handhold(b)&&!p.limbs.some(l=>l.item)){
+       const touch=hit.hitPointWorld,local=b.pointToLocalFrame(pos)
+       const grip=b.pointToLocalFrame(touch),delta=local.vsub(grip)
+       if(delta.length()>.81)grip.addScaledVector(.81/delta.length(),delta,local)
+       p.ride={b,local,grip,wrist:touch.clone(),offset:b.vectorToWorldFrame(local)}
        sound('pop',.24,.82,p.pan)
      }else if(left&&right&&moving){
        const wall=b||cast(x,z,-.78,.91)
@@ -107,12 +119,22 @@ export function mobility(p,world,dt,noHeadroom){
    }
    if(!p.ride)return false
    const {b,local,grip,wrist}=p.ride
-   if(!b.world||b.pointToWorldFrame(local).distanceTo(pos)>1.86||jump){
-     if(jump)v.y=p.ride.overhead?-1.5:9.6
+   b.pointToWorldFrame(grip,wrist)
+   const blocked=!p.ride.overhead&&world.raycastClosest(pos,wrist,mask,hit)&&hit.body!==b
+   if(!b.world||!b.collisionFilterMask||blocked||b.pointToWorldFrame(local).distanceTo(pos)>1.86||jump){
+     if(jump){
+       v.y=p.ride.overhead?-1.5:9.6
+       if(!p.ride.overhead){
+         leap=b.velocity.clone()
+         const outward=pos.vsub(wrist)
+         outward.y=0;outward.normalize()
+         leap.addScaledVector(2.67,outward,leap)
+       }
+     }
      p.ride=null;cooldown=.26
      return true
    }
-   b.pointToWorldFrame(grip,wrist)
+   if(!p.ride.overhead)p.ride.facing=Math.atan2(wrist.x-pos.x,wrist.z-pos.z)
    return true
  }
  function drive(){
@@ -121,14 +143,22 @@ export function mobility(p,world,dt,noHeadroom){
      const pace=m.type==='vault'?6.65:m.type==='slide'?10.6-6.1*m.t:8.6-3.1*m.t
      v.x=m.x*pace;v.z=m.z*pace
    }else if(p.ride){
-     const {b,local}=p.ride
+     const {b,local,offset}=p.ride
      const correction=b.pointToWorldFrame(local).vsub(pos)
      correction.scale(Math.min(14,8/Math.max(.001,correction.length())),correction)
      b.velocity.vadd(correction,v);v.y+=.21
+     // The vehicle controller sets its heading directly, so angularVelocity
+     // alone misses turns. Follow the rotating handhold as well as the axle.
+     if(offset){
+       const next=b.vectorToWorldFrame(local),spin=next.vsub(offset)
+       v.addScaledVector(Math.min(1/dt,5.6/Math.max(.001,spin.length())),spin,v)
+       offset.copy(next)
+     }
    }else if(p.climbing){
      const push=retreat?-retreat:1.75
      v.y=4.26;v.x=Math.sin(p.face)*push;v.z=Math.cos(p.face)*push
    }
+   if(leap){v.x=leap.x;v.z=leap.z;leap=null}
    oldSpeed=Math.hypot(v.x,v.z)
  }
  function land(grounded,fall,jumped){

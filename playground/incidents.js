@@ -60,6 +60,7 @@ export function incidents({root,site,solid,block,post,group,egg,wreck}){
  }
  function explode(v,players,town,fx){
    fx.burst(v,'hit',3.3);fx.burst(v,'wind',2.2);sound('boom',.94,.69)
+   wreck.scatter(v)
    scatter(town,v,12)
    for(const p of players){
      if(p.car||p.swim||p.attraction||p.pos.distanceTo(v)>5.6)continue

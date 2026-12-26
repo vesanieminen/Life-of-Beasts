@@ -316,7 +316,7 @@ const fs=require('fs'),{chromium}=require('playwright')
    move(a,50,-1,22);run(92)
    check(a.swim&&a.pos.y<-.55,'bay swimming')
    a.action('Space');run(19)
-   check(!a.swim&&a.pos.y>.3,'jump out of water')
+   check(!a.swim&&a.pos.y>.3,'jump out of water '+a.pos+' '+a.core.velocity+' '+a.hint)
    for(let i=0;i<2;i++){
      freePlay();run(1)
      check(pier.visible&&!bay&&!parcel.world&&world.bodies.length===pierCount,'pier restore')
@@ -1132,6 +1132,7 @@ await p.evaluate(()=>document.getElementById('playPier').click())
    console.log('Passed simultaneous punches, interrupted kick and obstacle checks for players and cargo')
  }
  if(process.argv.includes('--looks'))return console.log(await p.evaluate(()=>lookTests()))
+ if(process.argv.includes('--bay')){await p.evaluate(()=>bayTests());return console.log('Passed bay checks')}
  if(process.argv.includes('--jobs'))return console.log(await p.evaluate(()=>jobTests()))
  if(process.argv.includes('--demolition'))return console.log(await p.evaluate(()=>demolitionTests()))
  if(process.argv.includes('--orbit'))return console.log(await p.evaluate(()=>orbitTests()))

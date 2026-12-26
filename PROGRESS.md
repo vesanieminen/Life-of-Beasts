@@ -239,3 +239,11 @@ Added daily routines, collisions, ambulance and fire calls, police pursuits, dyn
 routines.js schedules 11 residents. response.js manages traffic emergencies and pursuits. dispatch.js schedules shuffled incidents starting after 38 seconds and defers automatic calls during jobs. crews.js shares safe placement checks with repairs.js, with a 36 second delay and 2.4 seconds per part. These timings leave room for players to repair things first.
 
 Passed node routines-test.cjs, node traffic-test.cjs, node dispatch-test.cjs, node crews-test.cjs, node world-test.cjs, node repair-test.cjs and node local.cjs --demolition (143 pier and 5,220 harbor pieces). Packaged radio opened and started a robbery at 320×568, 844×390 and 980×620. Checked for the first browser checkpoint. Sites unchanged. Next up are physics and tools.
+
+### Phase 2 · Physical damage and gear
+
+Added vehicle damage and moving grabs, grappling, parachutes, rope winches, support-based collapse and blast fragments that damage nearby objects.
+
+gear.js handles grapple and parachute. winch.js applies cable tension, releases the parking brake only under load and checks line of sight. vehicle-damage.js deforms the drivable fleet and handles detachable parts on vehicles with doors or wheels. mobility.js follows a moving grip around corners. structures.js tracks supported roof spans. For local performance physical rubble is capped at 24 slabs within 60 m. demolition.js sweeps shrapnel paths for secondary damage. Matching limb velocity on swimming jumps fixed a regression in the harbor checks.
+
+Passed node vehicle-damage-test.cjs, node gear-test.cjs, node cable-test.cjs, node structures-test.cjs, node local.cjs --demolition, node local.cjs --bay and node islands-test.cjs swim, plus vehicle service, passenger, driving, parking, paint, incidents, riding and hanging regressions. Checked the second browser checkpoint. No public release. Next up are heists and police.

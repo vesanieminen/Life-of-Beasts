@@ -310,3 +310,7 @@ Object strikes use the usual punches, kick and shove against loose balls and cra
 ### Living city
 
 Open the harbor map and choose **Bay radio**. Call in a robbery, crash, fire, collapse or storm, or switch off automatic incidents. Clear weather prevents storms. Keep clear of the red warning rings and give construction workers space to rebuild. Follow a resident through the day to see their home, workplace and shopping stops.
+
+### Physical damage and gear
+
+Open **Harbor map → Gear** to choose a tool for each player. Use empty hands and press **T**, **K** on the second keyboard layout, **X** on a pad or the touch action. Aim the camera toward a ledge to grapple or deploy the parachute in flight. Tap again to release. For the winch, face cargo or a parked vehicle within 15 m, then tap to latch, reel and cut. Hold either grip to catch a moving vehicle. Jump to leap away. Stop on a wrench pad for repairs. Watch for red roof warnings. Rebuild supports to prevent collapse.

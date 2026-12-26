@@ -6,6 +6,10 @@ import {sound} from './audio.js'
 // No job or payout is triggered. A rebuilt piece can drop at most one nut.
 export function repairs({root,site,recycle,world,group}){
  const aim=new Vec3(),ray=new RaycastResult()
+ function supportedBy(part){
+   if(!part.hp&&part.canSupport)return part.canSupport()
+   return part.supports?part.supports.some(s=>s.hp):!part.base||part.base.hp
+ }
  function nearest(p){
    if(p.car||p.disabled||p.holder||p.captive||p.out||p.pos.y<.2)return
    const fx=Math.sin(p.face),fz=Math.cos(p.face)
@@ -16,7 +20,7 @@ export function repairs({root,site,recycle,world,group}){
      if(dx*dx+dz*dz>9||Math.abs(dy)>4.5)continue
      // Aim just in front of the player so turning in place selects a
      // neighboring panel. Prefer the foundation over its fallen fixtures.
-     const supported=part.supports?part.supports.some(s=>s.hp):!part.base||part.base.hp
+     const supported=supportedBy(part)
      const d=(dx-1.25*fx)**2+(dz-1.25*fz)**2+.36*dy*dy+(supported?0:30)
      if(d>=score)continue
      aim.set(x,part.floor?y+.1:y,z)
@@ -41,7 +45,7 @@ export function repairs({root,site,recycle,world,group}){
  }
  // Automatic crews use the same last-moment checks as a manual fix.
  function canRestore(part){
-   const supported=part.supports?part.supports.some(s=>s.hp):!part.base||part.base.hp
+   const supported=supportedBy(part)
    return !!supported&&!!(part.hp||!occupied(part))
  }
  function inspect(p){

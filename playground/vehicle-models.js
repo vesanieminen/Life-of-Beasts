@@ -62,7 +62,7 @@ export function workVehicles({root,site,group,body,box,cyl,egg},batch){
        box(wheel,ink,0,r*.39,0,width+.085,r*.14,r*.126)
      }
      tire(gold,r*.2,width+.092)
-     batch(wheel);wheels.push({front,axle,wheel,r})
+     batch(wheel);wheels.push({front,axle,wheel,r,width})
    }
    function headlights(x,z,y){
      for(const s of [-1,1]){
@@ -188,8 +188,6 @@ export function workVehicles({root,site,group,body,box,cyl,egg},batch){
      headlights(.738,1.961,.37)
      for(const s of [-1,1]){
        strip(cream,0,-.034,s*(d/2-.086),2.182,.187,.198,.077)
-       strip(paint,s*.976,.413,.629,.199,.371,1.507,.076)
-       strip(cream,s*1.052,.37,.657,.071,.153,1.523)
        for(const z of [-1.312,1.312])wheel(s*1.013,z,.452,.346)
        strip(0xffdf84,s*.904,.605,-1.961,.19,.16,.08)
      }

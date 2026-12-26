@@ -1,3 +1,4 @@
+import {vehicleDamage} from './vehicle-damage.js'
 import {workTools} from './vehicle-work.js'
 import {finishVehicle} from './vehicle-paint.js'
 import {workVehicles} from './vehicle-models.js'
@@ -53,7 +54,6 @@ export function vehicles(options){
      box(shell,cream,0,-.044,s*1.17,1.59,.18,.19,.07)
      box(shell,cream,s*.164,.49,.858,.156,.016,.49)
      box(shell,cream,s*.164,.597,-.93,.156,.016,.242)
-     box(shell,paint,s*.647,.35,-.054,.225,.235,1.32,.08)
      egg(shell,ink,s*.492,.257,1.138,.161,.161,.075)
      egg(shell,0xffed91,s*.492,.257,1.17,.132,.132,.067)
      egg(shell,0xf53536,s*.516,.373,-1.132,.134,.14,.053)
@@ -72,6 +72,7 @@ export function vehicles(options){
  }
  const fleet=[kart(-2.3,17,0xf84934),kart(6.7,17,0x04aec7),
    kart(-29,12.4,0xa266ff),kart(29,12.4,gold),...workVehicles(options,batch)]
+ const damage=vehicleDamage(options,fleet,batch)
  const cab=taxi(options),freight=hauling(options),jet=hose(options),shops=garages(options)
  let time=0
  // Each tiled road can yield several independent friction equations. Use
@@ -104,7 +105,7 @@ export function vehicles(options){
    for(const car of fleet){
      if(car.passenger)release(car.passenger)
      if(car.driver)release(car.driver)
-     freight.detach(car);park(car);finishVehicle(car,null)
+     freight.detach(car);damage.repair(car);park(car);finishVehicle(car,null)
    }
  }
  reset()
@@ -272,7 +273,7 @@ export function vehicles(options){
      // turn, and let Cannon handle the normal force, gravity and obstacles.
      const turn=car.water?1.86:car.kind==='bike'?3:2.36
      const rate=car.airborne?car.landing?0:car.prop?1.22:2.26:clamp(speed*.61,-turn,turn)
-     car.yaw-=car.steer*rate*dt
+     car.yaw-=(car.steer*(1-car.drag*.52)+(car.airborne?0:car.pull))*rate*dt
      b.quaternion.setFromAxisAngle(up,car.yaw);b.aabbNeedsUpdate=true
      const fx=Math.sin(car.yaw),fz=Math.cos(car.yaw)
      const forward=v.x*fx+v.z*fz,slip=(v.x*fz-v.z*fx)*(1-dt*(car.water?5:11))
@@ -280,13 +281,15 @@ export function vehicles(options){
      let target=stopping?0:throttle*(throttle<0?7:car.maxSpeed)
      if(car.airborne&&car.prop&&!stopping)target=clamp(14+throttle*7,8,21)
      if(car.airborne&&b.position.y<3.6&&!car.landing)target=0
+     target*=1-car.drag
      const next=forward+clamp(target-forward,-limit,limit)
      v.x=fx*next+fz*slip;v.z=fz*next-fx*slip
    }
    car.speed=speed;car.pushing=!!(throttle>.2&&!stopping)
    car.lamp.visible=!!stopping||throttle*speed<-.2
    const bank=car.airborne||car.kind==='bike'||car.kind==='scooter'?.28:.087
-   shell.rotation.z+=(car.steer*clamp(speed/12,-1,1)*bank-shell.rotation.z)*dt*7
+   shell.position.y=-car.missing*.059
+   shell.rotation.z+=(-car.pull+car.steer*clamp(speed/12,-1,1)*bank-shell.rotation.z)*dt*7
    shell.rotation.x+=(clamp((speed-v.x*Math.sin(car.yaw)-v.z*Math.cos(car.yaw))*.17,-.05,.065)-shell.rotation.x)*dt*9
    const key=p.controller!==null?'A':p.arrows?'Enter':touch?'Tap':'Space'
    const use=p.controller!==null?'X':p.arrows?'K':touch?'Tap':'T'
@@ -294,7 +297,7 @@ export function vehicles(options){
      car.air?car.airborne?'Land':'Fly':car.water?'Dock':car.turret?'Spray':'')
    const blocked=car.airborne?'Find clear land':car.water?'Approach shore or dock':'Move to clear ground to exit'
    const label=car.landing?'Landing…':car.exit?'Parking…':car.actionName?use+' '+car.actionName:key+' Brake'
-   const status=car.part.hp<car.part.max?' · '+Math.round(car.part.hp/car.part.max*100)+'%':''
+   const status=car.missing?' · Wheel off!':car.part.hp<car.part.max?' · '+Math.round(car.part.hp/car.part.max*100)+'%':''
    p.hint=car.blocked?blocked:Math.round(Math.abs(speed)*3.6)+' km/h · '+label+status
  }
  function contact(car,players,fx,wreck){
@@ -390,7 +393,7 @@ export function vehicles(options){
  function lost(car,fx,announce){
    const {b,g,part}=car,v=b.position
    const riders=[car.passenger,car.driver].filter(Boolean)
-   freight.detach(car);tools.unlink(car)
+   freight.detach(car);tools.unlink(car);damage.clear(car)
    if(!part.hp){
      for(const p of riders){
        release(p)
@@ -406,14 +409,14 @@ export function vehicles(options){
    car.wait=6
  }
  function update(players,dt,fx,announce,wreck){
-   time+=dt;shops.update()
+   time+=dt;shops.update();damage.update(dt)
    for(const p of players)p.carWait=Math.max(0,p.carWait-dt)
    for(const car of fleet){
      const {b,part,g,driver:p}=car,v=b.position
      if(car.wait){
        car.wait-=dt
        if(car.wait<=0){
-         if(parking(car)&&(!car.water||site.at(25,31.2)?.hp)){park(car);site.restore(part)}
+         if(parking(car)&&(!car.water||site.at(25,31.2)?.hp)){damage.repair(car);park(car);site.restore(part)}
          else car.wait=1
        }
        continue
@@ -443,6 +446,7 @@ export function vehicles(options){
        if(!car.towedBy&&!car.tow&&!car.cycle&&!car.flashing&&car.support&&!car.water&&!car.airborne&&!car.load&&car.spin<.015&&b.velocity.lengthSquared()<.0001)b.sleep()
      }
      shops.service(car,dt,fx,announce)
+     if(car.original&&part.hp===part.max)damage.repair(car)
    }
    cab.update(fleet,dt,fx,announce)
  }
@@ -492,5 +496,5 @@ export function vehicles(options){
    }
    shops.radar(c);cab.radar(c)
  }
- return {cab,fleet,paint,recall,untow:tools.unlink,prompt,use,reset,release,drive,update,seat,radar}
+ return {cab,fleet,tires,normal,damage,paint,recall,untow:tools.unlink,prompt,use,reset,release,drive,update,seat,radar}
 }
