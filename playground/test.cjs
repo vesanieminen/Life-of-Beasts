@@ -1,0 +1,11 @@
+const {chromium}=require('playwright')
+;(async()=>{
+let browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
+let p=await browser.newPage({viewport:{width:900,height:550}})
+p.on('pageerror',console.error)
+await p.setContent(require('fs').readFileSync('../TumbleBay.html','utf8'))
+await p.waitForTimeout(1100)
+await p.screenshot({path:'/tmp/p.png'})
+await p.keyboard.down("s");await p.waitForTimeout(540);await p.keyboard.up("s");await p.waitForTimeout(700);await p.screenshot({path:"/tmp/face.png"})
+await browser.close()
+})()

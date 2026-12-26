@@ -1,0 +1,316 @@
+import * as T from 'three'
+import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import * as C from 'cannon-es'
+const scene=new T.Scene(), camera=new T.PerspectiveCamera(49,1,.05,160), renderer=new T.WebGLRenderer({antialias:true})
+const canvas=renderer.domElement
+document.body.append(canvas)
+renderer.shadowMap.enabled=true
+renderer.shadowMap.type=T.PCFSoftShadowMap
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(1.6,devicePixelRatio));renderer.setSize(innerWidth,innerHeight)}
+onresize=resize;resize()
+scene.background=new T.Color(0x82d6ff);scene.fog=new T.Fog(0xbdeeff,24,90)
+scene.add(new T.HemisphereLight(0xfffaff,0xffddb4,1.8))
+let sun=new T.DirectionalLight(0xfff4dd,2.1)
+sun.position.set(-9,17,7);sun.castShadow=true
+Object.assign(sun.shadow.camera,{left:-17,right:17,top:17,bottom:-17,far:60})
+sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.018;scene.add(sun)
+const white=0xfff6df,red=0xec3933,blue=0x157da5,teal=0x08b5ae,gold=0xffb514,black=0x241527,brown=0x623029,orange=0xff6816,skin=0xffbc13
+const sphere=new T.SphereGeometry(1,24,16),cube=new T.BoxGeometry(),mats=new Map()
+function put(parent,obj,x,y,z){parent.add(obj);obj.position.set(x,y,z);return obj}
+function group(p,x=0,y=0,z=0){return put(p,new T.Group(),x,y,z)}
+function mesh(p,g,c,x,y,z){if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c}));let m=put(p,new T.Mesh(g,mats.get(c)),x,y,z);m.castShadow=m.receiveShadow=true;return m}
+function box(p,c,x,y,z,w,h,d,r=0){let m=mesh(p,r?new RoundedBoxGeometry(w,h,d,2,r):cube,c,x,y,z);if(!r)m.scale.set(w,h,d);return m}
+function egg(p,c,x,y,z,a,b=a,d=a){let m=mesh(p,sphere,c,x,y,z);m.scale.set(a,b,d);return m}
+function cyl(p,c,x,y,z,r,h,t=r){return mesh(p,new T.CylinderGeometry(t,r,h,32),c,x,y,z)}
+const world=new C.World({gravity:new C.Vec3(0,-16,0)})
+world.solver.iterations=16
+world.defaultContactMaterial.friction=.35
+const slick=new C.Material(),normal=new C.Material();world.addContactMaterial(new C.ContactMaterial(slick,normal,{friction:0}))
+const V=(...a)=>new C.Vec3(...a)
+function body(m,x,y,z,w,h,d,layer=1){let b=new C.Body({mass:m,material:layer===2?slick:normal,position:V(x,y,z),shape:h?new C.Box(V(w/2,h/2,d/2)):new C.Sphere(w),collisionFilterGroup:layer,collisionFilterMask:layer===2?1:-1});world.addBody(b);return b}
+box(scene,0x21bfd5,0,-1.08,0,180,.2,180).castShadow=false
+for(let i=0;i<230;i++)box(scene,0x8febee,Math.sin(i*37)*39,-.967,Math.cos(i*13)*36,.6+i%4,.02,.1).castShadow=false
+for(let i=0;i<17;i++){
+ let x=43*Math.cos(i*2.4),z=43*Math.sin(i*2.4)
+ for(let j=-1;j<=1;j++){
+ egg(scene,white,x+j*3,8+i%6,z,4,2-Math.abs(j)*.8,2)
+ egg(scene,i%2?0x49b595:0x70c87a,x+j*4,-2,z,7,3+(i*7+j*3+12)%9,6)
+ }
+}
+let island=group(scene,-14,0,-28)
+egg(island,0xffcf81,0,-2,0,7,2.7,6);egg(island,0x8cd052,0,-1,0,6,2.2,5)
+for(let i=0;i<5;i++)cyl(island,i%2?red:white,0,1.8+i*1.6,0,1.75-i*.14,1.6,1.61-i*.14)
+cyl(island,blue,0,9,0,1.6,.27);cyl(island,gold,0,9.85,0,1,1.5);cyl(island,red,0,11,0,1.6,.93,.1)
+for(let i=0;i<5;i++){
+ let boat=group(scene,15-i*7,-.85,i%2?-26:-18)
+ cyl(boat,i%2?red:blue,0,0,0,1,.68,1.6).scale.z=.54
+ cyl(boat,brown,0,2,0,.056,4)
+ let sail=cyl(boat,white,.42,2,0,1,3,.01);sail.scale.z=.1;sail.rotation.z=.24
+}
+body(0,0,-.35,0,20,.7,24)
+for(let i=0;i<48;i++)box(scene,[0xe9a869,0xf5bd7c,0xeeb173][i%3],0,-.17,i*.5-11.75,20,.34,.492,.022)
+for(let s of [-1,1]){
+ box(scene,white,9.85*s,.013,0,.27,.03,24)
+ for(let i=-11;i<12;i+=2.75){
+ cyl(scene,0x935438,9.75*s,0,i,.21,2.2);cyl(scene,white,9.75*s,1.1,i,.23,.17)
+ cyl(scene,teal,9.75*s,.86,i,.22,.21)
+ }
+ let post=group(scene,8*s,0,-10)
+ cyl(post,blue,0,2.35,0,.085,4.7);egg(post,gold,0,4.7,0,.16)
+}
+for(let i=0;i<30;i++){
+ let x=(i-14.5)*.53,y=3.25+x*x*.021
+ box(scene,brown,x,y,-10,.55,.033,.035).rotation.z=x*.042
+ mesh(scene,new T.ConeGeometry(.26,.57,3),[red,white,gold,teal][i%4],x,y-.26,-10).rotation.z=Math.PI
+}
+const ledges=[]
+for(let [x,z,w,h,d] of [[-5,-2,4,1.55,4],[-5,-6,4,3,4],[5,-4,4,2,5]]){
+ ledges.push({x,z,w,h,d});body(0,x,h/2,z,w,h,d)
+ box(scene,blue,x,h/2,z,w,h,d,.08)
+ box(scene,teal,x,h-.14,z,w+.04,.29,d+.04,.05)
+ for(let i=-1.8;i<2;i+=.5)box(scene,white,x+i,h-.15,z+d/2+.03,.25,.27,.025).rotation.z=-.42
+ for(let i=-1;i<=1;i++)box(scene,0x18567c,x+i,h/2,z+d/2,.095,h-.65,.12,.04)
+}
+const hoop=mesh(scene,new T.TorusGeometry(1.47,.115,16,64),gold,0,2.55,-6)
+for(let i=0;i<36;i++){let a=i*Math.PI/18;body(0,1.47*Math.cos(a),2.55+1.47*Math.sin(a),-6,.15).collisionFilterMask=1}
+for(let s of [-1,1]){
+ cyl(scene,red,s*1.27,.96,-6,.097,1.92)
+ for(let i=0;i<4;i++)cyl(scene,white,s*1.27,.25+i*.42,-6,.1,.2)
+ cyl(scene,blue,s*1.27,.12,-6,.32,.24)
+}
+const props=[]
+for(let [x,z,r] of [[-1,2,.46],[2.5,1,.46],[-3,4,.46],[4,3,0],[-5,2,0],[6,1,0]]){
+ let g=group(scene),b=body(r?.8:2,x,.55,z,...(r?[r]:[1,1,1]))
+ if(r){
+ for(let i=0;i<8;i++)mesh(g,new T.SphereGeometry(r,10,20,i*Math.PI/4,Math.PI/4),i%2?white:[red,gold,blue,teal][i/2],0,0,0)
+ egg(g,gold,0,.445,0,.11,.025,.11);b.angularDamping=.55
+ }else{
+ box(g,0xb96331,0,0,0,.96,.96,.96,.06)
+ for(let s of [-1,1]){
+ for(let t of [-1,1])box(g,0xffcb80,s*.42,t*.42,0,.16,.16,1,.02)
+ box(g,0xffcb80,0,0,s*.47,1.2,.12,.065,.02).rotation.z=.785
+ for(let t of [-1,1])box(g,0xffcb80,0,t*.43,s*.45,1,.14,.12,.02)
+ }}
+ props.push({g,b,x,z})
+}
+// Local forward is +Z. The physical core stays upright during locomotion.
+const hero=group(scene),head=group(hero,0,.75,0)
+egg(hero,orange,0,0,0,.38,.43,.29)
+egg(hero,white,0,0,.18,.21,.38,.14)
+egg(hero,white,0,.3,-.08,.43,.16,.38)
+for(let s of [-1,1]){
+ cyl(hero,white,s*.116,.11,.31,.022,.28)
+ egg(head,black,.19*s,0,.443,.051,.092,.032)
+ egg(head,white,.19*s+.014,.04,.47,.016)
+ egg(head,brown,.19*s,.146,.414,.075,.025,.027).rotation.z=-s*.18
+ egg(head,brown,s*.45,.09,.13,.09,.22,.18)
+}
+egg(head,skin,0,0,0,.503,.48,.483)
+egg(head,brown,0,.06,-.095,.531,.48,.458)
+egg(head,black,0,-.142,.461,.096,.073,.018)
+egg(head,0xff6863,0,-.171,.475,.059,.03,.01)
+for(let i=-2;i<=2;i++)egg(head,brown,i*.147,.267,.39-i*i*.021,.105,.165,.075).rotation.z=.62
+egg(head,red,0,.365,0,.552,.413,.531)
+cyl(head,0xcc2622,0,.322,0,.558,.168)
+for(let i=0;i<56;i++)egg(head,red,.547*Math.sin(i*.1122),.322,.547*Math.cos(i*.1122),.036,.103,.036)
+box(head,gold,-.32,.32,.474,.177,.123,.046,.018).rotation.y=-.54
+const core=body(6,0,.89,5,.34,null,null,2)
+core.shapeOffsets[0].y=-.53;core.addShape(new C.Sphere(.335),V(0,.1,0));core.addShape(new C.Sphere(.48),V(0,.81,0))
+core.fixedRotation=true;core.updateMassProperties()
+const limbs=[]
+for(let side of [-1,1])for(let arm of [true,false]){
+ let pivot=V(side*(arm?.333:.173),arm?.201:-.209,0),g=group(scene),b=body(.34,-side*.4,arm?.8:.4,5,.08,null,null,2)
+ b.quaternion.setFromAxisAngle(V(0,1,0),Math.PI)
+ b.shapeOffsets[0].y=-.216;b.updateBoundingRadius()
+ let joint=new C.PointToPointConstraint(core,pivot,b,V(0,.277,0),400)
+ world.addConstraint(joint)
+ if(arm){
+ egg(g,orange,0,.1,0,.151,.253,.156);cyl(g,0xd95116,0,-.06,0,.148,.086)
+ egg(g,skin,0,-.211,0,.148)
+ }else{
+ egg(g,0x636035,0,.102,0,.166,.265,.166);cyl(g,0xb29b73,0,-.05,0,.16,.089)
+ box(g,red,0,-.17,.045,.29,.221,.436,.098)
+ box(g,white,0,-.255,.045,.296,.092,.45,.045)
+ egg(g,white,0,-.176,.176,.144,.084,.109)
+ }
+ limbs.push({side,arm,b,g,pivot})
+}
+const $=id=>document.getElementById(id),keys=new Set(),down=k=>keys.has(k)
+let yaw=0,pitch=.34,zoom=7,face=Math.PI,phase=0,limp=0,hang=null,paused=false,score=0,notice='',timer=0,lock=false
+let jump=false,toss=false,pad=[],axes=[]
+function pauseGame(title){
+ paused=!!title;document.querySelector('aside').hidden=!paused;$('heading').textContent=title;keys.clear();jump=toss=false
+}
+$('help').onclick=()=>pauseGame('Controls')
+$('pause').onclick=()=>pauseGame('Paused')
+$('resume').onclick=()=>pauseGame('')
+$('reset').onclick=reset
+onkeydown=e=>{
+ if(e.repeat)return
+ let k=e.code
+ if(k==='Escape'||k==='KeyH')pauseGame(paused?'':k==='Escape'?'Paused':'Controls')
+ else if(!paused){keys.add(k);if(k==='Space')jump=true;if(k==='KeyT')toss=true;if(k==='KeyR')reset()}
+}
+onkeyup=e=>keys.delete(e.code)
+onblur=()=>keys.clear()
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{if(e.buttons&&!paused){yaw-=e.movementX*.006;pitch+=e.movementY*.005}}
+canvas.onwheel=e=>zoom=Math.max(3,Math.min(11,zoom+e.deltaY*.005))
+function poll(){
+ let p=navigator.getGamepads?.()[0],next=p?.buttons.map(a=>a.pressed)||[]
+ axes=p?.axes.map(a=>Math.abs(a)>.16?a:0)||[]
+ if(next[9]&&!pad[9])pauseGame(paused?'':'Paused')
+ if(!paused){if(next[0]&&!pad[0])jump=true;if(next[2]&&!pad[2])toss=true;if(next[8]&&!pad[8])reset()}
+ pad=next
+}
+const pos=core.position,vel=core.velocity
+function drop(l){
+ if(l.grip){world.removeConstraint(l.grip);l.grip=null;l.item=null}
+}
+function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelocity.setZero();b.quaternion.set(0,0,0,1);b.aabbNeedsUpdate=true}
+function reset(){
+ for(let {b,x,z} of props)place(b,x,.56,z)
+ for(let l of limbs){drop(l);place(l.b,-l.side*.4,l.arm?.8:.4,5);l.b.quaternion.setFromAxisAngle(V(0,1,0),Math.PI)}
+ place(core,0,.89,5);yaw=limp=rising=timer=score=0;core.fixedRotation=true;core.updateMassProperties();grace=0;pitch=.34;zoom=7;face=Math.PI;hang=null;lock=false
+}
+let rising=0
+const restPose=new C.Quaternion()
+function upright(active){
+ if(core.fixedRotation===active)return
+ core.fixedRotation=active;core.updateMassProperties()
+ if(active){
+   rising=.44
+   restPose.copy(core.quaternion)
+   core.angularVelocity.setZero()
+ }else{
+   rising=0
+   // Tip in the travel direction. A stationary collapse starts with a small forward lean.
+   const speed=Math.hypot(vel.x,vel.z)
+   const tip=Math.min(2.4,.85+speed*.22)
+   const x=speed>.3?vel.x/speed:Math.sin(face),z=speed>.3?vel.z/speed:Math.cos(face)
+   core.angularVelocity.set(z*tip,0,-x*tip)
+ }
+}
+function nearEdge(){
+ for(let {x,z,w,h,d} of ledges){
+ let dx=pos.x-x,dz=pos.z-z
+ if(h-pos.y<.24||h-pos.y>1.36)continue
+ if(Math.abs(dx)<w/2&&Math.abs(Math.abs(dz)-d/2)<.74)return {x:pos.x,z:z+Math.sign(dz)*(d/2-.65),h}
+ if(Math.abs(dz)<d/2&&Math.abs(Math.abs(dx)-w/2)<.74)return {z:pos.z,x:x+Math.sign(dx)*(w/2-.65),h}
+ }
+}
+let grounded=false,grace=0
+const step=1/90
+function tick(){
+ yaw-=(axes[2]||0)*step*2.7;pitch+=(axes[3]||0)*step*1.6
+ let x=down('KeyD')-down('KeyA')+(axes[0]||0),z=down('KeyS')-down('KeyW')+(axes[1]||0)
+ let dx=x*Math.cos(yaw)+z*Math.sin(yaw),dz=z*Math.cos(yaw)-x*Math.sin(yaw),speed=Math.hypot(dx,dz)
+ let left=down('KeyQ')||pad[6],right=down('KeyE')||pad[7],lift=down('KeyF')||pad[3]
+ if(!left&&!right)lock=false
+ if(down('KeyG')||pad[1])limp=.63
+ if(limp && grounded)limp=Math.max(0,limp-step)
+ upright(!limp)
+ if(limp){
+   core.angularVelocity.scale(.985,core.angularVelocity)
+   if(grounded){vel.x*=.946;vel.z*=.946}
+   for(let {b} of limbs)b.angularVelocity.scale(.96,b.angularVelocity)
+ }
+ if(rising>0){
+   rising=Math.max(0,rising-step)
+   let t=1-rising/.44
+   restPose.slerp(new C.Quaternion().setFromAxisAngle(V(0,1,0),face),t*t*(3-2*t),core.quaternion)
+   vel.x*=.86;vel.z*=.86
+   vel.y=Math.min(vel.y,1.9)
+   left=right=false
+ }
+ let edge=nearEdge()
+ if(limp||!(left||right))hang=null
+ else if(!lock&&edge&&!limbs.some(l=>l.item))hang=edge
+ if(hang){dx=hang.x-pos.x;dz=hang.z-pos.z}
+ if(speed||hang){let delta=Math.atan2(dx,dz)-face;face+=Math.atan2(Math.sin(delta),Math.cos(delta))*.155}
+ let fx=Math.sin(face),fz=Math.cos(face)
+ if(!limp&&!rising){
+ core.quaternion.setFromAxisAngle(V(0,1,0),face)
+ let rate=(down('ShiftLeft')||down('ShiftRight')||pad[10]?7:4.2)/Math.max(1,speed)
+ let blend=grounded?.19:.075
+ vel.x+=(dx*rate-vel.x)*blend;vel.z+=(dz*rate-vel.z)*blend
+ if(hang){
+ vel.set(0,Math.max(-5,Math.min(5,(hang.h-.28-pos.y)*15)),0)
+ if(jump){pos.set(hang.x,hang.h+.96,hang.z);vel.y=1.6;hang=null;lock=true}
+ }else if(jump&&grace>0){vel.y=7.6;grace=0}
+ phase+=Math.min(1,speed)*rate*step*2.6
+ }
+ let thrown=new Set()
+ for(let l of limbs){
+ let {b,side,arm}=l,reach=arm&&(side>0?left:right)&&!limp&&!lock
+ if(!reach||toss){
+ if(l.item&&toss)thrown.add(l.item)
+ drop(l)
+ }else if(!l.item&&!hang){
+ let closest=props.map(({b})=>b).filter(o=>o.position.vsub(pos).dot(V(fx,0,fz))>-.22).sort((a,b)=>a.position.distanceTo(b.position)-b.position.distanceTo(b.position))[0]
+ if(closest&&closest.position.distanceTo(b.position)<1.55){
+ l.item=closest
+ let offset=b.position.vsub(closest.position);offset.normalize();offset.scale(.43,offset)
+ l.grip=new C.PointToPointConstraint(b,V(0,-.21,0),closest,closest.quaternion.inverse().vmult(offset),55)
+ world.addConstraint(l.grip)
+ }}
+ if(limp)continue
+ let swing=rising?0:grounded?Math.sin(phase)*Math.min(1,speed)*.54:.24
+ let target=new C.Quaternion().setFromEuler(reach?(hang?-2.54:lift?-2.15:-1.22):(arm?1:-1)*side*swing,0,arm?side*(reach?.04:.24):0)
+ let diff=core.quaternion.mult(target).mult(b.quaternion.inverse())
+ let k=(diff.w<0?-1:1)*(reach?33:22)
+ for(let a of ['x','y','z'])b.angularVelocity[a]+=(diff[a]*k-b.angularVelocity[a])*.36
+ }
+ for(let o of new Set(limbs.map(l=>l.item).filter(Boolean))){
+ let double=limbs.filter(l=>l.item===o).length===2
+ let target=V(pos.x+fx*.87,pos.y+(lift?.66:-.14),pos.z+fz*.87)
+ let pull=target.vsub(o.position);pull.scale(double?16:11,pull)
+ if(pull.length()>12)pull.scale(12/pull.length(),pull)
+ pull.vadd(vel,pull);pull.y+=.85
+ for(let a of ["x","z"])vel[a]-=(pull[a]-o.velocity[a])*.19*o.mass/core.mass
+ o.velocity.lerp(pull,.19,o.velocity)
+ }
+ for(let o of thrown){o.velocity.set(fx*11.6+vel.x,7.3,fz*11.6+vel.z);lock=true}
+ jump=toss=false
+ let before=props.map(o=>o.b.position.z),fall=vel.y
+ world.step(step)
+ grounded=world.contacts.some(c=>c.bi===core&&c.ni.y<-.6||c.bj===core&&c.ni.y>.6)
+ grace=grounded?.105:grace-step
+ if(grounded&&!limp&&!rising&&fall< -9.2)limp=Math.min(1.2,.36+(-fall-9.2)*.14)
+ timer-=step
+ props.forEach(({b,x,z},i)=>{
+ let p=b.position
+ if((before[i]+6)*(p.z+6)<0&&Math.hypot(p.x,p.y-2.55)<1.03&&!limbs.some(l=>l.item===b)){
+ score++;timer=2;notice='Through the hoop!  +1'
+ }
+ if(p.y< -3)place(b,x,.66,z)
+ })
+ if(pos.y< -3)reset()
+ let held=limbs.some(l=>l.item)
+ let msg=timer>0?notice:limp?'Down':rising?'Getting up…':hang?'Space  ·  Pull up':held?'F  Lift     /     T  Throw     /     Release to drop':edge?'Hold Q or E to hang':props.some(o=>o.b.position.distanceTo(pos)<1.7)?'Hold Q or E to grab':''
+ if($('hint').textContent!==msg)$('hint').textContent=msg
+}
+let acc=0,last=performance.now()
+function frame(now){
+ requestAnimationFrame(frame);poll()
+ let dt=Math.min(.09,(now-last)/1000);last=now
+ if(paused)return
+ acc+=dt
+ while(acc>=step){tick();acc-=step}
+ hero.position.copy(pos);hero.quaternion.copy(core.quaternion)
+ head.rotation.z=limp?.18:Math.sin(phase)*Math.min(.025,Math.hypot(vel.x,vel.z)*.005)
+ for(let {g,b} of [...limbs,...props]){g.position.copy(b.position);g.quaternion.copy(b.quaternion)}
+ pitch=Math.min(1.18,Math.max(.02,pitch))
+ let aim=new T.Vector3(pos.x,Math.max(.6,pos.y+.41),pos.z)
+ let dir=new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
+ let dist=zoom
+ for(let {x,z,w,h,d} of ledges){
+ let hit=new T.Ray(aim,dir).intersectBox(new T.Box3(new T.Vector3(x-w/2,0,z-d/2),new T.Vector3(x+w/2,h,z+d/2)),new T.Vector3())
+ if(hit)dist=Math.min(dist,Math.max(1.1,hit.distanceTo(aim)-.2))
+ }
+ camera.position.copy(aim).addScaledVector(dir,dist);camera.lookAt(aim)
+ let hud='<i>W A S D</i> Move <i>Space</i> Jump <i>Q</i><i>E</i> Grab <i>G</i> Tumble <em></em> Hoops '+score
+ if($('bar').innerHTML!==hud)$('bar').innerHTML=hud
+ renderer.render(scene,camera)
+}
+requestAnimationFrame(frame)

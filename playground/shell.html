@@ -1,0 +1,25 @@
+<!doctype html><meta charset=utf-8><title>Tumble Bay • Practice Pier</title>
+<style>
+@font-face{font-family:Bay;src:url(data:font/woff2;base64,FONTDATA)}
+*{box-sizing:border-box;user-select:none}body{margin:0;overflow:hidden;font:900 16px Bay,sans-serif;color:#163651;background:#8ddaf9}canvas{display:block;touch-action:none}
+header,footer,nav,button,section{display:flex;align-items:center;gap:10px}
+header,footer,nav,#hint{position:fixed}header,nav{top:24px}header{left:26px;gap:10px;background:#fffdf6ed;padding:5px 17px 5px 6px;border-radius:33px}nav{right:26px}
+b{font-size:30px;letter-spacing:-1.3px;line-height:1.04;display:block}small{font-size:12px;letter-spacing:2px;text-transform:uppercase}
+button,section,article,#hint{background:#fffdf6;border:none;box-shadow:0 4px 0 #15466935,0 6px 20px #1c446821;border-radius:20px}
+button{color:inherit;cursor:pointer;height:46px;min-width:46px;justify-content:center;border-radius:50%;font:inherit}
+button:hover{background:#ffe17a;transform:translateY(-2px)}svg{width:24px;fill:none;stroke:currentColor;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round}
+footer,#hint{bottom:25px;left:50%;transform:translateX(-50%);white-space:nowrap}section{padding:10px 17px;border-radius:26px;gap:7px;font-size:14px}
+i{border-radius:8px;display:inline-block;background:#e8eff3;padding:3px 8px;font:inherit;box-shadow:0 2px #c5d5df}em{height:20px;width:2px;background:#dfe6e9;margin:0 6px}
+#hint{bottom:92px;padding:8px 18px;background:#ffdd67}#hint:empty,[hidden]{display:none}
+aside{position:fixed;inset:0;background:#16365168;display:grid;place-items:center;backdrop-filter:blur(5px)}
+article{padding:26px 30px;width:min(510px,95vw);max-height:93vh;overflow:auto}p{display:flex;justify-content:space-between;margin:9px 0;font-size:14px}article button{background:#ffcf47;width:100%;border-radius:16px;margin-top:20px}h3{margin:14px 0;color:#06898d;font-size:15px}
+@media(max-width:750px){footer{scale:.76;transform-origin:left bottom}header{left:10px}nav{right:10px}b{font-size:22px}}
+</style>
+<header><svg style="width:56px;transform:rotate(-10deg)" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#ff6741" stroke="white" stroke-width="4"/><path d="M12 12L44 44M12 44L44 12" stroke="white" stroke-width="10"/><circle cx="28" cy="28" r="11" fill="#55c8e5" stroke="white"/></svg><div><b>Tumble Bay</b><small>Practice Pier</small></div></header>
+<nav><button id="reset" title="Reset pier (R)"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="help" title="Controls (H)"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5q-2 1-2 3M12 19h.01"/></svg></button><button id="pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M9 6v12m6-12v12" stroke-width="4"/></svg></button></nav>
+<footer><section id="bar"></section></footer><div id="hint"></div>
+<aside hidden><article><b id="heading">Controls</b><h3>Try tossing a ball through the gold hoop.</h3>
+<p>Move / sprint<span>WASD / Shift · LS / L3</span></p><p>Orbit / zoom<span>Drag / wheel · RS</span></p><p>Jump / mantle<span>Space · A</span></p><p>Hold left / right hand<span>Q / E · LT / RT</span></p><p>Lift while holding<span>F · Y</span></p><p>Throw<span>T · X</span></p><p>Go limp<span>G · B</span></p><p>Reset pier<span>R · View</span></p><p>Pause / resume<span>Esc · Start</span></p>
+<h3>Face a striped ledge and hold a hand to hang. Jump to pull up. Hold both hands for a steadier carry.</h3>
+<button id="resume">Back to the pier</button></article></aside>
+<script>SCRIPT</script>
