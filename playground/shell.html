@@ -42,10 +42,24 @@ article{padding:16px}
 <button data-action="KeyQ">L grip</button><button data-action="KeyE">R grip</button><button data-action="Space">Jump</button>
 </div></div>
 <header><svg style="width:56px;transform:rotate(-10deg)" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#ff6741" stroke="white" stroke-width="4"/><path d="M12 12L44 44M12 44L44 12" stroke="white" stroke-width="10"/><circle cx="28" cy="28" r="11" fill="#55c8e5" stroke="white"/></svg><div><b>Tumble Bay</b><small>Practice Pier</small></div></header>
-<nav><button id="reset" title="Reset pier (R)"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="help" title="Controls (H)"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5q-2 1-2 3M12 19h.01"/></svg></button><button id="pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M9 6v12m6-12v12" stroke-width="4"/></svg></button></nav>
+<style>
+#local{border-radius:24px;padding:0 15px;background:#ffdd67}
+.badge{position:fixed;transform:translateX(-50%);padding:4px 10px;color:white;font-size:13px;border:2px solid white;border-radius:20px;max-width:42vw;text-align:center;text-shadow:0 1px 3px #0006;pointer-events:none}
+.multi header{display:none}.multi nav{scale:.76;top:6px;right:6px;transform-origin:top right}
+.multi #slot0{left:10px!important;transform:none}
+.multi #slot1{top:58px!important}
+.multi:before,.multi:after{content:'';position:fixed;background:white;pointer-events:none}
+.multi:before{left:50%;width:2px;top:0;bottom:0}
+.multi.rows:after{top:50%;height:2px;left:0;right:0}
+.multi.three:before{bottom:50%}
+.multi.vertical:before{display:none}
+@media(max-width:550px){#local{display:none}.badge{font-size:11px}}
+</style>
+<div id="slot0" class="badge" hidden></div><div id="slot1" class="badge" hidden></div><div id="slot2" class="badge" hidden></div><div id="slot3" class="badge" hidden></div>
+<nav><button id="local" title="Toggle second keyboard player (2)">+ P2</button><button id="reset" title="Reset pier (R)"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="help" title="Controls (H)"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5q-2 1-2 3M12 19h.01"/></svg></button><button id="pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M9 6v12m6-12v12" stroke-width="4"/></svg></button></nav>
 <footer><section id="bar"></section></footer><div id="hint"></div>
-<aside hidden style="z-index:5"><article><b id="heading">Controls</b><h3>Try tossing a ball through the gold hoop.</h3>
-<div class="touchguide">Drag the stick to walk. Push to its edge to sprint. Swipe the scene to look around. Tap either grip to grab or release. Tap Lift to raise an object, then Throw. Hold Fall to go limp. Tap a grip by a ledge, then Jump to climb.</div><p>Move / sprint<span>WASD / Shift · LS / L3</span></p><p>Orbit / zoom<span>Drag / wheel · RS</span></p><p>Jump / mantle<span>Space · A</span></p><p>Hold left / right hand<span>Q / E · LT / RT</span></p><p>Lift while holding<span>F · Y</span></p><p>Throw<span>T · X</span></p><p>Go limp<span>G · B</span></p><p>Reset pier<span>R · View</span></p><p>Pause / resume<span>Esc · Start</span></p>
+<aside hidden style="z-index:5"><article><h3>Local play · Up to four players</h3><div style="font-size:14px">Press Start on each gamepad to join. Hold both bumpers or View / Select for one second to leave. Start again to pause. For shared keyboard play press 2 to join or leave. Use arrows, right Shift, Enter to jump, J / L to grab, I to lift, K to throw and M to fall.</div><b id="heading">Controls</b><h3>Try tossing a ball through the gold hoop.</h3>
+<div class="touchguide">Drag the stick to walk. Push to its edge to sprint. Swipe the scene to look around. Tap either grip to grab or release. Tap Lift to raise an object, then Throw. Hold Fall to go limp. Tap a grip by a ledge, then Jump to climb.</div><p>Move / sprint<span>WASD / Shift · LS / L3</span></p><p>Orbit / zoom<span>Drag / wheel · RS</span></p><p>Jump / mantle<span>Space · A</span></p><p>Hold left / right hand<span>Q / E · LT / RT</span></p><p>Lift while holding<span>F · Y</span></p><p>Throw<span>T · X</span></p><p>Go limp<span>G · B</span></p><p>Reset pier<span>R</span></p><p>Pause / resume<span>Esc · Start</span></p>
 <h3 class="desktop">Face a striped ledge and hold a hand to hang. Jump to pull up. Hold both hands for a steadier carry.</h3>
 <button id="resume">Back to the pier</button></article></aside>
 <script>SCRIPT</script>

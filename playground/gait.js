@@ -7,10 +7,16 @@ function segment(mesh,a,b){
  mesh.scale.y=axis.length()*.5+.068
  mesh.quaternion.setFromUnitVectors(up,axis.normalize())
 }
-export function createGait({scene,hero,head,limbs,group,egg,cyl,box}){
+export function createGait({scene,hero,spine,chest,neck,orange,head,limbs,group,egg,cyl,box}){
  const rig=group(scene)
  for(const l of limbs){
-   if(l.arm)continue
+   if(l.arm){
+     l.upper=egg(scene,orange,0,0,0,.149,.2,.149)
+     l.lower=egg(scene,orange,0,0,0,.13,.2,.13)
+     l.hand=egg(scene,0xffbc13,0,0,0,.144)
+     l.cuff=cyl(scene,0x56372e,0,0,0,.128,.057)
+     continue
+   }
    l.thigh=egg(rig,0x64623c,0,0,0,.151,.22,.155)
    l.calf=egg(rig,0x565637,0,0,0,.137,.2,.14)
    l.boot=group(rig)
@@ -35,9 +41,11 @@ export function createGait({scene,hero,head,limbs,group,egg,cyl,box}){
    hero.position.copy(pos);hero.quaternion.copy(rotation)
    rig.visible=!physical
    for(const l of limbs){
-     l.g.visible=physical||l.arm
+     l.g.visible=physical
+     if(l.arm)for(const m of [l.upper,l.lower,l.cuff,l.hand])m.visible=!physical
      l.g.position.copy(l.b.position);l.g.quaternion.copy(l.b.quaternion)
    }
+   spine.rotation.set(0,0,0);neck.rotation.set(0,0,0)
    if(physical){head.rotation.set(0,0,0);return}
    rig.position.copy(pos);rig.quaternion.copy(rotation)
    const gait=weight*(1-air),stride=1.55+.46*weight+.93*run
@@ -46,9 +54,11 @@ export function createGait({scene,hero,head,limbs,group,egg,cyl,box}){
    const rise=-Math.cos(2*tau*(phase-.09))*(.035+.026*run)*gait
    const dy=rise-.105*land+.008*Math.sin(time*3)*(1-weight)
    hero.translateX(.035*shift*gait);hero.translateY(dy)
-   hero.rotateY(-wave*gait*.15)
+   spine.rotation.y=-wave*gait*.19
    hero.rotateZ(-.058*shift*gait)
-   hero.rotateX(gait*(.1+.14*run)+land*.23)
+   spine.rotation.x=gait*(.1+.14*run)+land*.23
+   neck.rotation.x=-spine.rotation.x*.52
+   chest.updateWorldMatrix(true,false)
    head.rotation.set(-gait*.085,wave*gait*.1,shift*gait*.032)
    for(const l of limbs){
      const s=l.side
@@ -58,11 +68,21 @@ export function createGait({scene,hero,head,limbs,group,egg,cyl,box}){
      const travel=cycle<stance?reach-stride*cycle:reach*(2*u*u*(3-2*u)-1)
      const lift=Math.sin(u*Math.PI)
      if(l.arm){
-       if(l.reach||l.item||hang)continue
-       const pivot=new T.Vector3(s*.342,.19,0).applyQuaternion(hero.quaternion).add(hero.position)
+       const pivot=new T.Vector3(s*.342,.19,0).applyMatrix4(chest.matrixWorld)
+       const reaching=l.reach||l.item||hang
        const swing=(travel/reach)*gait*(.68+.26*run)
-       l.g.quaternion.copy(hero.quaternion).multiply(new T.Quaternion().setFromEuler(new T.Euler(swing-.1-air*.48,0,s*(.22+air*.78))))
-       l.g.position.copy(pivot).add(new T.Vector3(0,-.277,0).applyQuaternion(l.g.quaternion))
+       const armRotation=chest.getWorldQuaternion(new T.Quaternion()).multiply(new T.Quaternion().setFromEuler(new T.Euler(swing-.1-air*.48,0,s*(.22+air*.78))))
+       const wrist=reaching?new T.Vector3(0,-.211,0).applyQuaternion(l.g.quaternion).add(l.g.position):
+         new T.Vector3(0,-.49+.08*run,.09*run).applyQuaternion(armRotation).add(pivot)
+       const axis=wrist.clone().sub(pivot)
+       const elbow=pivot.clone().lerp(wrist,.5)
+       const pole=new T.Vector3(s*.42,0,-1).applyQuaternion(hero.quaternion)
+       const bend=Math.sqrt(Math.max(.0001,.263**2-axis.lengthSq()/4))
+       axis.normalize()
+       elbow.addScaledVector(pole.addScaledVector(axis,-pole.dot(axis)).normalize(),bend)
+       segment(l.upper,pivot,elbow);segment(l.lower,elbow,wrist)
+       l.hand.position.copy(wrist)
+       l.cuff.position.lerpVectors(elbow,wrist,.65);l.cuff.quaternion.copy(l.lower.quaternion)
        continue
      }
      const hip=new T.Vector3(s*.166+.034*shift*gait,-.207+dy,s*.047*wave*gait)

@@ -38,13 +38,10 @@ export function controls({canvas,look,action}){
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);cam=e}
  canvas.onpointermove=e=>{if(cam?.pointerId===e.pointerId){look(e.clientX-cam.clientX,e.clientY-cam.clientY);cam=e}}
  canvas.onlostpointercapture=()=>cam=null
- state.pad=()=>{
-   let p
-   try{p=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.connected)}catch{}
-   const buttons=p?.buttons.map(a=>a.pressed)||[],axes=p?.axes.map(a=>Math.abs(a)>.16?a:0)||[]
-   if(buttons.some(Boolean)||axes.some(Boolean))mode('pad')
-   else if(!p&&state.mode==='pad')mode(matchMedia('(pointer:coarse)').matches?'touch':'keyboard')
-   return {buttons,axes}
+ state.pads=()=>{try{return Array.from(navigator.getGamepads?.()||[])}catch{return []}}
+ state.updateMode=active=>{
+   if(active&&state.mode!=='pad')mode('pad')
+   else if(!active&&state.mode==='pad')mode(matchMedia('(pointer:coarse)').matches?'touch':'keyboard')
  }
  return state
 }

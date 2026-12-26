@@ -7,19 +7,20 @@ p.on('pageerror',console.error)
 await p.setContent(fs.readFileSync("shell.html","utf8").replace("SCRIPT",""))
 let script=fs.readFileSync('game.js','utf8')+`
 window.run=()=>{
+const {core,limbs,gait}=players[0],pos=core.position,vel=core.velocity,hero=players[0].scene.children[0]
 let run=n=>{while(n--)tick()},out=[]
-function log(k){out.push([k,pos.toString(),props[0].b.position.toString(),limbs.filter(l=>l.item).length,score,!!hang,limp])}
+function log(k){out.push([k,pos.toString(),props[0].b.position.toString(),limbs.filter(l=>l.item).length,score,!!players[0].hang,players[0].limp])}
 run(120);log('idle')
 keys.add('KeyW');run(45);log('moving');keys.clear();run(15);log('walk')
 keys.add('KeyQ');run(45);log('grab')
 keys.add('KeyE');keys.add('KeyF');run(100);log('lift')
-toss=true;run(90);log('throw')
+players[0].action("KeyT");run(90);log('throw')
 keys.clear();keys.add('KeyG');run(40);log('fall');keys.clear();run(160);log('recover')
-reset();run(60);jump=true;run(40);log('jump')
-reset();pos.set(-5,.9,.57);keys.add('KeyE');run(50);log('hang');jump=true;run(60);log('mantle')
+reset();run(60);players[0].action("Space");run(40);log('jump')
+reset();pos.set(-5,.9,.57);keys.add('KeyE');run(50);log('hang');players[0].action("Space");run(60);log('mantle')
 keys.clear();reset();run(60);keys.add("KeyG");run(125);log("settled");keys.clear();run(170);log("standing")
 reset();run(45);pos.y+=3.5;vel.y=-1;run(66);log("impact");run(220);log("recovered")
-reset();run(60);keys.add("KeyD");let min=1,max=0,highest=0,slide=0,lastFoot=new Map();for(let i=0;i<130;i++){tick();gait.pose(pos,core.quaternion,false,hang,vel.y);if(i<40)continue;min=Math.min(min,hero.position.y);max=Math.max(max,hero.position.y);for(let l of limbs.filter(l=>!l.arm)){const boot=l.boot.position;highest=Math.max(highest,boot.y+.739);if(boot.y<-.738){const x=pos.x+boot.z;if(lastFoot.has(l))slide=Math.max(slide,Math.abs(x-lastFoot.get(l)));lastFoot.set(l,x)}else lastFoot.delete(l)}} if(max-min<.05||highest<.16||slide>.012)throw Error(JSON.stringify({min,max,highest,slide}));log("stride")
+reset();run(60);keys.add("KeyD");let min=1,max=0,highest=0,slide=0,lastFoot=new Map();for(let i=0;i<130;i++){tick();gait.pose(pos,core.quaternion,false,players[0].hang,vel.y);if(i<40)continue;min=Math.min(min,hero.position.y);max=Math.max(max,hero.position.y);for(let l of limbs.filter(l=>!l.arm)){const boot=l.boot.position;highest=Math.max(highest,boot.y+.739);if(boot.y<-.738){const x=pos.x+boot.z;if(lastFoot.has(l))slide=Math.max(slide,Math.abs(x-lastFoot.get(l)));lastFoot.set(l,x)}else lastFoot.delete(l)}} if(max-min<.05||highest<.16||slide>.012)throw Error(JSON.stringify({min,max,highest,slide}));log("stride")
 return out}
 `
 await p.addScriptTag({content:require('esbuild').buildSync({stdin:{contents:script,resolveDir:process.cwd()},bundle:true,write:false}).outputFiles[0].text.replaceAll('requestAnimationFrame(frame)','void 0')}).catch(console.error)

@@ -95,13 +95,26 @@ for(let [x,z,r] of [[-1,2,.46],[2.5,1,.46],[-3,4,.46],[4,3,0],[-5,2,0],[6,1,0]])
  }}
  props.push({g,b,x,z})
 }
+
+const $=id=>document.getElementById(id),keys=new Set(),step=1/90
+let paused=false,score=0,notice='',timer=0
+const colors=[0xec3933,0x008ec9,0x8841de,0x27904a]
+const players=[],pool=[]
+const neutral={x:0,z:0,held:new Set(),mode:'pad'}
+const arrows={KeyW:'ArrowUp',KeyA:'ArrowLeft',KeyS:'ArrowDown',KeyD:'ArrowRight',KeyQ:'KeyJ',KeyE:'KeyL',KeyF:'KeyI',KeyG:'KeyM',ShiftLeft:'ShiftRight'}
+function createPlayer(slot){
+ const scene=group(stage),red=colors[slot],orange=[0xff6816,0x00b8bc,0xc164e4,0x78b835][slot]
+ const bit=2<<slot
+ const down=k=>player.arrows?keys.has(arrows[k]):slot===0&&(keys.has(k)||input.held.has(k))
+ const input=slot===0?primary:neutral
+ const joints=[]
 // Local forward is +Z. The physical core stays upright during locomotion.
-const hero=group(scene),head=group(hero,0,.75,0)
-egg(hero,orange,0,0,0,.38,.43,.29)
-egg(hero,white,0,0,.18,.21,.38,.14)
-egg(hero,white,0,.3,-.08,.43,.16,.38)
+const hero=group(scene),spine=group(hero,0,-.17,0),chest=group(spine,0,.17,0),neck=group(chest,0,.31,0),head=group(neck,0,.44,0)
+egg(chest,orange,0,0,0,.38,.43,.29)
+egg(chest,white,0,0,.18,.21,.38,.14)
+egg(chest,white,0,.3,-.08,.43,.16,.38)
 for(let s of [-1,1]){
- cyl(hero,white,s*.116,.11,.31,.022,.28)
+ cyl(chest,white,s*.116,.11,.31,.022,.28)
  egg(head,black,.19*s,0,.443,.051,.092,.032)
  egg(head,white,.19*s+.014,.04,.47,.016)
  egg(head,brown,.19*s,.146,.414,.075,.025,.027).rotation.z=-s*.18
@@ -113,7 +126,7 @@ egg(head,black,0,-.142,.461,.096,.073,.018)
 egg(head,0xff6863,0,-.171,.475,.059,.03,.01)
 for(let i=-2;i<=2;i++)egg(head,brown,i*.147,.267,.39-i*i*.021,.105,.165,.075).rotation.z=.62
 egg(head,red,0,.365,0,.552,.413,.531)
-cyl(head,0xcc2622,0,.322,0,.558,.168)
+cyl(head,red,0,.322,0,.558,.168)
 for(let i=0;i<56;i++)egg(head,red,.547*Math.sin(i*.1122),.322,.547*Math.cos(i*.1122),.036,.103,.036)
 box(head,gold,-.32,.32,.474,.177,.123,.046,.018).rotation.y=-.54
 const core=body(6,0,.89,5,.34,null,null,2)
@@ -125,7 +138,7 @@ for(let side of [-1,1])for(let arm of [true,false]){
  b.quaternion.setFromAxisAngle(V(0,1,0),Math.PI)
  b.shapeOffsets[0].y=-.216;b.updateBoundingRadius()
  let joint=new C.PointToPointConstraint(core,pivot,b,V(0,.277,0),400)
- world.addConstraint(joint)
+ joints.push(joint)
  if(arm){
  egg(g,orange,0,.1,0,.151,.253,.156);cyl(g,0xd95116,0,-.06,0,.148,.086)
  egg(g,skin,0,-.211,0,.148)
@@ -137,45 +150,53 @@ for(let side of [-1,1])for(let arm of [true,false]){
  }
  limbs.push({side,arm,b,g,pivot})
 }
-const $=id=>document.getElementById(id),keys=new Set(),down=k=>keys.has(k)||input.held.has(k)
-let yaw=0,pitch=.34,zoom=7,face=Math.PI,phase=0,limp=0,hang=null,paused=false,score=0,notice='',timer=0,lock=false
+
+ for(const b of [core,...limbs.map(l=>l.b)]){
+   b.collisionFilterGroup=bit;b.collisionFilterMask=~bit
+   world.removeBody(b)
+ }
+ const player={slot,pos:core.position,limbs,core,scene,gait:null,controller:null,arrows:false,
+   setPad(buttons,sticks){
+     if(!paused){if(buttons[0]&&!pad[0])jump=true;if(buttons[2]&&!pad[2])toss=true}
+     pad=buttons;axes=sticks
+   },
+   clear(){jump=toss=false;pad=[];axes=[]},
+   action(k){if(k==='Space')jump=true;else toss=true},
+   look(x,y){yaw-=x*.006;pitch+=y*.005},
+   wheel(d){zoom=Math.max(3,Math.min(11,zoom+d*.005))},
+   attach(){
+     scene.visible=true
+     for(const b of [core,...limbs.map(l=>l.b)])world.addBody(b)
+     joints.forEach(j=>world.addConstraint(j))
+     spawn()
+   },
+   detach(){
+     scene.visible=false
+     limbs.forEach(drop)
+     joints.forEach(j=>world.removeConstraint(j))
+     for(const b of [core,...limbs.map(l=>l.b)])world.removeBody(b)
+     player.clear();player.controller=null;player.arrows=false
+   },
+   spawn,prepare,finish,pose,view,place,
+   get hang(){return hang},get limp(){return limp}
+ }
+let yaw=0,pitch=.34,zoom=7,face=Math.PI,phase=0,limp=0,hang=null,lock=false
 let jump=false,toss=false,pad=[],axes=[]
-const gait=createGait({scene,hero,head,limbs,group,egg,cyl,box})
-const input=controls({canvas,look:(x,y)=>{if(!paused){yaw-=x*.006;pitch+=y*.005}},action:k=>{if(k==='Space')jump=true;else toss=true}})
-function pauseGame(title){
- input.clear()
- paused=!!title;document.querySelector('aside').hidden=!paused;$('heading').textContent=title;keys.clear();jump=toss=false
-}
-$('help').onclick=()=>pauseGame('Controls')
-$('pause').onclick=()=>pauseGame('Paused')
-$('resume').onclick=()=>pauseGame('')
-$('reset').onclick=reset
-onkeydown=e=>{
- if(e.repeat)return
- let k=e.code
- if(k==='Escape'||k==='KeyH')pauseGame(paused?'':k==='Escape'?'Paused':'Controls')
- else if(!paused){keys.add(k);if(k==='Space')jump=true;if(k==='KeyT')toss=true;if(k==='KeyR')reset()}
-}
-onkeyup=e=>keys.delete(e.code)
-onblur=()=>keys.clear()
-canvas.onwheel=e=>zoom=Math.max(3,Math.min(11,zoom+e.deltaY*.005))
-function poll(){
- const {buttons:next,axes:sticks}=input.pad()
- axes=sticks
- if(next[9]&&!pad[9])pauseGame(paused?'':'Paused')
- if(!paused){if(next[0]&&!pad[0])jump=true;if(next[2]&&!pad[2])toss=true;if(next[8]&&!pad[8])reset()}
- pad=next
-}
+const gait=createGait({scene,hero,spine,chest,neck,orange,head,limbs,group,egg,cyl,box})
+
+ player.gait=gait
+ let px,pz,fall,edge
 const pos=core.position,vel=core.velocity
 function drop(l){
  if(l.grip){world.removeConstraint(l.grip);l.grip=null;l.item=null}
 }
 function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelocity.setZero();b.quaternion.set(0,0,0,1);b.aabbNeedsUpdate=true}
-function reset(){
- input.clear()
- for(let {b,x,z} of props)place(b,x,.56,z)
- for(let l of limbs){drop(l);place(l.b,-l.side*.4,l.arm?.8:.4,5);l.b.quaternion.setFromAxisAngle(V(0,1,0),Math.PI)}
- place(core,0,.89,5);yaw=limp=rising=timer=score=0;core.fixedRotation=true;core.updateMassProperties();grace=0;pitch=.34;zoom=7;face=Math.PI;hang=null;lock=false
+
+ function spawn(){
+ const x=[0,1.8,-1.8,3.6][slot]
+ player.clear();grounded=false
+ for(let l of limbs){drop(l);place(l.b,x-l.side*.4,l.arm?.8:.4,5);l.b.quaternion.setFromAxisAngle(V(0,1,0),Math.PI)}
+ place(core,x,.89,5);yaw=limp=rising=0;core.fixedRotation=true;core.updateMassProperties();grace=0;pitch=.34;zoom=7;face=Math.PI;hang=null;lock=false
 }
 let rising=0
 const restPose=new C.Quaternion()
@@ -204,8 +225,8 @@ function nearEdge(){
  }
 }
 let grounded=false,grace=0
-const step=1/90
-function tick(){
+
+function prepare(){
  yaw-=(axes[2]||0)*step*2.7;pitch+=(axes[3]||0)*step*1.6
  let x=down('KeyD')-down('KeyA')+input.x+(axes[0]||0),z=down('KeyS')-down('KeyW')+input.z+(axes[1]||0)
  let dx=x*Math.cos(yaw)+z*Math.sin(yaw),dz=z*Math.cos(yaw)-x*Math.sin(yaw),speed=Math.hypot(dx,dz)
@@ -227,7 +248,7 @@ function tick(){
    vel.y=Math.min(vel.y,1.9)
    left=right=false
  }
- let edge=nearEdge()
+ edge=nearEdge()
  if(limp||!(left||right))hang=null
  else if(!lock&&edge&&!limbs.some(l=>l.item))hang=edge
  if(hang){dx=hang.x-pos.x;dz=hang.z-pos.z}
@@ -235,8 +256,8 @@ function tick(){
  let fx=Math.sin(face),fz=Math.cos(face)
  if(!limp&&!rising){
  core.quaternion.setFromAxisAngle(V(0,1,0),face)
- let rate=(down('ShiftLeft')||down('ShiftRight')||pad[10]||Math.hypot(input.x,input.z)>.94?7:4.2)/Math.max(1,speed)
- let blend=grounded?.19:.075
+ let rate=(down('ShiftLeft')||(players.every(p=>!p.arrows)&&down('ShiftRight'))||pad[10]||Math.hypot(input.x,input.z)>.94?7:4.2)/Math.max(1,speed)
+ let blend=grounded?(speed?.16:.23):.075
  vel.x+=(dx*rate-vel.x)*blend;vel.z+=(dz*rate-vel.z)*blend
  if(hang){
  vel.set(0,Math.max(-5,Math.min(5,(hang.h-.28-pos.y)*15)),0)
@@ -252,7 +273,7 @@ function tick(){
  if(l.item&&toss)thrown.add(l.item)
  drop(l)
  }else if(!l.item&&!hang){
- let closest=props.map(({b})=>b).filter(o=>o.position.vsub(pos).dot(V(fx,0,fz))>-.22).sort((a,b)=>a.position.distanceTo(b.position)-b.position.distanceTo(b.position))[0]
+ let closest=props.map(({b})=>b).filter(o=>o.position.vsub(pos).dot(V(fx,0,fz))>-.22).sort((a,c)=>a.position.distanceTo(b.position)-c.position.distanceTo(b.position))[0]
  if(closest&&closest.position.distanceTo(b.position)<1.55){
  l.item=closest
  let offset=b.position.vsub(closest.position);offset.normalize();offset.scale(.43,offset)
@@ -275,39 +296,31 @@ function tick(){
  for(let a of ["x","z"])vel[a]-=(pull[a]-o.velocity[a])*.19*o.mass/core.mass
  o.velocity.lerp(pull,.19,o.velocity)
  }
- for(let o of thrown){o.velocity.set(fx*11.6+vel.x,7.3,fz*11.6+vel.z);lock=true}
+ for(let o of thrown){lock=true;if(players.some(p=>p!==player&&p.limbs.some(l=>l.item===o)))continue;o.velocity.set(fx*11.6+vel.x,7.3,fz*11.6+vel.z);lock=true}
  jump=toss=false
- let before=props.map(o=>o.b.position.z),fall=vel.y
- const px=pos.x,pz=pos.z
- world.step(step)
+
+ px=pos.x;pz=pos.z;fall=vel.y
+}
+function finish(){
  grounded=world.contacts.some(c=>c.bi===core&&c.ni.y<-.6||c.bj===core&&c.ni.y>.6)
  phase=gait.advance(Math.hypot(pos.x-px,pos.z-pz),step,grounded&&!limp&&!rising,fall)
  grace=grounded?.105:grace-step
  if(grounded&&!limp&&!rising&&fall< -9.2)limp=Math.min(1.2,.36+(-fall-9.2)*.14)
- timer-=step
- props.forEach(({b,x,z},i)=>{
- let p=b.position
- if((before[i]+6)*(p.z+6)<0&&Math.hypot(p.x,p.y-2.55)<1.03&&!limbs.some(l=>l.item===b)){
- score++;timer=2;notice='Through the hoop!  +1'
- }
- if(p.y< -3)place(b,x,.66,z)
- })
- if(pos.y< -3)reset()
+
+ if(pos.y< -3)spawn()
  let held=limbs.some(l=>l.item)
  let msg=timer>0?notice:limp?'Down':rising?'Getting up…':hang?'Space  ·  Pull up':held?'F  Lift     /     T  Throw     /     Release to drop':edge?'Hold Q or E to hang':props.some(o=>o.b.position.distanceTo(pos)<1.7)?'Hold Q or E to grab':''
- if(input.mode==='touch')msg=msg.replace('Space','Jump').replace('F  Lift     /     T  Throw     /     Release to drop','Tap grip to drop').replace('Hold Q or E','Tap a grip')
- if(input.mode==='pad')msg=msg.replace('Space','A').replace('F  Lift','Y  Lift').replace('T  Throw','X  Throw').replace('Q or E','LT or RT')
- if($('hint').textContent!==msg)$('hint').textContent=msg
+ if(input.mode==='touch'&&slot===0)msg=msg.replace('Space','Jump').replace('F  Lift     /     T  Throw     /     Release to drop','Tap grip to drop').replace('Hold Q or E','Tap a grip')
+ if(player.controller!==null)msg=msg.replace('Space','A').replace('F  Lift','Y  Lift').replace('T  Throw','X  Throw').replace('Q or E','LT or RT')
+
+ if(player.arrows)msg=msg.replace('Space','Enter').replace('F  Lift','I  Lift').replace('T  Throw','K  Throw').replace('Q or E','J or L')
+ player.hint=msg
 }
-let acc=0,last=performance.now()
-function frame(now){
- requestAnimationFrame(frame);poll()
- let dt=Math.min(.09,(now-last)/1000);last=now
- if(paused)return
- acc+=dt
- while(acc>=step){tick();acc-=step}
+function pose(){
  gait.pose(pos,core.quaternion,limp>0||rising>0,hang,vel.y)
- for(let {g,b} of props){g.position.copy(b.position);g.quaternion.copy(b.quaternion)}
+
+}
+function view(){
  pitch=Math.min(1.18,Math.max(.02,pitch))
  let aim=new T.Vector3(pos.x,Math.max(.6,pos.y+.41),pos.z)
  let dir=new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
@@ -317,10 +330,164 @@ function frame(now){
  if(hit)dist=Math.min(dist,Math.max(1.1,hit.distanceTo(aim)-.2))
  }
  camera.position.copy(aim).addScaledVector(dir,dist);camera.lookAt(aim)
+
+}
+return player
+}
+const stage=scene
+const primary=controls({canvas,look:(x,y)=>{if(!paused)players[0].look(x,y)},action:k=>players[0].action(k)})
+function join(id=null,arrows=false){
+ const index=colors.findIndex((_,i)=>(!arrows||i!==0)&&!players.some(p=>p.slot===i))
+ if(index<0)return
+ const p=pool[index]??=createPlayer(index)
+ p.attach();p.controller=id;p.arrows=arrows
+ players.push(p)
+ return p
+}
+join()
+function leave(p){
+ if(players.length===1){
+   p.controller=null;p.arrows=false;p.clear();keyboardActive=false
+   if(p.slot){p.detach();players.pop();join()}
+   else p.limbs.forEach(l=>{if(l.grip){world.removeConstraint(l.grip);l.grip=l.item=null}})
+   return
+ }
+ p.detach();players.splice(players.indexOf(p),1)
+}
+function reset(){
+ primary.clear();score=timer=0
+ for(const p of players)p.spawn()
+ for(const {b,x,z} of props)players[0].place(b,x,.56,z)
+}
+function pauseGame(title){
+ primary.clear()
+ paused=!!title;document.querySelector('aside').hidden=!paused;$('heading').textContent=title;keys.clear();players.forEach(p=>p.clear())
+}
+$('help').onclick=()=>pauseGame('Controls')
+$('pause').onclick=()=>pauseGame('Paused')
+$('resume').onclick=()=>pauseGame('')
+$('reset').onclick=reset
+
+let keyboardActive=false
+function toggleArrows(){
+ const second=players.find(p=>p.arrows)
+ if(second)leave(second);else join(null,true)
+ $('local').blur()
+}
+$('local').onclick=toggleArrows
+onkeydown=e=>{
+ let k=e.code
+ if(e.repeat)return
+ if(k==='Escape'||k==='KeyH')pauseGame(paused?'':k==='Escape'?'Paused':'Controls')
+ else if(!paused){
+   if(k==='Digit2')return toggleArrows()
+   if(['KeyW','KeyS','KeyA','KeyD','Space'].includes(k)&&!players.includes(pool[0])){
+     if(players.length===4)return
+     join();players.sort((a,b)=>a.slot-b.slot)
+   }
+   keys.add(k)
+   if(['Space','KeyT','Enter','KeyK'].includes(k)){
+     e.preventDefault()
+     if(k==='Enter'||k==='KeyK')players.find(p=>p.arrows)?.action(k==='Enter'?'Space':'KeyT')
+     else players[0].action(k)
+   }
+   if(['KeyW','KeyS','KeyA','KeyD','Space'].includes(k))keyboardActive=true
+   if(k==='KeyR')reset()
+ }
+}
+onkeyup=e=>keys.delete(e.code)
+onblur=()=>keys.clear()
+canvas.onwheel=e=>players[0].wheel(e.deltaY)
+const lastButtons=new Map(),leaving=new Map()
+function poll(now){
+ const pads=primary.pads()
+ for(const p of [...players])if(p.controller!==null&&!pads[p.controller]?.connected)leave(p)
+ for(const i of lastButtons.keys())if(!pads[i]?.connected){lastButtons.delete(i);leaving.delete(i)}
+ pads.forEach((pad,i)=>{
+   if(!pad?.connected)return
+   const buttons=pad.buttons.map(b=>b.pressed),sticks=pad.axes.map(v=>Math.abs(v)>.16?v:0)
+   const prev=lastButtons.get(i)||[]
+   lastButtons.set(i,buttons)
+   const start=buttons[9]&&!prev[9]
+   let p=players.find(p=>p.controller===i)
+   if(!buttons[8]&&!(buttons[4]&&buttons[5]))leaving.delete(i)
+   if(!p){
+     if(leaving.has(i))return
+     if(!players[0].slot&&players[0].controller===null&&!keyboardActive&&(start||buttons.some(Boolean)||sticks.some(Boolean))){
+       p=players[0];p.controller=i
+     }else if(start)p=join(i)
+     if(!p)return
+   }else if(start)pauseGame(paused?'':'Paused')
+   if(buttons[8]||buttons[4]&&buttons[5]){
+     if(!leaving.has(i))leaving.set(i,now)
+     if(now-leaving.get(i)>900){leave(p);return}
+   }
+   p.setPad(buttons,sticks)
+ })
+ primary.updateMode(players[0].controller!==null)
+}
+function tick(){
+ const before=props.map(o=>o.b.position.z)
+ players.forEach(p=>p.prepare())
+ world.step(step)
+ players.forEach(p=>p.finish())
+ const place=players[0].place
+ timer-=step
+ props.forEach(({b,x,z},i)=>{
+ let p=b.position
+ if((before[i]+6)*(p.z+6)<0&&Math.hypot(p.x,p.y-2.55)<1.03&&!players.some(actor=>actor.limbs.some(l=>l.item===b))){
+ score++;timer=2;notice='Through the hoop!  +1'
+ }
+ if(p.y< -3)place(b,x,.66,z)
+ })
+
+}
+let acc=0,last=performance.now()
+function frame(now){
+ requestAnimationFrame(frame);poll(now)
+ let dt=Math.min(.09,(now-last)/1000);last=now
+ if(paused)return
+ acc+=dt
+ while(acc>=step){tick();acc-=step}
+ for(let {g,b} of props){g.position.copy(b.position);g.quaternion.copy(b.quaternion)}
+
+ players.forEach(p=>p.pose())
+ const n=players.length,wide=innerWidth>=innerHeight
+ renderer.setScissorTest(true)
+ renderer.shadowMap.autoUpdate=false
+ renderer.shadowMap.needsUpdate=true
+ for(let i=0;i<4;i++){
+   const badge=$('slot'+i),p=players[i]
+   badge.hidden=!p||n===1
+   if(!p)continue
+   const halfX=n>1&&(wide||n>2)&&!(n===3&&i===2)
+   const halfY=n>2||(n===2&&!wide)
+   const w=halfX?Math.ceil(innerWidth/2):innerWidth,h=halfY?Math.ceil(innerHeight/2):innerHeight
+   const x=halfX?i%2*w:0,y=halfY&&i<(n===2?1:2)?h:0
+   renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h)
+   camera.aspect=w/h;camera.updateProjectionMatrix();p.view()
+   renderer.render(scene,camera)
+   if(n>1){
+     badge.style.left=x+w/2+'px';badge.style.top=innerHeight-y-h+10+'px'
+     badge.style.background='#'+colors[p.slot].toString(16).padStart(6,'0')
+     badge.textContent='P'+(p.slot+1)+' · '+(p.arrows?'Arrows':p.controller===null?'WASD':'Pad '+(p.controller+1))
+     if(leaving.has(p.controller))badge.textContent+=' · Leaving…'
+     else if(p.hint)badge.textContent+='  '+p.hint
+   }
+ }
+ renderer.setScissorTest(false)
+ document.body.classList.toggle('multi',n>1)
+ document.body.classList.toggle('rows',n>2||n===2&&!wide);document.body.classList.toggle('three',n===3);document.body.classList.toggle('vertical',n===2&&!wide)
+ $('hint').textContent=n===1?players[0].hint||'':''
+ const input=primary
  let hud='<i>W A S D</i> Move <i>Space</i> Jump <i>Q</i><i>E</i> Grab <i>G</i> Tumble <em></em> Hoops '+score
  if(input.mode==='touch')hud='Hoops '+score
  if(input.mode==='pad')hud='<i>LS</i> Move <i>A</i> Jump <i>LT / RT</i> Grab <i>B</i> Tumble <em></em> Hoops '+score
+
+ if(n>1)hud='Team hoops '+score+'   ·   '+(players.some(p=>p.arrows)?'2 to leave':n===4?'Hold View to leave':'Start to join · Hold View to leave')
+ else if(input.mode!=='touch')hud+=' <em></em> Start to join'
+ document.getElementById('local').hidden=n===4&&!players.some(p=>p.arrows)
+ $('local').textContent=players.some(p=>p.arrows)?'− P2':'+ P2'
  if($('bar').innerHTML!==hud)$('bar').innerHTML=hud
- renderer.render(scene,camera)
 }
 requestAnimationFrame(frame)

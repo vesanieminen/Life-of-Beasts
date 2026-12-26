@@ -18,3 +18,6 @@ Run npm test inside playground. A held collapse from rest must settle below 0.55
 The rendered legs now use a hip, knee and ankle solution during locomotion. Stance travel follows horizontal displacement measured after each physics step. The other foot swings forward with toe rotation, and the torso leans, twists and shifts over the supporting foot. Running increases stride and adds a brief flight phase. Jumping uses a tucked pose and landing briefly compresses the body. Hands defer to physical constraints during interaction. Ragdoll simulation retains the original rigid limb proxies. On turns and uneven surfaces some visual foot sliding is still possible.
 
 The straight-line stride test checks vertical body excursion, foot clearance and per-step stance drift. Run node devices.cjs after building for emulated touch and controller checks.
+
+## Local play and upper-body rig
+Each active player samples controls and prepares joint drives before a single shared physics step. Contact processing and camera rendering follow that step. The visible upper body now has separate spine and neck pivots and two-segment arms. Elbows bend toward an outward pole while hands track the simulated grip during interactions. Physical limbs in limp mode still use one body per limb. Split-screen shares one shadow pass across all cameras.
