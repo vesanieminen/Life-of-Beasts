@@ -1,10 +1,13 @@
+import {makeMenu} from './menu.js'
+import {makeTitle} from './title.js'
+import {createBay} from './bay.js'
 import {stepWithProps} from './impact.js'
 import {effects} from './effects.js'
 import {stickPair} from './input.js'
 import {titles,createArenas} from './arenas.js'
 import {sound,enable,quiet,initSound} from './audio.js'
 import {makeDoll} from './doll.js'
-import {bindings,second,resolve,grapple,unlink} from './combat.js'
+import {bindings,second,resolve,grapple,unlink,clearReach} from './combat.js'
 import {controls} from './input.js'
 import {createGait} from './gait.js'
 import * as T from 'three'
@@ -12,6 +15,7 @@ import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeomet
 import * as C from 'cannon-es'
 const scene=new T.Scene(), camera=new T.PerspectiveCamera(49,1,.05,160), renderer=new T.WebGLRenderer({antialias:true})
 const canvas=renderer.domElement
+canvas.id='game'
 document.body.append(canvas)
 renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFSoftShadowMap
@@ -39,19 +43,20 @@ const V=(...a)=>new C.Vec3(...a)
 function body(m,x,y,z,w,h,d,layer=1){let b=new C.Body({mass:m,material:layer===2?slick:normal,position:V(x,y,z),shape:h?new C.Box(V(w/2,h/2,d/2)):new C.Sphere(w),collisionFilterGroup:layer,collisionFilterMask:layer===2?1:-1});world.addBody(b);return b}
 box(scene,0x21bfd5,0,-1.08,0,180,.2,180).castShadow=false
 for(let i=0;i<230;i++)box(scene,0x8febee,Math.sin(i*37)*39,-.967,Math.cos(i*13)*36,.6+i%4,.02,.1).castShadow=false
+const horizon=group(scene)
 for(let i=0;i<17;i++){
  let x=43*Math.cos(i*2.4),z=43*Math.sin(i*2.4)
  for(let j=-1;j<=1;j++){
  egg(scene,white,x+j*3,8+i%6,z,4,2-Math.abs(j)*.8,2)
- egg(scene,i%2?0x49b595:0x70c87a,x+j*4,-2,z,7,3+(i*7+j*3+12)%9,6)
+ egg(horizon,i%2?0x49b595:0x70c87a,x+j*4,-2,z,7,3+(i*7+j*3+12)%9,6)
  }
 }
-let island=group(scene,-14,0,-28)
+let island=group(horizon,-14,0,-28)
 egg(island,0xffcf81,0,-2,0,7,2.7,6);egg(island,0x8cd052,0,-1,0,6,2.2,5)
 for(let i=0;i<5;i++)cyl(island,i%2?red:white,0,1.8+i*1.6,0,1.75-i*.14,1.6,1.61-i*.14)
 cyl(island,blue,0,9,0,1.6,.27);cyl(island,gold,0,9.85,0,1,1.5);cyl(island,red,0,11,0,1.6,.93,.1)
 for(let i=0;i<5;i++){
- let boat=group(scene,15-i*7,-.85,i%2?-34:-25)
+ let boat=group(horizon,15-i*7,-.85,i%2?-34:-25)
  cyl(boat,i%2?red:blue,0,0,0,1,.68,1.6).scale.z=.54
  cyl(boat,brown,0,2,0,.056,4)
  let sail=cyl(boat,white,.42,2,0,1,3,.01);sail.scale.z=.1;sail.rotation.z=.24
@@ -192,10 +197,11 @@ for(let side of [-1,1])for(let arm of [true,false]){
    b.collisionFilterGroup=bit;b.collisionFilterMask=~bit
    world.removeBody(b)
  }
- const player={spawnX:[0,1.8,-1.8,3.6][slot],pan:0,slot,pos:core.position,limbs,core,scene,gait:null,controller:null,arrows:false,
+ const player={spawnX:[0,1.8,-1.8,3.6][slot],color:'#'+red.toString(16).padStart(6,'0'),pan:0,slot,pos:core.position,limbs,core,scene,gait:null,controller:null,arrows:false,
    get face(){return face},turnWith(holder,angle){face+=angle;doll.turn(holder.pos,angle)},get disabled(){return limp>0||rising>0||!!hang},
    releaseProps(){limbs.forEach(drop);hang=null;lock=true},
    fall(seconds){rising=0;limp=Math.max(limp,seconds);hang=null},
+   syncPad(buttons){pad=buttons},
    setPad(buttons,sticks){
      if(!paused)for(const [i,name] of [[4,'left'],[5,'right'],[1,'shove']])
        if(buttons[i]&&!pad[i])player.request=name
@@ -207,7 +213,7 @@ for(let side of [-1,1])for(let arm of [true,false]){
    },
    clear(){jump=toss=false;player.spin=jumpBuffer=spinDrag=0;pad=[];axes=[]},
    action(k){if(bindings[k])player.request=bindings[k];else if(k==='Space')jump=true;else toss=true},
-   look(x,y){if(player.captive)spinDrag-=x*.012;else yaw-=x*.006;pitch+=y*.005},
+   look(x,y){if(player.captive)spinDrag-=x*.012;else yaw-=x*.006*menu.speed;pitch+=y*.005*menu.speed},
    wheel(d){zoom=Math.max(3,Math.min(18,zoom+d*.005))},
    attach(){
      scene.visible=true
@@ -224,6 +230,24 @@ for(let side of [-1,1])for(let arm of [true,false]){
      player.clear();player.controller=null;player.arrows=false
    },
    spawn,prepare,finish,pose,view,place,
+   // Capture one greeting pose before the game starts. The title owns its copy.
+   greeting(){
+     core.quaternion.set(0,0,0,1);pos.set(0,.89,0);player.doubleLanding=true
+     pose()
+     head.rotation.z=.12
+     const l=limbs.find(l=>l.arm&&l.side===1)
+     const shoulder=new T.Vector3(.32,1.08,0),elbow=new T.Vector3(.57,1.11,.12),hand=new T.Vector3(.7,1.42,.19)
+     const limb=(m,a,b)=>{
+       m.position.lerpVectors(a,b,.5)
+       m.scale.y=a.distanceTo(b)*.5+.068
+       m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.clone().sub(a).normalize())
+     }
+     limb(l.upper,shoulder,elbow);limb(l.lower,elbow,hand)
+     l.hand.position.copy(hand);l.cuff.position.lerpVectors(elbow,hand,.62);l.cuff.quaternion.copy(l.lower.quaternion)
+     const copy=scene.clone()
+     spawn()
+     return copy
+   },
    get hang(){return hang},get limp(){return limp}
  }
 let yaw=0,pitch=.34,zoom=7,face=Math.PI,phase=0,limp=0,hang=null,lock=false
@@ -244,10 +268,11 @@ function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelo
  function spawn(){
  doll.set(false)
  unlink(player);player.blockGrip=false;player.grabWait=player.protection=player.liftGrace=player.labelTime=0
- const x=[0,1.8,-1.8,3.6][slot]
+ const x=player.spawnX,z=bay?22:5
  player.clear();grounded=false;extraJump=false;flip=0;player.doubleLanding=false;jumpBuffer=carryView=splashTime=0;waterEntry=null
- for(let l of limbs){drop(l);place(l.b,x-l.side*.4,l.arm?.8:.4,5);l.b.quaternion.setFromAxisAngle(V(0,1,0),Math.PI)}
- place(core,x,.89,5);yaw=limp=rising=0;core.fixedRotation=true;core.updateMassProperties();grace=0;pitch=match?.65:.34;zoom=match?.id>=4?15:match?10:7;face=Math.PI;hang=null;lock=false
+ for(let l of limbs){drop(l);place(l.b,x-l.side*.4,l.arm?.8:.4,z);l.b.quaternion.setFromAxisAngle(V(0,1,0),Math.PI)}
+ place(core,x,.89,z);yaw=limp=rising=0;core.fixedRotation=true;core.updateMassProperties();grace=0;pitch=match?.65:bay?.39:.34;zoom=match?.id>=4?15:match?10:bay?8:7;face=Math.PI;hang=null;lock=false
+ aboard=false
 }
 let rising=0
 const restPose=new C.Quaternion()
@@ -273,7 +298,7 @@ function upright(active){
  }
 }
 function nearEdge(){
- for(let {x,z,w,h,d} of match?[]:ledges){
+ for(let {x,z,w,h,d} of match||bay?[]:ledges){
  let dx=pos.x-x,dz=pos.z-z
  if(h-pos.y<.24||h-pos.y>1.36)continue
  if(Math.abs(dx)<w/2&&Math.abs(Math.abs(dz)-d/2)<.74)return {x:pos.x,z:z+Math.sign(dz)*(d/2-.65),h}
@@ -283,7 +308,7 @@ function nearEdge(){
 let previousGrip=false,previousLift=false,previousFinisher=false,previousSwing=null,previousFlash=0,prone=false
 let spinDrag=0
 let extraJump=false,flip=0,flipYaw=0,flipTwist=1
-let grounded=false,grace=0,jumpBuffer=0,carryView=0,splashTime=0,waterEntry=null
+let grounded=false,aboard=false,grace=0,jumpBuffer=0,carryView=0,splashTime=0,waterEntry=null
 
 function prepare(){
  scene.position.set(0,0,0);scene.quaternion.identity()
@@ -291,7 +316,9 @@ function prepare(){
  if(limp||player.holder||hang||waterEntry){flip=0;extraJump=false}
  if(jump&&!player.holder)jumpBuffer=.145
  else jumpBuffer=Math.max(0,jumpBuffer-step)
- if(!player.captive)yaw-=(axes[2]||0)*step*2.7;pitch+=(axes[3]||0)*step*1.6
+ if(!player.captive)yaw-=(axes[2]||0)*step*2.7*menu.speed
+ pitch+=(axes[3]||0)*step*1.6*menu.speed
+ if(player.arrows&&!player.captive)yaw+=(keys.has('Comma')-keys.has('Period'))*step*2.7*menu.speed
  let x=down('KeyD')-down('KeyA')+input.x+(axes[0]||0),z=down('KeyS')-down('KeyW')+input.z+(axes[1]||0)
  let dx=x*Math.cos(yaw)+z*Math.sin(yaw),dz=z*Math.cos(yaw)-x*Math.sin(yaw),speed=Math.hypot(dx,dz)
  let left=down('KeyQ')||pad[6],right=down('KeyE')||pad[7]
@@ -350,7 +377,8 @@ function prepare(){
  if(player.attack)rate*=.42
  const reverse=dx*vel.x+dz*vel.z<-.1
  let blend=player.stagger||player.holder?0:flip>.2?.022:grounded?(reverse?.36:speed?.225:.34):speed?.105:.043
- vel.x+=(dx*rate-vel.x)*blend;vel.z+=(dz*rate-vel.z)*blend
+ const deckSpeed=aboard&&bay?bay.hull.velocity.x:0
+ vel.x+=(dx*rate+deckSpeed-vel.x)*blend;vel.z+=(dz*rate-vel.z)*blend
  if(hang){
  vel.set(0,Math.max(-5,Math.min(5,(hang.h-.28-pos.y)*15)),0)
  if(jumpBuffer>0){jumpBuffer=0;pos.set(hang.x,hang.h+.96,hang.z);vel.y=1.6;hang=null;lock=true}
@@ -376,8 +404,14 @@ function prepare(){
  if(l.item&&toss)thrown.add(l.item)
  drop(l)
  }else if(!l.item&&!hang){
- let closest=activeProps.map(({b})=>b).filter(o=>o.position.vsub(pos).dot(V(fx,0,fz))>-.22).sort((a,c)=>a.position.distanceTo(b.position)-c.position.distanceTo(b.position))[0]
- if(closest&&closest.position.distanceTo(b.position)<1.55){
+ let closest,reachLimit=1.55
+ for(const {b:item} of activeProps){
+   const distance=item.position.distanceTo(b.position)
+   if(distance>=reachLimit||item.position.vsub(pos).dot(V(fx,0,fz))<=-.22)continue
+   if(!clearReach(player,item.position,item))continue
+   closest=item;reachLimit=distance
+ }
+ if(closest){
  l.item=closest
  // The velocity servo moves cargo. A second drive through hand joints
  // would feed its lift back into the carrier and defeat gravity.
@@ -394,7 +428,7 @@ function prepare(){
  let double=limbs.filter(l=>l.item===o).length===2
  const reach=o.mass>=1?1.13:.94
  let target=V(pos.x+fx*reach,pos.y+(lift?.66:-.14),pos.z+fz*reach)
- if(o.position.distanceTo(pos)>2.7){limbs.filter(l=>l.item===o).forEach(drop);continue}
+ if(o.position.distanceTo(pos)>2.7||!clearReach(player,o.position,o)){limbs.filter(l=>l.item===o).forEach(drop);continue}
  let pull=target.vsub(o.position);pull.scale(double?16:11,pull)
  if(pull.length()>12)pull.scale(12/pull.length(),pull)
  pull.vadd(vel,pull);pull.y+=.85
@@ -424,12 +458,12 @@ function prepare(){
 }
 function finish(){
  // Layer 1 is the environment and loose cargo. Each actor has its own bit.
- grounded=false
+ grounded=aboard=false
  for(const c of world.contacts){
    const below=c.ni.y<-.6&&(c.bi===core||doll.touches(c.bi))?c.bj:
      c.ni.y>.6&&(c.bj===core||doll.touches(c.bj))?c.bi:null
    if(!below)continue
-   if(below.collisionFilterGroup===1){grounded=true;continue}
+   if(below.collisionFilterGroup===1){grounded=true;if(below===bay?.hull)aboard=true;continue}
    if(player.holder||player.captive||limp||rising)continue
    const other=players.find(q=>q.core.collisionFilterGroup===below.collisionFilterGroup)
    if(!other||pos.y-other.pos.y<.45)continue
@@ -443,7 +477,8 @@ function finish(){
  }
  if(grounded&&vel.y<1){flip=0;extraJump=false}
  const old=phase
- phase=gait.advance(Math.hypot(pos.x-px,pos.z-pz),step,grounded&&!limp&&!rising,fall)
+ const deckTravel=aboard?bay.hull.velocity.x*step:0
+ phase=gait.advance(Math.hypot(pos.x-px-deckTravel,pos.z-pz),step,grounded&&!limp&&!rising,fall)
  const pan=player.pan
  if(grounded&&fall< -3.2){
    fxPool.burst({x:pos.x,y:pos.y-.83,z:pos.z},'land',Math.min(1.2,-fall*.12))
@@ -516,19 +551,23 @@ function view(){
  if(waterEntry)aim.set(waterEntry.x,.34,waterEntry.z)
  let dir=new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
  let dist=(zoom+Math.abs(carryView)*1.3)*Math.min(1.48,Math.max(1,.79/camera.aspect))
- for(let {x,z,w,h,d} of match?[]:ledges){
+ for(let {x,z,w,h,d} of match||bay?[]:ledges){
  let hit=new T.Ray(aim,dir).intersectBox(new T.Box3(new T.Vector3(x-w/2,0,z-d/2),new T.Vector3(x+w/2,h,z+d/2)),new T.Vector3())
  if(hit)dist=Math.min(dist,Math.max(1.1,hit.distanceTo(aim)-.2))
  }
+ if(bay)dist=bay.cameraDistance(aim,dir,dist)
  camera.position.copy(aim).addScaledVector(dir,dist);camera.lookAt(aim)
 
 }
 return player
 }
-let match=null,activeProps=props
+let match=null,activeProps=props,bay=null,neighborhood
 const arenas=createArenas({world,scene,group,body,box,cyl,egg})
 function setMap(id){
- const practice=!id
+ if(bay)bay.mount(false)
+ bay=null
+ const practice=id===0
+ horizon.visible=id!==-1
  pier.visible=practice
  for(const b of pierBodies){
    if(practice&&!b.world)world.addBody(b)
@@ -544,7 +583,13 @@ function setMap(id){
    }
  }
  arenas.use(id)
- document.querySelector('header small').textContent=titles[id];document.body.classList.toggle('competition',!!id)
+ if(id===-1){
+   bay=neighborhood??=createBay({scene,world,body,group,box,egg,cyl,mesh,props})
+   bay.mount(true);activeProps=bay.cargo
+ }
+ document.body.classList.toggle('bay',!!bay)
+ document.querySelector('header small').textContent=bay?'Open World':titles[id]
+ document.body.classList.toggle('competition',id>0)
 }
 function restore(p){
  if(p.out){p.out=false;p.attach()}
@@ -571,8 +616,8 @@ function startMatch(){
  score=timer=0
  beginRound()
 }
-function freePlay(){
- match=null;setMap(0);$('result').textContent=''
+function freePlay(id=0){
+ match=null;setMap(id);$('result').textContent=''
  players.forEach(restore);reset()
 }
 function knockOut(p){
@@ -619,12 +664,6 @@ function matchTick(){
  }
  $('result').textContent=result
 }
-$('match').onclick=()=>{keys.clear();primary.clear();$('setup').showModal();quiet(true)}
-$('setup').onclose=()=>quiet(paused)
-$('begin').onclick=()=>{$('setup').close();startMatch()}
-$('practice').onclick=()=>{$('setup').close();freePlay()}
-$('cancel').onclick=()=>$('setup').close()
-
 initSound()
 const stage=scene,fxPool=effects(scene)
 const primary=controls({canvas,look:(x,y)=>{if(!paused)players[0].look(x,y)},action:k=>players[0].action(k)})
@@ -652,15 +691,20 @@ function reset(){
  if(match){startMatch();return}
  primary.clear();score=timer=0
  for(const p of players)p.spawn()
- for(const {b,x,z} of props)players[0].place(b,x,.56,z)
+ if(bay)bay.reset(players[0].place)
+ else for(const {b,x,z} of props)players[0].place(b,x,.56,z)
 }
-function pauseGame(title){
- primary.clear()
- quiet(!!title);paused=!!title;document.querySelector('aside').hidden=!paused;$('heading').textContent=title;keys.clear();players.forEach(p=>p.clear())
+function pauseGame(value){
+ primary.clear();quiet(value);paused=value;keys.clear()
+ players.forEach(p=>{p.clear();p.request=null})
 }
-$('help').onclick=()=>pauseGame('Controls')
-$('pause').onclick=()=>pauseGame('Paused')
-$('resume').onclick=()=>pauseGame('')
+const mascot=players[0].greeting()
+let drawTitle
+const menu=makeMenu({renderer,pause:pauseGame,recall:recallParcel,toggleArrows,map:canvas=>bay.map(canvas,players),enter(mode){
+ if(mode==='match')startMatch()
+ else freePlay(mode==='world'?-1:0)
+}})
+window.addEventListener('resize',menu.redraw)
 $('reset').onclick=reset
 
 let keyboardActive=false
@@ -671,10 +715,11 @@ function toggleArrows(){
 }
 $('local').onclick=toggleArrows
 onkeydown=e=>{
- if($('setup').open)return
+ if(menu.key(e))return
  let k=e.code
+ if(k==='Tab'&&bay){e.preventDefault();if(!e.repeat)menu.show('Harbor map');return}
  if(e.repeat)return
- if(k==='Escape'||k==='KeyH')pauseGame(paused?'':k==='Escape'?'Paused':'Controls')
+ if(k==='Escape'||k==='KeyH')menu.show(k==='Escape'?'Paused':'Controls')
  else if(!paused){
    if(k==='Digit2')return toggleArrows()
    if(['KeyW','KeyS','KeyA','KeyD','Space'].includes(k)&&!players.includes(pool[0])){
@@ -710,13 +755,22 @@ function poll(now){
    const start=buttons[9]&&!prev[9]
    let p=players.find(p=>p.controller===i)
    if(!buttons[8])leaving.delete(i)
+   if(menu.open()&&!(start&&menu.canJoin()&&!p)){
+     if(!p&&menu.atHome()&&!paused&&buttons[0]&&!prev[0]&&players[0].controller===null&&!keyboardActive){
+       p=players[0];p.controller=i
+     }
+     menu.pad(i,buttons,prev,sticks)
+     if(p)p.syncPad(buttons)
+     return
+   }
    if(!p){
      if(leaving.has(i))return
      if(!players[0].slot&&players[0].controller===null&&!keyboardActive&&(start||buttons.some(Boolean)||sticks.some(Boolean))){
        p=players[0];p.controller=i
      }else if(start)p=join(i)
      if(!p)return
-   }else if(start){if(match?.winner&&!paused)startMatch();else pauseGame(paused?'':'Paused')}
+   }else if(start){if(match?.winner&&!paused)startMatch();else menu.show('Paused');return}
+   if(bay&&buttons[12]&&!prev[12]){menu.show('Harbor map');return}
    if(buttons[8]){
      if(!leaving.has(i))leaving.set(i,now)
      if(now-leaving.get(i)>900){leave(p);return}
@@ -725,20 +779,28 @@ function poll(now){
  })
  primary.updateMode(players[0].controller!==null)
 }
+function announce(message){notice=message;timer=2.2}
+function recallParcel(){
+ if(!bay)return
+ if(bay.held)return announce('Let go of the parcel first')
+ bay.recall(players[0].place);announce('Parcel returned to pickup')
+}
 function tick(){
  fxPool.update(step)
  if(match)return matchTick()
- const speeds=props.map(o=>o.b.velocity.clone())
- const before=props.map(o=>o.b.position.z)
+ bay?.sail(step)
+ const speeds=activeProps.map(o=>o.b.velocity.clone())
+ const before=activeProps.map(o=>o.b.position.z)
  players.forEach(p=>p.prepare())
- resolve(players,step,props,propHit)
- stepWithProps(world,step,props,players)
+ resolve(players,step,activeProps,propHit)
+ stepWithProps(world,step,activeProps,players)
  players.forEach(p=>p.finish())
  const place=players[0].place
  timer-=step
- props.forEach(({b,x,z},i)=>{
+ if(bay)bay.update(players,step,fxPool,announce)
+ activeProps.forEach(({b,x,z},i)=>{
  let p=b.position
- if((before[i]+6)*(p.z+6)<0&&Math.hypot(p.x,p.y-2.55)<1.03&&!players.some(actor=>actor.limbs.some(l=>l.item===b))){
+ if(!bay&&(before[i]+6)*(p.z+6)<0&&Math.hypot(p.x,p.y-2.55)<1.03&&!players.some(actor=>actor.limbs.some(l=>l.item===b))){
  sound("bell",.18);sound("pop",.1,1.5);score++;timer=2;notice='Through the hoop!  +1'
  }
  const impact=speeds[i].distanceTo(b.velocity)
@@ -747,41 +809,58 @@ function tick(){
    if(b.mass<1)sound('bounce',Math.min(.18,impact*.023),1,pan)
    else sound('crate',Math.min(.54,impact*.055),.93,pan)
  }
- if(p.y< -1.05){fxPool.burst(p,'splash',.68);sound('water',.53,1.18,pan);place(b,x,.66,z)}
+ if(p.y< -1.05&&b!==bay?.item){fxPool.burst(p,'splash',.68);sound('water',.53,1.18,pan);place(b,x,.66,z)}
  })
 
 }
-let acc=0,last=performance.now()
-// One heading-relative overview per viewport. Moving tiles share the scene transforms.
+let acc=0,last=performance.now(),lastRoster=''
+// The harbor is north-up. XL arena tiles rotate with each camera.
 const radars=Array.from({length:4},()=>{
  const el=document.createElement('canvas')
+ el.className='radar'
  el.width=el.height=240
  el.style.cssText='position:fixed;pointer-events:none;border-radius:50%;background:#092641ce;border:2px solid #fff9'
  el.hidden=true;document.body.append(el)
  return el
 })
 function overview(el,p,x,y,w,h){
- const size=Math.round(Math.min(124,w*.22,h*.27))
+ const size=Math.round(Math.min(bay?166:124,w*.23,h*.28))
  Object.assign(el.style,{left:(x?x+w-size-10:10)+'px',bottom:y+10+'px',width:size+'px',height:size+'px'})
  const c=el.getContext('2d')
- c.resetTransform();c.clearRect(0,0,240,240);c.translate(120,120)
- c.rotate(Math.atan2(camera.matrixWorld.elements[8],camera.matrixWorld.elements[10]))
- c.scale(3.75,3.75)
- c.fillStyle='#92cade88'
- for(const {g,w,d} of arenas.tiles)c.fillRect(g.position.x-w/2,g.position.z-d/2,w,d)
+ c.resetTransform();c.clearRect(0,0,240,240)
+ if(bay)bay.radar(c)
+ else{
+   c.translate(120,120)
+   c.rotate(Math.atan2(camera.matrixWorld.elements[8],camera.matrixWorld.elements[10]))
+   c.scale(3.75,3.75)
+   c.fillStyle='#92cade88'
+   for(const {g,w,d} of arenas.tiles)c.fillRect(g.position.x-w/2,g.position.z-d/2,w,d)
+ }
  for(const q of players)if(!q.out){
-   c.beginPath();c.arc(q.pos.x,q.pos.z,1.9,0,Math.PI*2)
-   c.fillStyle='#'+colors[q.slot].toString(16).padStart(6,'0');c.fill()
+   c.beginPath();c.arc(q.pos.x,q.pos.z,bay?2.8:1.9,0,Math.PI*2)
+   c.fillStyle=q.color;c.fill()
    c.lineWidth=q===p?1:.5;c.strokeStyle=q===p?'white':'#152847';c.stroke()
+   if(bay&&q===p){
+     const dir=new T.Vector3();camera.getWorldDirection(dir)
+     c.save();c.translate(q.pos.x,q.pos.z);c.rotate(Math.atan2(dir.x,-dir.z))
+     c.beginPath();c.moveTo(0,-8);c.lineTo(-2.6,-4);c.lineTo(2.6,-4);c.fillStyle='white';c.fill();c.restore()
+   }
  }
 }
 function frame(now){
- requestAnimationFrame(frame);if($('setup').open){last=now;return}poll(now)
+ requestAnimationFrame(frame);poll(now)
+ if(menu.atHome()){
+   const roster=players.map(p=>[p.slot,p.controller,p.arrows].join('/')).join(',')
+   if(lastRoster!==roster){menu.roster(players);lastRoster=roster}
+   drawTitle??=makeTitle({mascot,props,group,box,egg,cyl,mesh})
+   menu.draw(drawTitle);last=now;return
+ }
  let dt=Math.min(.09,(now-last)/1000);last=now
  if(paused)return
  acc+=dt
  while(acc>=step){tick();acc-=step}
- for(let {g,b} of props){g.position.copy(b.position);g.quaternion.copy(b.quaternion)}
+ bay?.pose(players)
+ for(let {g,b} of activeProps){g.position.copy(b.position);g.quaternion.copy(b.quaternion)}
 
  players.forEach(p=>{if(!p.out)p.pose()})
  const n=players.length,wide=innerWidth>=innerHeight
@@ -791,7 +870,7 @@ function frame(now){
  for(let i=0;i<4;i++){
    const badge=$('slot'+i),p=players[i]
    badge.hidden=!p||n===1
-   radars[i].hidden=!p||!(match?.id>=4)
+   radars[i].hidden=!p||(!bay&&!(match?.id>=4))
    if(!p)continue
    const halfX=n>1&&(wide||n>2)&&!(n===3&&i===2)
    const halfY=n>2||(n===2&&!wide)
@@ -804,7 +883,7 @@ function frame(now){
    if(!radars[i].hidden)overview(radars[i],p,x,y,w,h)
    if(n>1){
      badge.style.left=x+w/2+'px';badge.style.top=innerHeight-y-h+10+'px'
-     badge.style.background='#'+colors[p.slot].toString(16).padStart(6,'0')
+     badge.style.background=p.color
      badge.textContent='P'+(p.slot+1)+' · '+(p.arrows?'Arrows':p.controller===null?'WASD':'Pad '+(p.controller+1))
      if(leaving.has(p.controller))badge.textContent+=' · Leaving…'
      else if(p.hint)badge.textContent+='  '+p.hint
@@ -828,10 +907,16 @@ function frame(now){
    hud=titles[match.id]+' · Round '+match.round+clock
  }
  const board=$('points')
- const scores=match?'<span>First to '+match.goal+'</span>'+players.slice().sort((a,b)=>a.slot-b.slot).map(p=>'<strong style="background:#'+colors[p.slot].toString(16).padStart(6,'0')+'">P'+(p.slot+1)+' <b>'+match.points[p.slot]+'</b></strong>').join(''):'<span>Hoops</span><strong style="background:#067f85"><b>'+score+'</b></strong>'
+ const scores=bay?bay.score:match?'<span>First to '+match.goal+'</span>'+players.slice().sort((a,b)=>a.slot-b.slot).map(p=>'<strong style="background:#'+colors[p.slot].toString(16).padStart(6,'0')+'">P'+(p.slot+1)+' <b>'+match.points[p.slot]+'</b></strong>').join(''):'<span>Hoops</span><strong style="background:#067f85"><b>'+score+'</b></strong>'
  if(board.dataset.score!==scores){board.dataset.score=scores;board.innerHTML=scores}
  hud=hud.replace(/Team hoops [0-9]+   ·   /,'').replace(/<em><\/em> Hoops [0-9]+/,'')
  if(!match&&input.mode==='touch')hud='Practice Pier'
+ if(bay){
+   const distance=bay.distance(players[0])
+   const label=bay.job+(n===1?' · '+distance+' m':'')
+   if($('job').textContent!==label)$('job').textContent=label
+   if(n===1&&input.mode==='keyboard')hud='<i>W A S D</i> Move <i>Shift</i> Sprint <i>Space</i> Jump <i>Q</i><i>E</i> Grab <i>Tab</i> Map'
+ }
  if($('bar').innerHTML!==hud)$('bar').innerHTML=hud
 }
 requestAnimationFrame(frame)

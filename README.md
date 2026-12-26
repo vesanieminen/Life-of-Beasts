@@ -1,9 +1,23 @@
 # Life of Beasts
-Tumble Bay is the working title of the one-to-four-player Practice Pier experiment.
+Explore Tumble Bay with one to four local players. The title menu offers **Open World**, **Practice Pier** and **Local Matches**.
 
 Open TumbleBay.html in a desktop browser with WebGL 2. Press H for controls. See [Motion direction](Motion.md) for current physics decisions and [Field notes](FieldNotes.md) for historical observations. Start with [Handoff](HANDOFF.md) and [Roadmap](ROADMAP.md) for current status and priorities.
 
 From playground, run npm ci, npm test and npm run build with Node 22 or later. Set CHROMIUM to the browser executable if needed. The build generates the standalone file in the project root. For static hosting, copy that file to dist/index.html. Runtime assets are procedural or bundled with notices. Reference recordings are excluded.
+
+## Getting started
+
+Choose a mode with a click, a tap, the arrow keys and Enter, or the gamepad D-pad and A. Open **Local players** at the bottom of the title screen to check the roster or add an arrow-key player. Use Esc or Start to pause, resume, open controls or settings, or return to the title. Camera speed, shadows and sound settings persist when browser storage is available.
+
+### Open World
+
+Explore the waterfront, walk through the market and rescue station, bounce onto roofs and cross the northern bridge to the lighthouse. Find 15 gold stars together. On the south shore, a ferry runs between the east and west docks. Walk aboard from either side. It waits five seconds at each stop and carries loose cargo.
+
+For the first optional delivery, walk straight toward the gold parcel. Hold both grips to pick it up, keep walking to the turquoise ring in front of Rescue and release both grips. A settled delivery pays the team 25 coins. The parcel is ready there for the next stop. The route loops through the promenade, Rescue, Market, Surf Club and both docks. Players can drop and hand off the parcel. Water returns it to its pickup point. Pause and choose **Return parcel to pickup** to recover a misplaced parcel once everyone has let go.
+
+Press Tab or D-pad up, or tap the objective to see the harbor map. The small map keeps north up. The white arrow shows your camera heading. Drag the scene or use the right stick to look around. The arrow-key player uses comma and period. Stars and coins are shared session scores. Resetting with R, starting another mode or reloading starts a fresh session.
+
+### Movement and Practice Pier
 
 Press Jump again in the air (Space, Enter, gamepad A or touch Jump) to tuck and somersault. Steer on the second press for a burst in that direction. Time it near the apex for extra height. Land to recharge.
 
@@ -16,13 +30,13 @@ On a standard gamepad, press a button to activate. Move with the left stick, pre
 
 ## Local split-screen
 
-Play on one device with up to four people. Each player gets a camera and a color. All players share the pier, props and hoop score. For gamepads only, press Start on each standard controller. To mix keyboard and pads, move with WASD first and then press Start on each pad. Pressing Start on an assigned pad pauses or resumes the session. Hold View / Select for one second to leave. Disconnecting releases held objects. When the last player leaves the game returns to solo keyboard control.
+Play on one device with up to four people. Each player gets a camera and a color. All players share the world, props and objectives. For gamepads only, press Start on each standard controller. To mix keyboard and pads, move with WASD first and then press Start on each pad. Pressing Start on an assigned pad pauses or resumes the session. Hold View / Select for one second to leave. Disconnecting releases held objects. When the last player leaves the game returns to solo keyboard control.
 
-Press 2 or click + P2 for an additional keyboard player. Press 2 again to leave. Use arrows to move, right Shift to sprint, Enter to jump, J and L to grip, both together to lift, K to throw and M to fall. R resets the whole pier. Touch controls serve one player. Browser gamepad support and the number of controllers available depend on the device. Run npm test in playground for locomotion and simulated multiplayer checks.
+Press 2 or click + P2 for an additional keyboard player. Press 2 again to leave. Use arrows to move, right Shift to sprint, Enter to jump, J and L to grip, both together to lift, K to throw and M to fall. R resets the whole session. Touch controls serve one player. Browser gamepad support and the number of controllers available depend on the device. Run npm test in playground for locomotion and simulated multiplayer checks.
 
 ## Friendly sparring
 
-Face someone on the pier. A punch staggers, a third linked punch launches, a kick knocks them down and a shove creates space. Every attack has a short windup and recovery. There is no damage meter. In matches, falling into the water eliminates you for that round.
+Face someone nearby. A punch staggers, a third linked punch launches, a kick knocks them down and a shove creates space. Every attack has a short windup and recovery. Two punches that connect on the same simulation tick both land. An earlier hit can interrupt a later attack. Solid obstacles block strikes and grips on players and cargo. There is no damage meter. In matches, falling into the water eliminates you for that round.
 
 | Action | Main keyboard | Arrow player | Standard pad |
 |---|---|---|---|
@@ -50,11 +64,11 @@ Either punch can start the chain. A missed attack breaks it. A kick or shove aft
 
 ## Sound
 
-Click or tap the game or press a keyboard key to unlock audio if your browser blocks automatic playback. The speaker button mutes the mix. Open Help or Pause for separate effects and harbor levels. Preferences persist when browser storage is available. The standalone HTML includes all audio.
+Click or tap the game or press a keyboard key to unlock audio if your browser blocks automatic playback. The speaker button mutes the mix. Open Settings from the title or pause menu for separate effects and harbor levels. Preferences persist when browser storage is available. The standalone HTML includes all audio.
 
 ## Local matches
 
-Select **Matches** to start a last-player-standing competition on one device. Connect the controllers first and press Start on each. Starting solo adds an arrow-key opponent for a second person. Pick first to 1, 3, 5, 7 or 10 points and 45, 90, 180 seconds or unlimited time. The sole survivor wins a point. Simultaneous elimination and timeout score zero. Eliminated players spectate. Changing the roster restarts the round and departing players lose their points. R resets the match. After a win Start also rematches. Select Matches → Free play for the pier.
+Select **Matches** to start a last-player-standing competition on one device. Connect the controllers first and press Start on each. Starting solo adds an arrow-key opponent for a second person. Pick first to 1, 3, 5, 7 or 10 points and 45, 90, 180 seconds or unlimited time. The sole survivor wins a point. Simultaneous elimination and timeout score zero. Eliminated players spectate. Changing the roster restarts the round and departing players lose their points. R resets the match. After a win Start also rematches. Select Matches → Practice Pier to return to the pier.
 
 - **Beacon Spin** — Jump the striped sweeper as its rotation speeds up.
 - **Reef Crossing** — Fight across raised islands, lanes and open water.

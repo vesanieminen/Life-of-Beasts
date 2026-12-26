@@ -4,7 +4,7 @@ Read [Progress](PROGRESS.md) for recent decisions and pending verification. Foll
 
 [Repository](https://github.com/vesanieminen/Life-of-Beasts) · [Public build](https://tumble-bay-practice-pier.vesa-nieminen.chatgpt.site) · [Controls](README.md) · [Backlog](ROADMAP.md)
 
-The repository on main is the source of truth. Tumble Bay is the prototype title. Keep this an original open-world sandbox for families. The supplied concepts show a golden smiling toy with brown hair, a red knit beanie, orange jacket over cream, olive trousers and red sneakers. Preserve that silhouette and warm expression as the short limbs gain believable weight. Reference videos and concept images are outside Git. Ask the owner for the originals when needed. FieldNotes.md and Motion.md capture observations and intent.
+The repository on main is the source of truth. Life of Beasts is the title. Tumble Bay is the first playable harbor neighborhood. Multiplayer is local only for now. Keep this an original open-world sandbox for families. The supplied concepts show a golden smiling toy with brown hair, a red knit beanie, orange jacket over cream, olive trousers and red sneakers. Preserve that silhouette and warm expression as the short limbs gain believable weight. Reference videos and concept images are outside Git. Ask the owner for the originals when needed. FieldNotes.md and Motion.md capture observations and intent.
 
 ## Start from a clean checkout
 
@@ -15,6 +15,7 @@ cd playground
 npm ci
 npm run build
 npm test
+node menu-test.cjs
 node devices.cjs
 node audio-test.cjs
 cd ..
@@ -23,9 +24,15 @@ python3 -m http.server 3000
 
 Open http://localhost:3000/TumbleBay.html or open the HTML directly. No application server or external runtime assets are required. The tests use Playwright with software WebGL. devices.cjs and local.cjs write screenshot PNGs in the repository root. Do not commit generated screenshots. Edit source, rebuild and commit TumbleBay.html with it. Never hand-edit the bundle.
 
-### Reproduce P04b
+### Test P04b and the neighborhood
 
-From `playground`, run `node local.cjs --probe-combat`. This diagnostic prints observations separately from the pass/fail checks in `npm test`. The first table shows who took a hit when two players punched on the same tick, then repeats with the player order reversed. The second compares the same five moves on open decking and across the right hoop post. The goal is identical outcomes in both orders, with each move connecting in the open and stopping at the post. Promote these cases to regression tests when fixing P04b.
+From `playground`, run `node local.cjs --probe-combat` for the two tables. Both players take a hit in either update order. All five actions connect on open decking and stop at the hoop post. The probe also asserts early interruption and checks hitting and grabbing cargo through a thin wall. These checks run in `npm test` along with the first delivery, a star, parcel recovery, carrier departure, ferry passengers and cargo, trampoline, water respawn and repeated map changes.
+
+### Local world and menus
+
+`setMap(-1)` lazily creates the neighborhood and mounts its bodies. ID 0 is the pier. IDs 1–6 are arenas. Use `activeProps` for the current physics scene. The world owns a dedicated parcel and six loose objects. A pickup arms delivery. A slow, released parcel within two units of the destination earns 25 shared coins. Each destination becomes the next pickup. The six stops, star flags and ferry clock reset on a new session. The ferry moves by kinematic velocity before the solver. Floor contact adds the deck speed to locomotion and subtracts it from gait travel.
+
+The title has a separate scene and a copy of the initial player rig. During menus, poll devices for navigation but skip simulation. Open the map with Tab, D-pad up or a click on the objective. Confirm all players can switch between the neighborhood and pier and that the map never obscures touch buttons.
 
 ## How it fits together
 
@@ -33,6 +40,9 @@ From `playground`, run `node local.cjs --probe-combat`. This diagnostic prints o
 |---|---|
 | shell.html, build.cjs | Controls, responsive overlay, esbuild bundle, Nunito and license notices |
 | game.js | Three.js pier and actor meshes, Cannon world, player pool, controls, fixed tick, scoring, camera viewports |
+| bay.js | Neighborhood, collision bodies, minimap and map, star hunt, deliveries and ferry |
+| menu.js, title.js | Title scene, navigation, roster, settings, pause and controls |
+| menu-test.cjs | Built HTML roster, map, settings persistence, mode changes and pad navigation |
 | input.js | Touch pointers, stick and button state, browser gamepad enumeration |
 | gait.js | Distance-driven foot cycle, knee and elbow placement, torso sway, strike poses, grip targets |
 | combat.js | Attack timings, reach cone, recoil, grip ownership, lifting and escape |
@@ -43,7 +53,7 @@ From `playground`, run `node local.cjs --probe-combat`. This diagnostic prints o
 
 One 90 Hz world serves all cameras. Poll devices once per frame. Each tick prepares all players, resolves strikes and carries, steps physics once, then handles contacts and scoring. Render the actors once and draw each viewport with a shared shadow pass. Keep gameplay state out of render callbacks. Player slots determine collision masks and color. Gamepad indices can be sparse and change on reconnect. On removal release both sides of any grip, remove constraints before bodies, and preserve the other actors and score.
 
-Normal control drives an upright core with hand and foot proxies. During limp simulation the proxy colliders are disabled and fourteen extra bodies follow the physical torso. Recovery blends the core back over 440 ms. A carrier uses a capped velocity target. Two carriers share a target averaged from their positions and facing. The cargo velocity target drives props without hand joints. The wrists follow the prop visually. Each holder disables only their collision bit until their last grip drops. Attacks test a forward cone during a short active window and affect one nearby player. Actual mesh contact, individual finger grips and a full muscle simulation remain future work.
+Normal control drives an upright core with hand and foot proxies. During limp simulation the proxy colliders are disabled and fourteen extra bodies follow the physical torso. Recovery blends the core back over 440 ms. A carrier uses a capped velocity target. Two carriers share a target averaged from their positions and facing. The cargo velocity target drives props without hand joints. The wrists follow the prop visually. Each holder disables only their collision bit until their last grip drops. Attacks test a forward cone and raycast from core to target against group 1, ignoring the target prop. Player impacts apply after all swings have been checked. If several strikes land on one player, the strongest launch wins and slot breaks a tie. Actual mesh contact, individual finger grips and a full muscle simulation remain future work.
 
 ## Release checklist
 
@@ -53,7 +63,7 @@ Normal control drives an upright core with hand and foot proxies. During limp si
 4. For rollback, revert the game change in Git, rebuild and publish the verified previous build. Keep GitHub and Sites aligned.
 
 ## Known limits
-Local multiplayer only. No account, game saves, netcode, vehicles, full wardrobe or jobs. Touch controls serve one person. Physical controllers and phones need device validation. The pier uses flat surfaces and scripted mantling. Scenery is mostly decorative. Close quarters may cause clipping, grab jitter or recovery pops. The rig inherits animated limb directions, with capped rotation and simplified get-up poses. No real-device frame budget has been established.
+Local multiplayer only. One repeatable parcel route and a scheduled ferry. No accounts, progression saves, netcode, drivable vehicles or full wardrobe. Touch controls serve one person. Physical controllers and phones need device validation. The pier uses flat surfaces and scripted mantling. Decorative scenery without physics bodies does not block attacks. Close quarters may cause clipping, grab jitter or recovery pops. The rig inherits animated limb directions, with capped rotation and simplified get-up poses. No real-device frame budget has been established.
 
 ## Audio pipeline
 

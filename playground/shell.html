@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tumble Bay • Practice Pier</title>
+<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,"><title>Life of Beasts • Tumble Bay</title>
 <style>
 @font-face{font-family:Bay;src:url(data:font/woff2;base64,FONTDATA)}
 *{box-sizing:border-box;user-select:none}body{margin:0;overflow:hidden;font:900 16px Bay,sans-serif;color:#163651;background:#8ddaf9}canvas:not([hidden]){display:block;touch-action:none}
@@ -42,7 +42,7 @@ article{padding:16px}
 <button data-action="KeyG">Fall</button><button data-action="KeyX">Cross</button><button data-action="KeyT">Throw</button>
 <button data-action="KeyQ">L grip</button><button data-action="KeyE">R grip</button><button data-action="Space">Jump</button>
 </div></div>
-<header><svg style="width:56px;transform:rotate(-10deg)" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#ff6741" stroke="white" stroke-width="4"/><path d="M12 12L44 44M12 44L44 12" stroke="white" stroke-width="10"/><circle cx="28" cy="28" r="11" fill="#55c8e5" stroke="white"/></svg><div><b>Tumble Bay</b><small>Practice Pier</small></div></header>
+<header><svg style="width:56px;transform:rotate(-10deg)" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#ff6741" stroke="white" stroke-width="4"/><path d="M12 12L44 44M12 44L44 12" stroke="white" stroke-width="10"/><circle cx="28" cy="28" r="11" fill="#55c8e5" stroke="white"/></svg><div><b>Life of Beasts</b><small>Practice Pier</small></div></header>
 <style>
 #local{border-radius:24px;padding:0 15px;background:#ffdd67}
 .badge{position:fixed;transform:translateX(-50%);padding:4px 10px;color:white;font-size:13px;border:2px solid white;border-radius:20px;max-width:42vw;text-align:center;text-shadow:0 1px 3px #0006;pointer-events:none}
@@ -85,10 +85,10 @@ body.competition[data-mode=touch] #actions,body.competition[data-mode=touch] #st
 <label>First to<select id="goal"><option>1</option><option selected>3</option><option>5</option><option>7</option><option>10</option></select></label>
 <label>Round time<select id="limit"><option value="45">45 seconds</option><option value="90" selected>90 seconds</option><option value="180">3 minutes</option><option value="0">Unlimited</option></select></label>
 <p>Solo? Start with a second keyboard player or join with another gamepad using Start.</p>
-<div><button id="begin">Start match</button><button id="practice">Free play</button><button id="cancel">Close</button></div>
+<div><button id="begin">Start match</button><button id="practice">Practice Pier</button><button id="cancel">Back</button></div>
 </dialog><div id="result"></div>
 
-<nav><button id="match">Matches</button><button id="sound" title="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path id="silent" d="M16 9l6 6m0-6-6 6"/></svg></button><button id="local" title="Toggle second keyboard player (2)">+ P2</button><button id="reset" title="Reset pier (R)"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="help" title="Controls (H)"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5q-2 1-2 3M12 19h.01"/></svg></button><button id="pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M9 6v12m6-12v12" stroke-width="4"/></svg></button></nav>
+<nav><button id="match">Matches</button><button id="sound" title="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path id="silent" d="M16 9l6 6m0-6-6 6"/></svg></button><button id="local" title="Toggle second keyboard player (2)">+ P2</button><button id="reset" title="Reset session (R)"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="help" title="Controls (H)"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5q-2 1-2 3M12 19h.01"/></svg></button><button id="pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M9 6v12m6-12v12" stroke-width="4"/></svg></button></nav>
 <style>
 #points{position:fixed;z-index:1;pointer-events:none;left:50%;top:20px;transform:translateX(-50%);background:#fffdf6;padding:5px 6px 5px 13px;border-radius:22px;display:flex;align-items:center;gap:6px;box-shadow:0 3px #18365140;font-size:14px;white-space:nowrap}
 #points strong{border-radius:16px;display:flex;align-items:center;gap:7px;color:white;font-size:12px;padding:4px 11px;text-shadow:0 1px 2px #16244577}
@@ -102,8 +102,198 @@ body.competition[data-mode=touch] footer{display:flex}
 </style>
 <div id="points" aria-label="Score"></div>
 <footer><section id="bar"></section></footer><div id="hint"></div>
-<aside hidden style="z-index:5"><article><b>Sound</b><div class="mix"><label>Effects<input id="effects" type="range" value="80"></label><label>Harbor ambience<input id="surf" type="range" value="40"></label></div><h3>Local play · Up to four players</h3><div style="font-size:14px">Press Start on each gamepad to join. Hold View / Select for one second to leave. Start again to pause. For shared keyboard play press 2 to join or leave. Use arrows, right Shift, Enter to jump, J / L to grab, both to lift, K to throw and M to fall.</div><h3>Friendly sparring</h3><div style="font-size:14px">Face a nearby player. Click left / right or use Z / X to punch, C to kick and V to shove. The arrows player uses U / O, P and Y. On a controller use LB / RB, X to kick and B to push. X throws when carrying. Use one grip to drag and both grips to lift. Spin with the right stick. Holds last up to 4s with a 1.5s cooldown. Chain two punches into an uppercut, kick or shove. Use mouse drag or Shift + A/D on keyboard, comma or period for player two. Release during a spin to sling your opponent. Tap Jump three times to escape.</div><b id="heading">Controls</b><h3>Jump again in the air to flip. Steer to redirect your leap.</h3>
-<p>Press Jump twice to somersault. Steer on the second press to change direction.</p><div class="touchguide">Drag the stick to walk. Push to its edge to sprint. Swipe the scene to look around. Tap either grip to grab or release. Tap both grips to lift, then Throw. Hold Fall to go limp. Tap a grip by a ledge, then Jump to climb.</div><p>Move / sprint<span>WASD / Shift · LS / L3</span></p><p>Orbit / zoom<span>Drag / wheel · RS</span></p><p>Jump / flip / mantle<span>Space · A</span></p><p>Hold left / right hand<span>Q / E · LT / RT</span></p><p>Overhead lift<span>Q + E · LT + RT</span></p><p>Throw<span>T · X</span></p><p>Go limp<span>G · D-pad down</span></p><p>Reset pier<span>R</span></p><p>Pause / resume<span>Esc · Start</span></p>
-<h3 class="desktop">Face a striped ledge and hold a hand to hang. Jump to pull up. Hold both hands for a steadier carry.</h3>
-<button id="resume">Resume play</button></article></aside>
+<style>
+:root{--ink:#143354;--paper:#fffaf0;--yellow:#ffcf37}
+body{color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible,button.padFocus{outline:4px solid #fff;outline-offset:4px;box-shadow:0 0 0 9px #1769ac}
+.home>:is(header,nav,footer,.badge,#points,#hint,#result,#touch,#job,canvas:not(#game)),.home:before,.home:after{display:none!important}
+#home{position:fixed;inset:0;z-index:3;--unit:min(1vw,1.66vh,16px)}
+#choices{position:absolute;left:25%;top:49%;transform:translate(-50%,-50%);width:calc(38 * var(--unit));display:grid;justify-items:center;gap:calc(1.33 * var(--unit))}
+#logo{display:block;width:100%;height:auto;overflow:visible;transform:rotate(-6deg);filter:drop-shadow(0 .55vw 0 #17325532);margin-bottom:calc(1.8 * var(--unit));stroke-linejoin:round;stroke-linecap:round;stroke:var(--ink)}
+#logo text{font:900 130px Bay,sans-serif;letter-spacing:-6px}
+#logo .of{letter-spacing:-2px;font-size:55px}
+#logo .under{stroke-width:21px;fill:var(--ink)}
+#logo .face{stroke:none;fill:#fffefa}
+#choices button{
+ width:73%;border:calc(.29 * var(--unit)) solid var(--ink);border-radius:calc(1.65 * var(--unit));
+ height:calc(5.45 * var(--unit));font-size:calc(2.07 * var(--unit));letter-spacing:-.03em;
+ box-shadow:inset 0 calc(.32 * var(--unit)) 0 #ffffff60,inset 0 calc(-.37 * var(--unit)) 0 #163c5820,0 calc(.36 * var(--unit)) 0 var(--ink),0 calc(.65 * var(--unit)) 0 #15355438;
+ transition:transform .14s;background:var(--paper);display:grid;grid-template-columns:16% 1fr 10%;padding:0 4%;gap:3%;text-align:left
+}
+#choices button svg{width:calc(2.67 * var(--unit));height:calc(2.67 * var(--unit));stroke-width:2.4}
+#choices button .arrow{width:calc(1.6 * var(--unit));stroke-width:3.3}
+#choices button:hover,#choices button:focus-visible,#choices button.padFocus{transform:translateY(-2px) scale(1.055);background:#fffad2}
+#choices button:active{transform:translateY(3px)}
+#choices #explore{background:var(--yellow)}
+#choices #explore:hover{background:#ffdf53}
+#homeTools{position:absolute;right:3.3%;top:4.7%;display:flex;gap:14px}
+#homeTools button{height:clamp(42px,4.2vw,64px);aspect-ratio:1;border:3px solid var(--ink);box-shadow:0 4px var(--ink);background:var(--paper)}
+#homeTools button:hover{background:var(--yellow)}
+#homeTools svg{width:57%;height:57%}
+#homeTools svg circle,#homeTools svg path{stroke-width:2.35}
+#seats div{padding:9px 14px;margin:6px 0;color:white;border-radius:14px}
+#roster p{display:block;line-height:1.4;margin-top:12px}
+#localNote:hover{background:#ffedab}
+#localNote{background:#fffaf0a6;box-shadow:none;padding:6px 15px;height:auto;position:absolute;left:25%;transform:translateX(-50%);bottom:4.4%;display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:clamp(13px,1.18vw,21px);text-shadow:0 1px 2px #fff9}
+#localNote svg{width:1.55em;height:1.55em;stroke-width:2.3}
+#job{display:none}
+.bay #job{position:fixed;top:76px;left:50%;transform:translateX(-50%);border-radius:25px;padding:8px 17px;background:#ffdd67;display:flex;align-items:center;gap:7px;white-space:nowrap;box-shadow:0 4px #16365135;font-size:15px}
+.bay #points{background:#163651ed;color:white;top:24px;bottom:auto;left:50%;transform:translateX(-50%);padding:8px 17px;scale:1;letter-spacing:.3px}
+.bay.multi #points{top:auto;bottom:104px}
+.bay.multi #job{top:auto;bottom:65px;font-size:13px}
+.bay.multi #points{font-size:12px}
+.bay:not(.multi) #hint{bottom:96px}
+body.bay[data-mode=touch] #hint{bottom:auto;top:124px;max-width:92vw;white-space:normal;text-align:center}
+body[data-mode=touch].bay:not(.multi) .radar{bottom:auto!important;top:90px;left:8px!important}
+@media(max-width:1100px){
+ .bay:not(.multi) header{display:none}
+ .bay:not(.multi) #points,.bay:not(.multi) #job{left:16px;transform:none;font-size:13px}
+}
+@media(max-width:720px),(max-height:490px){
+ .bay:not(.multi) #points,.bay:not(.multi) #job{font-size:12px;padding:6px 11px;top:58px}
+ .bay:not(.multi) #points{left:10px}
+ .bay:not(.multi) #job{left:auto;right:10px}
+ .bay:not(.multi) #hint{font-size:12px;bottom:68px}
+ body.bay[data-mode=touch] #hint{top:92px;max-width:53vw}
+ .bay.multi #points{bottom:82px;padding:4px 8px}
+ .bay.multi #job{bottom:52px;padding:4px 10px}
+ #localNote{font-size:12px;bottom:2.5%}
+}
+@media(max-aspect-ratio: 84/100){
+ #home{--unit:min(2.38vw,1.19vh)}
+ #choices{display:contents}
+ #logo{position:absolute;top:5%;left:50%;transform:translateX(-50%) rotate(-6deg);width:min(68vw,41vh)}
+ #homeTools{top:auto;bottom:2.6%;gap:8px;right:5%}
+ #localNote{left:6%;transform:none;bottom:3.6%}
+ #choices button{position:absolute;left:50%;translate:-50% 0;width:min(78vw,41vh);height:6.25vh;min-height:36px;font-size:min(5.6vw,3vh);border-width:3px}
+ #explore{bottom:25%}#playPier{bottom:17%}#playMatch{bottom:9%}
+}
+aside{z-index:5;touch-action:pan-y}
+article,#setup{border:4px solid #153554;box-shadow:0 7px 0 #153554;width:min(450px,94vw);max-height:90dvh;padding:24px;background:var(--paper);border-radius:28px;touch-action:pan-y;overscroll-behavior:contain}
+article h2,#setup b{font-size:30px;text-align:center;letter-spacing:-1px;margin:0 0 18px}
+article button,#setup button{border-radius:15px;font-size:17px;margin-top:12px;background:#dcebf4;width:100%;box-shadow:0 3px #aec8d7}
+article #resume,#setup #begin{background:#ffcf47;box-shadow:0 3px #e09e20}
+article button:hover,#setup button:hover{background:#ffe488}
+#setup div{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+#setup #begin{grid-column:span 2}
+#setup label{margin:8px 0}#setup select{max-width:60%;font-weight:900}#setup p{line-height:1.4}
+#guide{font-size:14px;line-height:1.38}
+#guide p{gap:12px;border-bottom:1px solid #e1e3df;padding-bottom:5px}
+#guide span{text-align:right;color:#306486}
+#guide h3{margin:12px 0 4px}
+#guide .touchguide{margin:8px 0}
+#options label{display:flex;justify-content:space-between;margin:16px 0;align-items:center;font-size:15px}
+#options input{accent-color:#078d92;max-width:42%}
+#options input[type=checkbox]{width:21px;height:21px}
+#options #gameMute[aria-pressed=true]{background:#ffdd67}
+#recall,#showMap{display:none}.bay #recall,.bay #showMap{display:flex}
+#job{height:auto}
+#job:hover{background:#ffcb33}
+#townMap{width:min(100%,52dvh);height:auto;margin:8px auto;border-radius:20px;touch-action:pan-y}
+#atlas{text-align:center;font-size:13px}
+#route{font-size:17px;color:#0b7777}
+#atlas p{display:block}
+body[data-mode=touch].multi .radar{pointer-events:none;bottom:auto!important;top:62px!important;max-width:70px;max-height:70px}
+body[data-mode=touch].multi .radar ~ .radar{display:none}
+body[data-mode=touch].multi.vertical .radar{top:84px!important}
+body[data-mode=touch].bay.multi #points{bottom:73px}
+body[data-mode=touch].bay.multi #job{bottom:35px}
+@media(min-width:741px) and (max-width:930px) and (min-height:491px){
+ .bay:not(.multi) #points,.bay:not(.multi) #job{font-size:12px;padding:8px 10px}
+}
+@media(max-height:520px){#localNote{padding:3px 12px}.bay #pauseActions{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}.bay #pauseActions[hidden]{display:none}.bay #pauseActions button{font-size:14px}}
+body:has(aside:not([hidden])) canvas{pointer-events:none}
+@media(max-height:500px){
+ article,#setup{padding:14px 20px}
+ article h2,#setup b{font-size:23px;margin:0 0 8px}
+ article button,#setup button{height:38px;margin-top:8px}
+ #setup p{font-size:12px;margin:4px 0}
+ #setup label{margin:4px 0;font-size:14px}#setup select{padding:5px}
+}
+.bay:not(.multi) header{display:none}
+@media(min-width:721px) and (min-height:491px){
+ .bay:not(.multi) #points,.bay:not(.multi) #job{left:24px;transform:none;padding:9px 16px}
+ .bay:not(.multi) #job{top:68px}
+ body[data-mode=touch].bay:not(.multi) .radar{top:124px}
+}
+.bay #job:before{content:"";width:.93em;height:.93em;display:inline-block;background:linear-gradient(90deg,transparent 39%,white 39% 61%,transparent 61%),#cf6c10;border:1.6px solid #944713;border-radius:3px}
+@media(max-width:390px){.bay:not(.multi) #points,.bay:not(.multi) #job{font-size:11px;padding:6px 7px}.bay #job:before{display:none}}
+@media(max-aspect-ratio:84/100){#choices button svg{width:3.1vh;height:3.1vh}#choices button .arrow{width:2.1vh}}
+</style>
+<main id="home" aria-label="Main menu">
+ <div id="choices">
+ <svg id="logo" role="img" aria-label="Life of Beasts" viewBox="0 0 554 279">
+  <defs>
+   <linearGradient id="sunny" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#ffeb60"/><stop offset="1" stop-color="#ffb521"/></linearGradient>
+   <path id="spark" d="M0-24Q4-4 18 0Q4 4 0 24Q-4 4-18 0Q-4-4 0-24Z"/>
+  </defs>
+  <g class="under" transform="translate(0 11)">    <text x="85" y="115" textLength="273" lengthAdjust="spacingAndGlyphs">LIFE</text>
+    <text x="22" y="243" textLength="507" lengthAdjust="spacingAndGlyphs">BEASTS</text>
+</g>
+  <g class="under">    <text x="85" y="115" textLength="273" lengthAdjust="spacingAndGlyphs">LIFE</text>
+    <text x="22" y="243" textLength="507" lengthAdjust="spacingAndGlyphs">BEASTS</text>
+</g>
+  <text x="85" y="115" class="face" textLength="273" lengthAdjust="spacingAndGlyphs">LIFE</text>
+  <text x="22" y="243" fill="url(#sunny)" stroke="none" textLength="507" lengthAdjust="spacingAndGlyphs">BEASTS</text>
+  <g transform="translate(418 87) rotate(10)">
+   <rect x="-55" y="-35" width="110" height="76" rx="32" fill="#ff5742" stroke-width="9"/>
+   <text x="0" y="21" text-anchor="middle" class="face of">OF</text>
+  </g>
+  <g fill="#ffdc40" stroke-width="6"><use href="#spark" transform="translate(53 82) rotate(-13)"/><use href="#spark" transform="translate(503 63) rotate(12) scale(.8)"/></g>
+ </svg>
+ <button id="explore"><svg viewBox="0 0 24 24"><path d="M6 4Q6 1 9 3L21 11Q22 12 21 13L9 21Q6 23 6 20Z" fill="currentColor"/></svg>Open World<svg class="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+ <button id="playPier"><svg viewBox="0 0 24 24" style="color:#008e9b"><circle cx="12" cy="5" r="3"/><path d="M12 8v14M7 11h10M2 14q1 7 10 8 9-1 10-8M2 14l4 2m16-2-4 2"/></svg>Practice Pier<svg class="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+ <button id="playMatch"><svg viewBox="0 0 24 24" style="color:#eb5540"><path d="M8 3h8v7a4 4 0 0 1-8 0ZM8 5H3q0 7 6 7m7-7h5q0 7-6 7M12 14v6m-5 1h10"/></svg>Local Matches<svg class="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+ </div>
+ <div id="homeTools">
+  <button id="homeHelp" title="Controls" aria-label="Controls"><svg viewBox="0 0 24 24"><path d="M7 8a5 5 0 1 1 8 4q-3 1-3 4m0 4h.01"/></svg></button>
+  <button id="homeSettings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M3 6h3m5 0h10M3 12h10m5 0h3M3 18h4m5 0h9"/><circle cx="8.5" cy="6" r="2.5"/><circle cx="15.5" cy="12" r="2.5"/><circle cx="9.5" cy="18" r="2.5"/></svg></button>
+ </div>
+ <button id="localNote" title="Local players"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20q0-6 7-6t7 6M16 5q6 3 0 6m2 3q4 1 4 6"/></svg><span id="count">1–4 local players</span></button>
+</main>
+<button id="job" title="Harbor map (Tab)"></button>
+<aside hidden role="dialog" aria-modal="true" aria-labelledby="heading"><article>
+ <h2 id="heading">Paused</h2>
+ <div id="pauseActions">
+  <button id="resume">Resume play</button>
+  <button id="showMap">Harbor map</button>
+  <button id="recall">Return parcel to pickup</button>
+  <button id="showGuide">Controls</button>
+  <button id="showOptions">Settings</button>
+  <button id="toMenu">Main menu</button>
+ </div>
+ <div id="atlas" hidden>
+  <div id="route"></div>
+  <canvas id="townMap" width="960" height="960" aria-label="Map of Tumble Bay with player positions and delivery route"></canvas>
+  <p>Gold parcel · Turquoise drop-off · ★ Stars</p>
+  Ride the ferry or walk along the beach.
+ </div>
+ <div id="roster" hidden>
+  <div id="seats"></div>
+  <p>Press Start on each gamepad to join. Press 2 to add or remove a second keyboard player.</p>
+  <button id="arrows">Add arrow player</button>
+ </div>
+ <div id="options" hidden>
+  <label>Effects<input id="effects" type="range" value="80"></label>
+  <label>Harbor ambience<input id="surf" type="range" value="40"></label>
+  <label>Camera speed<input id="sensitivity" type="range" min="40" max="200" value="100" step="10"></label>
+  <label>Shadows<input type="checkbox" id="shadows" checked></label>
+  <button id="gameMute">Mute sound</button>
+ </div>
+ <div id="guide" hidden>
+  <h3>Open World</h3>
+  Find the gold parcel on the promenade. Bring it to the turquoise ring and release both grips to earn 25 coins. Tap the objective, press Tab or use D-pad up for the harbor map. Pause to recover lost cargo. Ride the ferry between the east and west docks or walk around the bay. Explore the footbridge, trampolines and rooftops for 15 stars. Returning to the main menu or resetting starts a fresh session.
+  <h3>Controls</h3>
+  <div class="touchguide">Drag the stick to move and swipe the scene to look. Tap a grip to toggle it. Use both to lift, then tap Throw. Hold Fall to tumble. Tap Jump again in the air to flip.</div>
+  <p>Move / sprint<span>WASD / Shift · LS / L3</span></p><p>Orbit / zoom<span>Drag / wheel · RS</span></p>
+  <p>Jump / flip / climb<span>Space · A</span></p><p>Left / right grip<span>Q / E · LT / RT</span></p>
+  <p>Lift / throw<span>Both grips / T · X</span></p><p>Tumble<span>G · D-pad down</span></p>
+  <p>Punch<span>Z / X · Mouse · LB / RB</span></p><p>Kick / shove<span>C / V · X / B</span></p><p>Pause / help / reset<span>Esc / H / R</span></p>
+  <h3>Play together</h3>
+  Press Start on each gamepad to join. Hold View to leave. Press 2 for a second keyboard player. Use arrows, comma / period to turn the camera, right Shift, Enter to jump, J / L to grip, K to throw, M to fall, U / O to punch and P / Y to kick or shove.
+  <h3>Practice Pier &amp; matches</h3>
+  Grab a ledge and jump to climb. Throw a ball through the hoop. In matches, stay out of the water. Chain two punches into a punch, kick or shove. Spin a held player with the right stick, Shift + A/D or comma / period, then let go. Holds last four seconds with a 1.5 second cooldown. Tap Jump three times to escape.
+ </div>
+ <button id="panelBack" hidden>Back</button>
+</article></aside>
 <script>SCRIPT</script>

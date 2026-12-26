@@ -30,6 +30,15 @@ export function unlink(p){
  release(p)
  p.attack=null;p.request=null;p.strikeWindow=0;p.stagger=0;p.flash=0;resetChain(p)
 }
+// Layer 1 contains solid scenery, moving platforms and cargo. Ignore the
+// destination prop itself, even if its near face is closer than its center.
+export function clearReach(p,to,prop){
+ let clear=true
+ p.core.world.raycastAll(p.pos,to,{collisionFilterMask:1},hit=>{
+   if(hit.body!==prop){clear=false;hit.abort()}
+ })
+ return clear
+}
 function nearest(p,players,range,grabbing){
  let target
  const x=Math.sin(p.face),z=Math.cos(p.face)
@@ -37,7 +46,7 @@ function nearest(p,players,range,grabbing){
    if(q.out||q===p||Math.abs(q.pos.y-p.pos.y)>.93)continue
    if(grabbing&&(q.protection>0||q.carriers?.size>=2||q.captive))continue
    const dx=q.pos.x-p.pos.x,dz=q.pos.z-p.pos.z,d=Math.hypot(dx,dz)
-   if(d<range&&dx*x+dz*z>d*(grabbing?.2:.4)){target=q;range=d}
+   if(d<range&&dx*x+dz*z>d*(grabbing?.2:.4)&&clearReach(p,q.pos,q.prop)){target=q;range=d}
  }
  return target
 }
@@ -51,6 +60,7 @@ export function grapple(p,players,left,right,toss,jump){
  }
  if(p.captive){
    const q=p.captive
+   if(!clearReach(p,q.pos)){release(p);return true}
    if(toss||(!left&&!right)||p.disabled||q.pos.distanceTo(p.pos)>3.3){
      release(p)
      if(!p.disabled&&!q.holder){
@@ -82,6 +92,9 @@ export function grapple(p,players,left,right,toss,jump){
  return false
 }
 export function resolve(players,dt,props=[],feedback){
+ // Determine every contact before interrupting anyone. Hits from an earlier
+ // tick still cancel a windup, but same-tick swings can trade.
+ const impacts=new Map()
  const loose=props.filter(({b})=>!players.some(actor=>actor.limbs.some(l=>l.item===b)))
    .map(({b})=>({pos:b.position,prop:b}))
  for(const p of players){
@@ -149,10 +162,17 @@ export function resolve(players,dt,props=[],feedback){
      p.chainLabel=count+' hits · '+(a.kind==='kick'?'High kick':a.kind==='shove'?'Power push':end?'Uppercut':'One-two')
      p.labelTime=.65
    }
-   unlink(q);q.releaseProps()
-   q.flash=.24;q.stagger=a.kind==='shove'?.28:.215
    const push=a.finisher?(a.side?4.7:a.push+2.35):a.push
    const up=a.finisher?(a.side?5:a.up+1):a.up
+   // Keep one response per target, independent of join or update order.
+   const force=push*push+up*up,prior=impacts.get(q)
+   if(!prior||force>prior.force||force===prior.force&&p.slot<prior.slot){
+     impacts.set(q,{a,angle,push,up,force,slot:p.slot,end})
+   }
+ }
+ for(const [q,{a,angle,push,up,end}] of impacts){
+   unlink(q);q.releaseProps()
+   q.flash=.24;q.stagger=a.kind==='shove'?.28:.215
    q.core.velocity.set(Math.sin(angle)*push,up,Math.cos(angle)*push)
    if(a.kind==='kick'||(a.side&&end))q.fall(a.finisher?.67:.49)
  }

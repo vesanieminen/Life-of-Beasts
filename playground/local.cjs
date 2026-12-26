@@ -61,6 +61,21 @@ const fs=require('fs'),{chromium}=require('playwright')
      }
      reach.push({action,open:attempt(4.4),throughPost:attempt(-6)})
    }
+   faceOff(0,4.4,1.2)
+   a.request='kick';b.request='right';run(16)
+   if(!a.flash||a.attack||b.flash)throw Error('An earlier punch must interrupt a kick')
+   leave(b)
+   const wall=body(0,0,1,4.33,3,2,.08)
+   for(const action of ['kick','grab']){
+     keys.clear();reset();run(20)
+     const ball=props[0].b
+     a.place(ball,0,.47,3.7)
+     if(action==='grab')keys.add('KeyQ')
+     else a.request=action
+     run(18)
+     if(a.limbs.some(l=>l.item)||Math.abs(ball.velocity.z)>.1)throw Error(action+' through wall')
+   }
+   world.removeBody(wall);keys.clear();reset()
    return {trades:results,reach}
  }
  window.spar=()=>{
@@ -238,6 +253,58 @@ const fs=require('fs'),{chromium}=require('playwright')
  }
  freePlay();leave(b);reset()
  }
+ window.bayTests=()=>{
+   const check=(v,m)=>{if(!v)throw Error(m)}
+   const run=n=>{while(n-->0)tick()}
+   const a=players[0],pierCount=world.bodies.length
+   function move(actor,x,y,z){
+     const delta=V(x-actor.pos.x,y-actor.pos.y,z-actor.pos.z)
+     for(const b of [actor.core,...actor.limbs.map(l=>l.b)]){
+       b.position.vadd(delta,b.position);b.velocity.setZero();b.aabbNeedsUpdate=true
+     }
+   }
+   freePlay(-1);run(30)
+   const count=world.bodies.length,parcel=bay.item
+   check(!!bay&&!match&&!pier.visible&&Math.abs(a.pos.z-22)<.01&&parcel.world===world,'spawn '+a.pos)
+   keys.add('KeyW')
+   for(let i=0;i<200&&a.pos.z>15.55;i++)tick()
+   keys.delete('KeyW');keys.add('KeyQ');keys.add('KeyE');run(34)
+   check(bay.held&&parcel.position.y>1.2,'pickup '+a.pos+' '+parcel.position)
+   keys.add('KeyW')
+   for(let i=0;i<650&&a.pos.z> -5.8;i++)tick()
+   keys.delete('KeyW');run(18)
+   check(bay.held&&bay.score.startsWith('1 /')&&bay.score.endsWith('0 coins'),'carry '+a.pos+' '+parcel.position+' '+bay.score)
+   keys.clear();run(90)
+   check(!bay.held&&bay.score.endsWith('25 coins'),'delivery '+a.pos+' '+parcel.position+' '+bay.score)
+   a.place(parcel,1,-2,32);run(5)
+   check(parcel.position.y>0&&Math.abs(parcel.position.z+7)<.01&&bay.score.endsWith('25 coins'),'automatic parcel recovery')
+   a.place(parcel,25,1,6);recallParcel();check(Math.abs(parcel.position.z+7)<.01,'manual parcel recovery')
+   reset();run(20)
+   const b=join(null,true)
+   move(b,0,.89,15.2);run(10);keys.add('KeyJ');run(15)
+   check(bay.held&&b.limbs.some(l=>l.item===parcel),'co-op grab')
+   leave(b);keys.clear();run(5)
+   check(!bay.held&&parcel.collisionFilterMask===-1,'world leave')
+   reset()
+   move(a,16.5,.9,38.85)
+   a.place(activeProps[3].b,17.8,.56,38.85)
+   run(14*90)
+   check(Math.abs(a.pos.x+13.5)<.5&&a.pos.y>.8,'ferry passenger '+a.pos)
+   check(Math.abs(activeProps[3].b.position.x+12.2)<.8,'ferry cargo '+activeProps[3].b.position)
+   move(a,-12,.94,7);run(28)
+   check(a.pos.y>3,'trampoline '+a.pos)
+   move(a,50,-1,22);run(92)
+   check(Math.abs(a.pos.z-22)<.2&&a.pos.y>.8,'bay water respawn')
+   for(let i=0;i<2;i++){
+     freePlay();run(1)
+     check(pier.visible&&!bay&&!parcel.world&&world.bodies.length===pierCount,'pier restore')
+     freePlay(-1);run(2)
+     check(world.bodies.length===count&&world.constraints.length===4,'world restore')
+   }
+   $('level').value=4;startMatch();run(10)
+   check(!bay&&!parcel.world&&activeProps.length===3&&match.id===4,'match after world')
+   freePlay();leave(players[1])
+ }
  window.cleanup=()=>{
  navigator.getGamepads=()=>[]
  poll(6000)
@@ -248,18 +315,24 @@ const fs=require('fs'),{chromium}=require('playwright')
  }
  `
  await p.addScriptTag({content:require('esbuild').buildSync({stdin:{contents:code,resolveDir:process.cwd()},bundle:true,write:false}).outputFiles[0].text.replaceAll('requestAnimationFrame(frame)','void 0')})
- if(process.argv.includes('--probe-combat')){
+await p.evaluate(()=>document.getElementById('playPier').click())
+ async function checkCombat(verbose){
    const {trades,reach}=await p.evaluate(()=>probeCombat())
-   console.table(trades)
-   console.table(reach)
-   return
+   if(verbose){console.table(trades);console.table(reach)}
+   if(!trades.every(r=>r.hitP1&&r.hitP2)||!reach.every(r=>r.open&&!r.throughPost))
+     throw Error(JSON.stringify({trades,reach}))
+   console.log('Passed simultaneous punches, interrupted kick and obstacle checks for players and cargo')
  }
+ if(process.argv.includes('--probe-combat'))return await checkCombat(true)
  await p.evaluate(()=>verify())
  await p.screenshot({path:'../four.png'})
  await p.evaluate(()=>cleanup())
  await p.evaluate(()=>spar())
  await p.evaluate(()=>roundTests())
  await p.evaluate(()=>challengeTests())
+ await checkCombat()
+ await p.evaluate(()=>bayTests())
+ console.log('Passed bay delivery, star, parcel recovery, shared play, ferry, trampoline, water, mode switching')
  console.log('Passed four controllers, movement, grip disconnect, leave, rejoin, keyboard, model, jump, rotating carry, combo finishers, grab cooldown, hold timeout, arena scoring, draws, double jump, hoop, crate knockdown, player slide-off and XL crate jumps')
  }finally{await browser.close()}
 })()

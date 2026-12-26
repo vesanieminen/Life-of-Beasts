@@ -34,6 +34,7 @@ log('100 directional recoveries')
 return out}
 `
 await p.addScriptTag({content:require('esbuild').buildSync({stdin:{contents:script,resolveDir:process.cwd()},bundle:true,write:false}).outputFiles[0].text.replaceAll('requestAnimationFrame(frame)','void 0')}).catch(console.error)
+await p.evaluate(()=>document.getElementById('playPier').click())
 const results=await p.evaluate(()=>run()); const byName=Object.fromEntries(results.map(r=>[r[0],r])); const check=require("node:assert/strict"); const xyz=k=>byName[k][1].split(",").map(Number); check(xyz("walk")[2]<3.3);check.equal(byName.grab[3],1);check.equal(byName.lift[3],2);check(Number(byName.lift[2].split(",")[1])>1.1);check(Math.abs(xyz("lift")[2]-xyz("walk")[2])<.2);check.equal(byName.throw[3],0);check.equal(byName.throw[4],1);check(byName.fall[6]>0);check(xyz("recover")[1]>.8);check(xyz("jump")[1]>1.65);check(byName.hang[5]);check(xyz("mantle")[1]>2.3);check(xyz("settled")[1]<.55);check(Math.hypot(xyz("settled")[0],xyz("settled")[2]-5)<.2);check(xyz("standing")[1]>.8);check(byName.impact[6]>0);check.equal(byName.recovered[6],0);check(xyz("recovered")[1]>.8);console.log("Passed",Object.keys(byName).join(", "))
 }finally{await browser.close()}
 })()

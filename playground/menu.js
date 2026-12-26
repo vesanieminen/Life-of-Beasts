@@ -1,0 +1,160 @@
+const $=id=>document.getElementById(id)
+export function makeMenu({renderer,enter,pause,recall,map,toggleArrows}){
+ const home=$('home'),panel=document.querySelector('aside'),setup=$('setup')
+ const article=panel.querySelector('article')
+ let screen='',parent='',dirty=true,focus=null
+ const axes=new Map()
+ const atHome=()=>!home.hidden
+ const open=()=>atHome()||!!screen||setup.open
+ const scope=()=>setup.open?setup:screen?panel:home
+ function select(el,pad=false){
+   focus?.classList.remove('padFocus')
+   focus=el
+   if(!el)return document.activeElement?.blur()
+   el.focus({preventScroll:true})
+   if(pad)el.classList.add('padFocus')
+   el.scrollIntoView({block:'nearest'})
+ }
+ function options(){
+   return [...scope().querySelectorAll('button,input,select')].filter(e=>e.getClientRects().length)
+ }
+ function show(name,previous=''){
+   parent=previous;screen=name
+   panel.hidden=!name
+   $('heading').textContent=name
+   $('pauseActions').hidden=name!=='Paused'
+   $('guide').hidden=name!=='Controls'
+   $('options').hidden=name!=='Settings'
+   $('roster').hidden=name!=='Local players'
+   $('atlas').hidden=name!=='Harbor map'
+   if(name==='Harbor map')$('route').textContent=map($('townMap'))
+   $('panelBack').hidden=!name||name==='Paused'
+   pause(!!name)
+   article.scrollTop=0
+   select(null)
+   if(name&&name!=='Controls')options()[0]?.focus({preventScroll:true})
+ }
+ function back(){
+   if(setup.open){setup.close();pause(false);return}
+   if(screen)show(parent)
+ }
+ function start(mode){
+   if(setup.open)setup.close()
+   home.hidden=true;document.body.classList.remove('home')
+   show('')
+   enter(mode)
+ }
+ function main(){
+   home.hidden=false;document.body.classList.add('home')
+   show('');dirty=true
+ }
+ function matches(){
+   pause(true);setup.showModal()
+   select($('level'))
+ }
+ $('playMatch').onclick=$('match').onclick=matches
+ setup.oncancel=e=>{e.preventDefault();back()}
+ $('cancel').onclick=back
+ $('begin').onclick=()=>start('match')
+ $('explore').onclick=()=>start('world')
+ $('playPier').onclick=$('practice').onclick=()=>start('pier')
+ $('resume').onclick=$('panelBack').onclick=back
+ $('toMenu').onclick=main
+ $('recall').onclick=()=>{recall();back()}
+ $('pause').onclick=()=>show('Paused')
+ $('homeHelp').onclick=$('help').onclick=()=>show('Controls')
+ $('homeSettings').onclick=()=>show('Settings')
+ $('localNote').onclick=()=>show('Local players')
+ $('arrows').onclick=toggleArrows
+ function roster(players){
+   const joined=players.some(p=>p.arrows)
+   $('arrows').hidden=!joined&&players.length===4
+   $('arrows').textContent=joined?'Remove arrow player':'Add arrow player'
+   $('seats').replaceChildren(...players.map(p=>{
+     const row=document.createElement('div')
+     row.style.backgroundColor=p.color
+     row.textContent='P'+(p.slot+1)+' · '+(p.arrows?'Arrows':p.controller===null?'Keyboard / touch':'Gamepad '+(p.controller+1))
+     return row
+   }))
+   $('count').textContent=players.length===1&&players[0].controller===null?'1–4 local players':
+     players.length+' / 4 players joined'
+ }
+ $('showGuide').onclick=()=>show('Controls','Paused')
+ $('showOptions').onclick=()=>show('Settings','Paused')
+ $('showMap').onclick=()=>show('Harbor map','Paused')
+ $('job').onclick=()=>show('Harbor map')
+ function muteLabel(){
+   const muted=$('sound').getAttribute('aria-pressed')==='true'
+   $('gameMute').textContent=muted?'Enable sound':'Mute sound'
+   $('gameMute').setAttribute('aria-pressed',String(muted))
+ }
+ $('gameMute').onclick=()=>{$('sound').click();muteLabel()}
+ $('sound').addEventListener('click',muteLabel);muteLabel()
+ const speed=$('sensitivity'),shadows=$('shadows')
+ try{
+   const saved=JSON.parse(localStorage.getItem('bay-settings'))
+   if(saved){speed.value=saved.speed;shadows.checked=saved.shadows}
+ }catch{}
+ function apply(){
+   renderer.shadowMap.enabled=shadows.checked
+   dirty=true
+   try{localStorage.setItem('bay-settings',JSON.stringify({speed:speed.value,shadows:shadows.checked}))}catch{}
+ }
+ shadows.oninput=speed.oninput=apply;apply()
+ function navigate(direction,pad){
+   const list=options(),i=list.indexOf(document.activeElement)
+   if(!list.length)return
+   if(screen==='Controls'&&article.scrollHeight>article.clientHeight){
+     article.scrollTop+=direction*article.clientHeight*.65
+     if(article.scrollTop+article.clientHeight>=article.scrollHeight-2)select($('panelBack'),pad)
+     return
+   }
+   select(list[(i<0?(direction>0?0:list.length-1):(i+list.length+direction)%list.length)],pad)
+ }
+ function key(e){
+   if(!open())return false
+   const k=e.code
+   if(k==='Digit2'&&atHome()&&(!screen||screen==='Local players')&&!setup.open){
+     if(!e.repeat)toggleArrows()
+   }else if(k==='Escape'||k==='KeyH'||k==='Tab'&&screen==='Harbor map'){
+     if(!e.repeat){
+       if(screen||setup.open)back()
+       else if(k==='KeyH')show('Controls')
+     }
+   }else if(k==='Tab')navigate(e.shiftKey?-1:1,false)
+   else if((k==='ArrowDown'||k==='ArrowUp')&&e.target.tagName!=='SELECT')navigate(k==='ArrowDown'?1:-1,false)
+   else if(k==='Enter'||k==='Space'){
+     if(e.target.tagName==='SELECT')return true
+     if(!e.repeat)(options().includes(document.activeElement)?document.activeElement:options()[0])?.click()
+   }else return true
+   e.preventDefault();return true
+ }
+ function pad(i,buttons,prev,sticks){
+   const pressed=n=>buttons[n]&&!prev[n]
+   const y=Math.abs(sticks[1])>.55?Math.sign(sticks[1]):0
+   const x=Math.abs(sticks[0])>.55?Math.sign(sticks[0]):0
+   const old=axes.get(i)||{}
+   axes.set(i,{x,y})
+   if(pressed(1)||pressed(9)&&screen==='Paused'||pressed(12)&&screen==='Harbor map'){back();return}
+   const dy=pressed(12)?-1:pressed(13)?1:y!==old.y?y:0
+   const dx=pressed(14)?-1:pressed(15)?1:x!==old.x?x:0
+   if(dy)navigate(dy,true)
+   const el=options().find(e=>e===document.activeElement)||options()[0]
+   if(!el)return
+   if(dx){
+     if(el.tagName==='SELECT')el.selectedIndex=(el.selectedIndex+el.length+dx)%el.length
+     else if(el.type==='range'){el.value=+el.value+dx*10;el.dispatchEvent(new Event('input'))}
+     else navigate(dx,true)
+   }
+   if(pressed(0)){
+     if(el.tagName==='SELECT'||el.type==='range')navigate(1,true)
+     else el.click()
+   }
+ }
+ main()
+ return {atHome,open,show,key,pad,roster,get speed(){return speed.value/100},
+   canJoin:()=>atHome()&&(!screen||screen==='Local players'),
+   redraw(){dirty=true},
+   draw(fn){if(dirty){fn(renderer,innerWidth/innerHeight);dirty=false}}
+ }
+}

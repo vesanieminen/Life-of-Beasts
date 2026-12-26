@@ -6,6 +6,7 @@ const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isM
 const errors=[]
 p.on('pageerror',e=>errors.push(e.message))
 await p.setContent(fs.readFileSync('../TumbleBay.html','utf8'))
+await p.locator('#playPier').click()
 await p.waitForTimeout(600)
 await p.screenshot({path:'../portrait.png'})
 assert.equal(await p.locator('body').getAttribute('data-mode'),'touch')
