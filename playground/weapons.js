@@ -20,6 +20,10 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
  function model(toy){
    const g=new T.Group(),c=toy.color
    const barrel=(color,z,r,len)=>{cyl(g,color,0,.18,z,r,len).rotation.x=Math.PI/2}
+   function tip(z){
+     const muzzle=new T.Object3D()
+     muzzle.name='muzzle';muzzle.position.set(0,.18,z);g.add(muzzle)
+   }
    if(toy===mallet){
      cyl(g,gold,0,.18,0,.068,.88)
      cyl(g,ink,0,-.17,0,.086,.07)
@@ -31,18 +35,18 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
      if(toy===pistol){
        box(g,c,0,.2,.11,.21,.23,.54,.055)
        box(g,red,0,.34,.29,.066,.094,.084)
-       barrel(white,.13,.16,.18);barrel(red,.44,.126,.17);barrel(ink,.53,.076,.02)
+       barrel(white,.13,.16,.18);barrel(red,.44,.126,.17);barrel(ink,.53,.076,.02);tip(.53+.01)
      }else if(toy===bubbles){
-       barrel(c,.12,.17,.55);barrel(gold,.41,.21,.095);barrel(ink,.47,.14,.04)
+       barrel(c,.12,.17,.55);barrel(gold,.41,.21,.095);barrel(ink,.47,.14,.04);tip(.47+.02)
        egg(g,0x5577ef,0,.37,0,.17);egg(g,white,.07,.45,.095,.047)
      }else if(toy===rocket){
        barrel(ink,.09,.2,.87)
        for(const z of [-.32,.42])barrel(gold,z,.234,.09)
-       egg(g,c,0,.18,.48,.18,.18,.32)
+       egg(g,c,0,.18,.48,.18,.18,.32);tip(.48+.32)
      }else{
        barrel(gold,.13,.15,.4)
        for(let i=0;i<4;i++)barrel(ink,i*.085,.16,.042)
-       barrel(white,.34,.19,.12);egg(g,red,0,.18,.55,.245,.24,.25);egg(g,c,.18,.125,.48,.11)
+       barrel(white,.34,.19,.12);egg(g,red,0,.18,.55,.245,.24,.25);egg(g,c,.18,.125,.48,.11);tip(.55+.25)
      }
    }
    return g
@@ -124,23 +128,39 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
    fx.burst(center,'score',2);fx.burst(center,'wind',4)
    sound('boom',.81,1,s.owner.pan)
    for(const q of players){
-     if(q===s.owner||q===primary)continue
+     if(q.car||q.out||q===s.owner||q===primary)continue
      const d=q.pos.vsub(center),distance=d.length()
      if(distance>3.6||!clearReach(q,center))continue
      hitPlayer(s.owner,q,rocket,d.unit(),1-distance*.14)
    }
  }
+ // Pose and launch share the same wrist transform, including airborne turns.
+ function held(p,toy){
+   const g=hands[p.slot][toys.indexOf(toy)]
+   p.limbs.find(l=>l.arm&&l.side<0).hand.getWorldPosition(g.position)
+   const swing=toy===mallet?Math.sin(p.cooldown*Math.PI*2)*1.23:-p.cooldown*.6
+   g.rotation.set(swing,p.face,0,'YXZ')
+   return g
+ }
  function fire(p,players){
    const {toy}=p.weapon
+   // A render can lag several simulation steps behind the trigger.
+   let origin,breech
+   if(toy!==mallet){
+     p.pose()
+     const g=held(p,toy),muzzle=g.getObjectByName('muzzle')
+     origin=new C.Vec3().copy(muzzle.getWorldPosition(new T.Vector3()))
+     breech=new C.Vec3().copy(g.localToWorld(new T.Vector3(0,muzzle.position.y,0)))
+   }
    p.cooldown=toy===bubbles?.23:.5
-   if(--p.weapon.ammo===0)p.weapon=null
+   if(--p.weapon.ammo===0){p.spent=toy;p.weapon=null}
    sound(toy.tone,.42,toy===pistol?1.42:.89,p.pan)
    const dir=new C.Vec3(Math.sin(p.face),0,Math.cos(p.face))
    if(toy===mallet){
      // A wide swing can hit several rivals, but never through cover.
      for(const q of players){
        const d=q.pos.vsub(p.pos)
-       if(q===p||d.length()>toy.range||d.dot(dir)<.16*d.length()||!clearReach(p,q.pos))continue
+       if(q.car||q.out||q.guard>0||q===p||d.length()>toy.range||d.dot(dir)<.16*d.length()||!clearReach(p,q.pos))continue
        hitPlayer(p,q,toy,d.unit())
      }
      const ray=new C.RaycastResult(),end=p.pos.vadd(dir.scale(1.45))
@@ -152,15 +172,22 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
      fx.burst(ray.hasHit?ray.hitPointWorld:end,'land',2.5)
      return
    }
-   // Slight aim assist in the facing cone. Every shot still travels from
-   // the torso in swept segments, so a nearby wall can block the muzzle.
-   let best=toy.range,aim=dir
+   // Converge on the selected rival or the surface in the center of the
+   // sight line. The projectile itself travels only along the barrel's path.
+   let best=toy.range,target
    for(const q of players){
-     if(q===p)continue
+     if(q===p||q.out||q.car)continue
      const d=q.pos.vsub(p.pos),dist=d.length()
      if(dist>=best||d.dot(dir)<.963*dist||!clearReach(p,q.pos))continue
-     best=dist;aim=d.unit()
+     best=dist;target=q.pos
    }
+   // If the rival is already alongside the muzzle, resolve their near
+   // surface on this tick instead of sending a shot backwards.
+   const close=target&&target.vsub(origin).dot(dir)<.22?target.clone():null
+   if(!target&&world.raycastClosest(p.pos,p.pos.vadd(dir.scale(best)),{collisionFilterMask:1},ray))
+     target=ray.hitPointWorld
+   const delta=target?.vsub(origin)
+   const aim=!close&&delta&&delta.dot(dir)>.05?delta.unit():dir
    let shot=shots.find(s=>!s.mesh.visible&&s.toy===toy)
    if(!shot){
      const mesh=group(root),r=toy===pistol?.1:toy===glove?.26:.19
@@ -169,8 +196,9 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
      if(toy!==bubbles)egg(mesh,gold,0,0,-r*1.6,r*.67,r*.67,r*1.8)
      shots.push(shot={mesh,toy})
    }
-   Object.assign(shot,{owner:p,dir:aim,pos:p.pos.clone(),remaining:toy.range})
-   shot.mesh.visible=true;shot.mesh.position.copy(p.pos);shot.mesh.rotation.y=Math.atan2(aim.x,aim.z)
+   Object.assign(shot,{owner:p,dir:aim,pos:origin,breech,close,remaining:toy.range})
+   shot.mesh.visible=true;shot.mesh.position.copy(origin)
+   shot.mesh.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3().copy(aim))
  }
  const ray=new C.RaycastResult()
  function tick(dt,players){
@@ -195,6 +223,7 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
    }
    for(const p of players){
      p.cooldown=Math.max(0,p.cooldown-dt)
+     if(p.cooldown<.39)p.spent=null
      if(p.fire&&p.weapon&&free(p)&&!p.stagger&&!p.cooldown)fire(p,players)
      p.fire=false
    }
@@ -203,14 +232,22 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
      const {owner,dir,toy,pos}=s
      const travel=Math.min(s.remaining,dt*toy.speed),end=pos.vadd(dir.scale(travel))
      s.remaining-=travel
-     const hit=world.raycastClosest(pos,end,{collisionFilterMask:~owner.core.collisionFilterGroup},ray)
+     const mask={collisionFilterMask:~owner.core.collisionFilterGroup}
+     // Check the arm and the barrel once. An overlapping wall or a rival
+     // at point-blank range must intercept even a single-use weapon.
+     const blocked=s.breech&&(world.raycastClosest(owner.pos,s.breech,mask,ray)||
+       world.raycastClosest(s.breech,pos,mask,ray)||
+       s.close&&world.raycastClosest(owner.pos,s.close,mask,ray))
+     if(s.breech&&!blocked)fx.burst(pos,'hit',.38)
+     s.breech=null
+     const hit=blocked||travel>0&&world.raycastClosest(pos,end,mask,ray)
      if(!hit&&s.remaining>0){pos.copy(end);s.mesh.position.copy(end);continue}
      s.mesh.visible=false
      const at=hit?ray.hitPointWorld:end
      const q=hit&&players.find(p=>p.core.collisionFilterGroup===ray.body.collisionFilterGroup)
      if(q)hitPlayer(owner,q,toy,dir)
      else if(hit)hitObject(owner,ray.body,toy,dir,at)
-     if(toy===rocket)blast(s,players,at.vsub(dir.scale(.045)),q,hit&&ray.body.piece)
+     if(toy===rocket)blast(s,players,at.vsub((blocked?ray.rayToWorld.vsub(ray.rayFromWorld).unit():dir).scale(.045)),q,hit&&ray.body.piece)
      else{
        fx.burst(at,toy===bubbles?'wind':'hit',.85)
        sound(toy===bubbles?'pop':'hit',.47,toy===glove?.74:1.26,owner.pan)
@@ -220,13 +257,9 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
  function pose(players){
    for(const row of hands)for(const g of row)g.visible=false
    for(const p of players){
-     if(p.out||!p.weapon||!free(p))continue
-     const toy=p.weapon.toy,g=hands[p.slot][toys.indexOf(toy)]
-     g.visible=true
-     p.limbs.find(l=>l.arm&&l.side<0).hand.getWorldPosition(g.position)
-     const swing=toy===mallet?Math.sin(p.cooldown*Math.PI*2)*1.23:-p.cooldown*.6
-     g.rotation.set(swing,p.face,0,'YXZ')
+     const toy=p.weapon?.toy||p.spent
+     if(!p.out&&toy&&free(p))held(p,toy).visible=true
    }
  }
- return {reset,tick,pose,rack}
+ return {reset,tick,pose,rack,shots,hands}
 }

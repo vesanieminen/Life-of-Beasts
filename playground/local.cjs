@@ -277,6 +277,12 @@ const fs=require('fs'),{chromium}=require('playwright')
    }
    freePlay(-1);run(30)
    const count=world.bodies.length,parcel=bay.item
+   sky.update(bay,'night','rain')
+   check(sun.intensity<1&&scene.fog.far===70,'rain at night')
+   sky.update(bay,'sunset','clear')
+   check(sun.color.b<.3&&scene.fog.far===90,'golden hour')
+   sky.update(null)
+   check(sun.intensity===2.1&&scene.fog.color.getHex()===0xbdeeff,'restore daylight')
    check(!!bay&&!match&&!pier.visible&&Math.abs(a.pos.z-22)<.01&&parcel.world===world,'spawn '+a.pos)
    keys.add('KeyW')
    for(let i=0;i<200&&a.pos.z>15.55;i++)tick()
@@ -541,6 +547,119 @@ const fs=require('fs'),{chromium}=require('playwright')
    }
    keys.clear();leave(b);freePlay()
    return 'Passed toggles, cloud jump, wall impact sound and cooldown, destruction and restoration on 18 maps, meteor, tag, crown, spin speeds (straight, left, right) '+JSON.stringify(speeds)
+ }
+ window.harborChecks=(profile=false)=>{
+   const check=(v,m)=>{if(!v)throw Error(m)}
+   const a=players[0],grid=world.broadphase,full=new SceneryBroadphase()
+   const timings=[]
+   function compare(state){
+     const u=[],v=[],x=[],y=[]
+     full.collisionPairs(world,u,v)
+     grid.collisionPairs(world,x,y)
+     check(u.length===x.length&&u.every((b,i)=>b===x[i]&&v[i]===y[i]),state+' collision order')
+     if(!profile)return
+     function average(search){
+       const start=performance.now()
+       for(let i=0;i<240;i++){
+         x.length=y.length=0
+         search.collisionPairs(world,x,y)
+       }
+       return ((performance.now()-start)/240).toFixed(3)
+     }
+     timings.push({state,bodies:world.bodies.length,nearby:grid.candidates(world).length,pairs:u.length,
+       fullMs:average(full),gridMs:average(grid)})
+   }
+   keys.clear();freePlay(-1)
+   const run=n=>{while(n--)tick()}
+   run(40);compare('Solo')
+   join(null,true);join(1);join(2);run(40);compare('Four players')
+   for(const p of players)p.fall(1)
+   run(28);compare('Four ragdolls')
+   const panel=bay.site.at(a.pos.x,a.pos.z)
+   wreck.hit(panel.bodies[0],panel.max,panel.g.position);wreck.flush(activeProps,players,bay.broken)
+   compare('Missing ground')
+   bay.site.restore(panel);compare('Repair')
+   reset()
+   const wall=body(0,0,1,22.58,3,2,.1)
+   compare('New wall')
+   world.removeBody(wall)
+   while(players.length>1)leave(players.at(-1))
+   freePlay()
+   check(grid.candidates(world)===world.bodies,'release harbor grid on exit')
+   return profile?timings:'Passed harbor collision order, four-player falls, damage, repair and teardown'
+ }
+ window.recoveryTests=()=>{
+   const check=(v,m)=>{if(!v)throw Error(m)}
+   const a=players[0],run=n=>{while(n--)tick()}
+   keys.clear();freePlay()
+   const count=world.bodies.length
+   keys.add('KeyG');run(96);keys.clear()
+   const roof=body(0,0,1.52,5,3,.18,4)
+   run(91)
+   check(a.limp&&a.doll.live&&a.pos.y<.5,'stayed under slab')
+   keys.add('KeyD')
+   for(let i=0;i<180&&!a.guard;i++)tick()
+   keys.clear()
+   check(a.pos.x>1.8&&!a.limp&&a.guard>0,'crawl free and stand')
+   world.removeBody(roof)
+   check(world.bodies.length===count&&world.constraints.length===4,'ragdoll teardown')
+   const b=join(null,true)
+   const position=()=>{
+     b.spawn({x:a.pos.x,z:a.pos.z+1.24,h:0})
+     b.turnWith(b,Math.PI-b.face)
+   }
+   position()
+   keys.add('KeyJ');run(2);keys.clear()
+   check(!a.holder,'guard prevents grab')
+   b.request='left';run(12)
+   check(!a.flash&&a.guard,'guard prevents jab')
+   run(30);position()
+   b.request='left';run(12)
+   check(a.flash&&!a.guard,'guard expires')
+   leave(b);reset()
+   return 'Passed low ceiling, crawling, unblocked get-up, temporary melee guard and expiry'
+ }
+ window.muzzleTests=()=>{
+   const check=(v,m)=>{if(!v)throw Error(m)}
+   const a=players[0],b=join(null,true)
+   const equip=(p,i)=>{
+     const {toy}=weapons.rack[i]
+     p.weapon={toy,ammo:toy.ammo}
+     p.pose();weapons.pose(players)
+     const model=weapons.hands[p.slot][i]
+     check(model.visible,'held '+toy.name)
+     return model.getObjectByName('muzzle').getWorldPosition(new T.Vector3())
+   }
+   keys.clear()
+   // Sample the rendered tip independently, then force a stale transform
+   // just as a turn or flip between displayed frames would do.
+   for(let i=0;i<4;i++)for(const p of [a,b]){
+     reset()
+     const angle=i*1.08+(p===a?.32:1.04)
+     p.spawn({x:4*Math.sin(angle),z:4*Math.cos(angle),h:6+i})
+     const expected=equip(p,i)
+     check(expected.distanceTo(p.pos)>.98,'weapon in front of torso')
+     p.scene.position.y+=3
+     p.action('KeyT');weapons.tick(0,players)
+     const s=weapons.shots.find(s=>s.mesh.visible&&s.owner===p)
+     check(s&&expected.distanceTo(s.pos)<1e-6&&expected.distanceTo(s.mesh.position)<1e-6,'tip '+i+' P'+p.slot)
+     weapons.tick(step,players)
+     check(Math.abs(expected.distanceTo(s.mesh.position)-s.toy.speed*step)<1e-5,'first segment')
+   }
+   for(const z of [7.73,7.23]){
+     reset()
+     a.spawn({x:0,z:8,h:0});b.spawn({x:0,z:5,h:0})
+     const wall=body(0,0,1,z,2,2,.04)
+     equip(a,0);a.action('KeyT');weapons.tick(step,players)
+     check(!a.weapon&&!weapons.shots.some(s=>s.mesh.visible)&&!b.flash,'barrel through wall '+z)
+     world.removeBody(wall)
+   }
+   reset()
+   a.spawn({x:0,z:8,h:0});b.spawn({x:0,z:7.1,h:0})
+   equip(a,0);a.action('KeyT');weapons.tick(step,players)
+   check(b.flash,'point-blank contact')
+   leave(b);reset()
+   return 'Passed all four muzzle transforms from both slots, first travel, thin cover at wrist and barrel, point-blank contact'
  }
  window.battleTests=()=>{
    const check=(v,m)=>{if(!v)throw Error(m)}
@@ -997,6 +1116,9 @@ await p.evaluate(()=>document.getElementById('playPier').click())
  if(process.argv.includes('--jobs'))return console.log(await p.evaluate(()=>jobTests()))
  if(process.argv.includes('--demolition'))return console.log(await p.evaluate(()=>demolitionTests()))
  if(process.argv.includes('--orbit'))return console.log(await p.evaluate(()=>orbitTests()))
+ if(process.argv.includes('--profile'))return console.table(await p.evaluate(()=>harborChecks(true)))
+ if(process.argv.includes('--recovery'))return console.log(await p.evaluate(()=>recoveryTests()))
+ if(process.argv.includes('--muzzle'))return console.log(await p.evaluate(()=>muzzleTests()))
  if(process.argv.includes('--battle'))return console.log(await p.evaluate(()=>battleTests()))
  if(process.argv.includes('--party'))return console.log(await p.evaluate(()=>partyTests()))
  if(process.argv.includes('--probe-combat'))return await checkCombat(true)
@@ -1011,6 +1133,9 @@ await p.evaluate(()=>document.getElementById('playPier').click())
  console.log(await p.evaluate(()=>versusTests()))
  console.log(await p.evaluate(()=>partyTests()))
  console.log(await p.evaluate(()=>battleTests()))
+ console.log(await p.evaluate(()=>muzzleTests()))
+ console.log(await p.evaluate(()=>recoveryTests()))
+ console.log(await p.evaluate(()=>harborChecks()))
  console.log(await p.evaluate(()=>orbitTests()))
  console.log(await p.evaluate(()=>demolitionTests()))
  console.log(await p.evaluate(()=>jobTests()))

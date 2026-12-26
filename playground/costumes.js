@@ -32,21 +32,23 @@ export function makeFace(head,egg){
 const sun=0xffbd18,navy=0x193559,cream=0xfff8e6,red=0xf63835,leaf=0x57c53e,blue=0x1767bb
 const bodies=[sun,0x32cedd,0xc58bff,0x88d547]
 export const categories={
- hat:['None','Beanie','Skipper cap','Hard hat','Frog hood','Ball cap','Crown','Tricorn','Space helmet','Antennae'],
- shirt:['None','Hoodie','Sailor','Safety vest','Frog suit','Varsity','Hero suit','Sea coat','Space suit','Bee stripes'],
- pants:['None','Cargos','Whites','Jeans','Frog shorts','Track pants','Hero tights','Breeches','Orbit pants','Honey shorts'],
- shoes:['None','Sneakers','Deck shoes','Work boots','Wellies','High tops','Sea boots','Moon boots','Honey shoes'],
- back:['None','Daypack','Life ring','Cape','Wings','Parrot','Jetpack','Bee wings']
+ hat:['None','Beanie','Skipper cap','Hard hat','Frog hood','Ball cap','Crown','Tricorn','Space helmet','Antennae','Trail hat','Nova visor'],
+ shirt:['None','Hoodie','Sailor','Safety vest','Frog suit','Varsity','Hero suit','Sea coat','Space suit','Bee stripes','Field shirt','Nova armor'],
+ pants:['None','Cargos','Whites','Jeans','Frog shorts','Track pants','Hero tights','Breeches','Orbit pants','Honey shorts','Hiking pants','Flex suit'],
+ shoes:['None','Sneakers','Deck shoes','Work boots','Wellies','High tops','Sea boots','Moon boots','Honey shoes','Hiking boots','Nova boots'],
+ back:['None','Daypack','Life ring','Cape','Wings','Parrot','Jetpack','Bee wings','Camp pack','Star glider']
 }
 // Hat, shirt, pants, shoes and back. Keep saved items independent of presets.
 export const costumes={
  Plain:[0,0,0,0,0],Classic:[1,1,1,1,0],Skipper:[2,2,2,2,2],Builder:[3,3,3,3,1],
  Froggy:[4,4,4,4,0],Allstar:[5,5,5,5,1],Superstar:[6,6,6,1,3],Cherub:[6,0,2,0,4],
- Buccaneer:[7,7,7,6,5],Moonwalker:[8,8,8,7,6],Bumblebee:[9,9,9,8,7]
+ Buccaneer:[7,7,7,6,5],Moonwalker:[8,8,8,7,6],Bumblebee:[9,9,9,8,7],
+ Adventurer:[10,10,10,9,8],Explorer:[11,11,11,10,9]
 }
 export const slots=Object.keys(categories)
 const coal=0x262039,pearl=0xf3faff,plum=0x642965,ice=0x51e9ff
-const trousers=[0,0x64623c,cream,0x3664a3,0x198c5e,navy,blue,plum,0xb7cfe9,coal]
+const sand=0xe6a24d,hide=0x72392a,pine=0x246956,orange=0xed4e26,iris=0x6044e4,flare=0xff4a95
+const trousers=[0,0x64623c,cream,0x3664a3,0x198c5e,navy,blue,plum,0xb7cfe9,coal,0x3f6141,0x302a67]
 
 export function makeCostumes({group,egg,cyl,box}){
  const fabric=new Map(),templates=new Map()
@@ -72,7 +74,7 @@ export function makeCostumes({group,egg,cyl,box}){
    }
  }
  function dress(root,slot,[hat,shirt,pants,shoes,back]){
-   const skin=bodies[slot],top=[skin,[0xff6816,0x00b8bc,0xc164e4,0x78b835][slot],navy,0xff721d,leaf,red,blue,0xbc2033,pearl,sun][shirt]
+   const skin=bodies[slot],top=[skin,[0xff6816,0x00b8bc,0xc164e4,0x78b835][slot],navy,0xff721d,leaf,red,blue,0xbc2033,pearl,sun,0xffcf82,iris][shirt]
    const bottom=trousers[pants]||skin
    const palette={skin,torso:top,sleeve:top,forearm:shirt===5?cream:top,
      thigh:bottom,shin:pants===4||pants===9?skin:bottom}
@@ -170,6 +172,31 @@ export function makeCostumes({group,egg,cyl,box}){
          egg(g,coal,s*.28,.707,0,.09)
          egg(g,sun,s*.28,.732,.067,.041)
        }
+     }else if(n===10){
+       // A broad turned brim, a stitched leather band and two feathers.
+       egg(g,sand,0,.225,.025,.707,.063,.647)
+       cyl(g,sand,0,.386,0,.463,.265,.379)
+       egg(g,sand,0,.515,0,.38,.077,.38)
+       cyl(g,hide,0,.317,0,.478,.119,.445)
+       box(g,sun,0,.319,.464,.154,.122,.034,.014)
+       box(g,hide,0,.32,.483,.088,.062,.015)
+       egg(g,pine,.421,.489,.137,.098,.255,.048).rotation.z=-.57
+       egg(g,orange,.498,.421,.161,.064,.148,.037).rotation.z=-.96
+       egg(g,cream,.414,.472,.186,.014,.15,.012).rotation.z=-.57
+     }else if(n===11){
+       // The raised visor leaves both expression dots visible.
+       egg(g,iris,0,.151,-.165,.531,.424,.415)
+       for(const s of [-1,1]){
+         egg(g,coal,s*.478,.055,-.02,.094,.188,.169)
+         egg(g,pearl,s*.536,.055,-.02,.081,.167,.147)
+         egg(g,ice,s*.603,.055,-.02,.03,.095,.083)
+         box(g,iris,s*.519,.228,-.159,.088,.341,.116,.039).rotation.x=-.57
+         egg(g,flare,s*.519,.387,-.26,.051,.056,.055)
+       }
+       egg(g,pearl,0,.278,.047,.55,.278,.491)
+       egg(g,coal,0,.27,.198,.552,.172,.39)
+       egg(g,ice,0,.261,.233,.537,.123,.377)
+       for(const x of [-.207,-.124])box(g,pearl,x,.27,.598+x*.121,.041,.161,.024,.009).rotation.z=-.46
      }
    },
    shirt(g,n){
@@ -214,24 +241,56 @@ export function makeCostumes({group,egg,cyl,box}){
          cyl(g,coal,0,y,0,r+y*.103,.095,r-y*.103).scale.z=.77
        }
        egg(g,cream,0,.248,0,.366,.087,.308)
+     }else if(n===10){
+       box(g,sand,0,.02,.28,.05,.334,.026)
+       for(const s of [-1,1]){
+         const pocket=group(g,s*.157,-.018,.264)
+         pocket.rotation.y=s*.34
+         box(pocket,sand,0,0,0,.162,.148,.052,.018)
+         box(pocket,hide,0,.04,.031,.169,.045,.02,.009)
+         egg(pocket,sun,0,.036,.048,.019)
+         egg(g,orange,s*.116,.192,.213,.217,.078,.099).rotation.z=s*.32
+       }
+       egg(g,orange,-.018,.065,.315,.048,.121,.034).rotation.z=.34
+       egg(g,orange,.045,.09,.316,.044,.094,.029).rotation.z=-.56
+       egg(g,hide,0,.135,.333,.053,.041,.038)
+     }else if(n===11){
+       for(const s of [-1,1]){
+         egg(g,pearl,s*.305,.199,0,.165,.119,.178)
+         box(g,ice,s*.316,.215,.157,.183,.043,.045,.018).rotation.z=-s*.18
+         box(g,pearl,s*.164,.114,.241,.287,.132,.071,.032).rotation.z=s*.48
+       }
+       for(const [color,z,r] of [[coal,.292,.132],[ice,.316,.104],[iris,.337,.072]])
+         cyl(g,color,0,.049,z,r,.038).rotation.x=Math.PI/2
+       box(g,pearl,0,.05,.36,.065,.065,.026,.008).rotation.z=Math.PI/4
      }
    },
-   wrist(g,n){if(n)cyl(g,[0,0x873727,cream,navy,0x198c5e,red,sun,sun,navy,coal][n],0,0,0,.142,.065)},
+   wrist(g,n){if(n)cyl(g,[0,0x873727,cream,navy,0x198c5e,red,sun,sun,navy,coal,hide,ice][n],0,0,0,.142,.065)},
    pants(g,n){
      if(!n)return
      const color=trousers[n]
      egg(g,color,0,-.252,0,.353,.229,.269)
-     cyl(g,[0,0x56372e,navy,0x824529,cream,red,sun,coal,navy,sun][n],0,-.173,0,.364,.077,.373).scale.z=.78
-     if(n!==4)box(g,n===6?red:sun,0,-.171,.287,.113,.079,.023,.012)
+     cyl(g,[0,0x56372e,navy,0x824529,cream,red,sun,coal,navy,sun,hide,coal][n],0,-.173,0,.364,.077,.373).scale.z=.78
+     if(n!==4)box(g,n===6?red:n===11?ice:sun,0,-.171,.287,.113,.079,.023,.012)
+     if(n===10||n===11)for(const s of [-1,1]){
+       const hip=group(g,s*.227,-.251,.201)
+       hip.rotation.y=s*.57
+       box(hip,n===10?hide:iris,0,0,0,.148,.17,.091,.022)
+       box(hip,n===10?sand:flare,0,.027,.049,.119,.038,.015)
+     }
    },
    shoes(g,n,skin){
      if(!n){egg(g,skin,0,0,.048,.155,.132,.209);return}
-     const color=[0,red,navy,0x904725,sun,cream,0x582e36,pearl,sun][n],sole=n>=6?coal:n===3||n===4?navy:cream
+     const color=[0,red,navy,0x904725,sun,cream,0x582e36,pearl,sun,hide,pearl][n],sole=n===10?iris:n>=6?coal:n===3||n===4?navy:cream
      cyl(g,n===1?0xb29b73:color,0,.112,0,.151,n===4?.211:.098)
      box(g,color,0,0,.045,.29,.221,.436,.098)
      box(g,sole,0,-.085,.045,.296,.092,.45,.045)
      egg(g,n===5?red:n===1?cream:color,0,-.006,.176,.144,.084,.109)
-     if(n>=6){
+     if(n===9||n===10){
+       cyl(g,n===9?sand:ice,0,.146,0,.16,.069)
+       for(const y of [.054,.099])box(g,n===9?cream:iris,0,y,.153,.175,.023,.043,.008)
+       if(n===10)box(g,ice,0,-.068,.261,.201,.039,.037,.014)
+     }else if(n>=6){
        cyl(g,n===6?0x9c5634:n===7?ice:coal,0,.143,0,.164,n===6?.106:.059)
        box(g,n===6?sun:n===7?navy:coal,0,.057,.164,.158,.058,.043,.012)
      }
@@ -282,6 +341,29 @@ export function makeCostumes({group,egg,cyl,box}){
          egg(g,pearl,s*.398,.205,-.395,.026,.184,.023).rotation.z=-s*.826
        }
        egg(g,coal,0,.027,-.35,.105,.213,.125)
+     }else if(n===8){
+       box(g,pine,0,.017,-.296,.557,.537,.277,.08)
+       box(g,sand,0,-.067,-.437,.431,.265,.119,.046)
+       box(g,hide,0,.022,-.476,.449,.113,.077,.024)
+       box(g,sun,0,-.017,-.514,.089,.092,.03,.011)
+       cyl(g,orange,0,.252,-.385,.106,.723).rotation.z=Math.PI/2
+       for(const s of [-1,1]){
+         cyl(g,hide,s*.191,.252,-.385,.114,.05).rotation.z=Math.PI/2
+         cyl(g,sand,s*.362,.252,-.385,.063,.023).rotation.z=Math.PI/2
+         box(g,hide,s*.26,.08,.173,.066,.379,.078,.027).rotation.z=-s*.161
+       }
+     }else if(n===9){
+       for(const s of [-1,1]){
+         const wing=group(g,s*.41,.105,-.346)
+         wing.rotation.z=s*.539
+         box(wing,iris,0,0,0,.699,.217,.104,.049)
+         box(wing,pearl,0,.089,-.015,.708,.128,.124,.05)
+         box(wing,ice,0,.001,-.059,.658,.036,.02,.009)
+         box(wing,flare,s*.265,.175,-.006,.115,.259,.095,.038).rotation.z=-s*.28
+         box(wing,pearl,-s*.058,-.121,-.005,.418,.066,.083,.029)
+       }
+       box(g,coal,0,.023,-.318,.312,.448,.195,.065)
+       for(const y of [-.093,0,.093])box(g,ice,0,.028+y,-.413,.18,.04,.024,.009)
      }
    }
  }

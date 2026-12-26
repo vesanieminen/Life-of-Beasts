@@ -280,7 +280,7 @@ export function harborJobs({root,site,cargo,group,mesh,box,cyl,egg,award}){
    }
    if(count===goal){
      const bonus=id==='dash'&&clock<=limit?15:0
-     coins+=pay+bonus;done++;award(players,pay+bonus)
+     coins+=pay+bonus;done++;award(players,pay+bonus,id)
      next()
      announce(name+'  +'+(pay+bonus)+' coins · Next up, '+offer.name)
      sound('bell',.45,1.65)

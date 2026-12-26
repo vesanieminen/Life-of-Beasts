@@ -120,11 +120,21 @@ export function makeDoll(world,core,limbs,head,hero,material){
      b.aabbNeedsUpdate=true
    }
  }
+ // Apply the same lateral drive across the articulated body. Pulling on
+ // the torso alone stretches the joints when the head is under cover.
+ function crawl(x,z){
+   function steer(body){
+     body.velocity.x+=(x-body.velocity.x)*.18
+     body.velocity.z+=(z-body.velocity.z)*.18
+   }
+   steer(core)
+   for(const {b} of parts)steer(b)
+ }
  function launch(x,y,z,spin){
    for(const body of [core,...limbs.map(l=>l.b),...(live?parts.map(p=>p.b):[])]){
      body.velocity.set(x,y,z)
      body.angularVelocity.y+=spin*.32
    }
  }
- return {set,render,limit,carriedBy,turn,launch,head,get live(){return live},touches:b=>live&&parts.some(p=>p.b===b)}
+ return {set,render,limit,carriedBy,turn,crawl,launch,head,get live(){return live},touches:b=>live&&parts.some(p=>p.b===b)}
 }

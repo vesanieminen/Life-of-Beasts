@@ -9,6 +9,38 @@ function preset(look){
  return names.findIndex(key=>costumes[key].every((n,i)=>look[i]===n))
 }
 
+function shopCards(){
+ const style=document.createElement('style')
+ style.textContent=`
+ #merch{gap:9px}
+ #merch button{height:48px}
+ #merch svg{height:33px;width:33px;border-radius:10px}
+ #merch button:nth-child(3) svg{background:#ffcf37}
+ #merch button:nth-child(4) svg{background:#60ddaa}
+ #merch button:nth-child(5) svg{background:#c59bff}
+ @media(max-width:590px),(max-height:550px){
+   #merch,#stock{gap:7px}
+   #merch button{height:clamp(32px,5.5dvh,43px);border-radius:11px}
+   #merch svg{height:26px;width:26px;border-radius:8px}
+ }
+ @media(max-height:435px) and (orientation:landscape){
+   #merch,#stock{gap:5px}
+   #merch button{height:clamp(21px,calc(19dvh - 40px),32px);font-size:13px;border-radius:9px}
+   #merch svg{height:19px;width:19px;border-radius:6px;border-width:1px}
+ }
+ @media(max-width:515px) and (orientation:portrait){
+   .shopping #studio{height:clamp(110px,calc(54dvh - 176px),270px)}
+   #merch button{height:clamp(30px,calc(7dvh - 10px),49px)}
+   #merch svg{height:23px;width:23px}
+ }`
+ document.body.append(style)
+ const merch=$('merch')
+ merch.insertAdjacentHTML('beforeend',`
+   <button><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15"/><path d="M20 5v4m0 22v4M5 20h4m22 0h4M12 28l5-11 11-5-5 11Z" fill="#ff865b"/><path d="m17 17 6 6"/></svg><strong></strong><span></span></button>
+   <button><svg viewBox="0 0 40 40"><path d="m20 5 4 11 11 4-11 4-4 11-4-11-11-4 11-4Z"/><path d="M8 5v6M5 8h6m20 21v6m-3-3h6"/></svg><strong></strong><span></span></button>`)
+ return [...merch.children]
+}
+
 export function makeWardrobe(renderer,mascot,outfits,profiles,apply){
  const preview=$('fitting'),draw=makePreview(renderer,preview)
  const studio=new T.Scene(),model=mascot.clone()
@@ -23,7 +55,7 @@ export function makeWardrobe(renderer,mascot,outfits,profiles,apply){
  shadow.scale.y=.61;shadow.rotation.x=-Math.PI/2;shadow.position.y=.024;studio.add(shadow)
  const seats=[...$('dressSeats').children]
  const rows=new Map()
- const cards=[...$('merch').children],checkout=$('checkout')
+ const cards=shopCards(),checkout=$('checkout')
  let shopping=false,rack=0,selected=0
  let slot=0,angle=-.18,pending=false
  function render(){

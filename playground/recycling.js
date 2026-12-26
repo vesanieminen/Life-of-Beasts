@@ -37,6 +37,11 @@ export function recycling({root,site,group,mesh,award}){
  })
  let stock=0,runs=0
  const pending=[]
+ function spend(){
+   if(!stock)return false
+   stock--
+   return true
+ }
  function reset(keep){
    if(!keep){stock=runs=0;stop=garage;draw=rotation(stops,garage)}
    pending.length=0;zone.visible=true;zone.position.set(stop.x,.085,stop.z)
@@ -78,7 +83,7 @@ export function recycling({root,site,group,mesh,award}){
    marker.position.y=stock===3?1.8+.15*Math.sin(time*4):.68
    marker.rotation.y=time*1.6
    if(zone.visible&&stock===3&&players.some(p=>p.pos.y>.1&&p.pos.y<2&&Math.hypot(p.pos.x-zone.position.x,p.pos.z-zone.position.z)<1.9)){
-     stock=0;runs++;award(players,30)
+     stock=0;runs++;award(players,30,'recycle')
      sound('bell',.36,1.5);fx.burst(zone.position,'score',2)
      announce('Recycled!  +30 coins')
      stop=draw()
@@ -90,5 +95,5 @@ export function recycling({root,site,group,mesh,award}){
    if(!zone.visible)return
    dot(zone.position,2.4,'#00624a');dot(zone.position,1.65,'#a8ff37')
  }
- return {reset,broken,update,radar,zone,pool,get stop(){return stop.name},get ready(){return stock===3},get stock(){return stock},get coins(){return runs*30}}
+ return {reset,broken,update,radar,spend,zone,pool,get stop(){return stop.name},get ready(){return stock===3},get stock(){return stock},get coins(){return runs*30}}
 }

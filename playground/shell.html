@@ -79,7 +79,7 @@ body.competition[data-mode=touch] #actions,body.competition[data-mode=touch] #st
 #setup{border:0;border-radius:24px;padding:24px;background:#fffdf6;color:#163651;font:inherit;width:min(420px,94vw);max-height:92dvh}
 #setup::backdrop{background:#13274080;backdrop-filter:blur(4px)}
 #setup label{display:flex;align-items:center;justify-content:space-between;margin:13px 0}
-#setup select{font:inherit;background:#e6f0f5;color:inherit;padding:8px;border:0;border-radius:10px}
+#options select,#setup select{font:inherit;background:#e6f0f5;color:inherit;padding:8px;border:0;border-radius:10px}
 #setup button{border-radius:16px;background:#ffcf47;padding:0 14px}
 #setup div{display:flex;gap:8px}
 #setup #cancel,#setup #practice{background:#deebef}
@@ -376,6 +376,13 @@ body[data-mode=touch].bay.multi #job{bottom:35px}
 .visitShop{position:fixed;z-index:2;translate:-50% -50%;height:44px;padding:0 18px;font-size:16px;background:#7137b6;color:white;border:3px solid white;box-shadow:0 4px #40226f;border-radius:22px;white-space:nowrap}
 .visitShop:hover{background:#562590}
 .visitShop:before{content:"";width:21px;height:20px;clip-path:polygon(0 20%,35% 0,50% 15%,65% 0,100% 20%,89% 52%,78% 47%,78% 100%,22% 100%,22% 47%,11% 52%);background:var(--yellow)}
+.visitShop[data-kind=kart]{background:#144b7e;box-shadow:0 4px #0f2854}
+.visitShop[data-kind=kart]:before{clip-path:none;border-radius:50%;box-sizing:border-box;border:3px solid var(--yellow);background:linear-gradient(transparent 37%,var(--yellow) 37% 56%,transparent 56%),linear-gradient(to right,transparent 42%,var(--yellow) 42% 58%,transparent 58%) bottom center/100% 50% no-repeat}
+.visitShop[data-kind=repair]{background:#046863;box-shadow:0 4px #063842}
+.visitShop[data-kind=repair]:before{clip-path:polygon(55% 9%,71% 1%,69% 24%,78% 32%,100% 28%,95% 47%,82% 55%,66% 54%,21% 100%,4% 84%,49% 38%,48% 23%)}
+.driving #actions button:not([data-action=Space]),.driving #run{display:none}
+.driving #actions{display:block}
+.driving #actions button[data-action=Space]{width:88px;height:72px;font-size:17px}
 .home .visitShop,body:not(.bay) .visitShop,body:has(aside:not([hidden])) .visitShop{display:none}
 #wardrobe:not(.shopping) .storeOnly,#wardrobe.shopping :is(#clothes,#lookActions,#dressSeats,#saveLook){display:none}
 #till{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:8px 13px;border-radius:16px;background:#372258;color:#fff4fb}
@@ -604,6 +611,8 @@ body:has(aside:not([hidden])) canvas:not(#fitting){pointer-events:none}
   <label>Effects<input id="effects" type="range" value="80"></label>
   <label>Harbor ambience<input id="surf" type="range" value="40"></label>
   <label>Camera speed<input id="sensitivity" type="range" min="40" max="200" value="100" step="10"></label>
+  <label>Harbor light<select id="daylight"><option value="auto">Day &amp; night</option><option value="noon">Noon</option><option value="sunset">Sunset</option><option value="night">Moonlight</option></select></label>
+  <label>Harbor weather<select id="weather"><option value="auto">Changing</option><option value="clear">Clear</option><option value="rain">Showers</option></select></label>
   <label>Shadows<input type="checkbox" id="shadows" checked></label>
   <button id="gameMute">Mute sound</button>
  </div>
@@ -611,13 +620,19 @@ body:has(aside:not([hidden])) canvas:not(#fitting){pointer-events:none}
   <h3>Open World</h3>
   Tap the objective, press Tab or use D-pad up to see the map and job board. Follow pink markers to play the featured job. Each win starts a different one. Next job skips the current activity. Pause jobs hides the pink markers and keeps your progress.
   <br><br>Find the gold parcel on the promenade. Bring it to the turquoise ring and release both grips to earn 25 coins. Every other delivery adds a 20-second express bonus worth 10 extra coins. Pause to recover lost cargo. Ride the ferry between the east and west docks or walk around the bay. Explore the footbridge, trampolines and rooftops for 15 stars. Returning to the main menu or resetting starts a fresh session.
+  <h3>Karts &amp; taxis</h3>
+  Find a kart near the starting parcel or on the loop road. Stand beside it and use F, N for the arrow player, D-pad down or tap Drive kart. Move forward to accelerate, back to reverse and sideways to steer. Tap Jump to brake, or use Brake on a touchscreen. Use the same interaction again to park and step out.
+  <br><br>Stop at the yellow checker ring for a duck passenger. Follow the mint stop on the map and brake inside it. The driver earns 20 coins. Leaving the kart ends the fare. Wrecked karts return after six seconds if their parking spot is clear.
+  <h3>Trophies</h3>
+  Visit the medal button on the title screen or Trophies in the pause menu. Track eight medals, jobs and unique stars for each player. Restarting a session brings stars back to the world and keeps your collection.
   <h3>Bay Threads</h3>
-  Everyone playing when a job finishes earns the full reward. Follow the purple shirt on the map, just east of the starting parcel. Stand on the shop mat or walk inside. Press F, N for the arrow player, D-pad down or tap Shop. Change racks with left and right. Try on pieces for free, then choose Buy &amp; wear. You only pay for missing pieces. If the entrance or counter breaks, pause and rebuild the area.
-  <br><br>Coins, purchases and outfits save separately for P1–P4 in this browser when local storage is available. Each slot keeps its wallet across sessions and resets.
+  Everyone playing when a shared job finishes earns the full reward. Follow the purple shirt on the map, just east of the starting parcel. Stand on the shop mat or walk inside. Press F, N for the arrow player, D-pad down or tap Shop. Change racks with left and right. Try on pieces for free, then choose Buy &amp; wear. You only pay for missing pieces. If the entrance or counter breaks, pause and rebuild the area.
+  <br><br>Coins, purchases and outfits save separately for P1–P4 in this browser when local storage is available. Each slot keeps its wallet across sessions and resets. Use Settings → Player saves to export a backup or review a file before replacing a slot.
   <h3>Wardrobe</h3>
   Open the shirt button on the title screen or choose Wardrobe while paused. Pick P1–P4 and use left and right to try costumes or mix pieces. Drag the preview to turn. Reset removes all clothing for the selected player. Looks save in this browser.
   <h3>Smash and rebuild</h3>
   Kick empty ground to crack a panel. In town you can punch small holes in walls or break through part of a roof. Knock out the last supporting wall to bring the roof down. Look for a rocket and a pistol on the promenade. In free play a rocket can blast several nearby pieces at once. In Tumble Bay, collect three green nuts together and bring them to the lime ring for 30 coins. The first is at the Garage. Check the map for the next one.
+  <br><br>Use one nut to repair a damaged section instead. Face the gap and check the spanner. Mint means ready, amber means you need scrap, a support or a clear space. Press F, N, D-pad down or tap Fix.
   <br><br>Broken balls, crates and parcels return in six seconds. Choose Rebuild area while paused to restore the harbor or pier and return everyone to the start with your score. R starts fresh.
   <h3>Controls</h3>
   <div class="touchguide">Drag the stick to move. Tap Run to toggle sprint. Swipe to look around, even while lifting. Hold Spin L or Spin R to wind up a throw. Tap a grip to toggle it. Use both to lift, then tap Throw. Hold Fall to tumble. Tap Jump again in the air to flip.</div>
@@ -626,6 +641,8 @@ body:has(aside:not([hidden])) canvas:not(#fitting){pointer-events:none}
   <p>Lift / throw<span>Both grips / T · X</span></p><p>Tumble<span>G · D-pad down</span></p>
   <p>Punch<span>Z / X · Mouse · LB / RB</span></p><p>Kick / shove<span>C / V · X / B</span></p><p>Pause / help / reset<span>Esc / H / R</span></p>
   <p>Use weapon<span>T / K · X · Tap Use</span></p>
+  Hold Tumble and move to crawl. When there’s no room to stand, move to crawl out. A brief guard after standing blocks melee hits and grabs. Attacking or gripping ends the guard.
+  <br><br>Open Settings to change the keyboard controls, harbor light or weather.
   <h3>Play together</h3>
   Press Start on each gamepad to join. Hold View to leave. Press 2 for a second keyboard player. Use arrows, comma / period to turn the camera, right Shift to toggle running, Enter to jump, J / L to grip, K to throw, M to fall, U / O to punch and P / Y to kick or shove.
   <h3>Toy weapons &amp; Battle Mode</h3>

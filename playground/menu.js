@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id)
-export function makeMenu({renderer,wardrobe,previewArena,enter,pause,rebuild,recall,map,toggleArrows}){
+export function makeMenu({renderer,wardrobe,trophies,keyboard,saves,previewArena,enter,pause,rebuild,recall,map,toggleArrows}){
  const home=$('home'),panel=document.querySelector('aside'),setup=$('setup')
  const article=panel.querySelector('article')
  let screen='',parent='',dirty=true,focus=null,shopper=null
@@ -19,6 +19,7 @@ export function makeMenu({renderer,wardrobe,previewArena,enter,pause,rebuild,rec
    return [...scope().querySelectorAll('button,input,select')].filter(e=>!e.disabled&&e.getClientRects().length)
  }
  function show(name,previous='',buyer=null){
+   keyboard.close();saves.close()
    shopper=buyer
    parent=previous;screen=name
    panel.hidden=!name
@@ -26,6 +27,7 @@ export function makeMenu({renderer,wardrobe,previewArena,enter,pause,rebuild,rec
    $('panelBack').textContent=shopper?'Leave':name==='Wardrobe'?'Done':name==='Harbor map'&&!previous?'Resume play':'Back'
    $('pauseActions').hidden=name!=='Paused'
    $('guide').hidden=name!=='Controls'
+   trophies.show(name==='Trophies')
    $('options').hidden=name!=='Settings'
    $('roster').hidden=name!=='Local players'
    $('wardrobe').hidden=!shopper&&name!=='Wardrobe'
@@ -42,6 +44,7 @@ export function makeMenu({renderer,wardrobe,previewArena,enter,pause,rebuild,rec
    else if(name&&name!=='Controls')options()[0]?.focus({preventScroll:true})
  }
  function back(){
+   if(keyboard.back()||saves.back())return
    if(setup.open){setup.close();pause(false);return}
    if(screen)show(parent)
  }
@@ -71,6 +74,8 @@ export function makeMenu({renderer,wardrobe,previewArena,enter,pause,rebuild,rec
  $('recall').onclick=()=>{recall();back()}
  $('pause').onclick=()=>show('Paused')
  $('homeHelp').onclick=$('help').onclick=()=>show('Controls')
+ $('homeTrophies').onclick=()=>show('Trophies')
+ $('showTrophies').onclick=()=>show('Trophies','Paused')
  $('homeWardrobe').onclick=()=>show('Wardrobe')
  $('showWardrobe').onclick=()=>show('Wardrobe','Paused')
  $('homeSettings').onclick=()=>show('Settings')
@@ -102,17 +107,22 @@ export function makeMenu({renderer,wardrobe,previewArena,enter,pause,rebuild,rec
  }
  $('gameMute').onclick=()=>{$('sound').click();muteLabel()}
  $('sound').addEventListener('click',muteLabel);muteLabel()
- const speed=$('sensitivity'),shadows=$('shadows')
+ const speed=$('sensitivity'),shadows=$('shadows'),daylight=$('daylight'),weather=$('weather')
  try{
    const saved=JSON.parse(localStorage.getItem('bay-settings'))
-   if(saved){speed.value=saved.speed;shadows.checked=saved.shadows}
+   if(saved){
+     if(saved.speed!=null)speed.value=saved.speed
+     shadows.checked=saved.shadows!==false
+     for(const select of [daylight,weather])
+       if([...select.options].some(o=>o.value===saved[select.id]))select.value=saved[select.id]
+   }
  }catch{}
  function apply(){
    renderer.shadowMap.enabled=shadows.checked
    dirty=true
-   try{localStorage.setItem('bay-settings',JSON.stringify({speed:speed.value,shadows:shadows.checked}))}catch{}
+   try{localStorage.setItem('bay-settings',JSON.stringify({speed:speed.value,shadows:shadows.checked,daylight:daylight.value,weather:weather.value}))}catch{}
  }
- shadows.oninput=speed.oninput=apply;apply()
+ daylight.onchange=weather.onchange=shadows.oninput=speed.oninput=apply;apply()
  function navigate(direction,pad){
    const list=options(),i=list.indexOf(document.activeElement)
    if(!list.length)return
@@ -180,6 +190,7 @@ export function makeMenu({renderer,wardrobe,previewArena,enter,pause,rebuild,rec
  main()
  return {atHome,open,show,key,pad,roster,
    shop(p){show('Bay Threads','',p)},get shopper(){return shopper},
+   get daylight(){return daylight.value},get weather(){return weather.value},
    get speed(){return speed.value/100},
    canJoin:()=>atHome()&&(!screen||screen==='Local players'),
    redraw(){dirty=true},

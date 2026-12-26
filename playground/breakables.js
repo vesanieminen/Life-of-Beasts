@@ -3,12 +3,47 @@ import {Body,NaiveBroadphase} from 'cannon-es'
 
 // Static panels never collide with each other. Preserve Cannon's pair order
 // for everything that moves, without testing every pair of street tiles.
+// The harbor is the only scene with thousands of immovable panels. Index
+// their full bounding spheres, including tiles spanning a cell boundary.
+// Removed bodies stay indexed so rebuilding a wall needs no grid update.
+function cells(b,visit){
+ const {x,z}=b.position,r=b.boundingRadius
+ const right=Math.floor((x+r)/4),bottom=Math.floor((z+r)/4)
+ for(let i=Math.floor((x-r)/4);i<=right;i++)
+   for(let j=Math.floor((z-r)/4);j<=bottom;j++)visit(i*1024+j)
+}
 export class SceneryBroadphase extends NaiveBroadphase{
+ setHarbor(bodies){
+   this.fixed=new Set()
+   this.grid=new Map()
+   for(const b of bodies)if(b.type===Body.STATIC){
+     this.fixed.add(b)
+     cells(b,key=>{
+       if(!this.grid.has(key))this.grid.set(key,[])
+       this.grid.get(key).push(b)
+     })
+   }
+ }
+ candidates(world){
+   if(!this.fixed?.size)return world.bodies
+   const near=new Set()
+   const include=key=>{
+     const list=this.grid.get(key)
+     if(list)for(const b of list)if(b.world===world)near.add(b)
+   }
+   for(const b of world.bodies){
+     if(this.fixed.has(b))continue
+     near.add(b)
+     if(b.type!==Body.STATIC)cells(b,include)
+   }
+   // The solver is sensitive to pair order, particularly in a pile-up.
+   return [...near].sort((a,b)=>a.index-b.index)
+ }
  collisionPairs(world,first,second){
-   const moving=[]
-   for(let i=0;i<world.bodies.length;i++){
-     const a=world.bodies[i],fixed=a.type===Body.STATIC
-     const previous=fixed?moving:world.bodies
+   const moving=[],bodies=this.candidates(world)
+   for(let i=0;i<bodies.length;i++){
+     const a=bodies[i],fixed=a.type===Body.STATIC
+     const previous=fixed?moving:bodies
      const count=fixed?moving.length:i
      for(let j=0;j<count;j++){
        const b=previous[j]
@@ -41,7 +76,12 @@ export function breakables(world,root,body){
    return land.find(({floor:{w,d,g}})=>Math.abs(g.position.x-x)<=w/2+.0001&&Math.abs(g.position.z-z)<=d/2+.0001)
  }
  function support(part,base=at(part.g.position.x,part.g.position.z)){
-   if(base)(base.fixtures??=[]).push(part.bodies[0])
+   if(base){
+     (base.fixtures??=[]).push(part.bodies[0])
+     // Keep the reverse link for repairs. Bridging walls and roofs already
+     // list every alternative in part.supports.
+     if(!part.supports)part.base=base
+   }
    return part
  }
  function cargo(o,kind){

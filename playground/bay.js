@@ -1,3 +1,5 @@
+import {vehicles} from './vehicles.js'
+import {repairs} from './repairs.js'
 import {panels} from './panels.js'
 import {makeFace} from './costumes.js'
 import {architecture} from './architecture.js'
@@ -25,6 +27,14 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award})
    gold=0xffc239,wood=0xb3673e,grass=0x83ce63,sand=0xffdb91,road=0x71819b
  const blocks=[],batches=new Map(),regions=[],land=[],buildings=[],pads=[],stars=[],cargo=[],clerks=[]
  const cube=new T.BoxGeometry(),round=new T.SphereGeometry(1,10,7),pole=new T.CylinderGeometry(1,1,1,12)
+ // Isolate illuminated surfaces by geometry so they share one material
+ // per shape and still disappear with their own breakable panel.
+ const lamps=new Map([[cube,cube.clone()],[pole,pole.clone()],[round,round.clone()]])
+ const bulbs=new Set([0x58bee1,0x2a88ac,0x74d9ee,0x48a6cc,0x409eca,0x8be4f3,0x57cde4,0xffe379,0xffdf83])
+ const lit=[]
+ function lights(n){
+   for(const material of lit)material.emissiveIntensity=n
+ }
  const dummy=new T.Object3D()
  const site=breakables(world,root,body)
  let owner
@@ -36,6 +46,8 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award})
    }else instance(owner?.pick?.(x,y,z)||owner||site.at(x,z),geo,c,x,y,z,w,h,d,angle,tilt)
  }
  function instance(part,geo,c,x,y,z,w,h,d,angle,tilt){
+   if(bulbs.has(c)||part?.kind==='lamp'&&c===cream||part?.kind==='beacon'&&c===gold)
+     geo=lamps.get(geo)||geo
    if(!batches.has(geo))batches.set(geo,[])
    dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.rotation.set(0,angle,tilt)
    dummy.updateMatrix()
@@ -454,6 +466,9 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award})
  const hidden=new T.Matrix4().makeScale(0,0,0)
  for(const [geo,list] of batches){
    const material=new T.MeshStandardMaterial({roughness:.84})
+   if([...lamps.values()].includes(geo)){
+     material.emissive.setHex(0xffad39);material.emissiveIntensity=0;lit.push(material)
+   }
    const instances=new T.InstancedMesh(geo,material,list.length)
    list.forEach(([matrix,color,part],i)=>{
      instances.setMatrixAt(i,matrix);instances.setColorAt(i,color)
@@ -472,7 +487,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award})
  const starGeo=new T.ExtrudeGeometry(shape,{depth:.085,bevelSegments:2,bevelSize:.038,bevelThickness:.045})
  for(const [x,y,z] of [[0,1.2,6],[-9,1,0],[9,1,0],[0,1,-14],[-20,1,-10],[19,1,9],[-17,6.2,8],[18,5.6,-12],[-21,1,42],[23,1,40],[33,1,-21],[-33,1,-21],[12,1,-39],[12,1,-46],[0,1,34]]){
    const m=mesh(root,starGeo,0xffca17,x,y,z)
-   stars.push({m,x,y,z})
+   stars.push({m,x,y,z,id:stars.length})
  }
  function loose(g,b,x,z){
    const o={g,b,x,z};cargo.push(o)
@@ -507,8 +522,12 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award})
  const tip=mesh(pointer,new T.ConeGeometry(.37,.58,5),gold,0,0,0);tip.rotation.z=Math.PI
  box(pointer,cream,0,.41,0,.34,.34,.34,.05)
  const clouds=skyRoute(root,site.cloud,51,(x,z,i)=>Math.abs(x)>39?2.45+i%2:4.9+i%3,40)
+ const repair=repairs({root,site,recycle,world,group})
+ const cars=vehicles({root,site,world,group,body,egg,cyl,box})
  const bodies=world.bodies.slice(start)
  function mount(on){
+   world.broadphase.setHarbor(on?bodies:[])
+   if(!on)cars.reset()
    root.visible=on
    for(const b of bodies){
      if(on&&!b.world)world.addBody(b)
@@ -544,6 +563,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award})
      from=stops[0];to=stops[1]
      draw=rotation(stops,to)
    }
+   cars.reset();repair.reset()
    jobs.reset(keep)
    recycle.reset(keep)
    time=0;held=picked=false
@@ -563,11 +583,12 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award})
        }
      }
    }
-   for(const {x,y,z,m} of stars){
+   for(const {x,y,z,m,id} of stars){
      if(!m.visible)continue
      for(const p of players){
        if(Math.hypot(x-p.pos.x,z-p.pos.z,y-p.pos.y)>.99||p.pos.y<0)continue
        m.visible=false;collected++;fx.burst(m.position,'score');sound('bell',.24,1.38,p.pan)
+       for(const q of players)q.profile.star(id)
        if(collected===stars.length)announce('All '+collected+' stars found!')
        break
      }
@@ -584,12 +605,13 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award})
    if(goal.visible&&picked&&!held&&v.y<1.3&&v.y>.22&&Math.hypot(t.x-v.x,t.z-v.z)<2&&item.velocity.length()<2.3){
      fx.burst(v,'score',1.6);sound('bell',.36)
      const bonus=express()&&seconds()?10:0
-     expressCoins+=bonus;award(players,25+bonus)
+     expressCoins+=bonus;award(players,25+bonus,'delivery')
      announce(destination().name+' delivered!  +'+(25+bonus)+' coins')
      deliveries++;nextStop();recall(players[0].place)
    }
  }
  function pose(players){
+   repair.pose(players,time)
    mat.visible=shop.open
    ferry.position.set(hull.position.x,0,hull.position.z)
    for(const clerk of clerks){
@@ -646,6 +668,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award})
    const radius=large?3.4:5.3
    dot(mat.position,radius+.6,'#fff6db');dot(mat.position,radius,shop.open?'#6722b9':'#67718c')
    shirtIcon(c,9,12.5,radius*.79)
+   cars.radar(c)
    recycle.radar(dot)
    if(item.world)dot(item.position,2.05,'#ffb314')
    jobs.radar(dot)
@@ -682,7 +705,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award})
    if(part.floor)jobs.damage()
    if(part.floor&&part===site.at(goal.position.x,goal.position.z))goalDirty=true
  }
- return {site,shop,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
+ return {site,buildings,lights,get time(){return time},shop,cars,repair,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
    get held(){return held},
    get destination(){return goal.position},
    summary(coins){

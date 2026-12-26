@@ -1,0 +1,95 @@
+const fs=require('node:fs')
+const assert=require('node:assert/strict')
+const {chromium}=require('playwright')
+
+const source=`
+ import {makeMenu} from './menu.js'
+ import {makeKeyboard} from './keys.js'
+ import {makeTrophies} from './trophies.js'
+ import {makeSaves} from './saves.js'
+ import {loadPlayers,racks} from './progress.js'
+ const profiles=loadPlayers()
+ window.applied=[]
+ const saves=makeSaves(profiles,i=>applied.push([i,profiles[i].look]))
+ const menu=makeMenu({renderer:{shadowMap:{}},pause(){},saves,keyboard:makeKeyboard(),trophies:makeTrophies(profiles)})
+ addEventListener('keydown',e=>menu.key(e))
+ window.state=()=>profiles.map(p=>p.snapshot())
+ window.prepare=()=>{
+   const p=profiles[0]
+   p.earn(260,'delivery')
+   p.buy(racks[0].items[4]);p.star(0);p.star(14)
+   p.record('drive');p.record('win');p.record('repair')
+   profiles[1].earn(20,'taxi')
+ }
+`
+const script=require('esbuild').buildSync({stdin:{contents:source,resolveDir:process.cwd()},bundle:true,write:false}).outputFiles[0].text
+const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','')
+
+;(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']})
+ try{
+   const p=await b.newPage({viewport:{width:375,height:667}})
+   const errors=[]
+   p.on('pageerror',e=>errors.push(e.message))
+   const url='http://127.0.0.1:3000/'
+   await p.route(url,r=>r.fulfill({contentType:'text/html',body}))
+   await p.goto(url)
+   await p.evaluate(()=>localStorage.setItem('bay-player-v1-3',JSON.stringify({coins:57,owned:['hat:7'],look:[7,1,1,1,0]})))
+   const boot=()=>p.addScriptTag({content:script})
+   const state=()=>p.evaluate(()=>window.state())
+   const click=id=>p.locator('#'+id).click()
+   const upload=async(data,name='player.json')=>{
+     const buffer=Buffer.from(typeof data==='string'?data:JSON.stringify(data))
+     await p.setInputFiles('#saveFile',{name,mimeType:'application/json',buffer})
+     await p.waitForFunction(()=>document.getElementById('saveNote').textContent!=='Reading save…')
+   }
+   const download=async()=>{
+     const [file]=await Promise.all([p.waitForEvent('download'),click('saveExport')])
+     return JSON.parse(fs.readFileSync(await file.path(),'utf8'))
+   }
+   await boot()
+   await p.evaluate(()=>prepare())
+   const before=await state()
+   await click('homeSettings');await click('showSaves')
+   const data=await download()
+   assert.deepEqual(data.profile,before[0])
+   assert.deepEqual(Object.keys(data).sort(),['format','profile','version'])
+   await click('saveSlots button:nth-child(3)')
+   const old=await download()
+   assert.equal(old.profile.coins,57)
+   assert.deepEqual(old.profile.look,[7,1,1,1,0])
+   await click('saveSlots button:nth-child(2)')
+   await upload(data)
+   assert.match(await p.textContent('#saveIncoming'),/150 coins/)
+   assert.equal(await p.textContent('#saveReplace'),'Replace P2')
+   assert(await p.locator('#saveSlots button').first().isDisabled())
+   await click('saveCancel')
+   assert.deepEqual(await state(),before)
+   for(const invalid of ['bad JSON','x'.repeat(16385),{...data,version:2},{...data,format:'other'},null,
+       ...[{coins:-1},{coins:1.2},{stars:[0,0]},{stars:[15]},{jobs:['bad']},{completed:0},
+         {owned:[]},{owned:['hat:123']},{look:[0,0]},{extra:'unknown'}].map(patch=>({...data,profile:{...data.profile,...patch}}))]){
+     await upload(invalid)
+     assert.match(await p.textContent('#saveNote'),/unchanged|too large/)
+     assert(await p.locator('#saveReplace').isHidden())
+   }
+   await upload(data)
+   await p.keyboard.press('Escape')
+   assert(await p.locator('#saveReplace').isHidden())
+   assert(await p.locator('#saves').isVisible())
+   assert.deepEqual(await state(),before)
+   await upload(data);await click('saveReplace')
+   assert.deepEqual(await p.evaluate(()=>applied),[[1,before[0].look]])
+   const expected=before.slice();expected[1]=before[0]
+   assert.deepEqual(await state(),expected)
+   await p.reload();await boot()
+   assert.deepEqual(await state(),expected)
+   await click('homeSettings');await click('showSaves')
+   await p.evaluate(()=>{Storage.prototype.setItem=()=>{throw Error('quota')}})
+   await upload(old);await click('saveReplace')
+   assert.match(await p.textContent('#saveNote'),/unchanged/)
+   assert.deepEqual(await state(),expected)
+   assert.deepEqual(await p.evaluate(()=>applied),[])
+   assert.deepEqual(errors,[])
+   console.log('Player file export, legacy saves, preview, cancel, validation, slot isolation, reload and storage failure passed')
+ }finally{await b.close()}
+})()

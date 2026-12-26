@@ -7,7 +7,9 @@ From playground, run npm ci, npm test and npm run build with Node 22 or later. S
 
 ## Getting started
 
-Choose a mode with a click, a tap, the arrow keys and Enter, or the gamepad D-pad and A. Open **Local players** at the bottom of the title screen to check the roster or add an arrow-key player. Use Esc or Start to pause, resume, open controls or settings, or return to the title. Camera speed, shadows and sound settings persist when browser storage is available.
+Choose a mode with a click, a tap, the arrow keys and Enter, or the gamepad D-pad and A. Open **Local players** at the bottom of the title screen to check the roster or add an arrow-key player. Use Esc or Start to pause, resume, open controls or settings, or return to the title. Camera speed, shadows, harbor lighting, weather and sound settings persist when browser storage is available.
+
+**Settings → Keyboard controls** lets both keyboard players choose their keys. Choose an action and press the new key. Reusing one of your own keys swaps the actions. The other player’s keys are protected. Esc, Tab, H, R and 2 stay reserved. You can reset either layout or both. The controls below are the defaults.
 
 ### Wardrobe
 
@@ -21,18 +23,34 @@ Looks apply immediately in all three modes. Each player's look saves in this bro
 
 Explore the waterfront, walk through the market and rescue station, bounce onto roofs and cross the northern bridge to the lighthouse. Find 15 gold stars together. On the south shore, a ferry runs between the east and west docks. Walk aboard from either side. It waits five seconds at each stop and carries loose cargo.
 
+The harbor goes from noon through sunset, moonlight and sunrise in eight minutes of play. Windows and streetlights glow after dusk. **Settings → Harbor light** lets you hold a favorite time of day. **Harbor weather** lets you choose changing skies, clear weather or showers. Weather has no effect on handling.
+
+### Karts and taxi rides
+
+Two karts are parked ahead of you on the promenade. Two more are on the loop road. Each has one seat. Put down anything you’re carrying and stand beside a parked kart. Use **F**, **N** for the arrow player, **D-pad down** or tap **Drive kart**.
+
+- Move forward to accelerate, backward to reverse and sideways to steer. The right stick or mouse rotates your camera. Press the jump button to brake, or tap **Brake** on touch.
+- Use the interaction again to park and step out. If a wall blocks the doors, move to clear ground. A speeding kart can knock someone down or break through scenery. A wrecked or submerged kart returns after six seconds if its parking spot is clear.
+- For a fare, drive the red kart straight ahead to the duck at the yellow checker ring. Brake inside the ring. Find the mint stop on the map and stop there to earn **20 coins for the driver**. Exiting ends the fare. Six stops rotate and damaged stops move. One passenger is available at a time, even while the others are playing a shared job.
+
 ### Bay Threads clothing store
 
 From the starting promenade, go diagonally forward and right. Look for the purple striped awning and the T-shirt on the map, just west of the Surf Club. Step onto the purple mat or go inside and press **F** on the main keyboard, **N** for the arrow-key player, **D-pad down** on your controller or tap **Shop**. Shopping pauses play for everyone. If the entrance or counter breaks, use **Pause → Rebuild area**.
 
 - Use left and right to change racks. Try on items for free and drag the model to turn. With a controller, press **A** on an item to move to checkout, then **A** again to buy. On screen, select **Buy & wear**. Choose **Leave**, **B** or **Esc** to return to the street.
-- **Buccaneer** costs 75 coins, **Moonwalker** costs 100 and **Bumblebee** costs 65. Each includes five pieces. You can buy them separately for 10–25 coins each. The set price drops by the cost of any pieces you own. Mix your purchases with the seven free outfits in **Wardrobe** in any mode.
-- Everyone playing when a job finishes gets the full payout, including bonuses. Each slot has a separate wallet. Solo play shows the balance beside the stars. Split-screen shows it on each player's badge.
+- **Buccaneer** costs 75 coins, **Moonwalker** costs 100, **Bumblebee** costs 65, **Adventurer** costs 85 and **Explorer** costs 110. Each includes five pieces. You can buy them separately for 10–25 coins each. The set price drops by the cost of any pieces you own. Mix your purchases with the seven free outfits in **Wardrobe** in any mode.
+- Everyone playing when a shared job finishes gets the full payout, including bonuses. Each slot has a separate wallet. Solo play shows the balance beside the stars. Split-screen shows it on each player's badge.
 - Coins, purchases and equipped clothes save automatically by **P1–P4** in the current browser on this site. Use the same slot next time. Reset, rebuilding, wardrobe reset and changing game modes keep your wallet and purchases. Clearing the site's data removes them. If storage is unavailable, the game displays **Unsaved** and changes last for this session.
+
+### Trophies and backups
+
+Open **Trophies** from the title medal or the pause menu. Select a slot to see eight medals, the 15 star locations and eight kinds of work. Shared job completions and star finds count for everyone playing at that moment. Repairs, taxi rides, purchases, driving and match wins count for the player who earned them. The world repopulates on a fresh start. Your collection keeps each unique star.
+
+**Settings → Player saves** lets you back up a slot as a JSON file for another browser or a downloaded build. Export the current slot before moving. In the destination browser, select the receiving slot, import the file and review both summaries. **Replace** overwrites that one slot, including purchases. **Cancel** leaves it unchanged. The file contains player progress and clothes. It excludes the current map, match, control bindings and browser settings.
 
 ### Harbor jobs
 
-Press **Tab**, use **D-pad up** or tap **Jobs** to open the harbor map and job board. Follow the pink markers. The board shuffles all five activities before repeating one. Each activity has four different routes. When you finish, everyone earns coins and the next job starts automatically. **Next job** skips the current activity without a payout. **Pause jobs** hides the featured activity and freezes its timer and progress. Deliveries and recycling remain available.
+Press **Tab**, use **D-pad up** or tap **Jobs** to open the harbor map and job board. Follow the pink markers. The board shuffles all five activities before repeating one. Each activity has four different routes. When you finish, everyone earns coins and the next job starts automatically. **Next job** skips the current activity without a payout. **Pause jobs** hides the featured activity and freezes its timer and progress. Deliveries, recycling, repairs and taxi rides remain available.
 
 | Job | What to do | Reward per player |
 |---|---|---:|
@@ -58,6 +76,8 @@ In **Open World** and **Practice Pier**, punch a target, throw something heavy o
 
 **Recycling** is a repeatable job in Open World. Walk into the bright green nuts left by wreckage. Everyone shares the three scrap slots. Once they're full, any player can step into the lime ring to earn **30 coins** for each player. Start at the Garage. Later batches rotate among the Garage, Market, Surf Club and West Dock. Open the harbor map to check the count and find the ring. While someone carries the parcel, the delivery takes priority on the objective display.
 
+**Repair a section** by facing a crack or a gap with one green nut in the shared bin. The spanner and outline show the target. Mint means ready. Amber means you need scrap, a support underneath or a clear space. Press **F**, **N**, **D-pad down** or tap the repair prompt. Fixing costs one shared scrap and gives no coins. Restore the ground first if a fixture has lost its support.
+
 Choose **Pause → Rebuild area · Keep score** to restore the scenery, restock the pads and bring everyone back to the start empty-handed. The team keeps its completed job steps, collected scrap, coins, stars, delivery stop and hoop score. Refill water packs and pick up any unreturned ducklings again after a rebuild. The parcel returns to its current pickup. **R** restarts the session and keeps your saved wallet and wardrobe.
 
 ### Movement and Practice Pier
@@ -67,6 +87,8 @@ Tap **left Shift** to switch between walking and running. Tap again to walk. The
 Sprint toward a cloud and jump from the edge. Aim for its white center. Try the clouds off Practice Pier or either side of the harbor before attempting a mid-fight escape.
 
 Press Jump again in the air (Space, Enter, gamepad A or touch Jump) to tuck and somersault. Steer on the second press for a burst in that direction. Time it near the apex for extra height. Land to recharge.
+
+Hold Fall and move to crawl while tumbling. If a low ceiling prevents you from getting up, move to crawl out. A ring marks a 0.4-second guard against melee attacks and grabs after you stand up. Gripping or attacking ends the guard early.
 
 The full hoop rim, posts and feet block characters. Aim through the opening. Fast crate throws can knock players down and break their grips.
 
@@ -95,7 +117,8 @@ Face someone nearby. A punch staggers, a third linked punch launches, a kick kno
 | Grip left / right | Q / E | J / L | LT / RT |
 | Use weapon | T | K | X |
 | Lift / throw | Q + E / T | J + L / K | LT + RT / X |
-| Jump / escape | Space | Enter | A |
+| Jump / escape / brake | Space | Enter | A |
+| Shop / kart / repair | F | N | D-pad down |
 | Fall | G | M | D-pad down |
 
 Hold either grip near a player. Keep holding while lifting or moving. Release to drop or tap throw. Two carriers can grab the same player and must both lift to raise them. A held player can tap Jump three times to break free. On touch use Jab, Cross, Kick and Push with the existing grip toggles. The bumpers now punch, so use View / Select to leave.
@@ -114,7 +137,7 @@ Either punch can start the chain. A missed attack breaks it. A kick or shove aft
 
 ## Toy weapons
 
-In all three modes, walk over a colored pad with empty hands to pick up a weapon. Face a target and press **T**, **K** on the arrow keyboard, **X** on a pad, or **Use** on touch. Tap once per shot or swing. The player label shows the remaining uses. Grabbing still works while armed. Throwing takes priority while carrying someone or something, and gamepad X kicks when empty-handed and unarmed.
+In all three modes, walk over a colored pad with empty hands to pick up a weapon. Face a target and press **T**, **K** on the arrow keyboard, **X** on a pad, or **Use** on touch. Tap once per shot or swing. Shots leave the tip of the held toy. A close wall can block the barrel, and a rival beside it can still take a point-blank hit. The player label shows the remaining uses. Grabbing still works while armed. Throwing takes priority while carrying someone or something, and gamepad X kicks when empty-handed and unarmed.
 
 | Weapon | Uses | Try it |
 |---|---:|---|

@@ -44,7 +44,7 @@ function nearest(p,players,range,grabbing){
  let target
  const x=Math.sin(p.face),z=Math.cos(p.face)
  for(const q of players){
-   if(q.out||q===p||Math.abs(q.pos.y-p.pos.y)>.93)continue
+   if(q.out||q.car||q.guard>0||q===p||Math.abs(q.pos.y-p.pos.y)>.93)continue
    if(grabbing&&(q.protection>0||q.carriers?.size>=2||q.captive))continue
    const dx=q.pos.x-p.pos.x,dz=q.pos.z-p.pos.z,d=Math.hypot(dx,dz)
    if(d<range&&dx*x+dz*z>d*(grabbing?.2:.4)&&clearReach(p,q.pos,q.prop)){target=q;range=d}
