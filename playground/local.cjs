@@ -31,6 +31,38 @@ const fs=require('fs'),{chromium}=require('playwright')
  check(players.length===3&&players[0].controller===4,'first player left')
  add(1);run(30);frame(t+=20)
  }
+ // P04b diagnostic. Keep the two players fixed while varying simulation order
+ // or moving the pair from open decking to either side of the right hoop post.
+ window.probeCombat=()=>{
+   const a=players[0],b=join(2),results=[]
+   const run=n=>{while(n--)tick()}
+   function faceOff(x,z,gap){
+     keys.clear();reset()
+     for(const [actor,side] of [[a,1],[b,-1]]){
+       const delta=V(x-actor.pos.x,0,z+side*gap/2-actor.pos.z)
+       for(const body of [actor.core,...actor.limbs.map(l=>l.b)])body.position.vadd(delta,body.position)
+     }
+     b.turnWith(b,Math.PI)
+     run(20)
+   }
+   for(const first of [a,b]){
+     if(first===b)players.reverse()
+     faceOff(0,4.4,1.2)
+     a.request=b.request='left';run(9)
+     results.push({first:'P'+(first.slot+1),hitP1:!!a.flash,hitP2:!!b.flash})
+     if(first===b)players.reverse()
+   }
+   const reach=[]
+   for(const action of ['left','right','kick','shove','grab']){
+     const attempt=z=>{
+       faceOff(1.27,z,1.36)
+       if(action==='grab'){keys.add('KeyQ');run(3);return a.captive===b}
+       a.request=action;run(17);return !!b.flash
+     }
+     reach.push({action,open:attempt(4.4),throughPost:attempt(-6)})
+   }
+   return {trades:results,reach}
+ }
  window.spar=()=>{
  const check=(v,m)=>{if(!v)throw Error(m)}
  const run=n=>{while(n--)tick()}
@@ -216,6 +248,12 @@ const fs=require('fs'),{chromium}=require('playwright')
  }
  `
  await p.addScriptTag({content:require('esbuild').buildSync({stdin:{contents:code,resolveDir:process.cwd()},bundle:true,write:false}).outputFiles[0].text.replaceAll('requestAnimationFrame(frame)','void 0')})
+ if(process.argv.includes('--probe-combat')){
+   const {trades,reach}=await p.evaluate(()=>probeCombat())
+   console.table(trades)
+   console.table(reach)
+   return
+ }
  await p.evaluate(()=>verify())
  await p.screenshot({path:'../four.png'})
  await p.evaluate(()=>cleanup())

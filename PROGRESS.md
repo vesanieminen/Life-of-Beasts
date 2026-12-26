@@ -27,3 +27,19 @@ node devices.cjs and node audio-test.cjs passed for simulated input, pause, play
 Requested a fix for flying after lifting a crate and jumping in XL arenas, plus stronger slide-off between players. Reproduced uncontrolled ascent on Lantern Heights even without jumping (peak 19.25). Removed the second force path from prop joints, disabled collision only with each carrier during the hold and moved wrist placement into gait.js. The cargo drive still exchanges horizontal momentum. Separated upright characters before full head contact while excluding intentional carries.
 
 local.cjs passed with both grips held through a jump, movement and landing on each XL arena. It checks a normal jump peak, grounded return with cargo, collision restoration on drop and faster separation after a centered player landing. Next check wrist alignment during tight turns and shared lifts on physical controllers.
+
+## Private playtest of cd93079
+
+The first task was to run Life of Beasts here. Served the checked-in TumbleBay.html unchanged in a private Cloud preview. No gameplay changes, GitHub push or Sites release.
+
+On Debian with Node 24.22.3 and Chromium 156.0.8078.79 using software WebGL, npm ci, npm test (including 100 directional recoveries and four simulated controllers), node devices.cjs and node audio-test.cjs passed. The served file matched the checkout byte for byte. Practice Pier rendered, 2 joined the arrow player and H opened Help without page errors. Physical controllers and phones remain untested.
+
+A separate P04 diagnostic reproduced player-order bias on simultaneous left punches at 1.2 units. Reversing the player array flipped the winner. At x = 1.27 with players 0.68 units either side of the hoop post at z = -6, both punches, kick, shove and a grip reached through it.
+
+## Next focus and repository upkeep
+
+The owner asked for a recommendation and for GitHub to stay up to date. Added the standing sync and verification instructions to AGENTS.md. Recommended P04b because both issues affect who wins a close exchange. Letting two valid simultaneous hits land together is a proposed design choice.
+
+Saved the diagnostic in `playground/local.cjs`. With `node local.cjs --probe-combat`, only P2 was hit when P1 went first and only P1 was hit in the reverse order. All five actions connected both on open decking and through the post. `npm test` passed again, including 100 recoveries, simulated multiplayer, combos, grip cleanup and XL crate jumps. The diagnostic reports observations separately from those assertions.
+
+No runtime, bundle or public release changes. The next step is to fix P04b and make both scenarios required checks, then playtest on physical controllers and phones.

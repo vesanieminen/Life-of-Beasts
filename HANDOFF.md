@@ -1,6 +1,6 @@
 # Life of Beasts development handoff
 
-Read [Progress](PROGRESS.md) for recent decisions and pending verification. Follow [AGENTS.md](AGENTS.md) when handing off.
+Read [Progress](PROGRESS.md) for recent decisions and pending verification. Follow [AGENTS.md](AGENTS.md) to sync each session's changes to GitHub and verify the remote commit.
 
 [Repository](https://github.com/vesanieminen/Life-of-Beasts) · [Public build](https://tumble-bay-practice-pier.vesa-nieminen.chatgpt.site) · [Controls](README.md) · [Backlog](ROADMAP.md)
 
@@ -22,6 +22,10 @@ python3 -m http.server 3000
 ```
 
 Open http://localhost:3000/TumbleBay.html or open the HTML directly. No application server or external runtime assets are required. The tests use Playwright with software WebGL. devices.cjs and local.cjs write screenshot PNGs in the repository root. Do not commit generated screenshots. Edit source, rebuild and commit TumbleBay.html with it. Never hand-edit the bundle.
+
+### Reproduce P04b
+
+From `playground`, run `node local.cjs --probe-combat`. This diagnostic prints observations separately from the pass/fail checks in `npm test`. The first table shows who took a hit when two players punched on the same tick, then repeats with the player order reversed. The second compares the same five moves on open decking and across the right hoop post. The goal is identical outcomes in both orders, with each move connecting in the open and stopping at the post. Promote these cases to regression tests when fixing P04b.
 
 ## How it fits together
 

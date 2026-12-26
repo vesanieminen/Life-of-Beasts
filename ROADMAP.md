@@ -20,6 +20,13 @@ Use these IDs in commits and future tickets. Everything unchecked is proposed wo
 
 ## Next sprint | Validate the character before expanding the map
 
+**Recommended next change — P04b, fair hits and grabs.** The [playtest](PROGRESS.md#private-playtest-of-cd93079) reproduced both issues. Run the [combat diagnostic](HANDOFF.md#reproduce-p04b) before tuning attack speed or reach.
+
+- [ ] Resolve simultaneous strikes from the same pre-impact positions and attack states. Two valid punches on the same tick should both land regardless of player order. An earlier hit can still interrupt a later swing.
+- [ ] Block punches, kicks, shoves and player grabs through solid obstacles. Verify the same actions still connect at the same distance on open decking. Add both comparisons to the multiplayer regression suite.
+
+### Remaining sprint work
+
 - [ ] **P01 Physical playtest.** Run the manual gates below and record OS, controller mapping, browser, device, frame times and reproduction steps. Fix crashes, lost input and stuck constraints first.
 - [ ] **P02 Fall continuity follow-up.** Refine transitions on uneven ground and replace the simple brace with a full get-up sequence. Preserve motion into a fall, limit bend, check overhead clearance before standing. Add prone and supine get-ups. Pass 100 repeated falls including platform edges without NaNs, permanent loss of control or leaked bodies.
 - [ ] **P03 Balance.** Replace abrupt upright recovery with limited torso drives, support-foot detection, stumble steps and bracing hands. Low impacts should allow a step, medium impacts a roll, high impacts a collapse. Keep the camera independent of body roll. Compare slow-motion footage on stairs, slopes and a moving deck.
