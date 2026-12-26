@@ -64,7 +64,12 @@ export function createGait({scene,hero,spine,chest,neck,orange,head,limbs,group,
    if(a){
      spine.rotation.y-=strike*(a.side||0)*.64
      spine.rotation.x+=strike*.23-kick*.57
-     hero.translateZ(strike*.14)
+     hero.translateZ(strike*(a.linked?.24:.15))
+     if(a.uppercut){
+       hero.position.y+=.13*strike-.12*Math.sin(strike*Math.PI)
+       spine.rotation.x-=.4*strike
+     }
+     if(a.linked&&kick)spine.rotation.y+=.5*kick
    }
    if(player.flash)spine.rotation.x-=.36*player.flash/.24
    if(player.captive)spine.rotation.x-=player.lift?.18:.04
@@ -97,8 +102,9 @@ export function createGait({scene,hero,spine,chest,neck,orange,head,limbs,group,
          wrist.copy(contact).sub(pivot).clampLength(0,player.lift?1.69:.71).add(pivot)
        }
        if(a&&(a.side===s||a.kind==='shove')){
-         const extension=new T.Vector3(.26*s,a.side?.43:.21,.95).applyQuaternion(hero.quaternion).add(hero.position)
+         const extension=new T.Vector3(.26*s,a.uppercut?.69:a.side?.43:.21,a.linked?1.06:.95).applyQuaternion(hero.quaternion).add(hero.position)
          wrist.lerp(extension,strike)
+         if(a.uppercut)wrist.y-=.24*Math.sin(strike*Math.PI)
        }
        const axis=wrist.clone().sub(pivot)
        const elbow=pivot.clone().lerp(wrist,.5)
@@ -116,7 +122,7 @@ export function createGait({scene,hero,spine,chest,neck,orange,head,limbs,group,
      if(tuck){ankle.y+=tuck*(.4+s*.1);ankle.z+=tuck*.26}
      if(brace>0){ankle.y+=brace*(.18+.07*s);ankle.z+=brace*(prone?-.19:.18)}
      if(s<0&&kick){
-       ankle.lerp(new T.Vector3(-.15,.04,.86),kick)
+       ankle.lerp(new T.Vector3(-.15,a.linked?.37:.04,a.linked?1.02:.86),kick)
        ankle.y+=Math.sin(kick*Math.PI)*.17
      }
      const mid=hip.clone().lerp(ankle,.5)

@@ -118,7 +118,7 @@ let paused=false,score=0,notice='',timer=0
 const colors=[0xec3933,0x008ec9,0x8841de,0x27904a]
 const players=[],pool=[]
 const neutral={x:0,z:0,held:new Set(),mode:'pad'}
-const arrows={KeyW:'ArrowUp',KeyA:'ArrowLeft',KeyS:'ArrowDown',KeyD:'ArrowRight',KeyQ:'KeyJ',KeyE:'KeyL',KeyF:'KeyI',KeyG:'KeyM',ShiftLeft:'ShiftRight'}
+const arrows={KeyW:'ArrowUp',KeyA:'ArrowLeft',KeyS:'ArrowDown',KeyD:'ArrowRight',KeyQ:'KeyJ',KeyE:'KeyL',KeyG:'KeyM',ShiftLeft:'ShiftRight'}
 function createPlayer(slot){
  const scene=group(stage),red=colors[slot],orange=[0xff6816,0x00b8bc,0xc164e4,0x78b835][slot]
  const bit=2<<slot
@@ -183,11 +183,9 @@ for(let side of [-1,1])for(let arm of [true,false]){
        if(player.captive||limbs.some(l=>l.item))toss=true
        else player.request='kick'
      }}
-     if(!buttons[6]&&!buttons[7])triggerLift=false
-     else if(buttons[3]&&!pad[3])triggerLift=!triggerLift
      pad=buttons;axes=sticks
    },
-   clear(){jump=toss=triggerLift=autoLift=wasLift=false;player.spin=jumpBuffer=spinDrag=0;pad=[];axes=[]},
+   clear(){jump=toss=false;player.spin=jumpBuffer=spinDrag=0;pad=[];axes=[]},
    action(k){if(bindings[k])player.request=bindings[k];else if(k==='Space')jump=true;else toss=true},
    look(x,y){if(player.captive)spinDrag-=x*.012;else yaw-=x*.006;pitch+=y*.005},
    wheel(d){zoom=Math.max(3,Math.min(18,zoom+d*.005))},
@@ -223,7 +221,7 @@ function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelo
 
  function spawn(){
  doll.set(false)
- unlink(player);player.blockGrip=false
+ unlink(player);player.blockGrip=false;player.grabWait=player.protection=player.liftGrace=player.labelTime=0
  const x=[0,1.8,-1.8,3.6][slot]
  player.clear();grounded=false;extraJump=false;flip=0;player.doubleLanding=false;jumpBuffer=carryView=splashTime=0;waterEntry=null
  for(let l of limbs){drop(l);place(l.b,x-l.side*.4,l.arm?.8:.4,5);l.b.quaternion.setFromAxisAngle(V(0,1,0),Math.PI)}
@@ -260,8 +258,8 @@ function nearEdge(){
  if(Math.abs(dz)<d/2&&Math.abs(Math.abs(dx)-w/2)<.74)return {z:pos.z,x:x+Math.sign(dx)*(w/2-.65),h}
  }
 }
-let previousGrip=false,previousLift=false,previousSwing=null,previousFlash=0,prone=false
-let triggerLift=false,autoLift=false,wasLift=false,spinDrag=0
+let previousGrip=false,previousLift=false,previousFinisher=false,previousSwing=null,previousFlash=0,prone=false
+let spinDrag=0
 let extraJump=false,flip=0,flipYaw=0,flipTwist=1
 let grounded=false,grace=0,jumpBuffer=0,carryView=0,splashTime=0,waterEntry=null
 
@@ -274,14 +272,11 @@ function prepare(){
  if(!player.captive)yaw-=(axes[2]||0)*step*2.7;pitch+=(axes[3]||0)*step*1.6
  let x=down('KeyD')-down('KeyA')+input.x+(axes[0]||0),z=down('KeyS')-down('KeyW')+input.z+(axes[1]||0)
  let dx=x*Math.cos(yaw)+z*Math.sin(yaw),dz=z*Math.cos(yaw)-x*Math.sin(yaw),speed=Math.hypot(dx,dz)
- let left=down('KeyQ')||pad[6],right=down('KeyE')||pad[7],lift=down('KeyF')||((pad[6]||pad[7])?triggerLift:pad[3])
- if(!lift||left||right)autoLift=false
- else if(!wasLift&&!lock)autoLift=true
- wasLift=!!lift
- if(autoLift)left=right=true
+ let left=down('KeyQ')||pad[6],right=down('KeyE')||pad[7]
+ const lift=left&&right
  if(!lift&&!left&&!right)lock=false
  if(toss&&(player.captive||limbs.some(l=>l.item)))sound('swish',.57,.82,player.pan)
- if(grapple(player,players,left,right,lift,toss,jump)){
+ if(grapple(player,players,left,right,toss,jump)){
    left=right=false
    if(player.holder){jump=false;jumpBuffer=0}
  }
@@ -404,12 +399,13 @@ function finish(){
    const speed=Math.hypot(vel.x,vel.z)
    if(speed>.4)sound(phase<Math.PI?'step':'step2',.13+.023*speed,.92+speed*.034,pan)
  }
+ if(player.attack?.finisher&&!previousFinisher)sound('hit',.61,.62,pan)
  if(player.attack&&player.attack!==previousSwing)sound('swish',.46,player.attack.kind==='kick'?.78:1.26,pan)
  if(player.flash>previousFlash){
    sound('hit',.83,limp?.76:1.04,pan)
    fxPool.burst({x:pos.x,y:pos.y+.25,z:pos.z},'hit')
  }
- previousFlash=player.flash;previousSwing=player.attack
+ previousFinisher=!!player.attack?.finisher;previousFlash=player.flash;previousSwing=player.attack
  const grip=!!(player.captive||limbs.some(l=>l.item)||hang)
  if(grip!==previousGrip)sound('pop',.085,grip?1:.64,pan)
  if(grip&&player.lift&&!previousLift)sound('swish',.3,.67,pan)
@@ -428,16 +424,19 @@ function finish(){
    if(splashTime<=0)spawn()
  }
  let held=limbs.some(l=>l.item)
- let msg=timer>0?notice:limp?'Down':rising?'Getting up…':hang?'Space  ·  Pull up':held?'F  Lift     /     T  Throw     /     Release to drop':edge?'Hold Q or E to hang':activeProps.some(o=>o.b.position.distanceTo(pos)<1.7)?'Hold Q or E to grab':''
- if(input.mode==='touch'&&slot===0)msg=msg.replace('Space','Jump').replace('F  Lift     /     T  Throw     /     Release to drop','Tap grip to drop').replace('Hold Q or E','Tap a grip')
- if(player.controller!==null)msg=msg.replace('Space','A').replace('F  Lift','Y  Lift').replace('T  Throw','X  Throw').replace('Q or E','LT or RT')
+ let msg=timer>0?notice:limp?'Down':rising?'Getting up…':hang?'Space  ·  Pull up':held?'Both grips lift · T  Throw':edge?'Hold Q or E to hang':activeProps.some(o=>o.b.position.distanceTo(pos)<1.7)?'Hold Q or E to grab':''
+ if(input.mode==='touch'&&slot===0)msg=msg.replace('Space','Jump').replace('Both grips lift · T  Throw','Both grips lift · Throw').replace('Hold Q or E','Tap a grip')
+ if(player.controller!==null)msg=msg.replace('Space','A').replace('T  Throw','X  Throw').replace('Q or E','LT or RT')
 
- if(player.arrows)msg=msg.replace('Space','Enter').replace('F  Lift','I  Lift').replace('T  Throw','K  Throw').replace('Q or E','J or L')
+ if(player.arrows)msg=msg.replace('Space','Enter').replace('T  Throw','K  Throw').replace('Q or E','J or L')
  if(player.flash)msg='Hit!'
  else if(player.holder)msg='Tap jump to escape · '+player.escape+'/3'
  else if(player.captive&&players.filter(p=>p.captive===player.captive).length>1)msg='Team carry · Lift together'
  else if(player.captive&&player.lift)msg=player.controller!==null?'X · Throw':player.arrows?'K · Throw':input.mode==='touch'?'Tap Throw':'T · Throw'
- else if(player.captive)msg=player.controller!==null?'Y lift · X throw':player.arrows?'I lift · K throw':input.mode==='touch'?'Lift · Throw':'F lift · T throw'
+ else if(player.captive)msg='Both grips to lift'
+ else if(player.labelTime)msg=player.chainLabel
+ else if(!held&&player.grabWait>0)msg='Grab in '+player.grabWait.toFixed(1)+'s'
+ else if(!held&&player.protection>0)msg='Grip safe · '+player.protection.toFixed(1)+'s'
  player.hint=msg
 }
 function pose(){

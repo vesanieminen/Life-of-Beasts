@@ -1,41 +1,49 @@
 import * as C from 'cannon-es'
 // Fixed-step close combat. All reach tests use the shared simulation.
-const punches={duration:.34,contact:.13,range:1.43,push:3.4,up:.65}
+const punches={duration:.235,contact:.067,range:1.48,push:1.25,up:.3}
 const moves={
  left:{...punches,side:1},right:{...punches,side:-1},
- kick:{duration:.64,contact:.25,range:1.65,push:5.25,up:2.1},
- shove:{duration:.52,contact:.19,range:1.48,push:6.4,up:1.05}
+ kick:{duration:.405,contact:.133,range:1.65,push:5.25,up:2.1},
+ shove:{duration:.32,contact:.1,range:1.48,push:6.4,up:1.05}
 }
 export const bindings={KeyZ:'left',KeyX:'right',KeyC:'kick',KeyV:'shove'}
 export const second={KeyU:'left',KeyO:'right',KeyP:'kick',KeyY:'shove'}
+const cooldown=1.5, maxHold=4
+function countdown(value,dt){
+ return value>dt+1e-8?value-dt:0
+}
+function resetChain(p){
+ p.chainTarget=null;p.hits=0;p.chainTime=0
+}
 function release(p){
  if(!p.captive)return
  const q=p.captive
  q.carriers.delete(p)
  q.holder=[...q.carriers][0]||null
- p.captive.escape=0
+ p.grabWait=cooldown
+ if(!q.holder){q.escape=0;q.protection=cooldown;q.heldTime=0}
  p.captive=null
- p.blockGrip=true
+ p.blockGrip=!!(p.left||p.right)
 }
 export function unlink(p){
  for(const partner of p.carriers||[])release(partner)
  release(p)
- p.attack=null;p.request=null;p.strikeWindow=0;p.stagger=0;p.flash=0;p.combo=0
+ p.attack=null;p.request=null;p.strikeWindow=0;p.stagger=0;p.flash=0;resetChain(p)
 }
 function nearest(p,players,range,grabbing){
  let target
  const x=Math.sin(p.face),z=Math.cos(p.face)
  for(const q of players){
    if(q.out||q===p||Math.abs(q.pos.y-p.pos.y)>.93)continue
-   if(grabbing&&(q.carriers?.size>=2||q.captive))continue
+   if(grabbing&&(q.protection>0||q.carriers?.size>=2||q.captive))continue
    const dx=q.pos.x-p.pos.x,dz=q.pos.z-p.pos.z,d=Math.hypot(dx,dz)
    if(d<range&&dx*x+dz*z>d*(grabbing?.2:.4)){target=q;range=d}
  }
  return target
 }
-export function grapple(p,players,left,right,lift,toss,jump){
- const raised=p.lift
- p.left=left;p.right=right;p.lift=lift
+export function grapple(p,players,left,right,toss,jump){
+ const raised=p.lift||p.liftGrace>0
+ p.left=left;p.right=right;p.lift=left&&right
  if(!left&&!right)p.blockGrip=false
  if(p.holder){
    if(jump&&++p.escape>=3){for(const partner of p.carriers)release(partner);p.stagger=.12}
@@ -61,10 +69,13 @@ export function grapple(p,players,left,right,lift,toss,jump){
    }
    return true
  }
- if(!p.disabled&&!p.attack&&!p.blockGrip&&(left||right)&&!p.limbs.some(l=>l.item)){
+ if(!p.disabled&&!p.stagger&&!p.grabWait&&!p.attack&&!p.blockGrip&&(left||right)&&!p.limbs.some(l=>l.item)){
    const q=nearest(p,players,1.72,true)
    if(q){
-     p.captive=q;q.carriers??=new Set();q.carriers.add(p);q.holder??=p;q.escape=0;q.attack=null;q.releaseProps()
+     resetChain(p);resetChain(q);p.captive=q
+     q.carriers??=new Set();q.carriers.add(p)
+     if(!q.holder){q.holder=p;q.escape=0;q.heldTime=0}
+     q.attack=null;q.releaseProps()
      return true
    }
  }
@@ -72,31 +83,64 @@ export function grapple(p,players,left,right,lift,toss,jump){
 }
 export function resolve(players,dt){
  for(const p of players){
+   p.labelTime=Math.max(0,(p.labelTime||0)-dt)
    p.stagger=Math.max(0,p.stagger-dt)
    p.flash=Math.max(0,p.flash-dt)
-   p.combo=Math.max(0,p.combo-dt)
-   if(p.request){p.pendingStrike=p.request;p.strikeWindow=.15;p.request=null}
+   p.grabWait=countdown(p.grabWait,dt)
+   p.protection=countdown(p.protection,dt)
+   // Allow two fingers to release a few frames apart during a spin.
+   p.liftGrace=p.captive&&p.lift?.1:Math.max(0,(p.liftGrace||0)-dt)
+   if(p.holder&&(p.heldTime+=dt)>=maxHold-1e-8){
+     for(const partner of p.carriers)release(partner)
+   }
+   p.chainTime=Math.max(0,(p.chainTime||0)-dt)
+   if(!p.chainTime)resetChain(p)
+   if(p.request){p.pendingStrike=p.request;p.strikeWindow=.17;p.request=null}
    p.strikeWindow=Math.max(0,(p.strikeWindow||0)-dt)
    const kind=p.strikeWindow?p.pendingStrike:null
-   if(p.disabled||p.holder||p.captive){p.attack=null;continue}
-   if(kind&&!p.attack&&!p.stagger&&!p.limbs.some(l=>l.item))
-     {p.attack={...moves[kind],kind,time:0};p.strikeWindow=0}
+   if(p.disabled||p.holder||p.captive){
+     p.attack=null;p.strikeWindow=0;resetChain(p);continue
+   }
+   if(p.attack?.pause>0){p.attack.pause-=dt;continue}
+   // Only a connected punch can cancel its recovery into a follow-up.
+   const link=p.attack?.connected&&p.attack.side&&p.attack.time>=.123&&p.chainTime
+   if(kind&&(!p.attack||link)&&!p.stagger&&!p.limbs.some(l=>l.item)){
+     const linked=p.chainTime>0
+     p.attack={...moves[kind],kind,time:0,linked}
+     if(linked){
+       p.attack.range+=.21;p.attack.contact*=.81
+       p.attack.uppercut=!!p.attack.side&&p.hits===2
+     }
+     p.strikeWindow=0
+   }
    const a=p.attack
    if(!a)continue
    a.time+=dt
    if(a.time>=a.duration){p.attack=null;continue}
    if(a.time<a.contact||a.spent)continue
-   a.spent=true
    const q=nearest(p,players,a.range,false)
-   if(!q)continue
+   if(!q){
+     if(a.time>a.contact+.045){a.spent=true;resetChain(p)}
+     continue
+   }
+   a.spent=a.connected=true
    const angle=Math.atan2(q.pos.x-p.pos.x,q.pos.z-p.pos.z)
-   const down=a.kind==='kick'||(a.side&&q.combo>0)
-   unlink(q)
-   q.releaseProps()
-   q.flash=.24;q.combo=a.side?.83:0
-   q.stagger=a.kind==='shove'?.28:.16
-   q.core.velocity.set(Math.sin(angle)*a.push,a.up,Math.cos(angle)*a.push)
-   if(down)q.fall(.49)
+   const count=q===p.chainTarget?p.hits+1:1
+   const end=count===3||!a.side
+   a.finisher=end&&count>1
+   a.pause=a.finisher?.055:.023
+   if(end)resetChain(p)
+   else {p.hits=count;p.chainTime=.39;p.chainTarget=q}
+   if(count>1){
+     p.chainLabel=count+' hits · '+(a.kind==='kick'?'High kick':a.kind==='shove'?'Power push':end?'Uppercut':'One-two')
+     p.labelTime=.65
+   }
+   unlink(q);q.releaseProps()
+   q.flash=.24;q.stagger=a.kind==='shove'?.28:.215
+   const push=a.finisher?(a.side?4.7:a.push+2.35):a.push
+   const up=a.finisher?(a.side?5:a.up+1):a.up
+   q.core.velocity.set(Math.sin(angle)*push,up,Math.cos(angle)*push)
+   if(a.kind==='kick'||(a.side&&end))q.fall(a.finisher?.67:.49)
  }
  // Damped, capped pursuit lets a held body collide with the world and break free.
  for(const p of players){
@@ -121,7 +165,7 @@ export function resolve(players,dt){
    const distance=high?.81:.99
    const v=q.core.velocity
    for(const axis of ['x','y','z']){
-     const offset=axis==='y'?(high?2.06:0):distance*(axis==='x'?Math.sin(p.face):Math.cos(p.face))
+     const offset=axis==='y'?(high?2.24:0):distance*(axis==='x'?Math.sin(p.face):Math.cos(p.face))
      const mean=fn=>team.reduce((total,m)=>total+fn(m),0)/team.length
      const target=team.length===1?p.pos[axis]+offset:mean(m=>m.pos[axis]+(axis==='y'?offset:distance*(axis==='x'?Math.sin(m.face):Math.cos(m.face))))
      const speed=15*(target-q.pos[axis])+mean(m=>m.core.velocity[axis])+(axis==='y'?.55:0)

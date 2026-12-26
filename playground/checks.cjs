@@ -13,7 +13,7 @@ function log(k){out.push([k,pos.toString(),props[0].b.position.toString(),limbs.
 run(120);log('idle')
 keys.add('KeyW');run(45);log('moving');keys.clear();run(15);log('walk')
 keys.add('KeyQ');run(45);log('grab')
-keys.add('KeyE');keys.add('KeyF');run(100);log('lift')
+keys.add('KeyE');run(100);log('lift')
 players[0].action("KeyT");run(90);log('throw')
 keys.clear();keys.add('KeyG');run(40);log('fall');keys.clear();run(160);log('recover')
 reset();run(60);players[0].action("Space");run(40);log('jump')

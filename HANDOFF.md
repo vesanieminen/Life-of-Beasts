@@ -1,5 +1,7 @@
 # Life of Beasts development handoff
 
+Read [Progress](PROGRESS.md) for recent decisions and pending verification. Follow [AGENTS.md](AGENTS.md) when handing off.
+
 [Repository](https://github.com/vesanieminen/Life-of-Beasts) · [Public build](https://tumble-bay-practice-pier.vesa-nieminen.chatgpt.site) · [Controls](README.md) · [Backlog](ROADMAP.md)
 
 The repository on main is the source of truth. Tumble Bay is the prototype title. Keep this an original open-world sandbox for families. The supplied concepts show a golden smiling toy with brown hair, a red knit beanie, orange jacket over cream, olive trousers and red sneakers. Preserve that silhouette and warm expression as the short limbs gain believable weight. Reference videos and concept images are outside Git. Ask the owner for the originals when needed. FieldNotes.md and Motion.md capture observations and intent.
@@ -37,7 +39,7 @@ Open http://localhost:3000/TumbleBay.html or open the HTML directly. No applicat
 
 One 90 Hz world serves all cameras. Poll devices once per frame. Each tick prepares all players, resolves strikes and carries, steps physics once, then handles contacts and scoring. Render the actors once and draw each viewport with a shared shadow pass. Keep gameplay state out of render callbacks. Player slots determine collision masks and color. Gamepad indices can be sparse and change on reconnect. On removal release both sides of any grip, remove constraints before bodies, and preserve the other actors and score.
 
-Normal control drives an upright core with hand and foot proxies. During limp simulation the proxy colliders are disabled and fourteen extra bodies follow the physical torso. Recovery blends the core back over 440 ms. A carrier uses a capped velocity target. Two carriers share a target averaged from their positions and facing. Props use hand constraints separately. Attacks test a forward cone at a timed contact point and affect one nearby player. Actual mesh contact, individual finger grips and a full muscle simulation remain future work.
+Normal control drives an upright core with hand and foot proxies. During limp simulation the proxy colliders are disabled and fourteen extra bodies follow the physical torso. Recovery blends the core back over 440 ms. A carrier uses a capped velocity target. Two carriers share a target averaged from their positions and facing. Props use hand constraints separately. Attacks test a forward cone during a short active window and affect one nearby player. Actual mesh contact, individual finger grips and a full muscle simulation remain future work.
 
 ## Release checklist
 
@@ -57,7 +59,7 @@ The Sound-generated one-shots and crossfaded harbor bed are in playground/sounds
 arenas.js builds reusable geometry and physics bodies for six competition maps. game.js switches active bodies, owns round state, and uses the existing player pool to spectate and restore eliminated players. The XL maps reuse the three pier crates. Keep the hoop and balls on the pier. local.cjs covers rotation, timeout, draw, scoring, rematch, free play restoration, higher jumps, turning with cargo and model transforms. Additional manual checks should include multi-controller changes during match transitions and high-speed contacts with moving geometry.
 
 ## Control and feedback update
-input.js uses radial dead zones. game.js tracks jump buffering, trigger lift and carrier yaw at 90 Hz. combat.js buffers strikes and calculates the tangential release velocity from filtered yaw rate and the actual separation vector. doll.js launches the entire assembly. Fast throws are capped. effects.js shares pooled ring meshes and instanced particles across split-screen views. Keep the water-entry camera delay independent of elimination scoring. local.cjs tests clockwise and reverse spin releases, controller face buttons, trigger lift, overhead height, the scoreboard and splash particles.
+input.js uses radial dead zones. game.js tracks jump buffering, two-grip lift and carrier yaw at 90 Hz. combat.js buffers strikes and calculates the tangential release velocity from filtered yaw rate and the actual separation vector. doll.js launches the entire assembly. Fast throws are capped. effects.js shares pooled ring meshes and instanced particles across split-screen views. Keep the water-entry camera delay independent of elimination scoring. local.cjs tests clockwise and reverse spin releases, controller face buttons, two-grip lift, overhead height, the scoreboard and splash particles.
 
 ## Collision and aerial movement
 impact.js advances the world once per fixed tick. It captures free object velocities before solving and uses confirmed contacts, mass and approach speed to select knockback or ragdoll. The hoop uses overlapping spheres around the entire circumference plus separate post and base bodies. local.cjs tests eight contact angles, a post, a normal grab and throw, an aerial redirect, third jump rejection, recharge and XL starts.

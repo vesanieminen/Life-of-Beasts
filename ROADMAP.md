@@ -3,6 +3,7 @@
 Use these IDs in commits and future tickets. Everything unchecked is proposed work. Update this file when work ships. [Setup and architecture](HANDOFF.md) · [Controls](README.md) · [Reference analysis](FieldNotes.md)
 
 ## Playable baseline
+- [x] **P04a** Automatic two-hand lift, protected release, forced drop, quicker attacks, same-target combos, uppercut, high kick and power push.
 - [x] Solid hoop and supports, momentum-based crate knockdowns, directional double jump and tucked somersaults.
 - [x] Three XL maps with moving platforms, branching routes, cargo and per-player minimaps.
 - [x] Local last-player-standing matches, selectable point targets, timers and six rotating arenas.
@@ -45,5 +46,5 @@ Use these IDs in commits and future tickets. Everything unchecked is proposed wo
 5. Toss a ball through the hoop, fall into the sea and climb both platforms. Check reset and score behavior. Record actual results separately from automated test output.
 
 ### Feedback pass
-- [x] Overhead lift and camera framing, tangential spin releases, quick-lift controls, controller face-button attacks, score display and water / hit / landing / scoring effects.
+- [x] Overhead lift and camera framing, tangential spin releases, two-grip lift controls, controller face-button attacks, score display and water / hit / landing / scoring effects.
 - [ ] Verify spin sensitivity and release timing on physical controllers and touch screens, including four-player performance during simultaneous splashes.

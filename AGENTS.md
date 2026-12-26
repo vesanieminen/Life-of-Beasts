@@ -1,0 +1,7 @@
+# Continuing Life of Beasts
+
+Start each development session by reading HANDOFF.md, ROADMAP.md and the latest entries in PROGRESS.md. Check the current branch, working tree and recent commits before editing. The project is Tumble Bay in this repository.
+
+For every development session, append to PROGRESS.md. Record the request, decisions and reasons, completed work, exact verification results, pending issues, release status and next action. Clearly distinguish user requirements from tuning choices. Record partial progress before handing off unfinished work. Keep HANDOFF.md and ROADMAP.md current, and update README.md and in-game help when controls change. Avoid storing secrets or private recordings.
+
+Use the commands in HANDOFF.md. Rebuild TumbleBay.html from source for runtime changes and keep it in the same commit. Record the verified Git revision and Sites version in a follow-up log entry when publishing. Preserve work from other sessions.

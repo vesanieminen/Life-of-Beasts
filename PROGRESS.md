@@ -1,0 +1,15 @@
+# Development log
+
+## Baseline at 7f785a8
+
+The public Tumble Bay prototype includes local play for up to four people, six scored arenas, three XL minimaps, Practice Pier, directional flips, articulated falls, cooperative carrying, spin throws, a solid hoop and crate knockdowns. See HANDOFF.md for build steps and ROADMAP.md for open work.
+
+## Combat and grip update after 7f785a8
+
+- Requested a 1.5 second cooldown, lifting by holding both grips, faster fighting-game attacks, combos and durable progress tracking. AGENTS.md sets the ongoing handoff convention.
+- Replaced separate lift inputs on every device. One hand drags, two lift. Both carriers need both grips for a team lift. A 100 ms allowance preserves spin throws when fingers release slightly apart. Mobile Cross takes the old Lift slot.
+- Applied cooldown to the carrier and protection to the freed player to prevent immediate handoffs between opponents. Three jumps still break free. Chose a four-second continuous hold cap to prevent indefinite restraint. Adding a carrier does not restart this timer. Props and climbing stay independent.
+- Punch, kick and push startup settings are 67, 133 and 100 ms. combat.js uses a 170 ms input buffer, a 390 ms same-target chain window, short attacker-only impact pauses and stronger finishers. Two punches set up a third punch, kick or shove. The first punches have reduced knockback so follow-ups can reach. gait.js handles poses. Other players continue simulating during impacts.
+- Built the standalone HTML and passed npm test with Chromium. local.cjs covers the cooldown boundary, timeout and rearming, escape protection against another carrier, lowering, both spin directions, combo branches, missed punches and controller inputs.
+- Next playtest on physical controllers and phones. Check tap rhythm, feedback, split-screen readability, trigger release timing and the four-second hold limit. P04 remains open for swept strike collision, obstacle checks and simultaneous hit fairness. The current reach cone still allows hits through thin geometry.
+- node devices.cjs and node audio-test.cjs passed with simulated touch, controller, keyboard, pause, audio decode, attack playback, mute and settings.

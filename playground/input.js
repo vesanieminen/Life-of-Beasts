@@ -38,7 +38,6 @@ export function controls({canvas,look,action}){
        if(key==='KeyT')state.held.clear()
      }else if(state.held.has(key))state.held.delete(key)
      else state.held.add(key)
-     if(key!=='KeyF'&&!state.held.has('KeyQ')&&!state.held.has('KeyE'))state.held.delete('KeyF')
      sync()
    }
    b.onlostpointercapture=()=>{if(key==='KeyG'){state.held.delete(key);sync()}}
