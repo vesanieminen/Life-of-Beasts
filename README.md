@@ -31,3 +31,7 @@ Face someone on the pier. A punch staggers, a quick second punch can topple them
 | Fall | G | M | B |
 
 Hold either grip near a player. Keep holding while lifting or moving. Release to drop or tap throw. Two carriers can grab the same player and must both lift to raise them. A held player can tap Jump three times to break free. On touch use Jab, Kick and Push with the existing grip toggles. The bumpers now punch, so use View / Select to leave.
+
+## Sound
+
+Click or tap the game or press a keyboard key to unlock audio if your browser blocks automatic playback. The speaker button mutes the mix. Open Help or Pause for separate effects and harbor levels. Preferences persist when browser storage is available. The standalone HTML includes all audio.

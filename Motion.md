@@ -26,3 +26,7 @@ Each active player samples controls and prepares joint drives before a single sh
 
 ## Sparring and articulated falls
 The current limp rig uses a torso, pelvis, skull and three bodies per limb. Cone and twist limits constrain neck, waist, shoulders, hips, ankles and wrists. Elbow and knee hinges have soft motor stops. Standing and recovery still use simplified collision shapes. Keep grounded impacts, clear anticipation, short recovery and no health penalties. See combat.js for timings and doll.js for constraints.
+
+## Fall continuity
+
+On transition, sample the procedural pose, seed physical joint directions with bounded swing and inherit velocity at each body position. Recovery considers nearby cargo and player cores before standing. The torso orientation selects a prone or supine brace. The automated test cycles through 100 flat-ground falls in four directions. Validate slopes, steps, sustained overhead obstructions and interrupted recovery on devices next.

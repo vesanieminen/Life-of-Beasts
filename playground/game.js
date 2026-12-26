@@ -1,3 +1,4 @@
+import {sound,enable,quiet,initSound} from './audio.js'
 import {makeDoll} from './doll.js'
 import {bindings,second,resolve,grapple,unlink} from './combat.js'
 import {controls} from './input.js'
@@ -157,7 +158,7 @@ for(let side of [-1,1])for(let arm of [true,false]){
    b.collisionFilterGroup=bit;b.collisionFilterMask=~bit
    world.removeBody(b)
  }
- const player={slot,pos:core.position,limbs,core,scene,gait:null,controller:null,arrows:false,
+ const player={pan:0,slot,pos:core.position,limbs,core,scene,gait:null,controller:null,arrows:false,
    get face(){return face},get disabled(){return limp>0||rising>0||!!hang},
    releaseProps(){limbs.forEach(drop);hang=null;lock=true},
    fall(seconds){rising=0;limp=Math.max(limp,seconds);hang=null},
@@ -213,9 +214,11 @@ let rising=0
 const restPose=new C.Quaternion()
 function upright(active){
  if(core.fixedRotation===active)return
- doll.set(!active)
+
  core.fixedRotation=active;core.updateMassProperties()
  if(active){
+   prone=core.quaternion.vmult(V(0,0,1)).y<0
+   doll.set(false)
    rising=.44
    restPose.copy(core.quaternion)
    core.angularVelocity.setZero()
@@ -226,6 +229,8 @@ function upright(active){
    const tip=Math.min(2.4,.85+speed*.22)
    const x=speed>.3?vel.x/speed:Math.sin(face),z=speed>.3?vel.z/speed:Math.cos(face)
    core.angularVelocity.set(z*tip,0,-x*tip)
+   gait.pose(pos,core.quaternion,false,hang,vel.y,player)
+   doll.set(true)
  }
 }
 function nearEdge(){
@@ -236,6 +241,7 @@ function nearEdge(){
  if(Math.abs(dz)<d/2&&Math.abs(Math.abs(dx)-w/2)<.74)return {z:pos.z,x:x+Math.sign(dx)*(w/2-.65),h}
  }
 }
+let previousGrip=false,previousLift=false,previousSwing=null,previousFlash=0,prone=false
 let grounded=false,grace=0
 
 function prepare(){
@@ -244,12 +250,20 @@ function prepare(){
  let dx=x*Math.cos(yaw)+z*Math.sin(yaw),dz=z*Math.cos(yaw)-x*Math.sin(yaw),speed=Math.hypot(dx,dz)
  let left=down('KeyQ')||pad[6],right=down('KeyE')||pad[7],lift=down('KeyF')||pad[3]
  if(!left&&!right)lock=false
+ if(toss&&(player.captive||limbs.some(l=>l.item)))sound('swish',.57,.82,player.pan)
  if(grapple(player,players,left,right,lift,toss,jump)){
    left=right=false
    if(player.holder)jump=false
  }
  if(down('KeyG')||pad[1])limp=.63
- if(limp && grounded)limp=Math.max(0,limp-step)
+ if(limp && grounded){
+   // Wait under cargo or another standing player's feet before unfolding.
+   const blocked=limp<=step&&[...props.map(o=>o.b),...players.filter(p=>p!==player).map(p=>p.core)].some(b=>{
+     const d=b.position.vsub(pos)
+     return d.y>.48&&d.y<1.85&&Math.hypot(d.x,d.z)<.71
+   })
+   if(!blocked)limp=Math.max(0,limp-step)
+ }
  upright(!limp)
  doll.limit()
  if(limp){
@@ -281,7 +295,7 @@ function prepare(){
  if(hang){
  vel.set(0,Math.max(-5,Math.min(5,(hang.h-.28-pos.y)*15)),0)
  if(jump){pos.set(hang.x,hang.h+.96,hang.z);vel.y=1.6;hang=null;lock=true}
- }else if(jump&&grace>0){vel.y=7.6;grace=0}
+ }else if(jump&&grace>0){sound("swish",.23,1.35,player.pan);vel.y=7.6;grace=0}
  
  }
  let thrown=new Set()
@@ -322,11 +336,27 @@ function prepare(){
 }
 function finish(){
  grounded=world.contacts.some(c=>(c.bi===core||doll.touches(c.bi))&&c.ni.y<-.6||(c.bj===core||doll.touches(c.bj))&&c.ni.y>.6)
+ const old=phase
  phase=gait.advance(Math.hypot(pos.x-px,pos.z-pz),step,grounded&&!limp&&!rising,fall)
+ const pan=player.pan
+ if(grounded&&fall< -3.2){
+   sound('hit',Math.min(.8,-fall*.062),.82,pan)
+   sound('step',.37,.78,pan)
+ }else if(grounded&&!limp&&!rising&&Math.floor(old/Math.PI)!==Math.floor(phase/Math.PI)){
+   const speed=Math.hypot(vel.x,vel.z)
+   if(speed>.4)sound(phase<Math.PI?'step':'step2',.13+.023*speed,.92+speed*.034,pan)
+ }
+ if(player.attack&&player.attack!==previousSwing)sound('swish',.46,player.attack.kind==='kick'?.78:1.26,pan)
+ if(player.flash>previousFlash)sound('hit',.83,limp?.76:1.04,pan)
+ previousFlash=player.flash;previousSwing=player.attack
+ const grip=!!(player.captive||limbs.some(l=>l.item)||hang)
+ if(grip!==previousGrip)sound('pop',.085,grip?1:.64,pan)
+ if(grip&&player.lift&&!previousLift)sound('swish',.3,.67,pan)
+ previousGrip=grip;previousLift=grip&&player.lift
  grace=grounded?.105:grace-step
  if(grounded&&!limp&&!rising&&fall< -9.2)limp=Math.min(1.2,.36+(-fall-9.2)*.14)
 
- if(pos.y< -3)spawn()
+ if(pos.y< -3){sound('water',.8,.89,pan);spawn()}
  let held=limbs.some(l=>l.item)
  let msg=timer>0?notice:limp?'Down':rising?'Getting up…':hang?'Space  ·  Pull up':held?'F  Lift     /     T  Throw     /     Release to drop':edge?'Hold Q or E to hang':props.some(o=>o.b.position.distanceTo(pos)<1.7)?'Hold Q or E to grab':''
  if(input.mode==='touch'&&slot===0)msg=msg.replace('Space','Jump').replace('F  Lift     /     T  Throw     /     Release to drop','Tap grip to drop').replace('Hold Q or E','Tap a grip')
@@ -340,7 +370,7 @@ function finish(){
  player.hint=msg
 }
 function pose(){
- gait.pose(pos,core.quaternion,limp>0||rising>0,hang,vel.y,player)
+ gait.pose(pos,core.quaternion,doll.live,hang,vel.y,player,rising/.44,prone)
 
 }
 function view(){
@@ -357,6 +387,7 @@ function view(){
 }
 return player
 }
+initSound()
 const stage=scene
 const primary=controls({canvas,look:(x,y)=>{if(!paused)players[0].look(x,y)},action:k=>players[0].action(k)})
 function join(id=null,arrows=false){
@@ -385,7 +416,7 @@ function reset(){
 }
 function pauseGame(title){
  primary.clear()
- paused=!!title;document.querySelector('aside').hidden=!paused;$('heading').textContent=title;keys.clear();players.forEach(p=>p.clear())
+ quiet(!!title);paused=!!title;document.querySelector('aside').hidden=!paused;$('heading').textContent=title;keys.clear();players.forEach(p=>p.clear())
 }
 $('help').onclick=()=>pauseGame('Controls')
 $('pause').onclick=()=>pauseGame('Paused')
@@ -431,6 +462,7 @@ function poll(now){
  for(const i of lastButtons.keys())if(!pads[i]?.connected){lastButtons.delete(i);leaving.delete(i)}
  pads.forEach((pad,i)=>{
    if(!pad?.connected)return
+   if(pad.buttons.some(b=>b.pressed))enable()
    const buttons=pad.buttons.map(b=>b.pressed),sticks=pad.axes.map(v=>Math.abs(v)>.16?v:0)
    const prev=lastButtons.get(i)||[]
    lastButtons.set(i,buttons)
@@ -453,6 +485,7 @@ function poll(now){
  primary.updateMode(players[0].controller!==null)
 }
 function tick(){
+ const speeds=props.map(o=>o.b.velocity.clone())
  const before=props.map(o=>o.b.position.z)
  players.forEach(p=>p.prepare())
  resolve(players,step)
@@ -463,9 +496,15 @@ function tick(){
  props.forEach(({b,x,z},i)=>{
  let p=b.position
  if((before[i]+6)*(p.z+6)<0&&Math.hypot(p.x,p.y-2.55)<1.03&&!players.some(actor=>actor.limbs.some(l=>l.item===b))){
- score++;timer=2;notice='Through the hoop!  +1'
+ sound("bell",.18);sound("pop",.1,1.5);score++;timer=2;notice='Through the hoop!  +1'
  }
- if(p.y< -3)place(b,x,.66,z)
+ const impact=speeds[i].distanceTo(b.velocity)
+ const pan=Math.max(-.65,Math.min(.65,p.x/12))
+ if(impact>2.3&&world.contacts.some(c=>c.bi===b||c.bj===b)){
+   if(b.mass<1)sound('bounce',Math.min(.18,impact*.023),1,pan)
+   else sound('crate',Math.min(.54,impact*.055),.93,pan)
+ }
+ if(p.y< -3){sound('water',.53,1.18,pan);place(b,x,.66,z)}
  })
 
 }
@@ -491,6 +530,7 @@ function frame(now){
    const halfY=n>2||(n===2&&!wide)
    const w=halfX?Math.ceil(innerWidth/2):innerWidth,h=halfY?Math.ceil(innerHeight/2):innerHeight
    const x=halfX?i%2*w:0,y=halfY&&i<(n===2?1:2)?h:0
+   p.pan=halfX?(x?.53:-.53):0
    renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h)
    camera.aspect=w/h;camera.updateProjectionMatrix();p.view()
    renderer.render(scene,camera)

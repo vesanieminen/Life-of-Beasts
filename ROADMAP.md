@@ -3,6 +3,8 @@
 Use these IDs in commits and future tickets. Everything unchecked is proposed work. Update this file when work ships. [Setup and architecture](HANDOFF.md) · [Controls](README.md) · [Reference analysis](FieldNotes.md)
 
 ## Playable baseline
+- [x] Embedded sound effects, harbor ambience, mute, separate levels and audio smoke test.
+- [x] P02 first pass. Animated fall entry, point velocities, nearby obstruction check, orientation-dependent recovery and 100 flat-ground trials.
 
 - [x] Offline browser build and public Sites release of Practice Pier.
 - [x] Walking, sprint, jump, planted steps, animated upper body, grabs, prop toss, ring scoring and assisted climbing.
@@ -12,7 +14,7 @@ Use these IDs in commits and future tickets. Everything unchecked is proposed wo
 ## Next sprint | Validate the character before expanding the map
 
 - [ ] **P01 Physical playtest.** Run the manual gates below and record OS, controller mapping, browser, device, frame times and reproduction steps. Fix crashes, lost input and stuck constraints first.
-- [ ] **P02 Fall continuity.** Initialize joint transforms and velocities from the current gait. Preserve motion into a fall, limit bend, check overhead clearance before standing. Add prone and supine get-ups. Pass 100 repeated falls including platform edges without NaNs, permanent loss of control or leaked bodies.
+- [ ] **P02 Fall continuity follow-up.** Refine transitions on uneven ground and replace the simple brace with a full get-up sequence. Preserve motion into a fall, limit bend, check overhead clearance before standing. Add prone and supine get-ups. Pass 100 repeated falls including platform edges without NaNs, permanent loss of control or leaked bodies.
 - [ ] **P03 Balance.** Replace abrupt upright recovery with limited torso drives, support-foot detection, stumble steps and bracing hands. Low impacts should allow a step, medium impacts a roll, high impacts a collapse. Keep the camera independent of body roll. Compare slow-motion footage on stairs, slopes and a moving deck.
 - [ ] **P04 Combat polish.** Test swept hand and foot contacts against player shapes, reject hits through obstacles, add anticipation, readable reaction and short protection after standing. Test simultaneous punches, interrupted attacks and grip contests. Each swing must strike at most once.
 - [ ] **P05 Hands and cargo.** Target actual contact points and blend wrists to anchors. Scale reach, acceleration, drag and throw impulse by mass. Add release under excessive strain, catches and rotation. Two players should carry a long board through a doorway and release independently. Cover carrier departure, blocked throws and contention in regression tests.

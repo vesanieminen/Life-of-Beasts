@@ -27,6 +27,25 @@ export function makeDoll(world,core,limbs,head,hero,material){
    links.push(hinge);hinges.push({hinge,l,axis})
    l.end=part(l.c,v(0,-len),v(),.135,.24,.46,.35)
  }
+ // Seed each joint with the current animation direction. Keeping the parent
+ // twist avoids introducing a 180-degree roll at the elbow or knee.
+ const bones=new Map()
+ for(const l of limbs){
+   bones.set(l.a,l.upper||l.thigh)
+   bones.set(l.c,l.lower||l.calf)
+ }
+ function align(b,parent){
+   b.quaternion.copy(parent.quaternion)
+   if(b===skull){b.quaternion.copy(head.getWorldQuaternion(new T.Quaternion()));return}
+   const mesh=bones.get(b)
+   if(!mesh)return
+   const dir=new T.Vector3(0,1,0).applyQuaternion(mesh.getWorldQuaternion(new T.Quaternion()))
+   const down=new T.Vector3(0,-1,0).applyQuaternion(parent.quaternion)
+   const turn=new T.Quaternion().setFromUnitVectors(down,dir)
+   const cap=parent===core?1.12:1
+   const limited=new T.Quaternion().slerp(turn,Math.min(1,cap/Math.max(.001,2*Math.acos(turn.w))))
+   b.quaternion.copy(limited.multiply(new T.Quaternion().copy(parent.quaternion)))
+ }
  let live=false
  function set(on){
    if(on===live)return
@@ -35,10 +54,10 @@ export function makeDoll(world,core,limbs,head,hero,material){
    for(const l of limbs)l.b.collisionFilterMask=on?0:core.collisionFilterMask
    if(on){
      for(const {b,parent,anchor,offset} of parts){
-       b.quaternion.copy(parent.quaternion)
+       align(b,parent)
        parent.pointToWorldFrame(anchor,b.position)
        b.position.vsub(b.quaternion.vmult(offset),b.position)
-       b.velocity.copy(core.velocity);b.angularVelocity.copy(core.angularVelocity)
+       core.getVelocityAtWorldPoint(b.position,b.velocity);b.angularVelocity.copy(core.angularVelocity)
        b.aabbNeedsUpdate=true;world.addBody(b)
      }
      links.forEach(j=>world.addConstraint(j))
@@ -52,7 +71,7 @@ export function makeDoll(world,core,limbs,head,hero,material){
    rig.visible=true;rig.position.set(0,0,0);rig.quaternion.identity()
    hero.updateWorldMatrix(true,true)
    head.position.copy(skull.position);head.parent.worldToLocal(head.position)
-   head.quaternion.copy(hero.quaternion).invert().multiply(skull.quaternion)
+   head.quaternion.copy(hero.quaternion).invert().multiply(new T.Quaternion().copy(skull.quaternion))
    for(const l of limbs){
      l.g.visible=false
      for(const [mesh,b] of [[l.upper||l.thigh,l.a],[l.lower||l.calf,l.c],[l.hand||l.boot,l.end]]){

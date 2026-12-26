@@ -14,6 +14,7 @@ npm ci
 npm run build
 npm test
 node devices.cjs
+node audio-test.cjs
 cd ..
 python3 -m http.server 3000
 ```
@@ -46,4 +47,8 @@ Normal control drives an upright core with hand and foot proxies. During limp si
 4. For rollback, revert the game change in Git, rebuild and publish the verified previous build. Keep GitHub and Sites aligned.
 
 ## Known limits
-Local multiplayer only. No account, saves, netcode, sound, vehicles, full wardrobe or jobs. Touch controls serve one person. Physical controllers and phones need device validation. The pier uses flat surfaces and scripted mantling. Scenery is mostly decorative. Close quarters may cause clipping, grab jitter or recovery pops. The rigid-body rig starts from a neutral pose during falls. No real-device frame budget has been established.
+Local multiplayer only. No account, game saves, netcode, vehicles, full wardrobe or jobs. Touch controls serve one person. Physical controllers and phones need device validation. The pier uses flat surfaces and scripted mantling. Scenery is mostly decorative. Close quarters may cause clipping, grab jitter or recovery pops. The rig inherits animated limb directions, with capped rotation and simplified get-up poses. No real-device frame budget has been established.
+
+## Audio pipeline
+
+The Sound-generated one-shots and crossfaded harbor bed are in playground/sounds. The build inlines these MP3s as AUDIO_BANK. Web Audio decodes on interaction and uses one compressor, separate gain buses, per-event cooldowns and screen-relative stereo positioning. Short synthetic transients cover grip, ball and hoop feedback. Steps follow gait phase. Actual contact velocity drives prop sounds. Keep clips short and trimmed at the transient. Rebuild before running audio-test.cjs. Audio node creation and decode checks cannot assess loudness on physical speakers.
