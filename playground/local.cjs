@@ -5,6 +5,11 @@ const fs=require('fs'),{chromium}=require('playwright')
  const p=await browser.newPage({viewport:{width:1024,height:660}})
  await p.setContent(fs.readFileSync('shell.html','utf8').replace('SCRIPT',''))
  const code=fs.readFileSync('game.js','utf8')+`
+ function spinPad(p,dir){
+   const buttons=[]
+   if(dir)buttons[dir<0?14:15]=true
+   p.setPad(buttons,[])
+ }
  window.verify=()=>{
  const check=(v,m)=>{if(!v)throw Error(m)}
  const pads=[]
@@ -127,7 +132,7 @@ const fs=require('fs'),{chromium}=require('playwright')
  for(const dir of [-1,1]){
    stagePair();keys.add('KeyQ');keys.add('KeyE');run(60)
    check(b.holder===a&&b.pos.y-a.pos.y>1.8,'two grip overhead carry')
-   a.setPad([], [0,0,dir,0]);run(31)
+   spinPad(a,dir);run(31)
    const rx=b.pos.x-a.pos.x,rz=b.pos.z-a.pos.z
    keys.clear();a.setPad([],[]);run(1)
    const tangent=(rx*b.core.velocity.z-rz*b.core.velocity.x)*dir
@@ -519,7 +524,7 @@ const fs=require('fs'),{chromium}=require('playwright')
      const item=props[3].b
      if(prop)a.place(item,0,.51,5.87)
      run(27);keys.add('KeyQ');keys.add('KeyE');run(55)
-     a.setPad([], [0,0,spin,0]);run(60)
+     spinPad(a,spin);run(60)
      check(prop?a.limbs.some(l=>l.item===item):a.captive===b,'retained during spin '+prop)
      check(spin?a.power>.9:a.power===0,'windup '+a.power)
      a.action('KeyT');run(1)
@@ -548,7 +553,7 @@ const fs=require('fs'),{chromium}=require('playwright')
      run(30);b.fall(8);run(75)
      keys.add('KeyQ');keys.add('KeyE')
      for(let i=0;i<320;i++){
-       if(i===37)a.setPad([],[0,0,spin,0])
+       if(i===37)spinPad(a,spin)
        tick()
        check(b.holder===a&&a.pos.y<1.12&&b.pos.y<3.4,'lift stability '+i+' '+a.pos.y+' / '+b.pos.y)
        check(!(b.core.collisionFilterMask&a.core.collisionFilterGroup)&&b.core.collisionFilterMask&1,'carry masks')
@@ -627,6 +632,64 @@ const fs=require('fs'),{chromium}=require('playwright')
    leave(b);freePlay()
    return 'Passed spinning ragdoll lifts, 90 arena pads, 11 accelerating rotors, lift and car contacts, 5 weapons, cover, ammo, pad refill and teardown'
  }
+ window.orbitTests=()=>{
+   const check=(v,m)=>{if(!v)throw Error(m)}
+   const run=n=>{while(n--)tick()}
+   const a=players[0],b=join(null,true),crate=props[3].b
+   const pads=[],oldPads=navigator.getGamepads
+   const pad=pads[3]={connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false}))}
+   navigator.getGamepads=()=>pads
+   a.controller=3
+   const bearing=p=>{
+     p.view()
+     const dir=camera.getWorldDirection(new T.Vector3())
+     return {yaw:Math.atan2(-dir.x,-dir.z),pitch:Math.asin(-dir.y)}
+   }
+   const turn=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from))
+   for(const target of ['empty','drag','lift','ragdoll','crate']){
+     keys.clear();reset()
+     const cargo=target==='crate',loaded=target!=='empty'
+     a.spawn({x:0,z:7,h:0});b.spawn({x:0,z:cargo?-2:5.7,h:0})
+     if(cargo)a.place(crate,0,.51,5.87)
+     run(27)
+     if(target==='ragdoll'){b.fall(8);run(75)}
+     pad.axes.fill(0);pad.buttons.forEach(btn=>btn.pressed=false)
+     pad.buttons[6].pressed=loaded;pad.buttons[7].pressed=loaded&&target!=='drag'
+     poll(100);run(55)
+     const stillHeld=()=>cargo?a.limbs.some(l=>l.item===crate):a.captive===b
+     check(!loaded||stillHeld(),'grab before orbit '+target)
+     const from=bearing(a),other=bearing(b),face=a.face
+     pad.axes[2]=1;poll(200);run(60)
+     const right=bearing(a)
+     check(Math.abs(turn(from.yaw,right.yaw)+1.8*menu.speed)<.001,'horizontal orbit '+target)
+     check(Math.abs(turn(other.yaw,bearing(b).yaw))<.001,'other camera moved '+target)
+     pad.axes[2]=0;pad.axes[3]=1;poll(300);run(18)
+     check(Math.abs(bearing(a).pitch-right.pitch-.32*menu.speed)<.001,'vertical orbit '+target)
+     check(a.face===face&&!a.spin&&!a.power,'looking spun the carrier '+target)
+     check(!loaded||stillHeld(),'lost grip while looking '+target)
+     if(target==='ragdoll'||cargo){
+       pad.axes[2]=-1;pad.axes[3]=0;pad.buttons[15].pressed=true;poll(400);run(60)
+       check(a.power>.9&&stillHeld(),'deliberate D-pad spin '+target)
+       check(Math.abs(turn(from.yaw,bearing(a).yaw))<.001,'orbit while spinning '+target)
+       pad.buttons[2].pressed=true;poll(500);tick()
+       check(!stillHeld(),'throw after orbit '+target)
+     }else{
+       pad.axes.fill(0);pad.buttons[6].pressed=pad.buttons[7].pressed=false;poll(600);tick()
+       check(!a.captive&&Math.hypot(b.core.velocity.x,b.core.velocity.z)<1,'orbit caused sling '+target)
+     }
+   }
+   a.controller=null;navigator.getGamepads=oldPads;poll(700)
+   keys.clear();reset()
+   b.spawn({x:0,z:7,h:0});a.spawn({x:0,z:5.7,h:0})
+   run(30);keys.add('KeyJ');keys.add('KeyL');run(55)
+   const start=bearing(b).yaw
+   keys.add('Comma');run(20);keys.delete('Comma')
+   check(b.captive===a&&Math.abs(turn(start,bearing(b).yaw)-.6*menu.speed)<.001&&!b.power,'arrow player orbit')
+   keys.add('KeyU');run(60)
+   check(b.power>.9&&b.captive===a,'arrow player spin')
+   keys.clear();leave(b);reset()
+   return 'Passed independent right-stick orbit during drag, lift, ragdoll and crate carries, D-pad spins, releases and P2 orbit'
+ }
  window.cleanup=()=>{
  navigator.getGamepads=()=>[]
  poll(6000)
@@ -645,6 +708,7 @@ await p.evaluate(()=>document.getElementById('playPier').click())
      throw Error(JSON.stringify({trades,reach}))
    console.log('Passed simultaneous punches, interrupted kick and obstacle checks for players and cargo')
  }
+ if(process.argv.includes('--orbit'))return console.log(await p.evaluate(()=>orbitTests()))
  if(process.argv.includes('--battle'))return console.log(await p.evaluate(()=>battleTests()))
  if(process.argv.includes('--party'))return console.log(await p.evaluate(()=>partyTests()))
  if(process.argv.includes('--probe-combat'))return await checkCombat(true)
@@ -659,6 +723,7 @@ await p.evaluate(()=>document.getElementById('playPier').click())
  console.log(await p.evaluate(()=>versusTests()))
  console.log(await p.evaluate(()=>partyTests()))
  console.log(await p.evaluate(()=>battleTests()))
+ console.log(await p.evaluate(()=>orbitTests()))
  console.log('Passed bay delivery, star, parcel recovery, shared play, ferry, trampoline, water, mode switching')
  console.log('Passed four controllers, movement, grip disconnect, leave, rejoin, keyboard, model, jump, rotating carry, combo finishers, grab cooldown, hold timeout, arena scoring, draws, double jump, hoop, crate knockdown, player slide-off and XL crate jumps')
  }finally{await browser.close()}

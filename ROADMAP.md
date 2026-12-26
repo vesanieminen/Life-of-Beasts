@@ -30,6 +30,7 @@ Use these IDs in commits and future tickets. Everything unchecked is proposed wo
 
 ## Party games
 
+- [x] Independent camera orbit during drags and lifts, with D-pad spins and separate keyboard and touch spin controls.
 - [x] Stable spinning lifts for ragdolled opponents with collision masks restored on release.
 - [x] Rotate all shuffles the full arena set. Eliminated players follow a survivor with a spectator label.
 - [x] Five toy weapons on the pier and all battle maps, including a single-shot pistol. Pads refill and follow surviving platforms.
@@ -76,4 +77,4 @@ Try the delivery loop together on one device. Pass the parcel to a partner, ride
 
 ### Feedback pass
 - [x] Overhead lift and camera framing, tangential spin releases, two-grip lift controls, controller face-button attacks, score display and water / hit / landing / scoring effects.
-- [ ] Verify spin sensitivity and release timing on physical controllers and touch screens, including four-player performance during simultaneous splashes.
+- [ ] Verify right-stick orbit during a two-trigger lift, D-pad spins and release timing on physical controllers. Check simultaneous swipe and spin on touch screens and four-player performance during simultaneous splashes.

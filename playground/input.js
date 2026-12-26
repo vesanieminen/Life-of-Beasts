@@ -26,6 +26,17 @@ export function controls({canvas,look,action}){
  stick.onpointermove=move
  stick.onlostpointercapture=e=>{if(e.pointerId===pointer)center()}
  const buttons=[...document.querySelectorAll('[data-action]')]
+ const spinButtons=buttons.filter(b=>b.dataset.spin).map(b=>[b,b.textContent])
+ let carrying=false
+ state.carry=active=>{
+   if(active===carrying)return
+   carrying=active
+   for(const [b,name] of spinButtons){
+     b.textContent=active?b.dataset.spin:name
+     state.held.delete(b.dataset.action)
+   }
+   sync()
+ }
  function sync(){for(const b of buttons)b.setAttribute('aria-pressed',String(state.held.has(b.dataset.action)))}
  state.clear=()=>{state.held.clear();sync();center();cam=null}
  window.addEventListener('blur',state.clear)
@@ -33,14 +44,15 @@ export function controls({canvas,look,action}){
    const key=b.dataset.action
    b.onpointerdown=e=>{
      b.setPointerCapture(e.pointerId)
-     if(['Space','KeyT','KeyZ','KeyX','KeyC','KeyV'].includes(key)){
+     if(carrying&&b.dataset.spin)state.held.add(key)
+     else if(['Space','KeyT','KeyZ','KeyX','KeyC','KeyV'].includes(key)){
        action(key)
        if(key==='KeyT')state.held.clear()
      }else if(state.held.has(key))state.held.delete(key)
      else state.held.add(key)
      sync()
    }
-   b.onlostpointercapture=()=>{if(key==='KeyG'){state.held.delete(key);sync()}}
+   b.onlostpointercapture=()=>{if(key==='KeyG'||b.dataset.spin){state.held.delete(key);sync()}}
  }
  let click=null
  canvas.oncontextmenu=e=>e.preventDefault()

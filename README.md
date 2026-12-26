@@ -28,9 +28,9 @@ Press Jump again in the air (Space, Enter, gamepad A or touch Jump) to tuck and 
 The full hoop rim, posts and feet block characters. Aim through the opening. Fast crate throws can knock players down and break their grips.
 
 ## Touch and controllers
-On a phone, drag the stick to move. Tap **Run** above the stick to toggle sprint. Swipe the scene to rotate the camera. Tap either grip to toggle holding, enable both grips to raise cargo, then Throw. Tap Jump near a gripped ledge to pull up. Hold Fall for ragdoll. Landscape gives the widest view.
+On a phone, drag the stick to move. Tap **Run** above the stick to toggle sprint. Swipe the scene to rotate the camera, including during a lift. While carrying, hold **Spin L** or **Spin R** to wind up a throw. Tap either grip to toggle holding, enable both grips to raise cargo, then Throw. Tap Jump near a gripped ledge to pull up. Hold Fall for ragdoll. Landscape gives the widest view.
 
-On a standard gamepad, press a button to activate. Move with the left stick, click it once to toggle sprint and look with the right. Use triggers to grab, both triggers together to lift, X to throw, A to jump, B to shove, D-pad down to fall, Start to pause and hold View to leave.
+On a standard gamepad, press a button to activate. Move with the left stick, click it once to toggle sprint and look with the right. The right stick keeps controlling your camera during grabs and lifts. Hold D-pad left or right to spin a carried player or object. Use triggers to grab, both triggers together to lift, X to throw, A to jump, B to shove, D-pad down to fall, Start to pause and hold View to leave.
 
 ## Local split-screen
 
@@ -45,6 +45,8 @@ Face someone nearby. A punch staggers, a third linked punch launches, a kick kno
 | Action | Main keyboard | Arrow player | Standard pad |
 |---|---|---|---|
 | Move / toggle run | WASD / left Shift | Arrows / right Shift | Left stick / L3 |
+| Rotate camera | Mouse drag | Comma / period | Right stick |
+| Spin while carrying | Hold Z / X or Shift + A / D | Hold U / O | Hold D-pad left / right |
 | Left / right punch | Z / X | U / O | LB / RB |
 | Kick / shove | C / V | P / Y | X / B |
 | Grip left / right | Q / E | J / L | LT / RT |
@@ -136,9 +138,11 @@ The three original XL arenas start with three throwable crates on the central de
 
 ## Overhead carry and spin release
 
-One grip drags. Add the second to lift overhead, then release one to lower. Hold both triggers and steer with the right stick. Release the last trigger during a fast spin to sling the opponent sideways. A slow release drops them. X kicks when empty-handed and throws when carrying. B shoves.
+One grip drags. Add the second to lift overhead, then release one to lower. On a controller, hold **LT + RT** to lift. **Right stick** orbits the camera at your normal sensitivity. You can look around while standing still without turning the carrier or winding up a throw. Move with the left stick to face the direction you want to throw.
 
-For a **power throw**, hold a player, crate or ball and turn quickly in one direction. Throw when the power prompt appears. Reversing or stopping loses the boost. On keyboard hold left Shift and A or D to spin in place, or drag the mouse. The arrow player uses comma and period. Click left or right to punch. Touch players can toggle both grips and swipe to spin. For a cooperative lift both partners must raise the opponent.
+Hold **D-pad left or right** to spin. You can still look around while spinning. Press **X** to throw, or release the last trigger during a fast spin to sling the opponent sideways. A slow release drops them. B shoves.
+
+For a **power throw**, hold a player, crate or ball and turn quickly in one direction. Throw when the power prompt appears. Reversing or stopping loses the boost. On keyboard hold Z or X to spin while carrying. Left Shift with A or D also spins in place. The arrow player holds U or O to spin. Mouse drag, comma and period, and touch swipes always turn the camera. On touch the Jab and Cross buttons become Spin L and Spin R while carrying. For a cooperative lift both partners must raise the opponent.
 
 Player holds end automatically after four seconds. After a release the carrier waits 1.5 seconds before grabbing anyone, and the freed player has 1.5 seconds of protection from every carrier. Let go of both grips after a forced release to rearm them. Crates and ledges remain available.
 

@@ -135,7 +135,7 @@ let paused=false,score=0,notice='',timer=0
 const colors=[0xec3933,0x008ec9,0x8841de,0x27904a]
 const players=[],pool=[]
 const neutral={x:0,z:0,held:new Set(),mode:'pad'}
-const arrows={KeyW:'ArrowUp',KeyA:'ArrowLeft',KeyS:'ArrowDown',KeyD:'ArrowRight',KeyQ:'KeyJ',KeyE:'KeyL',KeyG:'KeyM',ShiftLeft:'ShiftRight'}
+const arrows={KeyW:'ArrowUp',KeyA:'ArrowLeft',KeyS:'ArrowDown',KeyD:'ArrowRight',KeyQ:'KeyJ',KeyE:'KeyL',KeyG:'KeyM',KeyZ:'KeyU',KeyX:'KeyO',ShiftLeft:'ShiftRight'}
 function createPlayer(slot){
  const scene=group(stage),red=colors[slot],orange=[0xff6816,0x00b8bc,0xc164e4,0x78b835][slot]
  const bit=2<<slot
@@ -211,6 +211,7 @@ for(let side of [-1,1])for(let arm of [true,false]){
  }
  const player={spawnX:[0,1.8,-1.8,3.6][slot],color:'#'+red.toString(16).padStart(6,'0'),pan:0,slot,pos:core.position,limbs,core,scene,gait:null,controller:null,arrows:false,
    running:false,
+   get canSpin(){return player.captive?.carriers.size===1||limbs.some(l=>l.item)},
    toggleRun(){player.running=!player.running},
    launchFx(power){
      fxPool.burst(pos,'wind',1+power)
@@ -229,14 +230,14 @@ for(let side of [-1,1])for(let arm of [true,false]){
      }}
      pad=buttons;axes=sticks
    },
-   clear(){player.fire=jump=toss=false;windUp(player,0,step,false);jumpBuffer=spinDrag=0;pad=[];axes=[]},
+   clear(){player.fire=jump=toss=false;windUp(player,0,step,false);jumpBuffer=0;pad=[];axes=[]},
    action(k){
      if(bindings[k])player.request=bindings[k]
      else if(k==='Space')jump=true
      else if(player.weapon&&!player.captive&&!limbs.some(l=>l.item))player.fire=true
      else toss=true
    },
-   look(x,y){if(player.captive||limbs.some(l=>l.item))spinDrag-=x*.012;else yaw-=x*.006*menu.speed;pitch+=y*.005*menu.speed},
+   look(x,y){yaw-=x*.006*menu.speed;pitch+=y*.005*menu.speed},
    wheel(d){zoom=Math.max(3,Math.min(18,zoom+d*.005))},
    attach(){
      scene.visible=true
@@ -338,7 +339,6 @@ function nearEdge(){
  }
 }
 let previousGrip=false,previousLift=false,previousFinisher=false,previousSwing=null,previousFlash=0,prone=false
-let spinDrag=0
 let extraJump=false,flip=0,flipYaw=0,flipTwist=1
 let grounded=false,aboard=false,grace=0,jumpBuffer=0,carryView=0,splashTime=0,waterEntry=null
 
@@ -348,10 +348,10 @@ function prepare(){
  if(limp||player.holder||hang||waterEntry){flip=0;extraJump=false}
  if(jump&&!player.holder)jumpBuffer=.145
  else jumpBuffer=Math.max(0,jumpBuffer-step)
- const loaded=player.captive?.carriers.size===1||limbs.some(l=>l.item)
- if(!loaded)yaw-=(axes[2]||0)*step*2.7*menu.speed
+ // Camera controls keep their normal speed throughout a grab or lift.
+ const orbitKeys=player.arrows?keys.has('Comma')-keys.has('Period'):0
+ yaw+=(orbitKeys-(axes[2]||0))*step*2.7*menu.speed
  pitch+=(axes[3]||0)*step*1.6*menu.speed
- if(player.arrows&&!loaded)yaw+=(keys.has('Comma')-keys.has('Period'))*step*2.7*menu.speed
  let x=down('KeyD')-down('KeyA')+input.x+(axes[0]||0),z=down('KeyS')-down('KeyW')+input.z+(axes[1]||0)
  let dx=x*Math.cos(yaw)+z*Math.sin(yaw),dz=z*Math.cos(yaw)-x*Math.sin(yaw),speed=Math.hypot(dx,dz)
  let left=down('KeyQ')||pad[6],right=down('KeyE')||pad[7]
@@ -391,14 +391,16 @@ function prepare(){
  else if(!lock&&edge&&!limbs.some(l=>l.item))hang=edge
  if(hang){dx=hang.x-pos.x;dz=hang.z-pos.z}
  const oldFace=face
- const keyboardSpin=!loaded?0:player.arrows?Number(keys.has('Comma'))-Number(keys.has('Period')):
-   slot===0&&down('ShiftLeft')?Number(keys.has('KeyA'))-Number(keys.has('KeyD')):0
+ const loaded=player.canSpin
+ const keyboardSpin=loaded&&slot===0&&down('ShiftLeft')?keys.has('KeyA')-keys.has('KeyD'):0
  if(keyboardSpin&&pendingShift===player)pendingShift=null
- const spinInput=loaded?keyboardSpin-(axes[2]||0):0
- if(loaded&&(spinInput||spinDrag)){
-   face+=Math.max(-.21,Math.min(.21,spinInput*step*8+spinDrag))
+ // D-pad left/right and the two punch keys turn a solo carry in place.
+ // Neither camera axis contributes to spin or the release impulse.
+ const spinLeft=pad[14]||down('KeyZ'),spinRight=pad[15]||down('KeyX')
+ const spinInput=loaded&&(keyboardSpin||spinLeft-spinRight)
+ if(spinInput){
+   face+=spinInput*step*8
  }else if((speed||hang)&&!player.holder&&!player.attack){let delta=Math.atan2(dx,dz)-face;face+=Math.atan2(Math.sin(delta),Math.cos(delta))*(player.captive?.19:.29)}
- spinDrag=0
  const wasReady=player.power>=.95
  windUp(player,face-oldFace,step,loaded&&!player.disabled)
  if(player.power>=.95&&!wasReady){
@@ -566,6 +568,8 @@ function finish(){
  else if(player.labelTime)msg=player.chainLabel
  else if(!held&&player.grabWait>0)msg='Grab in '+player.grabWait.toFixed(1)+'s'
  else if(!held&&player.protection>0)msg='Grip safe · '+player.protection.toFixed(1)+'s'
+ if(player.controller!==null&&player.canSpin&&!player.disabled&&!player.flash&&(held||player.lift))
+   msg='D-pad ←/→ Spin · X Throw'
  if(player.power>.2&&(held||player.captive))msg=player.power>.9?'Power throw ready!':'Spin  '+Math.round(player.power*100)+'%'
  if(player.weapon&&!player.disabled&&!held&&!player.captive&&!player.holder&&!player.flash){
    const key=player.controller!==null?'X':player.arrows?'K':input.mode==='touch'?'Tap':'T'
@@ -801,8 +805,9 @@ onkeydown=e=>{
    }
    if(k==='KeyA'||k==='KeyD')pendingShift=null
    keys.add(k)
-   if(bindings[k])players[0].request=bindings[k]
-   if(second[k]){const p=players.find(p=>p.arrows);if(p)p.request=second[k]}
+   const attacker=second[k]?players.find(p=>p.arrows):players[0]
+   const strike=bindings[k]||second[k]
+   if(strike&&attacker&&!(attacker.canSpin&&(strike==='left'||strike==='right')))attacker.request=strike
    if(['Space','KeyT','Enter','KeyK'].includes(k)){
      e.preventDefault()
      if(k==='Enter'||k==='KeyK')players.find(p=>p.arrows)?.action(k==='Enter'?'Space':'KeyT')
@@ -962,6 +967,7 @@ function frame(now){
  weapons.pose(players)
  const first=players[0],label=first.weapon&&!first.captive&&!first.limbs.some(l=>l.item)?'Use':'Throw'
  if(useButton.textContent!==label)useButton.textContent=label
+ primary.carry(!first.out&&first.canSpin)
  const n=players.length,wide=innerWidth>=innerHeight
  renderer.setScissorTest(true)
  renderer.shadowMap.autoUpdate=false
@@ -992,7 +998,8 @@ function frame(now){
        continue
      }
      badge.style.background=p.color
-     badge.textContent='P'+(p.slot+1)+' · '+(p.arrows?'Arrows':p.controller===null?'WASD':'Pad '+(p.controller+1))
+     const device=p.arrows?'Arrows':p.controller!==null?'Pad '+(p.controller+1):primary.mode==='touch'?'Touch':'WASD'
+     badge.textContent='P'+(p.slot+1)+' · '+device
      if(p.running)badge.textContent+=' · Run'
      if(leaving.has(p.controller))badge.textContent+=' · Leaving…'
      else if(p.hint)badge.textContent+=' · '+p.hint

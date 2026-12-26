@@ -103,6 +103,10 @@ Run `node local.cjs --battle` to check a spinning limp pickup, collision restora
 
 ## Control and feedback update
 
+Keep camera yaw and pitch independent of the grip state. In `game.js` both right-stick axes, pointer drags and the arrow player's comma and period keep using camera sensitivity. Spin input comes from D-pad left/right, held punch keys, P1 Shift + A/D or the contextual touch buttons. Only a change in character facing feeds `windUp`. Moving relative to the camera still changes facing. A shared lift keeps the existing averaged target.
+
+Run `node local.cjs --orbit` to check the rendered camera direction through the gamepad polling path during dragging, overhead lifts, ragdoll pickup, crate carrying and simultaneous D-pad spins. The test also checks P2 keyboard orbit, an unpowered drop and throwing after a spin. It runs in `npm test`.
+
 Running toggles per seat with Shift, L3 or the touch Run button. A held Shift spin chord keeps the current run setting. Throw power builds from angular travel and filtered speed. Charge fades on stopping and resets on reversing. The old tangential release still works with a lifted player. Seven new effects from Sound cover thumps, metal, wood, ice, explosions, clouds and powered throws. Contact feedback uses pre-solver approach speeds and a short cooldown per actor or object.
 input.js uses radial dead zones. game.js tracks jump buffering, two-grip lift and carrier yaw at 90 Hz. combat.js buffers strikes and calculates the tangential release velocity from filtered yaw rate and the actual separation vector. doll.js launches the entire assembly. Fast throws are capped. effects.js shares pooled ring meshes and instanced particles across split-screen views. Keep the water-entry camera delay independent of elimination scoring. local.cjs tests clockwise and reverse spin releases, controller face buttons, two-grip lift, overhead height, the scoreboard and splash particles.
 
