@@ -33,6 +33,11 @@ node keys-test.cjs
 node saves-test.cjs
 node devices.cjs
 node audio-test.cjs
+# Integration checks for the six new milestones
+for test in routines traffic crews dispatch gear cable vehicle-damage structures bank truck law heists apartment ledger reload professions vehicle-upgrades island-games motor-games monster-games tug-dodge pad-menu gait interiors lighting
+do
+  node "${test}-test.cjs" || exit 1
+done
 cd ..
 python3 -m http.server 3000
 ```
@@ -71,7 +76,7 @@ The seven original presets stay free. Each paid costume comprises five individua
 
 Each slot has one versioned localStorage record, `bay-player-v1-1` through `bay-player-v1-4`. Money, owned item IDs, the equipped look, star and job IDs, job totals, match wins, kart entries and repairs are written together. Read the slot from `bay-wardrobe-v1` if no newer look exists. Filter invalid IDs, balances and unowned choices on load. A failed write keeps the session playable, flags it as unsaved and preserves the last complete record. Saves belong to this browser and origin. There are no accounts.
 
-The medal screen derives achievements from each profile. Keep the 15 star IDs stable in bay.js. An area's current star flags are independent of each player's permanent collection. Export one slot through Settings → Player saves. The version 3 file accepts version 1 and 2 imports and uses the `tumble-bay-player` format with a 16 KB limit. Validate completely before preview, require Replace for the selected slot, then write before changing the live profile. A failed import must preserve the previous profile. Keyboard bindings use `bay-keys-v1` and stay on this browser.
+The medal screen derives achievements from each profile. Keep the 15 star IDs stable in bay.js. An area's current star flags are independent of each player's permanent collection. Export one slot through Settings → Player saves. The version 4 file accepts versions 1–3 and uses the `tumble-bay-player` format with a 16 KB limit. Validate completely before preview, require Replace for the selected slot, then write before changing the live profile. A failed import must preserve the previous profile. Keyboard bindings use `bay-keys-v1` and stay on this browser.
 
 Award the full shared job payout once to every slot present at completion. Taxi fares are individual. Featured jobs, recycling and deliveries call the same award function including bonuses. The counters used to check session totals reset with the area. Keep wallet changes out of reset, HUD and rendering paths. Run `node shop-test.cjs` to exercise a stable browser origin, all four wallets, old and malformed data, purchases, touch, controller ownership, job pay, destruction, reload and failed storage writes.
 
@@ -79,7 +84,7 @@ Run `node local.cjs --looks` for face geometry, default and selected clothing, s
 
 ### Free play destruction and jobs
 
-Use `node local.cjs --demolition` from `playground` to check kicks, a rocket and blast cover, entry through a cottage door, roof collapse, safe respawns, ferry loss, parcel recovery, hoop and weapon supports, shared recycling and full teardown followed by repair. The check runs in `npm test`. All 143 pier pieces and 2,616 harbor pieces currently break. The test verifies ownership on every solid and counts bodies after a rebuild so future additions can change those totals.
+Use `node local.cjs --demolition` from `playground` to check kicks, a rocket and blast cover, entry through a cottage door, roof collapse, safe respawns, ferry loss, parcel recovery, hoop and weapon supports, shared recycling and full teardown followed by repair. The check runs in `npm test`. All 143 pier pieces and 5,614 active harbor pieces currently break. The test verifies ownership on every solid and counts bodies after a rebuild so future additions can change those totals.
 
 Each area keeps its own `breakables` registry. Add floor panels with `site.floor`, attach fixtures with `site.support` and register loose props with `site.cargo`. Tumble Bay ground tiles have a maximum side of 2 metres. Building sections have a maximum side of 2.4 metres. Each upper wall panel can rest on the row below and its immediate neighbors. Each roof section lists the building walls in `supports` so the final wall brings down the remaining roof. Pieces such as a chimney use the roof section under their center. The simulation uses Cannon’s sparse contact matrices to avoid clearing millions of possible static pairs per tick. In the bay each static instance belongs to a piece. Its visibility setter swaps the instance matrix for a zero scale on damage and restores the original on repair. Keep painted surfaces split at panel boundaries. Keep the five geometry batches shared across the neighborhood. Build details while their parent is the active owner. The shop displays share their front walls, but sofas have their own destructible bodies. The camera checks higher angles if there is less than 4.3 meters behind the player. `SceneryBroadphase` omits static pairs and preserves Cannon's iteration order for pairs involving moving bodies.
 
@@ -97,9 +102,9 @@ Run `node local.cjs --jobs` from `playground` for the 20 layouts, shared rescue 
 
 Open the map from the HUD, Tab or D-pad up. Contracts are a separate selectable activity. Accepting one freezes the featured job. Completion, abandonment and a rebuild release all grips and cargo and restore the previous featured-job state. During normal play, one of three temporary incidents appears after 45–75 seconds. It keeps its location if accepted and expires after 55 seconds. A call alone never stops a featured job. `world-test.cjs` covers the board, on-foot work, incident lifecycle, city, doors, bus grips and traversal. `work-vehicle-test.cjs` covers the scooter, forklift, crane and fire engine. Browser tests stage some long trips and run the fixed simulation through the actual interactions.
 
-The 21-vehicle fleet shares one physics world. Keep pilot and passenger inputs separate. Cargo uses `loadedBy` and retains its body identity during loading, unloading, destruction, reset and disconnect. Free aircraft fly at an assisted altitude. Service rings repair a stopped vehicle. Licenses allow recall while keeping public spawns available. Traffic, sliding doors and the ferry use kinematic bodies. Door trim and the camera blocker must follow the collider. The ground lookup indexes static tiles in placement order so broken ground at a seam resolves consistently.
+The fleet has 21 public vehicles and two marked private coupes sharing one physics world. Keep pilot and passenger inputs separate. Cargo uses `loadedBy` and retains its body identity during loading, unloading, destruction, reset and disconnect. Free aircraft fly at an assisted altitude. Service rings repair a stopped vehicle. Licenses allow recall while keeping public spawns available. Traffic, sliding doors and the ferry use kinematic bodies. Door trim and the camera blocker must follow the collider. The ground lookup indexes static tiles in placement order so broken ground at a seam resolves consistently.
 
-Profiles extend the existing four keys with `career` and `details` data. Version 3 adds appearance, a slot name, paint, pearls and house upgrades. Versions 1 and 2 receive defaults during import. Earlier saves preserve total completions and assign each previously seen job one run because per-job counts are unavailable. Keep stable catalog IDs for 22 job types, six homes, 24 furnishing slots, 18 upgrades, 13 vehicle unlocks and milestone wearables. Shared jobs use the lowest participating rank for difficulty. Each player earns a five-coin bonus per level above one. The initial harbor has 5,215 active pieces and 42 optional fixtures. Inactive furniture must stay hidden, undamaged and outside the physics world until purchased. `career-test.cjs` covers purchase, recovery, recall, migration and rewards.
+Profiles extend the existing four keys with `career` and `details` data. Version 3 adds appearance, a slot name, paint, pearls and house upgrades. Version 4 adds businesses and vehicle upgrades. Versions 1 and 2 receive defaults during import. Earlier saves preserve total completions and assign each previously seen job one run because per-job counts are unavailable. Keep stable catalog IDs for 22 job types, eight homes, 40 furnishing slots, 24 home upgrades, four businesses, 13 vehicle unlocks and milestone wearables. Shared jobs use the lowest participating rank for difficulty. Each player earns a five-coin bonus per level above one. The initial harbor has 5,614 active pieces and 64 optional fixtures. Inactive furniture must stay hidden, undamaged and outside the physics world until purchased. `career-test.cjs` covers purchase, recovery, recall, migration and rewards.
 
 ### Island simulation and dedicated games
 
@@ -107,7 +112,7 @@ Run `node islands-test.cjs` for travel, sleeping freight, conveyor, shutter, lif
 
 Fixed steps advance attractions before physics and align riders after physics. Clear seat masks on jump, breakage, departure, restart and map changes. Reapply the water pass only for submerged cameras, then restore surface, sky and fog. Scenery batches must preserve per-piece damage state across shadow updates and both halves of a split view. Run `node district-render-test.cjs` after changing materials, visibility, camera passes or batching.
 
-Use `node wrestling-test.cjs` for limb targeting, hip toss, body slam, tackle and secondary knockdown. `node local-games-test.cjs` covers the eight dedicated competitions, results, previews, bots and teardown. Survival can have four humans plus four enemies. AI actors have separate collision bits and never own a camera or collect a saved reward. Keep ordinary arena scoring and modifiers isolated from local game rules.
+Use `node wrestling-test.cjs` for limb targeting, hip toss, body slam, tackle and secondary knockdown. `node local-games-test.cjs` covers the original eight competitions and the 16-game picker, results, previews, bots and teardown. Survival can have four humans plus four enemies. AI actors have separate collision bits and never own a camera or collect a saved reward. Keep ordinary arena scoring and modifiers isolated from local game rules.
 
 ## How it fits together
 
@@ -170,7 +175,7 @@ Normal control drives an upright core with hand and foot proxies. During limp si
 4. For rollback, revert the game change in Git, rebuild and publish the verified previous build. Keep GitHub and Sites aligned.
 
 ## Known limits
-Local multiplayer only. Looks, coins, rank, houses, furniture, vehicle unlocks and settings are local. World damage, vehicle positions, sessions and ongoing contracts reset. There are no accounts or netcode. Pedestrians follow routes and have no collision bodies. Touch controls serve one person. Physical controllers and phones need device validation. The pier uses flat surfaces and scripted mantling. Decorative scenery without physics bodies does not block attacks. Close quarters may cause clipping, grab jitter or recovery pops. The rig inherits animated limb directions, with capped rotation and simplified get-up poses. No real-device frame budget has been established.
+Local multiplayer only. Looks, coins, rank, houses, furniture, vehicle unlocks and settings are local. The browser persists shared structural damage. Rebuild and restart clear that damage. Vehicle positions, sessions and ongoing contracts reset. There are no accounts or netcode. Pedestrians follow routes and have no collision bodies. Touch controls serve one person. Physical controllers and phones need device validation. The pier uses flat surfaces and scripted mantling. Decorative scenery without physics bodies does not block attacks. Close quarters may cause clipping, grab jitter or recovery pops. The rig inherits animated limb directions, with capped rotation and simplified get-up poses. No real-device frame budget has been established.
 
 ## Audio pipeline
 
@@ -247,3 +252,9 @@ Version 4 player saves hold per-slot business interests and vehicle tuning and a
 ### Phase 5 · Sixteen local games
 
 courts.js registers eight additional lazy venues from island-games.js, motor-games.js, tug-dodge.js and monster-games.js. Each supplies its rules, scene setup and controls to local-games.js. CPU seats fill the giant matchup. Zombie survival uses the four extra collision layers. The local picker sets role, time and CPU choices according to the game. Timers, hit points and scoring thresholds are balance choices.
+
+### Phase 6 · Character, scenery and controller polish
+
+gait.js blends between the drawn pose and the physics rig on fixed ticks. It keeps existing attack, recovery and guard timings. interiors.js attaches themed displays, floor designs and artwork to the existing breakable surfaces in five shops, cottages, villas and two apartments. daylight.js moves the light and shadow camera, animates rain on the GPU and uses one shadow map. Above a 42 m group span the map follows P1 to preserve nearby detail. district-render.js reduces detail for distant meshes. game.js updates scene transforms once for all open-world views.
+
+pad-menu.js provides the name keyboard and directional repeat. Hold a direction for 410 ms to repeat, then 126 ms for subsequent steps. Samples count for at most 90 ms to handle dropped frames. Confirm and buy never auto-repeat. menu.js preserves nested navigation and adds bumper shortcuts. The browser’s own file picker still handles save imports.

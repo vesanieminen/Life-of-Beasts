@@ -133,6 +133,25 @@ body.competition[data-mode=touch] footer{display:flex}
 <style>
 :root{--ink:#143354;--paper:#fffaf0;--yellow:#ffcf37}
 body{color:var(--ink)}
+#padGuide{position:fixed;z-index:60;pointer-events:none;bottom:5px;left:50%;transform:translateX(-50%);white-space:pre;font-size:13px;border-radius:20px;background:#102e4aeb;color:white;padding:5px 16px}
+#letterPad{border:3px solid #163651;background:#fffdf6;color:#163651;padding:17px;width:min(486px,96vw);border-radius:24px;box-shadow:0 6px #163651}
+#letterPad::backdrop{background:#102e4ab0;backdrop-filter:blur(4px)}
+#letterPad output{display:block;color:white;background:#163651;padding:10px 14px;font-size:22px;border-radius:13px;margin:0 0 15px;overflow:hidden}
+#letterPad div{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+#letterPad button{padding:0;background:#d6e8f4;border-radius:11px;font-size:16px;height:40px}
+#letterPad button:nth-last-child(-n+4){background:#91edd2;font-size:13px}
+#letterPad button.padFocus,#letterPad button:hover{background:#ffcf47}
+#letterPad p{display:block;text-align:center;margin:15px 0 0}
+aside .padFocus:is(input,select),#letterPad .padFocus,aside article button.padFocus{outline:3px solid #1978a4;outline-offset:1px}
+@media(max-height:650px),(max-width:530px){#padGuide{display:none!important}}
+@media(max-height:460px),(max-width:430px){
+ #letterPad{padding:10px}
+ #letterPad output{font-size:17px;padding:6px;margin-bottom:8px}
+ #letterPad div{gap:5px}
+ #letterPad button{height:clamp(25px,10dvh,36px);font-size:14px}
+ #letterPad button:nth-last-child(-n+4){font-size:10px}
+ #letterPad p{font-size:12px;margin:9px 0 0}
+}
 button:focus-visible,select:focus-visible,input:focus-visible,button.padFocus{outline:4px solid #fff;outline-offset:4px;box-shadow:0 0 0 9px #1769ac}
 .home>:is(header,nav,footer,.badge,#points,#hint,#result,#touch,#job,canvas:not(#game)),.home:before,.home:after{display:none!important}
 #home{position:fixed;inset:0;z-index:3;--unit:min(1vw,1.66vh,16px)}
@@ -816,10 +835,12 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
   Press Start on each gamepad to join. Hold View to leave. Press 2 for a second keyboard player. Use arrows, comma / period to turn the camera, right Shift to toggle running, Enter to jump, J / L to grip, K to throw, M to fall, U / O to punch and P / Y to kick or shove.
   <h3>Wrestling</h3>
   Run toward a rival and Shove to tackle. On a downed rival, use the left grip for a hand or head and the right grip for a foot. Shove while holding one grip to hip toss. Hold both to lift, then tap Fall to slam or Shove to launch.
+  <h3>Controller menus</h3>
+  Use the left stick or D-pad to move. Hold to repeat. Left and right change a setting. A selects and B goes back. Use LB or RB to change My Bay tabs or switch between Battle rules and Local games. Press Y to start from setup. In Player saves press A on your name to type, X to erase and Y to save.
   <h3>Local games</h3>
   Open Battle Mode → Local games. Use T, K, gamepad X or the action button to shoot in football and basketball, bowl or boost a kart. Steer the kart through the gates and Jump to brake. In bowling, line up the arrow before rolling.
   <br><br>In Capture the flag, bring the other flag to your ring. In Hide &amp; seek, tag by touch. Team up against three waves in Co-op survival or break targets for points in Demolition.
-  <br><br>Race downhill in Shopping carts. Hop over crates. In Demolition derby, ram the sides of cars. Jump brakes in both. In King of the hill, hold the moving crown alone for 15 seconds. In Floor is lava, reach blue stones before the wave.
+  <br><br>Race downhill in Shopping carts. Hop over crates. In Demolition derby, ram the sides of cars. Use Jump to brake in either game. In King of the hill, hold the moving crown alone for 15 seconds. In Floor is lava, reach blue stones before the wave.
   <br><br>In Tug of war, pull once per green beat. In Dodgeball, run over a ball to pick it up. Throw with the action button or catch just before impact with empty hands.
   <br><br>In Giant vs three, stomp as the giant or jump the shockwave as a hunter. In Zombie survival, flash to repel the horde. Get first aid to recover or revive a teammate. Stay alive until sunrise.
   <h3>Toy weapons &amp; Battle Mode</h3>

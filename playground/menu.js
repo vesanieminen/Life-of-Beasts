@@ -1,3 +1,4 @@
+import {directions,namePad} from './pad-menu.js'
 import {heistMenu} from './heists.js'
 import {eventMenu} from './dispatch.js'
 import {travelMenu} from './travel.js'
@@ -7,7 +8,19 @@ export function makeMenu({announce,getBay,getPlayers,career,renderer,wardrobe,tr
  const home=$('home'),panel=document.querySelector('aside'),setup=$('setup')
  const article=panel.querySelector('article')
  let screen='',parent='',dirty=true,focus=null,shopper=null
- const axes=new Map()
+ const arrows=directions(),letters=namePad(select)
+ const guide=document.createElement('div')
+ guide.id='padGuide';guide.hidden=true;document.body.append(guide)
+ const hideGuide=()=>{guide.hidden=true;focus?.classList.remove('padFocus')}
+ document.addEventListener('pointerdown',hideGuide,true)
+ document.addEventListener('keydown',hideGuide,true)
+ const trail=new Map()
+ function guideText(){
+   if(setup.open)return 'LB / RB  ·  Switch games      Y  ·  Start      B  ·  Back'
+   if(screen==='My Bay')return 'LB / RB  ·  Tabs      A  ·  Choose      B  ·  Back'
+   if(screen==='Controls')return '↑ ↓  ·  Scroll      B  ·  Back'
+   return '↑ ↓  ·  Move      ← →  ·  Change      A  ·  Choose      B  ·  Back'
+ }
  const atHome=()=>!home.hidden
  const open=()=>atHome()||!!screen||setup.open
  const scope=()=>setup.open?setup:screen?panel:home
@@ -16,13 +29,24 @@ export function makeMenu({announce,getBay,getPlayers,career,renderer,wardrobe,tr
    focus=el
    if(!el)return document.activeElement?.blur()
    el.focus({preventScroll:true})
-   if(pad)el.classList.add('padFocus')
+   if(pad){
+     el.classList.add('padFocus')
+     const host=setup.open?setup:document.body
+     if(guide.parentNode!==host)host.append(guide)
+     guide.hidden=letters.open||!open()
+     const text=guideText()
+     if(guide.textContent!==text)guide.textContent=text
+   }
    el.scrollIntoView({block:'nearest'})
  }
  function options(){
    return [...scope().querySelectorAll('button,input,select')].filter(e=>!e.disabled&&e.getClientRects().length)
  }
  function show(name,previous='',buyer=null,slot){
+   if(letters.open)letters.close()
+   if(!previous&&name&&parent===name)previous=trail.get(name)||''
+   if(previous&&previous===screen)trail.set(previous,parent)
+   if(!name){trail.clear();guide.hidden=true}
    keyboard.close();saves.close()
    shopper=buyer
    parent=previous;screen=name
@@ -68,7 +92,7 @@ export function makeMenu({announce,getBay,getPlayers,career,renderer,wardrobe,tr
  function back(){
    if(keyboard.back()||saves.back())return
    if(setup.open){setup.close();pause(false);return}
-   if(screen)show(parent)
+   if(screen)show(parent,trail.get(parent)||'')
  }
  function start(mode){
    if(setup.open)setup.close()
@@ -82,7 +106,7 @@ export function makeMenu({announce,getBay,getPlayers,career,renderer,wardrobe,tr
  }
  function matches(){
    pause(true);setup.showModal();previewArena()
-   select($('level'))
+   select($('sportOptions').hidden?$('level'):$('sport'))
  }
  $('playMatch').onclick=$('match').onclick=matches
  setup.oncancel=e=>{e.preventDefault();back()}
@@ -168,7 +192,7 @@ export function makeMenu({announce,getBay,getPlayers,career,renderer,wardrobe,tr
    if(shopper&&el?.parentElement===$('merch')&&!$('checkout').disabled)select($('checkout'),pad)
  }
  function key(e){
-   if(e.target?.id==='profileName')return true
+   if(letters.open||e.target?.id==='profileName')return true
    if(!open())return false
    const k=e.code
    if(k==='Digit2'&&atHome()&&(!screen||screen==='Local players')&&!setup.open){
@@ -190,30 +214,50 @@ export function makeMenu({announce,getBay,getPlayers,career,renderer,wardrobe,tr
    }else return true
    e.preventDefault();return true
  }
- function pad(i,buttons,prev,sticks){
+ function pad(i,buttons,prev,sticks,now=performance.now()){
    const pressed=n=>buttons[n]&&!prev[n]
-   const y=Math.abs(sticks[1])>.55?Math.sign(sticks[1]):0
-   const x=Math.abs(sticks[0])>.55?Math.sign(sticks[0]):0
-   const old=axes.get(i)||{}
-   axes.set(i,{x,y})
-   if(pressed(1)||pressed(9)&&screen==='Paused'||pressed(12)&&screen==='Harbor map'){back();return}
-   const dy=pressed(12)?-1:pressed(13)?1:y!==old.y?y:0
-   const dx=pressed(14)?-1:pressed(15)?1:x!==old.x?x:0
-   if(dy)navigate(dy,true)
-   const el=options().find(e=>e===document.activeElement)||options()[0]
+   const [dx,dy]=arrows(i,buttons,sticks,now,prev)
+   if(letters.open){letters.pad(pressed,dx,dy);return}
+   // Do not inspect layout every rendered frame while the controller rests.
+   if(!dx&&!dy&&![0,1,3,4,5,9].some(pressed))return
+   function highlight(){
+     if(!open()){guide.hidden=true;return}
+     const list=options()
+     if(list.includes(document.activeElement))select(document.activeElement,true)
+     else if(!atHome()||screen||setup.open)select(list[0],true)
+   }
+   if(pressed(1)||pressed(9)&&screen==='Paused'){back();highlight();return}
+   if(setup.open&&pressed(3)){$('begin').click();return}
+   const tab=pressed(4)?-1:pressed(5)?1:0
+   if(tab&&setup.open){$('localGames').click();highlight();return}
+   if(tab&&screen==='My Bay'){
+     const list=[...$('careerTabs').children],index=list.findIndex(b=>b.getAttribute('aria-pressed')==='true')
+     const b=list[(index+list.length+tab)%list.length]
+     b.click();select(b,true);return
+   }
+   if(dy){navigate(dy,true);return}
+   const list=options(),el=list.includes(document.activeElement)?document.activeElement:list[0]
    if(!el)return
    if(dx){
-     if((shopper||screen==='Wardrobe')&&wardrobe.step(el,dx))return
+     if((shopper||screen==='Wardrobe')&&wardrobe.step(el,dx)){highlight();return}
      if(el.tagName==='SELECT'){
-       el.selectedIndex=(el.selectedIndex+el.length+dx)%el.length
+       for(let j=0;j<el.length;j++){
+         el.selectedIndex=(el.selectedIndex+el.length+dx)%el.length
+         if(!el.selectedOptions[0].disabled)break
+       }
        el.dispatchEvent(new Event('change'))
-     }
-     else if(el.type==='range'){el.value=+el.value+dx*10;el.dispatchEvent(new Event('input'))}
-     else navigate(dx,true)
+       select(el,true)
+     }else if(el.type==='range'){
+       const unit=el.step?Number(el.step):5
+       el.value=Number(el.value)+dx*unit;el.dispatchEvent(new Event('input'))
+       select(el,true)
+     }else navigate(dx,true)
+     return
    }
    if(pressed(0)){
+     if(el===$('profileName'))return letters.start()
      if(el.tagName==='SELECT'||el.type==='range')navigate(1,true)
-     else activate(el,true)
+     else{activate(el,true);highlight()}
    }
  }
  const heists=heistMenu({getBay,getPlayers,show,announce})

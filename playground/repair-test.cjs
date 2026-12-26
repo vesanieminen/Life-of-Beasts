@@ -70,6 +70,12 @@ const fs=require('fs'),{chromium}=require('playwright')
      stand(a,0,5);a.turnWith(a,-Math.PI/2-a.face)
      collect(lamps[0]);repair.pose(players,0)
      check(use(a)&&left.hp&&!right.hp,'face a specific gap')
+     const damagedCount=world.bodies.length
+     freePlay();freePlay(-1)
+     check(left.hp&&!right.hp&&!lamps[0].hp&&damagedCount<count&&world.bodies.length===damagedCount,'mode switch retains only existing gaps')
+     check(!repair.prompt(a)&&!recycle.stock&&!recycle.coins,'mode switch clears repair previews and scrap')
+     rebuild(true)
+     check(right.hp&&lamps[0].hp&&world.bodies.length===count,'explicit rebuild restores missing bodies')
      freePlay();freePlay(-1)
      check(!repair.prompt(a)&&!recycle.stock&&!recycle.coins&&world.bodies.length===count,'mode switch cleanup')
    }`

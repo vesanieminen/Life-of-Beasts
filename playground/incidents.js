@@ -42,8 +42,21 @@ export function incidents({root,site,solid,block,post,group,egg,wreck}){
    g.visible=true;g.position.copy(part.bodies[0].position)
    fires.set(part,{g,hops,age:0,next:1,wet:0})
  }
+ function spread(part,hops){
+   if(hops<=0)return
+   const v=part.bodies[0].position
+   for(const other of site.pieces){
+     if(!other.hp||other.floor||other===part||other.bodies[0].position.distanceTo(v)>2.24)continue
+     if(other.kind==='fuel drum')wreck.hit(other.bodies[0],2,other.g.position)
+     else ignite(other,hops-1)
+   }
+ }
  function broken(part,point){
+   const f=fires.get(part)
    remove(part)
+   // Breaking burning timber scatters its embers even if shrapnel
+   // breaks it before the first second of the normal fire cycle.
+   if(f?.next===1)spread(part,f.hops)
    if(alerts.length<24)alerts.push(point.clone())
    if(barrels.includes(part))blasts.push({v:part.g.position.clone(),t:.19})
  }
@@ -106,11 +119,7 @@ export function incidents({root,site,solid,block,post,group,egg,wreck}){
      }
      if(f.age<f.next)continue
      scatter(town,v,5)
-     if(f.next===1&&f.hops>0)for(const other of site.pieces){
-       if(!other.hp||other.floor||other===part||other.bodies[0].position.distanceTo(v)>2.24)continue
-       if(other.kind==='fuel drum')wreck.hit(other.bodies[0],2,other.g.position)
-       else ignite(other,f.hops-1)
-     }
+     if(f.next===1)spread(part,f.hops)
      wreck.hit(b,1,v)
      if(++f.next>6)remove(part)
    }

@@ -21,6 +21,7 @@ import {repairs} from './repairs.js'
 import {panels} from './panels.js'
 import {makeFace} from './costumes.js'
 import {architecture} from './architecture.js'
+import {interiors} from './interiors.js'
 import {harborJobs,rotation,difficulty,payRange} from './harbor-jobs.js'
 import {recycling} from './recycling.js'
 import {breakables} from './breakables.js'
@@ -173,6 +174,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
    const part=solid('counter',x,.58,z,2.12,1.16,1.5)
    block(wood,x,.52,z,2.1,1.04,1.46);block(cream,x,1.06,z+.29,2.22,.13,.92)
    block(color,x,.68,z+.74,1.76,.35,.04)
+   decor.till(x,z,color)
    const face=group(root,x,1.65,z-.26)
    const skin=0xffb624
    egg(face,color,0,-.63,0,.4,.47,.33)
@@ -190,6 +192,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
  }
  let houseCount=0
  const trim=architecture({add,cube,block,ball,post})
+ const decor=interiors({block,ball,post,trim})
  function house(x,z,w,d,h,c,roof,name='',open=false){
    const front=z+d/2,back=z-d/2,walls=[],style=houseCount++%3
    function sections(kind,x,y,z,w,h,d,material,hp,base){
@@ -224,12 +227,15 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
      }
      block(roof,x,.49,back,w,.98,.17)
      const panel={'BAY THREADS':'FITTING ROOM',RESCUE:'FIRST AID',MARKET:'FRESH TODAY',GARAGE:'PIT STOP','SURF CLUB':'CATCH A WAVE'}[name]
-     block(cream,x,2.14,back+.44,w*.5,1.4,.12)
-     sign(panel,x,2.14,back+.52,w*.47,roof)
+     decor.shop(name,x,back+.512,w,h,roof)
+     const labelY=name==='BAY THREADS'?2.63:2.14
+     block(cream,x,labelY,back+.44,w*.5,name==='BAY THREADS'?.91:1.4,.12)
+     sign(panel,x,labelY,back+.52,w*.47,roof)
      for(let i=0;i<5;i++)block(roof,x,.19+i*.18,back+.44,w-.8,.14,.12)
-     for(const s of [-1,1])block(cream,x+s*w*.31,2,back+.5,.25,h-.08,.21)
+     for(const s of [-1,1])block(cream,x+s*w*.26,1.52,back+.48,.114,3.04,.21)
    }else{
-     trim.inside(x,2.14,back+.43,roof)
+     const home=estate.cottages.find(q=>q.x===x&&q.z===z)
+     decor.home(x,back,w,roof,home?.id,houseCount%4)
      block(cream,x,.49,back+.44,w-.6,.89,.12)
      solid('sofa',x, .59,back+1.03,2.46,1.18,.92,'wood',4)
      trim.sofa(x,back+1.03,roof)
@@ -260,6 +266,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
        wall(a,front-.2,1.81,.4)
        trim.shopWall(name,a,front,h,roof,s)
      }else{
+       decor.windows(x+s*w*.5,z,d,s,roof)
        for(const end of [-1,1])block(cream,x+s*w*.5,h*.5,z+end*(d/2-.14),.25,h,.32)
        for(let y=1.84;y<h-1;y+=3)for(let k=-1;k<=1;k++){
          block(cream,x+s*(w/2+.03),y,z+k*d*.29,.14,1.92,1.65)
@@ -306,12 +313,14 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
      block(cream,x,.046,z+.53,2.72,.012,1.83)
      block(c,x,.055,z+.53,2.61,.01,1.7)
    }
+   decor.floor(name,x,z,w,d,roof)
    const top=sections('roof',x,h+.22,z,w+.65,.44,d+.65,'stone',6,false)
    for(const {X,Z,part} of top.cells){
      buildings.push({x:X.center,z:Z.center,w:X.size,d:Z.size,c:roof,part})
      part.supports=walls
      for(const side of walls)site.support(part,side)
    }
+   decor.ceiling(name,x,z,w,d,h,roof)
    block(cream,x,h,z,w+.78,.3,d+.78)
    block(roof,x,h+.29,z,w+.68,.3,d+.68)
    if(!name){

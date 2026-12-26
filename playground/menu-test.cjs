@@ -146,6 +146,7 @@ const {chromium}=require('playwright')
      },[i,pressed])
    }
    await click('homeWardrobe')
+   assert.equal(await item('costume'),'Plain')
    await button(15,true);await button(15,false)
    assert.equal(await item('costume'),'Classic')
    await button(1,true);await button(1,false)

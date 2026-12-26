@@ -86,17 +86,52 @@ function plain(m){
  return m.castShadow&&m.receiveShadow&&a.isMeshStandardMaterial&&!a.map&&!a.transparent&&
    a.visible&&!a.vertexColors&&!a.emissive.r&&!a.emissive.g&&!a.emissive.b&&a.roughness===1&&a.metalness===0&&a.side===T.FrontSide
 }
+// Merged vehicle and resident shells contain thousands of tiny bevels.
+// Beyond 24 m collapse vertices in the same 7 cm cell, retaining each
+// color boundary. Only the index changes, so paint edits reach both levels.
+function coarseShell(geo){
+ const {position:p,color:c}=geo.attributes
+ const cells=new Map(),index=[]
+ let previous=-1
+ for(let i=0;i<p.count;i++){
+   const tint=c.getX(i)+c.getY(i)*257+c.getZ(i)*65537
+   if(tint!==previous){cells.clear();previous=tint}
+   const key=Math.round(p.getX(i)*14)*1048576+Math.round(p.getY(i)*14)*1024+Math.round(p.getZ(i)*14)
+   if(!cells.has(key))cells.set(key,i)
+   index.push(cells.get(key))
+ }
+ let count=0
+ for(let i=0;i<index.length;i+=3){
+   const a=index[i],b=index[i+1],c=index[i+2]
+   if(a!==b&&a!==c&&b!==c){index[count++]=a;index[count++]=b;index[count++]=c}
+ }
+ index.length=count
+ const coarse=new T.BufferGeometry()
+ for(const [name,attr] of Object.entries(geo.attributes))coarse.setAttribute(name,attr)
+ coarse.setIndex(index);coarse.boundingSphere=geo.boundingSphere
+ return coarse
+}
 export function renderDistricts(scene,root,scenery){
  const sun=scene.children.find(m=>m.isDirectionalLight&&m.castShadow)
  const view=new T.Frustum(),pv=new T.Matrix4(),sphere=new T.Sphere(),matrix=new T.Matrix4()
  const shapes=new Map(),restored=[]
- const candidates=[]
- let boxes=0,balls=0
+ const candidates=[],simplified=new Map(),changed=[]
+ const bulb=new T.SphereGeometry(1,8,6)
+ let boxes=0,balls=0,poles=0
  root.traverse(m=>{
    if(!m.isMesh||m.isInstancedMesh||m.children.length||!m.frustumCulled)return
    candidates.push(m)
-   if(!plain(m))return
-   const geo=m.geometry,{width,height,depth,radius}=geo.parameters||{}
+   const geo=m.geometry,{width,height,depth,radius,radiusTop,radiusBottom}=geo.parameters||{}
+   if(!geo.index&&m.material.vertexColors&&geo.attributes.color&&geo.attributes.position.count>420)
+     simplified.set(geo,coarseShell(geo))
+   if(!plain(m)){
+     if(geo.type==='SphereGeometry'&&radius===1)simplified.set(geo,bulb)
+     return
+   }
+   if(geo.type==='CylinderGeometry'&&radiusTop===radiusBottom&&geo.parameters.radialSegments===32){
+     shapes.set(m,{pole:true,scale:new T.Vector3(radiusTop,height,radiusTop)})
+     poles++
+   }
    if(geo.type==='BoxGeometry'||geo.type==='RoundedBoxGeometry'){
      shapes.set(m,{scale:new T.Vector3(width,height,depth),rounded:geo.type==='RoundedBoxGeometry'})
      boxes++
@@ -107,6 +142,7 @@ export function renderDistricts(scene,root,scenery){
    }
  })
  const box=batch(root,new T.BoxGeometry(),boxes)
+ const pole=batch(root,new T.CylinderGeometry(1,1,1,20),poles)
  const round=batch(root,new T.SphereGeometry(1,24,16),balls)
  const distant=batch(root,new T.SphereGeometry(1,10,7),balls)
  let second=false
@@ -131,7 +167,7 @@ export function renderDistricts(scene,root,scenery){
    }
    second=!second
    for(const pack of scenery)pack(view,shadow,second)
-   box.count=round.count=distant.count=0
+   box.count=round.count=distant.count=pole.count=0
    for(const m of candidates){
      if(!m.visible||!m.material.fog)continue
      let parent=m.parent
@@ -139,12 +175,18 @@ export function renderDistricts(scene,root,scenery){
      if(parent!==root)continue
      if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere()
      sphere.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld)
-     if(view.intersectsSphere(sphere)||m.castShadow&&shadow?.intersectsSphere(sphere)){
+     const d=sphere.center.distanceToSquared(camera.position),r=sphere.radius*sphere.radius
+     if((view.intersectsSphere(sphere)||m.castShadow&&shadow?.intersectsSphere(sphere))&&
+        (d<19*19||d<r*34000)){
        const shape=shapes.get(m)
-       if(!shape||!plain(m))continue
-       const far=sphere.center.distanceToSquared(camera.position)>Math.max(28*28,sphere.radius*sphere.radius*2000)
+       if(!shape||!plain(m)){
+         const lod=simplified.get(m.geometry)
+         if(lod&&d>24*24){changed.push([m,m.geometry]);m.geometry=lod}
+         continue
+       }
+       const far=d>Math.max(16*16,r*1180)
        if(shape.rounded&&!far)continue
-       const draw=shape.ball?(far?distant:round):box
+       const draw=shape.pole?pole:shape.ball?(far?distant:round):box
        matrix.copy(m.matrixWorld)
        if(shape.scale)matrix.scale(shape.scale)
        draw.setMatrixAt(draw.count,matrix)
@@ -152,11 +194,12 @@ export function renderDistricts(scene,root,scenery){
      }
      m.visible=false;restored.push(m)
    }
-   for(const mesh of [box,round,distant]){upload(mesh);mesh.select(second)}
+   for(const mesh of [box,round,distant,pole]){upload(mesh);mesh.select(second)}
  }
  scene.onAfterRender=function(renderer,scene,camera){
    for(const m of restored)m.visible=true
-   restored.length=0
+   for(const [m,geo] of changed)m.geometry=geo
+   restored.length=changed.length=0
    after.call(this,renderer,scene,camera)
  }
 }

@@ -1,0 +1,47 @@
+require('./browser-scenarios.cjs')(`
+ $('explore').click()
+ renderer.setPixelRatio(.4)
+ const assertWorld=(v,m)=>{if(!v)throw Error(m)}
+ window.gameScenarios={
+   lighting(){
+     const p=players[0]
+     p.spawn({x:72,z:2,h:0})
+     sky.update(bay,'noon','clear',players)
+     assertWorld(sun.target.position.distanceTo(p.pos)<.5,'follow a player beyond town')
+     const direction=sun.position.clone().sub(sun.target.position)
+     sky.update(bay,'sunset','clear',players)
+     assertWorld(direction.angleTo(sun.position.clone().sub(sun.target.position))>.5,'sun path')
+     sky.update(bay,'night','rain',players)
+     const rain=scene.children.find(o=>o.isLineSegments&&o.geometry.attributes.position?.count>20000)
+     assertWorld(rain?.visible,'rain covers expanded districts')
+     const a=rain.geometry.attributes.position
+     const v=a.version
+     assertWorld(a.array.some(x=>x>90)&&a.array.some(x=>x< -90),'eastern rain')
+     camera.position.set(72,4,10);camera.lookAt(p.pos.x,p.pos.y,p.pos.z)
+     const shaderErrors=[]
+     renderer.debug.onShaderError=(gl,program)=>shaderErrors.push(gl.getProgramInfoLog(program))
+     sky.center(camera);renderer.render(scene,camera)
+     assertWorld(!shaderErrors.length,'weather shader '+shaderErrors.join(' / '))
+     tick();sky.update(bay,'night','rain',players)
+     assertWorld(a.version===v,'static rain buffer')
+     camera.position.y=-3;sky.center(camera)
+     assertWorld(!rain.visible,'dry underwater view')
+     camera.position.y=3;sky.center(camera)
+     assertWorld(rain.visible,'next viewport restores rain')
+     sky.update(bay,'noon','clear',players)
+     assertWorld(!rain.visible&&scene.fog.far===90,'clear weather')
+   },
+   fourViews(){
+     join(null,true);join();join()
+     const update=scene.updateMatrixWorld,draw=renderer.render
+     let passes=0,updates=0
+     scene.updateMatrixWorld=function(...args){updates++;return update.apply(this,args)}
+     renderer.render=function(...args){passes++;return draw.apply(this,args)}
+     frame(0)
+     scene.updateMatrixWorld=update;renderer.render=draw
+     assertWorld(passes===4&&updates===1&&scene.matrixWorldAutoUpdate,'four viewports share one transform pass '+passes+'/'+updates)
+     freePlay();sky.update(null)
+     assertWorld(sun.position.distanceTo(new T.Vector3(-9,17,7))<.01&&sun.target.position.length()===0,'pier lighting reset')
+   }
+ }
+`)

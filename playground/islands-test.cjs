@@ -131,6 +131,17 @@ require('./browser-scenarios.cjs')(`
      check(!a.swim&&a.pos.z> -56&&a.pos.y>0,'reach shore '+a.pos)
      leave(b)
    },
+   embers(){
+     start()
+     const [first,second,third]=bay.site.pieces.filter(p=>p.kind==='packing pallet')
+     trouble.ignite(first,1)
+     wreck.hit(first.bodies[0],first.max,first.g.position)
+     advance(2)
+     check(!trouble.fires.has(first)&&trouble.fires.has(second),'burning splinters spread to the next stack')
+     wreck.hit(second.bodies[0],second.max,second.g.position)
+     advance(2)
+     check(!trouble.fires.has(third),'burning splinters respect the spread limit')
+   },
    chain(){
      start()
      const first=trouble.barrels[0]

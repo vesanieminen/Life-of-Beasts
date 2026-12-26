@@ -9,11 +9,13 @@ From playground, run npm ci, npm test and npm run build with Node 22 or later. S
 
 Choose a mode with a click, a tap, the arrow keys and Enter, or the gamepad D-pad and A. Open **Local players** at the bottom of the title screen to check the roster or add an arrow-key player. Use Esc or Start to pause, resume, open controls or settings, or return to the title. Camera speed, shadows, harbor lighting, weather and sound settings persist when browser storage is available.
 
+On a controller, move through menus with the left stick or D-pad. Hold a direction to repeat. Change a value with left or right, select with **A** and go back with **B**. Press **LB / RB** to move between My Bay tabs or switch between arena battles and local games. Press **Y** to start a match from setup.
+
 **Settings → Keyboard controls** lets both keyboard players choose their keys. Choose an action and press the new key. Reusing one of your own keys swaps the actions. The other player’s keys are protected. Esc, Tab, H, R and 2 stay reserved. You can reset either layout or both. The controls below are the defaults.
 
 ### Wardrobe
 
-Name a local slot in **Settings → Player saves → Save name**. In Wardrobe, pick Classic, Bean, Plump, Brawny or Chibi and choose the default body paint or one of twelve colors. Each P1–P4 slot keeps its own name, build, colors, money and purchases. The shape and color choices are cosmetic.
+Name a local slot in **Settings → Player saves → Save name**. On a controller, press **A** on the name field for the on-screen keyboard. Use **X** to erase, **Y** to save and **B** to cancel. In Wardrobe, pick Classic, Bean, Plump, Brawny or Chibi and choose the default body paint or one of twelve colors. Each P1–P4 slot keeps its own name, build, colors, money and purchases. The shape and color choices are cosmetic.
 
 Players start as plain toys. Open **Wardrobe** on the title screen (the shirt icon on phones) or in the pause menu. Pick **P1–P4**, even before that player joins. Use the arrows on a row or press left and right on the keyboard or D-pad. **Done** returns to the previous menu.
 
@@ -25,7 +27,7 @@ Looks apply immediately in all three modes. Each player's look saves in this bro
 
 Explore the waterfront, walk through the market and rescue station, bounce onto roofs and cross the northern bridge to the lighthouse. Find 15 gold stars together. On the south shore, a ferry runs between the east and west docks. Walk aboard from either side. It waits five seconds at each stop and carries loose cargo.
 
-The harbor goes from noon through sunset, moonlight and sunrise in eight minutes of play. Windows and streetlights glow after dusk. **Settings → Harbor light** lets you hold a favorite time of day. **Harbor weather** lets you choose changing skies, clear weather or showers. Weather has no effect on handling.
+The harbor goes from noon through sunset, moonlight and sunrise in eight minutes of play. Windows and streetlights glow after dusk. **Settings → Harbor light** lets you hold a favorite time of day. **Harbor weather** lets you choose changing skies, clear weather or showers. Showers leave handling unchanged. During a squall, gusts can blow you sideways on the waterfront.
 
 Use **F** on the main keyboard, **N** on the arrow keyboard, **D-pad down** or tap the nearby prompt to interact. Open and close cottage doors, hop in a vehicle, work a crane or take a sofa handle. Pedestrians walk the sidewalks and wait to cross. Watch for moving buses and cars, especially near the traffic lights.
 
@@ -70,9 +72,10 @@ Open **Open World → Tab → Contracts**. D-pad up or a tap on the objective op
 
 Open **Pause → My Bay** during play, or **Settings → My Bay** from the title. Choose the correct player slot before buying. The homes, furniture, garage and job levels save with each slot on this browser.
 
-- **Homes** sells Lemon Cove, Mint Lodge, Rose House and Honey Hill for 100–200 coins. Iris Villa costs 380 and Tide Manor costs 520. Each address can have a garden, an aquarium and a roof pad for direct roof access. Buy a palm, lamp, bed or arcade cabinet for each home. Everyone sees the furniture in the shared world. Use **Go home** to travel to the entrance. An open front door also gives access to My Bay.
-- **Garage** unlocks 13 vehicle types for 40–250 coins across two pages. Pick a licensed vehicle to set its color and choose plain, stripe or rally paint. Call a free vehicle to nearby clear ground. The boat returns to East Dock. You can still try all the public vehicles without buying them.
+- **Homes** sells Lemon Cove, Mint Lodge, Rose House and Honey Hill for 100–200 coins. Iris Villa costs 380 and Tide Manor costs 520. Each address can have a garden, an aquarium and a roof pad for direct roof access. Buy a palm, lamp, bed, arcade cabinet or stereo for each home. Two upper apartments at North Quay cost 85 and 115 coins. Everyone sees the furniture in the shared world. Use **Go home** to travel to the entrance. An open front door also gives access to My Bay.
+- **Garage** unlocks 13 vehicle types for 40–250 coins across two pages. Pick a licensed vehicle to choose paint, finish, power, brakes, handling and armor. Call a free vehicle to nearby clear ground. The boat returns to East Dock. You can still try all the public vehicles without buying them.
 - **Jobs** tracks each of the 22 types separately. Levels 2–5 start after 3, 7, 12 and 20 completions. Each promotion adds five coins per completion. Shared jobs use the least experienced participant's difficulty. Payouts follow individual levels.
+- **Shops** lets you buy businesses for income. Check the countdown, repair damaged trading premises and collect automatically each minute of active play.
 - **Rewards** unlocks Comet boots at five unique stars, the Star wand at ten and the Starbound outfit at fifteen. Reach level 3 in any job to unlock Dragon. Mix these pieces in Wardrobe. The Achievements page adds a Victory cap for three battle wins, a Golden wrench for five repairs, a Festival kite for completing twelve job types and a Jelly hood for all six hidden pearls.
 
 ### Vehicles
@@ -105,9 +108,9 @@ From the starting promenade, go diagonally forward and right. Look for the purpl
 
 ### Trophies and backups
 
-Open **Trophies** from the title medal or the pause menu. Select a slot to see medals, 15 star locations, six pearl clues and 22 kinds of work. Shared job completions and star finds count for everyone playing at that moment. Repairs, taxi rides, purchases, driving and match wins count for the player who earned them. The world repopulates on a fresh start. Your collection keeps each unique star.
+Open **Trophies** from the title medal or the pause menu. Select a slot to see medals, 15 star locations, six pearl clues and 22 kinds of work. Shared job completions and star finds count for everyone playing at that moment. Repairs, taxi rides, purchases, driving and match wins count for the player who earned them. Stars and live events reset on a fresh start. Structural damage persists until the crew repairs it or you rebuild. Your collection keeps each unique star.
 
-**Settings → Player saves** lets you back up a slot as a JSON file for another browser or a downloaded build. Export the current slot before moving. In the destination browser, select the receiving slot, import the file and review both summaries. **Replace** overwrites that one slot, including purchases. **Cancel** leaves it unchanged. The file contains player progress, name, appearance, property, vehicle unlocks, paint and clothes. Version 3 accepts backups from versions 1 and 2. Older backups retain lifetime totals and give one completion for each known job because those files only tracked which kinds you had finished. It excludes the current map, match, control bindings and browser settings.
+**Settings → Player saves** lets you back up a slot as a JSON file for another browser or a downloaded build. Export the current slot before moving. In the destination browser, select the receiving slot, import the file and review both summaries. **Replace** overwrites that one slot, including purchases. **Cancel** leaves it unchanged. The file contains player progress, name, appearance, property, vehicle unlocks and upgrades, businesses, paint and clothes. Version 4 accepts backups from versions 1, 2 and 3. Older backups retain lifetime totals and give one completion for each known job because those files only tracked which kinds you had finished. It excludes the current map, match, control bindings and browser settings.
 
 ### Rotating harbor jobs
 
@@ -139,7 +142,7 @@ In **Open World** and **Practice Pier**, punch a target, throw something heavy o
 
 **Repair a section** by facing a crack or a gap with one green nut in the shared bin. The spanner and outline show the target. Mint means ready. Amber means you need scrap, a support underneath or a clear space. Press **F**, **N**, **D-pad down** or tap the repair prompt. Fixing costs one shared scrap and gives no coins. Restore the ground first if a fixture has lost its support.
 
-Choose **Pause → Rebuild area · Keep score** to restore the scenery, restock the pads and bring everyone back to the start empty-handed. The team keeps its completed job steps, collected scrap, coins, stars, delivery stop and hoop score. Refill water packs and pick up any unreturned ducklings again after a rebuild. The parcel returns to its current pickup. **R** restarts the session and keeps your saved wallet and wardrobe.
+Choose **Pause → Rebuild area · Keep score** to restore the scenery, restock the pads and bring everyone back to the start empty-handed. The team keeps its completed job steps, collected scrap, coins, stars, delivery stop and hoop score. Refill water packs and pick up any unreturned ducklings again after a rebuild. The parcel returns to its current pickup. **R** restarts the session, clears shared damage and keeps all player purchases.
 
 ### Movement and Practice Pier
 
@@ -237,6 +240,14 @@ Select **Battle Mode → Local games** to pick a game, CPU skill and time. One t
 | Hide & seek | Hiders get eight seconds to scatter. The seeker tags by touch before time expires. |
 | Co-op survival | Beat three waves together. Push enemies into the sea or hit them three times. Surviving teammates bring everyone back for the next wave. |
 | Demolition | Land the last hit to score. Crates are worth one point, blue safes two and gold vaults four. |
+| Shopping carts | Steer down the hill. Hop over crates and cross the green strips for speed. |
+| Demolition derby | Ram the sides of other cars and avoid orbiting bumpers. Keep the most armor. |
+| King of the hill | Stand alone in the gold ring for 15 seconds total. The ring moves every nine seconds. |
+| Floor is lava | Run to blue stones or jump clear during eruptions. Each player gets three lives. |
+| Tug of war | Tap when the ring turns green. Pull the other team off the pier twice. |
+| Dodgeball | Pick up a ball, throw or time a catch with empty hands. First team to five wins. |
+| Giant vs three | Choose the giant. Stomp or jump the shockwave. Hunters must beat the giant before time expires. |
+| Zombie survival | Survive until dawn together. Use Flash to repel zombies and the green cross to heal or revive. |
 
 ### Arena battles
 
@@ -325,4 +336,8 @@ Open **My Bay**. Furnish Reef Flat or Dusk Loft above the North Quay arcade. In 
 
 ### Sixteen local games
 
-From **Battle Mode → Local games**, choose any of 16 games. The action button is T, K or controller X. Hop crates in Shopping carts. Ram broadside in Demolition derby. Jump brakes in both. Hold the golden hill alone for 15 seconds or survive the lava on blue stones. In Tug of war pull on green. In Dodgeball use the same action to throw and catch. In Giant vs three, stomp as the giant or jump the shockwave as a hunter. In Zombie survival, flash to repel zombies and use first aid to recover or revive a teammate.
+From **Battle Mode → Local games**, choose any of 16 games. The action button is T, K or controller X. Hop crates in Shopping carts. Ram broadside in Demolition derby. Use Jump to brake in either game. Hold the golden hill alone for 15 seconds or survive the lava on blue stones. In Tug of war pull on green. In Dodgeball use the same action to throw and catch. In Giant vs three, stomp as the giant or jump the shockwave as a hunter. In Zombie survival, flash to repel zombies and use first aid to recover or revive a teammate.
+
+### Character, scenery and controller polish
+
+Try a sunset walk from the garment racks in Bay Threads to the elevated apartments at North Quay. Look for each shop’s own displays and each apartment’s wall art. Change **Settings → Harbor light** to night and **Harbor weather** to rain to see the lights in a downpour. The shadow map follows the group. When players are more than 42 meters apart along either map axis, it follows player one.

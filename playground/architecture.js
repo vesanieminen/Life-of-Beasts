@@ -12,6 +12,9 @@ export function architecture({add,cube,block,ball,post}){
  function slat(c,x,y,z,w,h,d,angle){
    add(cube,c,x,y,z,w,h,d,0,angle)
  }
+ function peak(c,x,y,z,w,h,d){
+   add(gable,c,x,y,z,w,h,d)
+ }
  function wheel(c,x,y,z,r){
    add(ring,c,x,y,z,r,r,r)
  }
@@ -66,6 +69,7 @@ export function architecture({add,cube,block,ball,post}){
    block(color,x,.42,z,2.43,.61,.87)
    block(color,x,.77,z-.29,2.43,.84,.33)
    for(const s of [-1,1]){
+     for(const a of [-1,1])block(wood,x+s*1.019,.098,z+a*.33,.163,.182,.163)
      block(paper,x+s*.48,.74,z+.11,.94,.18,.65)
      block(color,x+s*1.09,.75,z,.29,.45,.93)
      slat(s===1?gold:mint,x+s*.79,.94,z+.06,.4,.4,.22,s*.24)
@@ -186,5 +190,5 @@ export function architecture({add,cube,block,ball,post}){
      ball(0xffdf83,a,h-1.39,front+.54,.16,.23,.16)
    }
  }
- return {windowBox,doorstep,roofline,inside,sofa,shopWall,stock,shopRoof,canopy}
+ return {peak,wheel,slat,windowBox,doorstep,roofline,inside,sofa,shopWall,stock,shopRoof,canopy}
 }

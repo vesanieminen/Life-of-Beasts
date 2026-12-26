@@ -51,10 +51,10 @@ scene.background=new T.Color(0x82d6ff);scene.fog=new T.Fog(0xbdeeff,24,90)
 const ambient=new T.HemisphereLight(0xfffaff,0xffddb4,1.8)
 scene.add(ambient)
 const sun=new T.DirectionalLight(0xfff4dd,2.1)
-const sky=daylight(scene,sun,ambient)
 sun.position.set(-9,17,7);sun.castShadow=true
 Object.assign(sun.shadow.camera,{left:-17,right:17,top:17,bottom:-17,far:60})
 const shadowSize=software?640:matchMedia("(pointer:coarse)").matches?1024:2048;sun.shadow.mapSize.set(shadowSize,shadowSize);sun.shadow.normalBias=.018;scene.add(sun)
+const sky=daylight(scene,sun,ambient)
 const white=0xfff6df,red=0xec3933,blue=0x157da5,teal=0x08b5ae,gold=0xffb514,brown=0x623029
 const sphere=new T.SphereGeometry(1,24,16),cube=new T.BoxGeometry(),mats=new Map()
 function put(parent,obj,x,y,z){parent.add(obj);obj.position.set(x,y,z);return obj}
@@ -304,6 +304,7 @@ function drop(l){
 function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelocity.setZero();b.quaternion.set(0,0,0,1);b.aabbNeedsUpdate=true}
 
  function spawn(start){
+ gait.reset()
  hookView=0
  clearTools(player)
  moves.reset()
@@ -345,7 +346,8 @@ const moves=mobility(player,world,step,noHeadroom)
 const restPose=new C.Quaternion()
 function upright(active){
  if(core.fixedRotation===active)return
-
+ gait.pose(pos,core.quaternion,doll.live,hang,vel.y,player,rising/.44,prone)
+ gait.transfer(pos,core.quaternion,doll.live)
  core.fixedRotation=active;core.updateMassProperties()
  if(active){
    prone=core.quaternion.vmult(V(0,0,1)).y<0
@@ -360,7 +362,7 @@ function upright(active){
    const tip=Math.min(2.4,.85+speed*.22)
    const x=speed>.3?vel.x/speed:Math.sin(face),z=speed>.3?vel.z/speed:Math.cos(face)
    core.angularVelocity.set(z*tip,0,-x*tip)
-   gait.pose(pos,core.quaternion,false,hang,vel.y,player)
+   gait.pose(pos,core.quaternion,false,hang,vel.y,player,0,false,true)
    doll.set(true)
  }
 }
@@ -627,7 +629,7 @@ function finish(){
  if(grounded&&vel.y<1){flip=0;extraJump=false}
  const old=phase
  const deckTravel=aboard?bay.hull.velocity.x*step:0
- phase=gait.advance(Math.hypot(pos.x-px-deckTravel,pos.z-pz),step,grounded&&!limp&&!rising,fall)
+ phase=gait.advance(Math.hypot(pos.x-px-deckTravel,pos.z-pz),step,grounded&&!limp&&!rising,fall,face,rising)
  const pan=player.pan
  if(grounded&&fall< -3.2){
    fxPool.burst({x:pos.x,y:pos.y-.83,z:pos.z},'land',Math.min(1.2,-fall*.12))
@@ -1217,7 +1219,7 @@ function poll(now){
      if(!p&&menu.atHome()&&!paused&&buttons[0]&&!prev[0]&&players[0].controller===null&&!keyboardActive){
        p=players[0];p.controller=i
      }
-     if(!menu.shopper||menu.shopper===p)menu.pad(i,buttons,prev,sticks)
+     if(!menu.shopper||menu.shopper===p)menu.pad(i,buttons,prev,sticks,now)
      if(p)p.syncPad(buttons)
      return
    }
@@ -1351,7 +1353,7 @@ function frame(now){
  acc+=dt
  while(acc>=step){tick();acc-=step}
  bay?.pose(players)
- sky.update(bay,menu.daylight,menu.weather)
+ sky.update(bay,menu.daylight,menu.weather,players)
  for(let {g,b} of activeProps){g.position.copy(b.position);g.quaternion.copy(b.quaternion)}
 
  const actors=fighters()
@@ -1367,6 +1369,10 @@ function frame(now){
  if(useButton.textContent!==label)useButton.textContent=label
  primary.carry(!first.out&&first.canSpin)
  const n=players.length,wide=innerWidth>=innerHeight
+ // All local views render the same pose. Traverse the world once per
+ // frame instead of recomputing every district transform for every player.
+ const shared=!!bay&&n>1
+ if(shared){scene.updateMatrixWorld();scene.matrixWorldAutoUpdate=false}
  renderer.setScissorTest(true)
  renderer.shadowMap.autoUpdate=false
  renderer.shadowMap.needsUpdate=true
@@ -1428,6 +1434,7 @@ function frame(now){
      else if(p.hint)badge.textContent+=' · '+hint(p)
    }
  }
+ if(shared)scene.matrixWorldAutoUpdate=true
  renderer.setScissorTest(false)
  document.body.classList.toggle('multi',n>1)
  document.body.classList.toggle('rows',n>2||n===2&&!wide);document.body.classList.toggle('three',n===3);document.body.classList.toggle('vertical',n===2&&!wide)

@@ -77,13 +77,15 @@ Use these IDs in commits and future tickets. Everything unchecked is proposed wo
 
 - [x] **M2 / M6 Open world.** Connect Harbor Freight, the funfair, airport, building site and countryside with roads and bridges. Add ten travel stops, two new residences, a freight elevator, conveyor, roller door, containers, wheel, coaster, bumper cars, hangars, farm animals and heavy equipment.
 - [x] **M1 / M6 Interaction.** Swim and dive for pearls in the open sea, climb the zip tower, ride the line, pump the rope swing, operate switches and trigger explosive fuel chains. Nearby wood can ignite. Pedestrians flee accidents and the fire hose extinguishes flames.
-- [x] **M5 / M7 East island jobs.** Seven more playable contracts cover compaction, patient transport, demolition, towing, harvesting, air mail and animal rescue. The fleet now has 21 vehicles and the career log tracks 22 job types.
+- [x] **M5 / M7 East island jobs.** Seven more playable contracts cover compaction, patient transport, demolition, towing, harvesting, air mail and animal rescue. The public fleet has 21 vehicles and the career log tracks 22 job types.
 - [x] **Local competitions.** Football, basketball, bowling, kart racing, capture the flag, hide and seek, co-op survival and demolition have dedicated layouts, CPU support and scoring. Keep the 18 regular battle arenas in their existing rotations.
 - [x] **P03 / P04 / P05 Physical play.** Mass affects carried speed and braking. Add one-grip wrist, head or foot drags, hip toss, tackle, slam, knockdowns from flying rivals and two-player handling of heavy freight.
 - [x] **M4 / M8 Local progression.** Name each local slot, pick body shapes and colors, customize vehicle paint, buy bigger homes, add three upgrades, hunt six pearls and unlock four achievement prizes. Preserve version 1 and 2 imports.
 - [x] **P06 Browser optimization.** Cull and batch district geometry per camera, simplify distant shapes, sleep parked vehicles and resting cargo with support checks, and compare WebGL pixels before and after damage, shadows and underwater rendering.
 
 ## Recommended next playtest
+
+With four local players, start a truck heist, assign a getaway driver and send a teammate to the jail lever. Start a squall and compare a shared view of the docks to four distant neighborhoods. Check frame times and shadows on physical devices. Return to the city after a derby to check saved damage, repairs and business payouts. Try the Giant vs three roles with different players and time a last-second zombie rescue.
 
 Try a four-person survival round, race three laps, then have two players carry warehouse freight while the others ride the coaster and dive for pearls. Check controls and readability on the smallest viewport. Try the sofa carry on two physical controllers. Coordinate a fire crew with a driver and passenger, test hard landings on roofs and check grip release beside a turning bus. Compare early and late levels across all seven contracts. Check CPU difficulty alone and in a mixed 2v2 with a human joining mid-match. Check whether first-time players can find Contracts, Garage and the service rings without help.
 
@@ -135,3 +137,5 @@ Try all five featured jobs on one device. Compare balances after joining mid-ses
 - [x] **Phase 4 · Homes, businesses and professions.** Added furnished apartments, businesses with repair-dependent income, personal vehicle upgrades, four profession unlocks and a shared local world save.
 
 - [x] **Phase 5 · Sixteen local games.** Doubled the local picker to 16 games with downhill cart racing, vehicle derby, King of the hill, Floor is lava, Tug of war, Dodgeball, Giant vs three and co-op Zombie survival.
+
+- [x] **Phase 6 · Character, scenery and controller polish.** Added planted idle feet, turning and jumping poses, smoother ragdoll transitions, themed interiors, moving sunlight, weather effects, more efficient four-player rendering and controller navigation including an on-screen keyboard.

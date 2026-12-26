@@ -39,6 +39,31 @@ export function housing({root,world,site,blocks=[],buildings=[],profiles=[],body
  }
  for(const h of cottages.filter(h=>h.apartment)){
    const {x,z,roof,color,floor}=h,columns=[],walls=[]
+   const reef=h.id==='reef'
+   // Two framed prints, each a child of one wall, so a missing panel
+   // never leaves a floating painting or hides its neighbor.
+   function print(g,s){
+     box(g,wood,0,0,.191,1.78,1.37,.096)
+     box(g,cream,0,0,.245,1.67,1.26,.036)
+     box(g,reef?0x127caa:0x5c487d,0,0,.278,1.53,1.12,.044)
+     if(reef){
+       for(let j=0;j<2;j++){
+         const a=(j?.159:-.22)*s,y=j?.191:-.188,tint=j?gold:0xff784d
+         egg(g,tint,a,y,.31,.309,.177,.058)
+         egg(g,tint,a-.31*s,y,.302,.084,.162,.051)
+         egg(g,ink,a+.15*s,y+.031,.37,.036)
+         egg(g,cream,a+.38*s,y+.122,.31,.052)
+       }
+     }else{
+       egg(g,s>0?cream:gold,.317*s,.176,.303,.262,.256,.068)
+       for(let j=0;j<3;j++)box(g,j%2?roof:0xfe9b67,0,-.214+j*.133,.362,1.53,.057,.031)
+       for(let j=-2;j<=2;j++){
+         const height=.271+(j%2?.185:0)
+         box(g,ink,j*.291,-.545+height/2,.397,.296,height,.026)
+         box(g,gold,j*.291,height-.678,.416,.081,.082,.021)
+       }
+     }
+   }
    for(const a of [-3.6,3.6])for(const b of [-2.6,2.6]){
      const foot=panel('column',x+a,.8,z+b,.68,1.6,.68,roof)
      const top=panel('column',x+a,2.4,z+b,.68,1.6,.68,cream,foot)
@@ -52,6 +77,8 @@ export function housing({root,world,site,blocks=[],buildings=[],profiles=[],body
      if(Math.abs(a)===1&&b===0){
        box(tile.g,roof,0,.212,0,2,.024,1.9)
        box(tile.g,color,-Math.sign(a)*.1,.23,0,1.8,.02,1.53)
+       for(const b of [-.528,.528])box(tile.g,cream,0,.246,b,2,.014,.078)
+       for(const u of [-.41,.41])box(tile.g,roof,u,.247,0,.336,.014,.336).rotation.y=Math.PI/4
      }
    }
    function wall(a,b,w,d,window=false){
@@ -59,6 +86,15 @@ export function housing({root,world,site,blocks=[],buildings=[],profiles=[],body
      const low=panel('wall',u,floor+.9,v,w,1.8,d,color,slabAt('balcony',u,v))
      const high=panel('wall',u,floor+2.7,v,w,1.8,d,color,low)
      walls.push(high)
+     if(b< -2.8&&Math.abs(a)===1)print(high.g,Math.sign(a))
+     if(!b&&Math.abs(a)>3){
+       const dir=-Math.sign(a)
+       box(high.g,ink,dir*.196,-.16,0,.091,.914,1.481)
+       box(high.g,reef?0x60dcde:0xffc44e,dir*.255,-.16,0,.052,.802,1.394)
+       box(high.g,cream,dir*.295,-.16,0,.046,.078,1.44)
+       for(const v of [-.347,.347])box(high.g,cream,dir*.295,-.16,v,.046,.902,.066)
+       box(high.g,wood,dir*.233,-.699,0,.222,.086,1.581)
+     }
      box(low.g,cream,0,-.69,0,w+.03,.42,d+.03)
      if(window)for(const half of [low,high]){
        const dy=half===low?.41:-.41
