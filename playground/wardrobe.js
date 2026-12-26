@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {categories,costumes,slots,saveLooks} from './costumes.js'
+import {categories,costumes,slots} from './costumes.js'
+import {racks} from './progress.js'
 import {makePreview} from './preview.js'
 
 const $=id=>document.getElementById(id)
@@ -8,7 +9,7 @@ function preset(look){
  return names.findIndex(key=>costumes[key].every((n,i)=>look[i]===n))
 }
 
-export function makeWardrobe(renderer,mascot,outfits,looks,apply){
+export function makeWardrobe(renderer,mascot,outfits,profiles,apply){
  const preview=$('fitting'),draw=makePreview(renderer,preview)
  const studio=new T.Scene(),model=mascot.clone()
  const camera=new T.OrthographicCamera(-1.32,1.32,1.45,-1.45,.1,20)
@@ -22,33 +23,43 @@ export function makeWardrobe(renderer,mascot,outfits,looks,apply){
  shadow.scale.y=.61;shadow.rotation.x=-Math.PI/2;shadow.position.y=.024;studio.add(shadow)
  const seats=[...$('dressSeats').children]
  const rows=new Map()
+ const cards=[...$('merch').children],checkout=$('checkout')
+ let shopping=false,rack=0,selected=0
  let slot=0,angle=-.18,pending=false
  function render(){
-   const look=looks[slot]
+   const profile=profiles[slot]
+   if(shopping)return displayStock(profile)
+   const {look,coins,saved}=profile
+   $('saveLook').textContent='P'+(slot+1)+' · '+coins+' coins · '+(saved?'Shop in Open World':'Session only')
    seats.forEach((seat,i)=>seat.setAttribute('aria-pressed',String(i===slot)))
    for(const [category,row] of rows){
      const idx=slots.indexOf(category)
      row.querySelector('strong').textContent=idx<0?names[preset(look)]||'Custom':categories[category][look[idx]]
    }
+   showLook(look)
+ }
+ function showLook(look){
    outfits.dress(model,slot,look)
    model.rotation.y=angle
    draw(studio,camera)
  }
  function choose(look){
-   looks[slot]=look
-   $('saveLook').textContent=saveLooks(looks)?'Saved on this device':'In use for this session'
-   apply(slot);render()
+   if(!shopping&&profiles[slot].wear(look)){apply(slot);render()}
+ }
+ function available(i){
+   return categories[slots[i]].map((_,n)=>n).filter(n=>profiles[slot].owns(i,n))
  }
  function change(category,direction){
-   const look=looks[slot].slice(),index=slots.indexOf(category)
+   const look=profiles[slot].look.slice(),index=slots.indexOf(category)
    if(index<0){
-     const i=preset(look)
-     const next=i<0?(direction>0?1:names.length-1):(i+names.length+direction)%names.length
+     const unlocked=names.filter(name=>costumes[name].every((n,i)=>profiles[slot].owns(i,n)))
+     const i=unlocked.indexOf(names[preset(look)])
+     const next=i<0?(direction>0?1:unlocked.length-1):(i+unlocked.length+direction)%unlocked.length
      angle=-.18
-     choose(costumes[names[next]].slice())
+     choose(costumes[unlocked[next]])
    }else{
-     const count=categories[category].length
-     look[index]=(look[index]+count+direction)%count
+     const options=available(index)
+     look[index]=options[(options.indexOf(look[index])+options.length+direction)%options.length]
      if(category==='back')angle=look[index]?Math.PI-.3:-.18
      else if(Math.cos(angle)<0)angle=-.18
      choose(look)
@@ -66,9 +77,54 @@ export function makeWardrobe(renderer,mascot,outfits,looks,apply){
  })
  $('shuffleLook').onclick=()=>{
    angle=-.18
-   choose(slots.map(key=>Math.floor(Math.random()*categories[key].length)))
+   choose(slots.map((_,i)=>{
+     const choices=available(i)
+     return choices[Math.floor(Math.random()*choices.length)]
+   }))
  }
  $('clearLook').onclick=()=>{angle=-.18;choose(costumes.Plain.slice())}
+ // The shopper is fixed until checkout closes. Browsing changes only the
+ // preview. Every quote is recomputed against that slot at purchase time.
+ function displayStock(profile){
+   const {title,items}=racks[rack]
+   $('shopper').textContent='Player '+(slot+1)
+   $('balance').textContent=profile.coins+' coins'
+   $('rackName').textContent=title
+   for(const [i,card] of cards.entries()){
+     const {price,equipped}=profile.quote(items[i])
+     card.setAttribute('aria-pressed',String(selected===i))
+     card.querySelector('strong').textContent=items[i].name
+     card.querySelector('span').textContent=price?price+' coins':equipped?'Wearing':'Owned'
+   }
+   const {next,price,missing,equipped}=profile.quote(items[selected])
+   const short=price-profile.coins
+   checkout.disabled=short>0||equipped
+   checkout.textContent=equipped?'Wearing now':short>0?'Need '+short+' more coins':price?'Buy & wear · '+price+' coins':'Wear now'
+   $('buyTip').textContent=!profile.saved?'Storage unavailable · Session only':
+     equipped?'In your wardrobe':!price?'Already in your wardrobe':
+     rack?'Mix with your own outfit':missing.length===5?'Includes all 5 pieces':'Complete the set · '+missing.length+' left'
+   showLook(next)
+ }
+ function browse(dx){
+   rack=(rack+racks.length+dx)%racks.length
+   angle=rack===slots.length?Math.PI-.3:-.18
+   render()
+ }
+ $('department').onclick=e=>browse(e.detail&&e.clientX<$('rackName').getBoundingClientRect().left?-1:1)
+ cards.forEach((card,i)=>{
+   card.onclick=card.onfocus=()=>{
+     if(selected===i)return
+     selected=i;render()
+   }
+ })
+ checkout.onclick=()=>{
+   if(!shopping||$('wardrobe').hidden||checkout.disabled)return
+   const item=racks[rack].items[selected]
+   if(profiles[slot].buy(item)){
+     apply(slot);render()
+     if(profiles[slot].saved)$('buyTip').textContent=item.name+' · Saved'
+   }
+ }
  $('turnLook').onclick=()=>{angle+=Math.PI;render()}
  let startX,initial
  preview.onpointerdown=e=>{
@@ -83,8 +139,14 @@ export function makeWardrobe(renderer,mascot,outfits,looks,apply){
    }
  }
  return {
-   open(){angle=-.18;render()},
+   open(shopper){
+     shopping=!!shopper
+     $('wardrobe').classList.toggle('shopping',shopping)
+     if(shopping){slot=shopper.slot;rack=selected=0}
+     angle=-.18;render()
+   },
    step(el,dx){
+     if(shopping){browse(dx);return true}
      if(!el?.dataset.category)return false
      change(el.dataset.category,dx);return true
    }

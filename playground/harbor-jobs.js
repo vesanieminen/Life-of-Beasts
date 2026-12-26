@@ -55,7 +55,7 @@ const offers=[
   ]}
 ]
 
-export function harborJobs({root,site,cargo,group,mesh,box,cyl,egg}){
+export function harborJobs({root,site,cargo,group,mesh,box,cyl,egg,award}){
  const pink=0xff4b91,violet=0x663fc6,cream=0xfff9dd,navy=0x1e355b,blue=0x25dafa,gold=0xffcd28
  const balls=cargo.filter(o=>o.b.mass<1)
  const stage=group(root),pins=[],models=new Map(),routes=new Map()
@@ -280,7 +280,7 @@ export function harborJobs({root,site,cargo,group,mesh,box,cyl,egg}){
    }
    if(count===goal){
      const bonus=id==='dash'&&clock<=limit?15:0
-     coins+=pay+bonus;done++
+     coins+=pay+bonus;done++;award(players,pay+bonus)
      next()
      announce(name+'  +'+(pay+bonus)+' coins · Next up, '+offer.name)
      sound('bell',.45,1.65)

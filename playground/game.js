@@ -1,5 +1,6 @@
 import {setupPicker} from './arena-picker.js'
-import {makeCostumes,loadLooks,makeFace} from './costumes.js'
+import {loadPlayers} from './progress.js'
+import {makeCostumes,makeFace} from './costumes.js'
 import {makeWardrobe} from './wardrobe.js'
 import {makeMenu} from './menu.js'
 import {makeTitle} from './title.js'
@@ -167,7 +168,7 @@ const $=id=>document.getElementById(id),keys=new Set(),step=1/90
 let paused=false,score=0,notice='',timer=0
 const colors=[0xec3933,0x008ec9,0x8841de,0x27904a]
 const players=[],pool=[]
-const looks=loadLooks(),costumes=makeCostumes({group,egg,cyl,box})
+const profiles=loadPlayers(),costumes=makeCostumes({group,egg,cyl,box})
 const neutral={x:0,z:0,held:new Set(),mode:'pad'}
 const arrows={KeyW:'ArrowUp',KeyA:'ArrowLeft',KeyS:'ArrowDown',KeyD:'ArrowRight',KeyQ:'KeyJ',KeyE:'KeyL',KeyG:'KeyM',KeyZ:'KeyU',KeyX:'KeyO',ShiftLeft:'ShiftRight'}
 function createPlayer(slot){
@@ -272,7 +273,7 @@ let yaw=0,pitch=.34,zoom=7,face=Math.PI,phase=0,limp=0,hang=null,lock=false
 let jump=false,toss=false,pad=[],axes=[]
 const gait=createGait({scene,hero,spine,chest,neck,head,limbs,group,egg})
 costumes.attach({head,chest,limbs})
-costumes.dress(scene,slot,looks[slot])
+costumes.dress(scene,slot,profiles[slot].look)
 
  const doll=makeDoll(world,core,limbs,head,hero,slick)
  player.doll=doll;player.gait=gait
@@ -640,6 +641,11 @@ const weapons=createWeapons({scene,world,group,box,cyl,egg,fx:fxPool,wreck,party
 const useButton=document.querySelector('[data-action="KeyT"]')
 const titles=arenas.maps.map(m=>m.name)
 const previewArena=setupPicker(arenas,renderer)
+// Shared jobs pay once at the completion event, never from a displayed
+// score, so restarting an area or joining later can't replay a payout.
+function award(team,amount){
+ for(const p of team)profiles[p.slot].earn(amount)
+}
 function setMap(id){
  if(pier.visible)dock.reset()
  if(bay)bay.mount(false)
@@ -664,7 +670,7 @@ function setMap(id){
    }
  }
  if(id===-1){
-   bay=neighborhood??=createBay({scene,world,body,group,box,egg,cyl,mesh,props})
+   bay=neighborhood??=createBay({scene,world,body,group,box,egg,cyl,mesh,props,award})
    bay.mount(true)
  }
  document.body.classList.toggle('bay',!!bay)
@@ -766,6 +772,7 @@ function join(id=null,arrows=false){
 }
 join()
 function leave(p){
+ if(menu.shopper===p)menu.show('')
  p.running=false
  restore(p);if(match)match.points[p.slot]=0
  unlink(p)
@@ -805,13 +812,14 @@ function pauseGame(value){
 }
 const mascot=players[0].greeting()
 let drawTitle
-const wardrobe=makeWardrobe(renderer,mascot,costumes,looks,slot=>{
- if(pool[slot])costumes.dress(pool[slot].scene,slot,looks[slot])
- if(slot===0){costumes.dress(mascot,slot,looks[slot]);menu.redraw()}
+const wardrobe=makeWardrobe(renderer,mascot,costumes,profiles,slot=>{
+ if(pool[slot])costumes.dress(pool[slot].scene,slot,profiles[slot].look)
+ if(slot===0){costumes.dress(mascot,slot,profiles[slot].look);menu.redraw()}
 })
 const menu=makeMenu({renderer,wardrobe,previewArena,pause:pauseGame,rebuild:()=>rebuild(true),recall:recallParcel,toggleArrows,map:(canvas,action)=>{
  const {jobs,recycle}=bay
  if(action)bay.selectJob(action)
+ $('storeRoute').textContent=bay.shop.open?'Bay Threads · East of the parcel start':'Shop closed · Rebuild area'
  $('route').textContent=bay.map(canvas,players)
  $('express').textContent=bay.express?'Express · +10 coins within '+bay.express+'s':'Release in the turquoise ring.'
  $('scrapCount').textContent=recycle.stock+' / 3'
@@ -830,6 +838,19 @@ const menu=makeMenu({renderer,wardrobe,previewArena,pause:pauseGame,rebuild:()=>
 window.addEventListener('resize',menu.redraw)
 $('reset').onclick=reset
 
+// The entrance is optional. Walking through never interrupts a co-op job.
+function visit(p){
+ if(!p||menu.open()||!bay?.shop.near(p))return
+ if(!bay.shop.open){menu.show('Paused');return}
+ menu.shop(p)
+}
+const shopPrompts=colors.map((_,slot)=>{
+ const button=document.createElement('button')
+ button.className='visitShop';button.hidden=true
+ button.onclick=()=>visit(players.find(p=>p.slot===slot))
+ document.body.append(button)
+ return button
+})
 let keyboardActive=false
 function toggleArrows(){
  const second=players.find(p=>p.arrows)
@@ -845,6 +866,7 @@ onkeydown=e=>{
  if(e.repeat)return
  if(k==='Escape'||k==='KeyH')menu.show(k==='Escape'?'Paused':'Controls')
  else if(!paused){
+   if(bay&&(k==='KeyF'||k==='KeyN'))return visit(players.find(p=>k==='KeyN'?p.arrows:p.slot===0))
    if(k==='Digit2')return toggleArrows()
    if(['KeyW','KeyS','KeyA','KeyD','Space'].includes(k)&&!players.includes(pool[0])){
      if(players.length===4)return
@@ -898,7 +920,7 @@ function poll(now){
      if(!p&&menu.atHome()&&!paused&&buttons[0]&&!prev[0]&&players[0].controller===null&&!keyboardActive){
        p=players[0];p.controller=i
      }
-     menu.pad(i,buttons,prev,sticks)
+     if(!menu.shopper||menu.shopper===p)menu.pad(i,buttons,prev,sticks)
      if(p)p.syncPad(buttons)
      return
    }
@@ -909,6 +931,7 @@ function poll(now){
      }else if(start)p=join(i)
      if(!p)return
    }else if(start){if(match?.winner&&!paused)startMatch();else menu.show('Paused');return}
+   if(bay&&buttons[13]&&!prev[13]&&bay.shop.near(p)){visit(p);return}
    if(bay&&buttons[12]&&!prev[12]){menu.show('Harbor map');return}
    if(buttons[8]){
      if(!leaving.has(i))leaving.set(i,now)
@@ -1028,6 +1051,7 @@ function frame(now){
  renderer.setScissorTest(true)
  renderer.shadowMap.autoUpdate=false
  renderer.shadowMap.needsUpdate=true
+ for(const button of shopPrompts)button.hidden=true
  for(let i=0;i<4;i++){
    const badge=$('slot'+i),p=players[i]
    badge.hidden=!p||n===1
@@ -1045,6 +1069,13 @@ function frame(now){
    fadeClouds(arenas.layout?.clouds||bay?.clouds||pierSky,camera,focus)
    renderer.render(scene,camera)
    if(!radars[i].hidden)overview(radars[i],focus,x,y,w,h)
+   if(bay?.shop.near(p)){
+     const button=shopPrompts[p.slot],key=p.controller!==null?'D-pad ↓':p.arrows?'N':primary.mode==='touch'?'Tap':'F'
+     button.hidden=false
+     button.style.left=x+w/2+'px';button.style.top=innerHeight-y-h+h*(n===1&&h>450?.745:.33)+'px'
+     const text=(n>1?'P'+(p.slot+1)+' · ':'')+(bay.shop.open?'Shop':'Rebuild to shop')+' · '+key
+     if(button.textContent!==text)button.textContent=text
+   }
    if(n>1){
      badge.style.left=x+w/2+'px';badge.style.top=innerHeight-y-h+10+'px'
      badge.classList.toggle('watching',!!p.out)
@@ -1056,6 +1087,7 @@ function frame(now){
      badge.style.background=p.color
      const device=p.arrows?'Arrows':p.controller!==null?'Pad '+(p.controller+1):primary.mode==='touch'?'Touch':'WASD'
      badge.textContent='P'+(p.slot+1)+' · '+device
+     if(bay)badge.textContent+=' · '+profiles[p.slot].coins+' coins'
      if(p.running)badge.textContent+=' · Run'
      if(leaving.has(p.controller))badge.textContent+=' · Leaving…'
      else if(p.hint)badge.textContent+=' · '+p.hint
@@ -1080,7 +1112,8 @@ function frame(now){
    hud=titles[match.id]+(event?' · '+event:' · Round '+match.round)+clock+(drops.target?' · Crate incoming!':'')
  }
  const board=$('points')
- const scores=bay?bay.score:match?'<span>First to '+match.goal+'</span>'+players.slice().sort((a,b)=>a.slot-b.slot).map(p=>'<strong style="background:#'+colors[p.slot].toString(16).padStart(6,'0')+'">P'+(p.slot+1)+' <b>'+match.points[p.slot]+'</b></strong>').join(''):'<span>Hoops</span><strong style="background:#067f85"><b>'+score+'</b></strong>'
+ const wallet=profiles[players[0].slot]
+ const scores=bay?bay.summary(n===1?wallet.coins:null)+(players.some(p=>!profiles[p.slot].saved)?' · Unsaved':''):match?'<span>First to '+match.goal+'</span>'+players.slice().sort((a,b)=>a.slot-b.slot).map(p=>'<strong style="background:#'+colors[p.slot].toString(16).padStart(6,'0')+'">P'+(p.slot+1)+' <b>'+match.points[p.slot]+'</b></strong>').join(''):'<span>Hoops</span><strong style="background:#067f85"><b>'+score+'</b></strong>'
  if(board.dataset.score!==scores){board.dataset.score=scores;board.innerHTML=scores}
  hud=hud.replace(/Team hoops [0-9]+   ·   /,'').replace(/<em><\/em> Hoops [0-9]+/,'')
  if(!match&&input.mode==='touch')hud='Practice Pier'

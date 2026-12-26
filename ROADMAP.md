@@ -28,11 +28,13 @@ Use these IDs in commits and future tickets. Everything unchecked is proposed wo
 - [x] Title menu with Open World, Practice Pier and Battle Mode, local player roster, pause, controls, sound, shadows and camera speed.
 - [x] **M6 first neighborhood**. One continuous harbor district with walk-in shops, a beach, streets, roofs, four trampolines, docks, a lighthouse footbridge, a working ferry and a labeled harbor map.
 - [x] **M6 breakable neighborhood and Practice Pier**. Open cottage interiors by smashing doors or walls. Destroy individual floor sections, supports, fixtures, cargo and clouds. Rebuild either area without losing the session score.
-- [x] **M7 first delivery**. Players can share a physical parcel, follow a shuffled nine-stop route with optional express bonuses, recover lost cargo and earn 25 shared coins per delivery. The optional hunt has 15 stars. Scores last for one session.
-- [x] **M7 Recycling**. Collect three pieces of scrap together and bring them to the Garage, Market, Surf Club or West Dock for 30 shared coins. The route and harbor map update as the ground changes.
+- [x] **M7 first delivery**. Players can share a physical parcel, follow a shuffled nine-stop route with optional express bonuses, recover lost cargo and earn 25 coins per player per delivery. The optional hunt has 15 stars per session.
+- [x] **M7 Recycling**. Collect three pieces of scrap together and bring them to the Garage, Market, Surf Club or West Dock for 30 coins each. The route and harbor map update as the ground changes.
 - [x] **M6 Smaller breakable sections.** Two-metre street tiles and individually breakable wall, roof, sign, awning and shelf sections. Neighboring panels can support an opening.
 - [x] **M6 Building details.** Four distinctive shops with themed displays, awnings, signs and roof ornaments. Cottages have gables, shutters, flower boxes, interior details and breakable seating.
 - [x] **M7 Harbor jobs.** A job board with pause and skip, five shuffled activities and four routes each. Escort ducklings, extinguish fires, jump through hoops, run a relay and bowl with beach balls.
+
+- [x] **M8 Bay Threads and local wallets.** A destructible store, three new costumes and 15 individual pieces. Job earnings, purchased clothing and equipped looks save per player slot. Set prices credit owned pieces. Existing free wardrobe choices carry over.
 
 ## Party games
 
@@ -52,7 +54,7 @@ Use these IDs in commits and future tickets. Everything unchecked is proposed wo
 
 ## Recommended next playtest
 
-Try all five featured jobs on one device. Compare solo and four-player dash times, split a flock and take turns refilling at a hydrant. Check that the team can find a ball and aim it at the pins. Have one player carry the parcel while another collects scrap. Break a dock or the Garage forecourt and see whether the team can find the relocated rings. Rebuild, pass the parcel to a partner and try the ferry and shoreline routes. Check the camera inside shops, at the edge of a roof and in four viewports. Test that new players can find their next stop from the map. Keep online play deferred while improving activities in the existing neighborhood.
+Try all five featured jobs on one device. Compare balances after joining mid-session, buying individual items, finishing sets and reloading. Check the store entrance, prices and controller checkout with four players. Compare solo and four-player dash times, split a flock and take turns refilling at a hydrant. Check that the team can find a ball and aim it at the pins. Have one player carry the parcel while another collects scrap. Break a dock or the Garage forecourt and see whether the team can find the relocated rings. Rebuild, pass the parcel to a partner and try the ferry and shoreline routes. Check the camera inside shops, at the edge of a roof and in four viewports. Test that new players can find their next stop from the map. Keep online play deferred while improving activities in the existing neighborhood.
 
 ## Remaining character work
 
@@ -72,7 +74,7 @@ Try all five featured jobs on one device. Compare solo and four-player dash time
 - [ ] **M5 Vehicles.** Start with car suspension, steering, doors, trunk and passenger seats. Then pickup cargo, forklift, skateboard, bicycle, motorcycle, boat, tractor, helicopter and airplane. Test moving platforms, exterior grabs, ejection, towing and shared seat authority. Complete ten trips with loose cargo.
 - [ ] **M6 Neighborhood expansion.** Expand home interiors and add working doors, a warehouse, playground, construction site and more emergency services. Introduce NPC routes, traffic, day/night, weather, streaming and persistent props. Measure stalls before adding districts.
 - [ ] **M7 Jobs.** Extend parcel delivery with a buoy from a shed to a ferry and rescue station. Support unloading, loss recovery, optional hints and abandonment. Let players repair individual damaged structures. Expand firefighting and rescue with larger incidents. Add furniture moves, construction, taxi, fishing, cooking and warehouse work. Keep free play available throughout.
-- [ ] **M8 Progression.** Versioned local saves, inventory, currency, rewards, outfits, collectibles, vehicles, homes, furniture, achievements, multiplayer ownership and optional cloud sync. Test interrupted writes, upgrades and restores.
+- [ ] **M8 Progression extensions.** Expand local saves to collectibles, vehicles, homes, furniture and achievements. Explore named profiles and optional cloud sync. Check upgrades and restores as the save format changes.
 - [ ] **M9 Release.** Expand districts only after performance and synchronization checks. Add original audio, settings, rebinding, accessibility, onboarding, QA, localization and release packaging throughout development. Verify offline and hosted builds, migration, privacy and rollback.
 
 ## Manual gates for every multiplayer release

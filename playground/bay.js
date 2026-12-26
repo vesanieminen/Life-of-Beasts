@@ -11,8 +11,16 @@ import {sound} from './audio.js'
 
 // One continuous neighborhood. Its colliders live in the same Cannon world
 // as the players. Batch the fixed scenery by geometry to keep four views cheap.
-export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
+export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award}){
  const root=group(scene),start=world.bodies.length
+ // A matching T-shirt on the shop sign, minimaps and harbor chart.
+ function shirtIcon(ctx,x,y,r){
+   ctx.save();ctx.translate(x,y);ctx.scale(r/20,r/20)
+   ctx.fillStyle='#ffdc55';ctx.beginPath()
+   ctx.moveTo(-6,-16);ctx.quadraticCurveTo(0,-6,6,-16)
+   for(const [a,b] of [[19,-10],[15,0],[10,-2],[10,15],[-10,15],[-10,-2],[-15,0],[-19,-10]])ctx.lineTo(a,b)
+   ctx.closePath();ctx.fill();ctx.restore()
+ }
  const cream=0xfff1cc,white=0xfffdf5,ink=0x203759,sea=0x008f9c,red=0xf75248,
    gold=0xffc239,wood=0xb3673e,grass=0x83ce63,sand=0xffdb91,road=0x71819b
  const blocks=[],batches=new Map(),regions=[],land=[],buildings=[],pads=[],stars=[],cargo=[],clerks=[]
@@ -83,12 +91,13 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
    const ctx=el.getContext('2d')
    ctx.fillStyle='#'+c.toString(16).padStart(6,'0')
    ctx.fillRect(0,0,512,96);ctx.fillStyle='white';ctx.textAlign='center'
-   const accent={RESCUE:'#ed443b',GARAGE:'#ffb641',MARKET:'#39d6ac','SURF CLUB':'#30c5ff'}[title]
+   const accent={'BAY THREADS':'#9d53ee',RESCUE:'#ed443b',GARAGE:'#ffb641',MARKET:'#39d6ac','SURF CLUB':'#30c5ff'}[title]
    if(accent){
      ctx.fillStyle=accent
      for(const a of [46,466]){
        ctx.beginPath();ctx.arc(a,48,29,0,Math.PI*2);ctx.fill()
        ctx.save();ctx.translate(a,48);ctx.fillStyle='white'
+       if(title==='BAY THREADS')shirtIcon(ctx,0,0,23)
        if(title==='RESCUE'){ctx.fillRect(-6,-18,12,36);ctx.fillRect(-18,-6,36,12)}
        if(title==='MARKET'){ctx.fillRect(-15,-4,30,18);ctx.fillRect(-19,-8,38,5);ctx.fillRect(-8,-16,16,6)}
        if(title==='SURF CLUB'){
@@ -131,7 +140,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
    ball(cream,x,3.75,z,.36,.49,.36);post(ink,x,4.14,z,.42,.13);owner=null
  }
  function counter(x,z,color){
-   solid('counter',x,.58,z,2.12,1.16,1.5)
+   const part=solid('counter',x,.58,z,2.12,1.16,1.5)
    block(wood,x,.52,z,2.1,1.04,1.46);block(cream,x,1.06,z+.29,2.22,.13,.92)
    block(color,x,.68,z+.74,1.76,.35,.04)
    const face=group(root,x,1.65,z-.26)
@@ -147,6 +156,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
    egg(face,color,0,.27,.39,.45,.052,.32)
    egg(face,white,0,.4,.45,.105)
    clerks.push(face);owner.extras.push(face);owner=null
+   return part
  }
  let houseCount=0
  const trim=architecture({add,cube,block,ball,post})
@@ -183,7 +193,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
        block(cream,a,2.46,back-.17,2.09,.12,.08)
      }
      block(roof,x,.49,back,w,.98,.17)
-     const panel={RESCUE:'FIRST AID',MARKET:'FRESH TODAY',GARAGE:'PIT STOP','SURF CLUB':'CATCH A WAVE'}[name]
+     const panel={'BAY THREADS':'FITTING ROOM',RESCUE:'FIRST AID',MARKET:'FRESH TODAY',GARAGE:'PIT STOP','SURF CLUB':'CATCH A WAVE'}[name]
      block(cream,x,2.14,back+.44,w*.5,1.4,.12)
      sign(panel,x,2.14,back+.52,w*.47,roof)
      for(let i=0;i<5;i++)block(roof,x,.19+i*.18,back+.44,w-.8,.14,.12)
@@ -334,7 +344,28 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
  const paint=[0xff9f73,0x8fe7cb,0xf5c673,0xf89aaa,0x9bc7ff,0xffe6a2]
  for(let i=0;i<6;i++)house(-36+i*12,-29,8,6,4+(i%3)*1.5,paint[i],[red,sea,ink][i%3])
  for(const s of [-1,1])for(let i=0;i<3;i++)house(s*40,-17+i*12,6,7,4+i,paint[i+1],[sea,red,ink][i])
- for(const [x,z] of [[-26,9],[-28,-9],[-10,-13],[9,-14],[27,-10],[27,10],[9,9],[-9,9],[-40,18],[39,19],[-11,22],[12,21],[-29,-26],[6,-29],[18,-28],[-6,-27],[-42,-27]])tree(x,z,1+(x*x%7)*.07)
+ // Bay Threads faces the starting promenade. The checkout follows the
+ // counter's damage state. Removed ground never acts as a shop trigger.
+ const violet=0x8c43dd
+ house(9,8.6,7.2,5.8,4,0xffbbd0,violet,'BAY THREADS',true)
+ const till=counter(9,7.45,violet)
+ const mat=group(root,9,.087,12.5)
+ for(const [inner,outer,color] of [[0,1.39,violet],[1.39,1.51,gold],[1.51,1.59,cream]]){
+   const ring=mesh(mat,new T.RingGeometry(inner,outer,48),color,0,0,0)
+   ring.rotation.x=-Math.PI/2;ring.castShadow=false
+ }
+ box(mat,cream,0,.01,0,.86,.021,1.33)
+ for(const side of [-1,1])box(mat,cream,side*.54,.01,-.33,.48,.021,.5).rotation.y=-side*.38
+ const entrance=site.at(9,12.5)
+ const shop={
+   till,entrance,
+   get open(){return !!(till.hp&&entrance.hp)},
+   near(p){
+     const {x,y,z}=p.pos
+     return !p.disabled&&!p.holder&&y>.5&&y<1.6&&Math.abs(x-9)<1.64&&z>8.22&&z<14
+   }
+ }
+ for(const [x,z] of [[-26,9],[-28,-9],[-10,-13],[9,-14],[27,-10],[27,10],[-9,9],[-40,18],[39,19],[-11,22],[12,21],[-29,-26],[6,-29],[18,-28],[-6,-27],[-42,-27]])tree(x,z,1+(x*x%7)*.07)
  for(let i=0;i<90;i++){
    const x=41*Math.sin(i*37),z=-13+5*Math.sin(i*29)
    if(Math.abs(x)<6||Math.abs(x)>29||Math.abs(Math.abs(x)-18)<6)continue
@@ -403,7 +434,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
  block(ink,14.7,1.49,-7,2.14,.42,.14)
  for(const s of [-1,1])block(cream,14.7+s*1.2,.65,-7,.16,.9,.13)
  sign('RECYCLE',14.7,.8,-6.98,2.15,0x087759)
- const recycle=recycling({root,site,group,mesh})
+ const recycle=recycling({root,site,group,mesh,award})
  // Small moored sailboats and offshore hills.
  for(let i=0;i<15;i++){
    const x=i<8?(i%2?1:-1)*51:(i-11)*12,z=i<8?-30+i*9:47+3*(i%3)
@@ -468,7 +499,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
    box(parcel,white,.24,.11,s*.534,.2,.04,.02)
  }
  const item=loose(parcel,body(1.3,0,.56,14,1,1,1),0,14)
- const jobs=harborJobs({root,site,cargo,group,mesh,box,cyl,egg})
+ const jobs=harborJobs({root,site,cargo,group,mesh,box,cyl,egg,award})
  const goal=group(root)
  const ring=mesh(goal,new T.RingGeometry(1.75,2,56),0x00d7b4,0,.075,0)
  ring.rotation.x=-Math.PI/2
@@ -553,12 +584,13 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
    if(goal.visible&&picked&&!held&&v.y<1.3&&v.y>.22&&Math.hypot(t.x-v.x,t.z-v.z)<2&&item.velocity.length()<2.3){
      fx.burst(v,'score',1.6);sound('bell',.36)
      const bonus=express()&&seconds()?10:0
-     expressCoins+=bonus
+     expressCoins+=bonus;award(players,25+bonus)
      announce(destination().name+' delivered!  +'+(25+bonus)+' coins')
      deliveries++;nextStop();recall(players[0].place)
    }
  }
  function pose(players){
+   mat.visible=shop.open
    ferry.position.set(hull.position.x,0,hull.position.z)
    for(const clerk of clerks){
      const v=clerk.position
@@ -611,6 +643,9 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
        c.strokeText('★',x,z+1.6);c.fillText('★',x,z+1.6)
      }else dot({x,z},1.35,'#fff6b0')
    }
+   const radius=large?3.4:5.3
+   dot(mat.position,radius+.6,'#fff6db');dot(mat.position,radius,shop.open?'#6722b9':'#67718c')
+   shirtIcon(c,9,12.5,radius*.79)
    recycle.radar(dot)
    if(item.world)dot(item.position,2.05,'#ffb314')
    jobs.radar(dot)
@@ -630,7 +665,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
      c.strokeText(text,x,z);c.fillText(text,x,z)
    }
    for(const [text,x,z] of [['Lighthouse',12,-58],['Garage',18,-15],['Market',-18,-14],
-     ['Rescue',0,-16],['Surf Club',18,7],['Promenade',-17,20],['East Dock',25,48],
+     ['Rescue',0,-16],['Surf Club',20,7],['Shop',9,19],['Promenade',-17,20],['East Dock',25,48],
      ['West Beach',-33,14],['West Dock',-23,48],['Ferry',1,46],['N ↑',-50,-55]]){
      if(text!=='Ferry'||boat.hp)label(text,x,z)
    }
@@ -647,10 +682,13 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
    if(part.floor)jobs.damage()
    if(part.floor&&part===site.at(goal.position.x,goal.position.z))goalDirty=true
  }
- return {site,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
+ return {site,shop,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
    get held(){return held},
    get destination(){return goal.position},
-   get score(){return collected+' / '+stars.length+'  ★　'+(deliveries*25+expressCoins+recycle.coins+jobs.coins)+' coins'+(recycle.stock?' · '+recycle.stock+'/3 scrap':'')},
+   summary(coins){
+     return collected+' / '+stars.length+'  ★'+(coins===null?'':'　'+coins+' coins')+(recycle.stock?' · '+recycle.stock+'/3 scrap':'')
+   },
+   get score(){return this.summary(deliveries*25+expressCoins+recycle.coins+jobs.coins)},
    get express(){return express()&&seconds()},
    selectJob(action){
      if(action==='toggle'||!jobs.active)jobs.toggle()

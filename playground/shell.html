@@ -373,6 +373,53 @@ body[data-mode=touch].bay.multi #job{bottom:35px}
  .bay:not(.multi) #points,.bay:not(.multi) #job{font-size:12px;padding:8px 10px}
 }
 @media(max-height:520px){#localNote{padding:3px 12px}.bay #pauseActions{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}.bay #pauseActions[hidden]{display:none}.bay #pauseActions button{font-size:14px}}
+.visitShop{position:fixed;z-index:2;translate:-50% -50%;height:44px;padding:0 18px;font-size:16px;background:#7137b6;color:white;border:3px solid white;box-shadow:0 4px #40226f;border-radius:22px;white-space:nowrap}
+.visitShop:hover{background:#562590}
+.visitShop:before{content:"";width:21px;height:20px;clip-path:polygon(0 20%,35% 0,50% 15%,65% 0,100% 20%,89% 52%,78% 47%,78% 100%,22% 100%,22% 47%,11% 52%);background:var(--yellow)}
+.home .visitShop,body:not(.bay) .visitShop,body:has(aside:not([hidden])) .visitShop{display:none}
+#wardrobe:not(.shopping) .storeOnly,#wardrobe.shopping :is(#clothes,#lookActions,#dressSeats,#saveLook){display:none}
+#till{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:8px 13px;border-radius:16px;background:#372258;color:#fff4fb}
+#shopper,#balance{display:flex;align-items:center;gap:8px}
+#balance{color:#ffdc5a}
+#balance:before{content:"";width:15px;height:15px;border:3px solid #ffdc5a;border-radius:50%;box-shadow:0 2px #c38020,inset 0 2px #c38020;background:#ffb134}
+.shopping #studio{background:radial-gradient(ellipse at 50% 59%,#fff5cd,transparent 58%),linear-gradient(#a78df6,#eeddf9 76%,#b895ed 76%,#d1a8ff);border-color:#b6a2e3}
+.shopping #studio:before,.shopping #studio:after{width:32px;height:34px;background:#fff9de;top:15%;left:10%;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+.shopping #studio:after{top:48%;left:82%;background:#fff}
+#stock{display:flex;flex-direction:column;gap:14px}
+#stock #department{background:#7342bc;color:white;box-shadow:0 3px #47266e;justify-content:space-between;padding:0 18px}
+#department svg{width:21px;height:21px}
+#merch{display:grid;gap:11px}
+#merch button{height:74px;padding:0 13px;background:#f4eefc;border:2px solid #d6c6ed;box-shadow:0 2px #cab9e7;gap:10px;font-size:16px}
+#merch button[aria-pressed=true]{border-color:#6339a8;background:#e6d5ff;box-shadow:0 3px #6339a8}
+#merch button:hover{background:#ffefb5}
+#merch svg{width:39px;height:39px;border-radius:13px;border:2px solid var(--ink);background:#ff856b;fill:#fff6d5;stroke-width:2}
+#merch button+button svg{background:#6cd7ed}
+#merch button:last-child svg{background:#ffcf37}
+#merch span{margin-left:auto;color:#513281;white-space:nowrap;font-size:14px}
+#buyTip{align-self:center;text-align:center;font-size:14px;color:#523580}
+.shopping #checkout{background:var(--yellow);box-shadow:0 3px #d5982e}
+.shopping #checkout:disabled{background:#e2dbed;color:#584879;box-shadow:0 3px #bfafda;cursor:default;transform:none}
+#storeRoute{color:#683099;text-align:center;font-size:13px;margin-top:5px}
+@media(max-width:590px),(max-height:515px){
+ #merch button{height:51px;gap:6px;padding:0 8px;font-size:14px}
+ #merch svg{width:31px;height:31px;border-radius:10px}
+ #merch span,#buyTip{font-size:12px}
+ #till{font-size:14px;padding:5px 12px}
+ #stock,#merch{gap:9px}
+ #storeRoute{font-size:11px}
+ .visitShop{font-size:13px;height:37px;padding:0 11px;gap:6px}
+ .multi .visitShop{height:30px;font-size:12px;padding:0 8px}
+ .multi .visitShop:before{display:none}
+}
+@media(max-height:400px) and (orientation:landscape){
+ #merch button{height:11dvh}
+}
+@media(max-width:515px) and (orientation:portrait){
+ #merch button{height:clamp(39px,6.6dvh,57px)}
+ #till{grid-row:1}
+ #stock{grid-row:3}
+ #buyTip{grid-row:4}
+}
 body:has(aside:not([hidden])) canvas:not(#fitting){pointer-events:none}
 @media(max-height:500px){
  article,#setup{padding:14px 20px}
@@ -488,6 +535,7 @@ body:has(aside:not([hidden])) canvas:not(#fitting){pointer-events:none}
   <button id="toMenu">Main menu</button>
  </div>
  <div id="wardrobe" hidden>
+  <div id="till" class="storeOnly"><strong id="shopper"></strong><span id="balance"></span></div>
   <div id="dressSeats" aria-label="Player">
    <button style="--badge:#ec3933">P1</button><button style="--badge:#008ec9">P2</button>
    <button style="--badge:#8841de">P3</button><button style="--badge:#27904a">P4</button>
@@ -496,6 +544,16 @@ body:has(aside:not([hidden])) canvas:not(#fitting){pointer-events:none}
    <canvas id="fitting" width="528" height="580" aria-label="Costume preview. Drag to turn."></canvas>
    <button id="turnLook" aria-label="Turn around" title="Turn around"><svg viewBox="0 0 24 24"><path d="M9 16c-4-.7-7-2.1-7-4.5C2 5 22 5 22 11.5c0 2.4-3 3.8-7 4.5m3-4-4 4 4 4"/></svg></button>
   </div>
+  <div id="stock" class="storeOnly">
+   <button id="department"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg><strong id="rackName"></strong><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+   <div id="merch">
+    <button><svg viewBox="0 0 40 40"><path d="M10 26 30 34M30 26 10 34"/><path d="M15 27v-3a10 10 0 1 1 10 0v3Z"/><circle cx="16" cy="17" r="2" fill="currentColor"/><circle cx="24" cy="17" r="2" fill="currentColor"/></svg><strong></strong><span></span></button>
+    <button><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="11"/><path d="M9 19C-6 34 19 29 32 19Q40 11 30 13" fill="none"/><path d="M8 6v6M5 9h6M33 28v5M30.5 30.5h5"/></svg><strong></strong><span></span></button>
+    <button><svg viewBox="0 0 40 40"><path d="M20 17C4 27 1 1 14 9L20 16Q30 2 32 12Q33 22 20 17Z"/><rect x="7" y="16" width="26" height="14" rx="7"/><path d="M15 17v12M21 17v12" stroke-width="4"/><circle cx="27" cy="22" r="1.2" fill="currentColor"/></svg><strong></strong><span></span></button>
+   </div>
+  </div>
+  <div class="storeOnly" id="buyTip" role="status"></div>
+  <button class="storeOnly" id="checkout"></button>
   <div id="clothes"></div>
   <div id="saveLook" role="status">Each player has their own look</div>
   <div id="lookActions"><button id="shuffleLook">Shuffle</button><button id="clearLook">Reset</button></div>
@@ -504,6 +562,7 @@ body:has(aside:not([hidden])) canvas:not(#fitting){pointer-events:none}
   <div id="chart">
    <canvas id="townMap" width="960" height="960" aria-label="Map of Tumble Bay with player positions, job markers, stars and delivery route"></canvas>
    <div id="key"><span>Job</span><span>Parcel</span><span>Scrap</span></div>
+   <div id="storeRoute"></div>
   </div>
   <div id="requests">
    <div id="featured" aria-live="polite">
@@ -552,6 +611,9 @@ body:has(aside:not([hidden])) canvas:not(#fitting){pointer-events:none}
   <h3>Open World</h3>
   Tap the objective, press Tab or use D-pad up to see the map and job board. Follow pink markers to play the featured job. Each win starts a different one. Next job skips the current activity. Pause jobs hides the pink markers and keeps your progress.
   <br><br>Find the gold parcel on the promenade. Bring it to the turquoise ring and release both grips to earn 25 coins. Every other delivery adds a 20-second express bonus worth 10 extra coins. Pause to recover lost cargo. Ride the ferry between the east and west docks or walk around the bay. Explore the footbridge, trampolines and rooftops for 15 stars. Returning to the main menu or resetting starts a fresh session.
+  <h3>Bay Threads</h3>
+  Everyone playing when a job finishes earns the full reward. Follow the purple shirt on the map, just east of the starting parcel. Stand on the shop mat or walk inside. Press F, N for the arrow player, D-pad down or tap Shop. Change racks with left and right. Try on pieces for free, then choose Buy &amp; wear. You only pay for missing pieces. If the entrance or counter breaks, pause and rebuild the area.
+  <br><br>Coins, purchases and outfits save separately for P1–P4 in this browser when local storage is available. Each slot keeps its wallet across sessions and resets.
   <h3>Wardrobe</h3>
   Open the shirt button on the title screen or choose Wardrobe while paused. Pick P1–P4 and use left and right to try costumes or mix pieces. Drag the preview to turn. Reset removes all clothing for the selected player. Looks save in this browser.
   <h3>Smash and rebuild</h3>

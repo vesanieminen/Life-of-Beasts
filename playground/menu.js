@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id)
 export function makeMenu({renderer,wardrobe,previewArena,enter,pause,rebuild,recall,map,toggleArrows}){
  const home=$('home'),panel=document.querySelector('aside'),setup=$('setup')
  const article=panel.querySelector('article')
- let screen='',parent='',dirty=true,focus=null
+ let screen='',parent='',dirty=true,focus=null,shopper=null
  const axes=new Map()
  const atHome=()=>!home.hidden
  const open=()=>atHome()||!!screen||setup.open
@@ -16,26 +16,28 @@ export function makeMenu({renderer,wardrobe,previewArena,enter,pause,rebuild,rec
    el.scrollIntoView({block:'nearest'})
  }
  function options(){
-   return [...scope().querySelectorAll('button,input,select')].filter(e=>e.getClientRects().length)
+   return [...scope().querySelectorAll('button,input,select')].filter(e=>!e.disabled&&e.getClientRects().length)
  }
- function show(name,previous=''){
+ function show(name,previous='',buyer=null){
+   shopper=buyer
    parent=previous;screen=name
    panel.hidden=!name
    $('heading').textContent=name==='Harbor map'?'Harbor map & jobs':name
-   $('panelBack').textContent=name==='Wardrobe'?'Done':name==='Harbor map'&&!previous?'Resume play':'Back'
+   $('panelBack').textContent=shopper?'Leave':name==='Wardrobe'?'Done':name==='Harbor map'&&!previous?'Resume play':'Back'
    $('pauseActions').hidden=name!=='Paused'
    $('guide').hidden=name!=='Controls'
    $('options').hidden=name!=='Settings'
    $('roster').hidden=name!=='Local players'
-   $('wardrobe').hidden=name!=='Wardrobe'
-   if(name==='Wardrobe')wardrobe.open()
+   $('wardrobe').hidden=!shopper&&name!=='Wardrobe'
+   if(!$('wardrobe').hidden)wardrobe.open(shopper)
    $('atlas').hidden=name!=='Harbor map'
    if(name==='Harbor map')map($('townMap'))
    $('panelBack').hidden=!name||name==='Paused'
    pause(!!name)
    article.scrollTop=0
    select(null)
-   if(name==='Wardrobe')$('clothes').firstElementChild.focus({preventScroll:true})
+   if(shopper)$('department').focus({preventScroll:true})
+   else if(name==='Wardrobe')$('clothes').firstElementChild.focus({preventScroll:true})
    else if(name==='Harbor map')$('panelBack').focus({preventScroll:true})
    else if(name&&name!=='Controls')options()[0]?.focus({preventScroll:true})
  }
@@ -121,6 +123,12 @@ export function makeMenu({renderer,wardrobe,previewArena,enter,pause,rebuild,rec
    }
    select(list[(i<0?(direction>0?0:list.length-1):(i+list.length+direction)%list.length)],pad)
  }
+ function activate(el,pad=false){
+   el?.click()
+   // Let a keyboard or pad confirm the highlighted item directly. Moving
+   // through the other previews on the way to checkout changes the selection.
+   if(shopper&&el?.parentElement===$('merch')&&!$('checkout').disabled)select($('checkout'),pad)
+ }
  function key(e){
    if(!open())return false
    const k=e.code
@@ -132,14 +140,14 @@ export function makeMenu({renderer,wardrobe,previewArena,enter,pause,rebuild,rec
        else if(k==='KeyH')show('Controls')
      }
    }else if(k==='Tab')navigate(e.shiftKey?-1:1,false)
-   else if(screen==='Wardrobe'&&(k==='ArrowLeft'||k==='ArrowRight')){
+   else if((shopper||screen==='Wardrobe')&&(k==='ArrowLeft'||k==='ArrowRight')){
      const dx=k==='ArrowLeft'?-1:1
      if(!wardrobe.step(document.activeElement,dx))navigate(dx,false)
    }
    else if((k==='ArrowDown'||k==='ArrowUp')&&e.target.tagName!=='SELECT')navigate(k==='ArrowDown'?1:-1,false)
    else if(k==='Enter'||k==='Space'){
      if(e.target.tagName==='SELECT')return true
-     if(!e.repeat)(options().includes(document.activeElement)?document.activeElement:options()[0])?.click()
+     if(!e.repeat)activate(options().includes(document.activeElement)?document.activeElement:options()[0])
    }else return true
    e.preventDefault();return true
  }
@@ -156,7 +164,7 @@ export function makeMenu({renderer,wardrobe,previewArena,enter,pause,rebuild,rec
    const el=options().find(e=>e===document.activeElement)||options()[0]
    if(!el)return
    if(dx){
-     if(screen==='Wardrobe'&&wardrobe.step(el,dx))return
+     if((shopper||screen==='Wardrobe')&&wardrobe.step(el,dx))return
      if(el.tagName==='SELECT'){
        el.selectedIndex=(el.selectedIndex+el.length+dx)%el.length
        el.dispatchEvent(new Event('change'))
@@ -166,11 +174,13 @@ export function makeMenu({renderer,wardrobe,previewArena,enter,pause,rebuild,rec
    }
    if(pressed(0)){
      if(el.tagName==='SELECT'||el.type==='range')navigate(1,true)
-     else el.click()
+     else activate(el,true)
    }
  }
  main()
- return {atHome,open,show,key,pad,roster,get speed(){return speed.value/100},
+ return {atHome,open,show,key,pad,roster,
+   shop(p){show('Bay Threads','',p)},get shopper(){return shopper},
+   get speed(){return speed.value/100},
    canJoin:()=>atHome()&&(!screen||screen==='Local players'),
    redraw(){dirty=true},
    draw(fn){if(dirty&&screen!=='Wardrobe'){fn(renderer,innerWidth/innerHeight);dirty=false}}

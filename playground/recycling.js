@@ -4,7 +4,7 @@ import {sound} from './audio.js'
 
 // One shared recycling run. The green drop zone is an objective like the
 // parcel ring, so it remains usable even if the team smashes the machine.
-export function recycling({root,site,group,mesh}){
+export function recycling({root,site,group,mesh,award}){
  const lime=0x9bfd43,green=0x007454,white=0xfaffdf
  const garage={name:'Garage',x:14.7,z:-5.45}
  const stops=[garage,{name:'Market',x:-26,z:-5},{name:'Surf Club',x:23,z:14},{name:'West Dock',x:-21,z:31}]
@@ -78,7 +78,7 @@ export function recycling({root,site,group,mesh}){
    marker.position.y=stock===3?1.8+.15*Math.sin(time*4):.68
    marker.rotation.y=time*1.6
    if(zone.visible&&stock===3&&players.some(p=>p.pos.y>.1&&p.pos.y<2&&Math.hypot(p.pos.x-zone.position.x,p.pos.z-zone.position.z)<1.9)){
-     stock=0;runs++
+     stock=0;runs++;award(players,30)
      sound('bell',.36,1.5);fx.burst(zone.position,'score',2)
      announce('Recycled!  +30 coins')
      stop=draw()

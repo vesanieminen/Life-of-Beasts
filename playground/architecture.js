@@ -85,7 +85,19 @@ export function architecture({add,cube,block,ball,post}){
      block(color,x+s*.81,h*.5,z+.17,.18,h,.26)
      block(paper,x+s*.81,.38,z+.2,.27,.74,.34)
    }
-   if(name==='RESCUE'){
+   if(name==='BAY THREADS'){
+     const fabric=side<0?gold:mint
+     post(gold,x,2.7,z+.31,.036,.34)
+     for(const s of [-1,1]){
+       slat(paper,x+s*.23,2.48,z+.29,.57,.047,.05,-s*.44)
+       slat(fabric,x+s*.426,2.254,z+.37,.337,.363,.16,-s*.51)
+     }
+     block(fabric,x,1.97,z+.37,.729,1.037,.18)
+     ball(navy,x,2.483,z+.41,.187,.109,.089)
+     if(side<0){
+       for(const y of [1.73,2.04])block(ink,x,y,z+.467,.73,.147,.035)
+     }else slat(white,x,2.054,z+.46,.279,.279,.05,.785)
+   }else if(name==='RESCUE'){
      wheel(white,x,2.04,z+.29,.55)
      for(const s of [-1,1]){
        block(red,x+s*.54,2.04,z+.31,.27,.24,.31)
@@ -126,7 +138,11 @@ export function architecture({add,cube,block,ball,post}){
        post(paper,a,y+.23,b,.232,.13)
        post(ink,a,y+.53,b,.095,.07)
      }else{
-       for(let k=0;k<3;k++)block([mint,white,gold][(j+k)%3],a,y+.07+k*.145,b,.67,.13,.61)
+       const shirts=[red,0x9851dd,0xffbb2b,mint,white]
+       for(let k=0;k<3;k++){
+         const color=name==='BAY THREADS'?shirts[(j+k+i+5)%5]:[mint,white,gold][(j+k)%3]
+         block(color,a,y+.07+k*.145,b,.67,.13,.61)
+       }
      }
    }
  }
@@ -135,7 +151,12 @@ export function architecture({add,cube,block,ball,post}){
      const a=x+s*(w/2-.83)
      block(paper,a,h+.7,front-.2,1.66,.56,1.16)
      block(color,a,h+1.04,front-.2,1.86,.18,1.31)
-     if(name==='RESCUE'){
+     if(name==='BAY THREADS'){
+       // Oversized caps on top of each window display.
+       ball(s<0?mint:gold,a,h+1.24,front-.22,.612,.486,.56)
+       ball(s<0?gold:mint,a,h+1.19,front+.16,.637,.09,.534)
+       ball(paper,a,h+1.714,front-.22,.106)
+     }else if(name==='RESCUE'){
        post(ink,a,h+1.2,front-.2,.41,.19)
        ball(s<0?red:glass,a,h+1.46,front-.2,.34,.44,.34)
      }else if(name==='MARKET'){

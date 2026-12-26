@@ -16,6 +16,7 @@ npm ci
 npm run build
 npm test
 node menu-test.cjs
+node shop-test.cjs
 node devices.cjs
 node audio-test.cjs
 cd ..
@@ -30,7 +31,7 @@ From `playground`, run `node local.cjs --probe-combat` for the two tables. Both 
 
 ### Local world and menus
 
-`setMap(-1)` lazily creates the neighborhood and mounts its bodies. ID 0 is the pier. IDs 1–18 are arenas. Use `activeProps` for the current physics scene. The world owns a dedicated parcel and six loose objects. A pickup arms delivery. A slow, released parcel within two units of the destination earns 25 shared coins. Each destination becomes the next pickup. Start on the promenade with a delivery to Rescue, then shuffle the nine stops. Every second delivery offers a 10-coin bonus for the first 20 seconds from pickup. Dropping, recalling or losing the parcel keeps the clock running. A new session resets the route, star flags and ferry clock. The ferry moves by kinematic velocity before the solver. Floor contact adds the deck speed to locomotion and subtracts it from gait travel.
+`setMap(-1)` lazily creates the neighborhood and mounts its bodies. ID 0 is the pier. IDs 1–18 are arenas. Use `activeProps` for the current physics scene. The world owns a dedicated parcel and six loose objects. A pickup arms delivery. A slow, released parcel within two units of the destination earns 25 coins for each player. Each destination becomes the next pickup. Start on the promenade with a delivery to Rescue, then shuffle the nine stops. Every second delivery offers a 10-coin bonus for the first 20 seconds from pickup. Dropping, recalling or losing the parcel keeps the clock running. A new session resets the route, star flags and ferry clock. The ferry moves by kinematic velocity before the solver. Floor contact adds the deck speed to locomotion and subtracts it from gait travel.
 
 The title has a separate scene and a copy of the initial player rig. During menus, poll devices for navigation but skip simulation. Open the map and job board with Tab, D-pad up or a click on the objective. Confirm all players can switch between the neighborhood and pier and that the map never obscures touch buttons.
 
@@ -38,13 +39,21 @@ The title has a separate scene and a copy of the initial player rig. During menu
 
 Open Wardrobe from the title shirt or the pause menu. P1–P4 refer to player slots, even before joining. The player pool, title copy and independent rotatable preview share geometries. Attach costume groups to the existing head, chest, wrist and foot transforms. Preserve gameplay shapes, physics mass and the visibility that gait and ragdoll code control. Keep the two eyes black and round. The mouth alone expresses the five moods. P1 models the selected look on the title screen.
 
-Store validated indices by seat in `bay-wardrobe-v1` when available. Keep the category order in `costumes.js` stable and append new items or migrate the saved data. A blocked storage API leaves changes in memory. All pieces are available immediately. Changes overwrite the current look for that slot.
+### Bay Threads and saved wallets
+
+The destructible store faces the promenade at (9, 8.6), between the central street and Surf Club. Walk onto the purple mat at (9, 12.5) or inside. F, the arrow player's N, D-pad down and the viewport Shop button pick that player as the buyer. Check height, range, the counter and the entrance tile before opening. Pause the shared simulation until leaving. A disconnected buyer closes the shop. Other controllers cannot change the purchase. Rebuilding restores the shop.
+
+The seven original presets stay free. Each new costume comprises five individually priced pieces. Keep the category order in `costumes.js` stable and append new items or migrate the saved data. Register future paid sets and per-piece prices in `progress.js`. The catalog, wardrobe, shuffle and checkout share one ownership check. Browsing changes only the preview. Buying equips the selected items and charges for just the missing pieces.
+
+Each slot has one versioned localStorage record, `bay-player-v1-1` through `bay-player-v1-4`. Money, owned item IDs and the equipped look are written together. Read the slot from `bay-wardrobe-v1` if no newer look exists. Filter invalid IDs, balances and unowned choices on load. A failed write keeps the session playable, flags it as unsaved and preserves the last complete record. Saves belong to this browser and origin. There are no accounts.
+
+Award the full job payout once to every slot present at completion. Featured jobs, recycling and deliveries call the same award function including bonuses. The counters used to check session totals reset with the area. Keep wallet changes out of reset, HUD and rendering paths. Run `node shop-test.cjs` to exercise a stable browser origin, all four wallets, old and malformed data, purchases, touch, controller ownership, job pay, destruction, reload and failed storage writes.
 
 Run `node local.cjs --looks` for face geometry, default and selected clothing, slot reuse, mode changes, falls and unchanged physics. This is included in `npm test`. The built menu and device checks cover mixing, saving, reloading, reset, keyboard, controller and small touch screens.
 
 ### Free play destruction and jobs
 
-Use `node local.cjs --demolition` from `playground` to check kicks, a rocket and blast cover, entry through a cottage door, roof collapse, safe respawns, ferry loss, parcel recovery, hoop and weapon supports, shared recycling and full teardown followed by repair. The check runs in `npm test`. All 143 pier pieces and 2,572 harbor pieces currently break. The test verifies ownership on every solid and counts bodies after a rebuild so future additions can change those totals.
+Use `node local.cjs --demolition` from `playground` to check kicks, a rocket and blast cover, entry through a cottage door, roof collapse, safe respawns, ferry loss, parcel recovery, hoop and weapon supports, shared recycling and full teardown followed by repair. The check runs in `npm test`. All 143 pier pieces and 2,616 harbor pieces currently break. The test verifies ownership on every solid and counts bodies after a rebuild so future additions can change those totals.
 
 Each area keeps its own `breakables` registry. Add floor panels with `site.floor`, attach fixtures with `site.support` and register loose props with `site.cargo`. Tumble Bay ground tiles have a maximum side of 2 metres. Building sections have a maximum side of 2.4 metres. Each upper wall panel can rest on the row below and its immediate neighbors. Each roof section lists the building walls in `supports` so the final wall brings down the remaining roof. Pieces such as a chimney use the roof section under their center. The simulation uses Cannon’s sparse contact matrices to avoid clearing millions of possible static pairs per tick. In the bay each static instance belongs to a piece. Its visibility setter swaps the instance matrix for a zero scale on damage and restores the original on repair. Keep painted surfaces split at panel boundaries. Keep the five geometry batches shared across the neighborhood. Build details while their parent is the active owner. The shop displays share their front walls, but sofas have their own destructible bodies. The camera checks higher angles if there is less than 4.3 meters behind the player. `SceneryBroadphase` omits static pairs and preserves Cannon's iteration order for pairs involving moving bodies.
 
@@ -71,6 +80,7 @@ Run `node local.cjs --jobs` from `playground` for the 20 layouts, shared rescue 
 | recycling.js | Shared scrap pickups, Garage turn-in zone, recycling rewards and map markers |
 | menu.js, title.js | Title scene, navigation, roster, settings, pause and controls |
 | costumes.js, wardrobe.js | Toy face, preset looks, saved slot choices, fitted meshes and wardrobe controls |
+| progress.js, shop-test.cjs | Shop prices, slot balances and ownership, storage and store checks |
 | preview.js | Shared offscreen rendering for the arena and character previews |
 | menu-test.cjs | Built HTML roster, map, settings and wardrobe persistence, mode changes and pad navigation |
 | input.js | Touch pointers, stick and button state, browser gamepad enumeration |
@@ -98,7 +108,7 @@ Normal control drives an upright core with hand and foot proxies. During limp si
 4. For rollback, revert the game change in Git, rebuild and publish the verified previous build. Keep GitHub and Sites aligned.
 
 ## Known limits
-Local multiplayer only. Five rotating activities, parcel deliveries, recycling and a scheduled ferry. Looks and settings are local. There are no accounts, progression saves, netcode or drivable vehicles. Touch controls serve one person. Physical controllers and phones need device validation. The pier uses flat surfaces and scripted mantling. Decorative scenery without physics bodies does not block attacks. Close quarters may cause clipping, grab jitter or recovery pops. The rig inherits animated limb directions, with capped rotation and simplified get-up poses. No real-device frame budget has been established.
+Local multiplayer only. Five rotating activities, parcel deliveries, recycling and a scheduled ferry. Looks, coins, unlocks and settings are local. There are no accounts, saved world states, netcode or drivable vehicles. Touch controls serve one person. Physical controllers and phones need device validation. The pier uses flat surfaces and scripted mantling. Decorative scenery without physics bodies does not block attacks. Close quarters may cause clipping, grab jitter or recovery pops. The rig inherits animated limb directions, with capped rotation and simplified get-up poses. No real-device frame budget has been established.
 
 ## Audio pipeline
 

@@ -21,11 +21,20 @@ Looks apply immediately in all three modes. Each player's look saves in this bro
 
 Explore the waterfront, walk through the market and rescue station, bounce onto roofs and cross the northern bridge to the lighthouse. Find 15 gold stars together. On the south shore, a ferry runs between the east and west docks. Walk aboard from either side. It waits five seconds at each stop and carries loose cargo.
 
+### Bay Threads clothing store
+
+From the starting promenade, go diagonally forward and right. Look for the purple striped awning and the T-shirt on the map, just west of the Surf Club. Step onto the purple mat or go inside and press **F** on the main keyboard, **N** for the arrow-key player, **D-pad down** on your controller or tap **Shop**. Shopping pauses play for everyone. If the entrance or counter breaks, use **Pause → Rebuild area**.
+
+- Use left and right to change racks. Try on items for free and drag the model to turn. With a controller, press **A** on an item to move to checkout, then **A** again to buy. On screen, select **Buy & wear**. Choose **Leave**, **B** or **Esc** to return to the street.
+- **Buccaneer** costs 75 coins, **Moonwalker** costs 100 and **Bumblebee** costs 65. Each includes five pieces. You can buy them separately for 10–25 coins each. The set price drops by the cost of any pieces you own. Mix your purchases with the seven free outfits in **Wardrobe** in any mode.
+- Everyone playing when a job finishes gets the full payout, including bonuses. Each slot has a separate wallet. Solo play shows the balance beside the stars. Split-screen shows it on each player's badge.
+- Coins, purchases and equipped clothes save automatically by **P1–P4** in the current browser on this site. Use the same slot next time. Reset, rebuilding, wardrobe reset and changing game modes keep your wallet and purchases. Clearing the site's data removes them. If storage is unavailable, the game displays **Unsaved** and changes last for this session.
+
 ### Harbor jobs
 
-Press **Tab**, use **D-pad up** or tap **Jobs** to open the harbor map and job board. Follow the pink markers. The board shuffles all five activities before repeating one. Each activity has four different routes. Complete one for shared coins and the next starts automatically. **Next job** skips the current activity without a payout. **Pause jobs** hides the featured activity and freezes its timer and progress. Deliveries and recycling remain available.
+Press **Tab**, use **D-pad up** or tap **Jobs** to open the harbor map and job board. Follow the pink markers. The board shuffles all five activities before repeating one. Each activity has four different routes. When you finish, everyone earns coins and the next job starts automatically. **Next job** skips the current activity without a payout. **Pause jobs** hides the featured activity and freezes its timer and progress. Deliveries and recycling remain available.
 
-| Job | What to do | Shared reward |
+| Job | What to do | Reward per player |
 |---|---|---:|
 | Duck patrol | Approach three ducklings and lead them to the big duck in a captain’s hat. Split the flock between players or lead several at once. If you fall in the sea, your followers return to their starting spots. | 40 coins |
 | Bucket brigade | Fill up at the blue hydrant. Stand near a fire and face it to spray automatically. Each player gets two sprays. Refill or ask a teammate to handle the third fire. | 45 coins |
@@ -35,9 +44,9 @@ Press **Tab**, use **D-pad up** or tap **Jobs** to open the harbor map and job b
 
 ### Parcel delivery
 
-For the first optional delivery, walk straight toward the gold parcel. Hold both grips to pick it up, keep walking to the turquoise ring in front of Rescue and release both grips. A settled delivery pays the team 25 coins. The parcel is ready there for the next stop. After the first trip, destinations shuffle among the promenade, Rescue, Market, Surf Club, both docks, the Garage, the lighthouse and West Beach. Every second trip is an express delivery. Finish within 20 seconds of picking up the parcel for 10 extra coins. You still earn the base 25 coins if you arrive late. Players can drop and hand off the parcel. Water returns it to its pickup point. Pause and choose **Return parcel to pickup** to recover a misplaced parcel once everyone has let go.
+For the first optional delivery, walk straight toward the gold parcel. Hold both grips to pick it up, keep walking to the turquoise ring in front of Rescue and release both grips. A settled delivery pays each player 25 coins. The parcel is ready there for the next stop. After the first trip, destinations shuffle among the promenade, Rescue, Market, Surf Club, both docks, the Garage, the lighthouse and West Beach. Every second trip is an express delivery. Finish within 20 seconds of picking up the parcel for 10 extra coins. You still earn the base 25 coins if you arrive late. Players can drop and hand off the parcel. Water returns it to its pickup point. Pause and choose **Return parcel to pickup** to recover a misplaced parcel once everyone has let go.
 
-The small map keeps north up. The white arrow shows your camera heading. Drag the scene or use the right stick to look around. The arrow-key player uses comma and period. Stars and coins are shared session scores. Resetting with R, starting another mode or reloading starts a fresh session.
+The small map keeps north up. The white arrow shows your camera heading. Drag the scene or use the right stick to look around. The arrow-key player uses comma and period. Stars and job progress are shared for the session. Resetting with R, switching modes or reloading starts a fresh session and keeps saved wallets and clothing.
 
 ### Smash, recycle and rebuild
 
@@ -47,9 +56,9 @@ In **Open World** and **Practice Pier**, punch a target, throw something heavy o
 - On the pier, break a climbing platform or knock out a hoop post. Once the rim comes down, throwing a ball through the gap no longer scores.
 - Trim and small decorations break with their supporting piece. The sky, water and game markers stay in place. Broken balls, crates and the parcel come back after six seconds. If the original landing spot is gone, the game looks for surviving ground.
 
-**Recycling** is a repeatable job in Open World. Walk into the bright green nuts left by wreckage. Everyone shares the three scrap slots. Once they're full, any player can step into the lime ring to earn **30 coins** for the team. Start at the Garage. Later batches rotate among the Garage, Market, Surf Club and West Dock. Open the harbor map to check the count and find the ring. While someone carries the parcel, the delivery takes priority on the objective display.
+**Recycling** is a repeatable job in Open World. Walk into the bright green nuts left by wreckage. Everyone shares the three scrap slots. Once they're full, any player can step into the lime ring to earn **30 coins** for each player. Start at the Garage. Later batches rotate among the Garage, Market, Surf Club and West Dock. Open the harbor map to check the count and find the ring. While someone carries the parcel, the delivery takes priority on the objective display.
 
-Choose **Pause → Rebuild area · Keep score** to restore the scenery, restock the pads and bring everyone back to the start empty-handed. The team keeps its completed job steps, collected scrap, coins, stars, delivery stop and hoop score. Refill water packs and pick up any unreturned ducklings again after a rebuild. The parcel returns to its current pickup. **R** clears the session and starts over.
+Choose **Pause → Rebuild area · Keep score** to restore the scenery, restock the pads and bring everyone back to the start empty-handed. The team keeps its completed job steps, collected scrap, coins, stars, delivery stop and hoop score. Refill water packs and pick up any unreturned ducklings again after a rebuild. The parcel returns to its current pickup. **R** restarts the session and keeps your saved wallet and wardrobe.
 
 ### Movement and Practice Pier
 
@@ -70,7 +79,7 @@ On a standard gamepad, press a button to activate. Move with the left stick, cli
 
 Play on one device with up to four people. Each player gets a camera and a color. All players share the world, props and objectives. For gamepads only, press Start on each standard controller. To mix keyboard and pads, move with WASD first and then press Start on each pad. Pressing Start on an assigned pad pauses or resumes the session. Hold View / Select for one second to leave. Disconnecting releases held objects. When the last player leaves the game returns to solo keyboard control.
 
-Press 2 or click + P2 for an additional keyboard player. Press 2 again to leave. Use arrows to move, right Shift to toggle sprint, Enter to jump, J and L to grip, both together to lift, K to throw and M to fall. R resets the whole session. Touch controls serve one player. Browser gamepad support and the number of controllers available depend on the device. Run npm test in playground for locomotion and simulated multiplayer checks.
+Press 2 or click + P2 for an additional keyboard player. Press 2 again to leave. Use arrows to move, right Shift to toggle sprint, Enter to jump, J and L to grip, both together to lift, K to throw and M to fall. R restarts the current session. Touch controls serve one player. Browser gamepad support and the number of controllers available depend on the device. Run npm test in playground for locomotion and simulated multiplayer checks.
 
 ## Friendly sparring
 

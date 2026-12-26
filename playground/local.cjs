@@ -824,6 +824,9 @@ const fs=require('fs'),{chromium}=require('playwright')
    const b=join(null,true)
    const stand=(p,v)=>p.spawn({x:v.x,z:v.z,h:0})
    const move=(p,v)=>{stand(p,v);run(3)}
+   const starting=profiles.map(profile=>profile.coins)
+   const checkPay=amount=>check(profiles.every((profile,i)=>profile.coins===starting[i]+
+     (players.some(p=>p.slot===i)?amount:0)),'wallet payout '+amount)
    const types=new Set(),routes=new Set()
    const count=world.bodies.length
    let last,paid=0
@@ -884,6 +887,7 @@ const fs=require('fs'),{chromium}=require('playwright')
        }
      }
      paid+=offer.pay
+     checkPay(paid)
      check(jobs.done===round+1&&jobs.coins===paid,'payout '+info+' '+jobs.task+' '+jobs.coins+' / '+paid)
      rebuild(true);run(1)
      check(jobs.done===round+1&&world.bodies.length===count,'rebuild '+info)
@@ -895,6 +899,7 @@ const fs=require('fs'),{chromium}=require('playwright')
    check(jobs.coins===paid&&!jobs.count,'skip pays nothing')
    reset();jobs.toggle();run(2)
    check(!jobs.coins&&!jobs.done,'full reset')
+   checkPay(paid)
    const stops=new Set()
    for(let i=0;i<4;i++){
      for(const lamp of site.pieces.filter(p=>p.kind==='lamp').slice(0,3)){
@@ -906,6 +911,7 @@ const fs=require('fs'),{chromium}=require('playwright')
      move(a,recycle.zone.position)
      check(recycle.coins===(i+1)*30&&!stops.has(recycle.stop),'rotating recycling '+i)
      stops.add(recycle.stop);rebuild(true);run(2)
+     checkPay(paid+30*(i+1))
    }
    reset();jobs.toggle();run(12)
    const destinations=new Set()
@@ -926,6 +932,7 @@ const fs=require('fs'),{chromium}=require('playwright')
      keys.clear();run(2)
      a.place(item,target.x,.51,target.z);run(8)
      earnings+=25+(i%2&&i!==1?10:0)
+     checkPay(paid+120+earnings)
      check(bay.score.endsWith(earnings+' coins'),'delivery to '+to+' '+bay.score+' expected '+earnings)
      run(18)
    }
