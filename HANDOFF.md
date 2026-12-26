@@ -45,7 +45,10 @@ The title has a separate scene and a copy of the initial player rig. During menu
 | menu-test.cjs | Built HTML roster, map, settings persistence, mode changes and pad navigation |
 | input.js | Touch pointers, stick and button state, browser gamepad enumeration |
 | gait.js | Distance-driven foot cycle, knee and elbow placement, torso sway, strike poses, grip targets |
-| combat.js | Attack timings, reach cone, recoil, grip ownership, lifting and escape |
+| combat.js | Attack timings, reach cone, recoil, grip ownership, lifting, spin power and escape |
+| party.js | Meteor targeting, bomb passes, crown possession and objective display |
+| demolition.js, impact.js | Damage queue, debris, contact sounds, knockdowns and destruction |
+| clouds.js | Shared cloud geometry, platform bodies and per-camera fading |
 | doll.js | Articulated limp bodies, joint limits, mesh synchronization, transitions |
 | checks.cjs | Deterministic motion, grab, lift, hoop, fall, recovery, mantle and stance checks |
 | local.cjs | Simulated controller join and leave, grip cleanup, shared keyboard, sparring, lift, escape, team handoff |
@@ -78,7 +81,17 @@ The three original XL maps use the stock crates. Ten arenas use `drops.js` with 
 
 `local.cjs` covers both rotations, all 60 four-player starting formations, duels, trios, walking, sprinting, bumpers, conveyors, trampolines, drop warnings, impact, gripping and cleanup. It also checks timeout, draw, scoring, rematch, free play restoration, higher jumps, turning with cargo and model transforms. `menu-test.cjs` checks the picker and a live Beacon Spin warning. Manually check multi-controller changes during match transitions, sight lines on the outer roofs and high-speed contacts with moving geometry.
 
+### Party rules and breakable arenas
+
+Meteor Shower is the default. Smash keeps last-player-standing scoring with map hazards only. Hot Potato keeps the 14-second fuse when tagging and has a one-second transfer lock. Crown Rush awards a point for 12 cumulative seconds of possession in a round. A strike or grip can steal the crown. All modes still award a point for sole survival. `party.js` uses simulation time and calls the existing knockout path. Its markers and clocks reset on every map change.
+
+In matches every solid has a piece with one or more bodies and associated visuals. Use `a.solid` with its owner mesh or group. Large flat tiles are divided into panels unless explicitly kept whole for attached structures or animation. A kick without a target checks a downward ray. Damage from strikes, throws, high-speed body contacts and blasts accumulates until the end of the simulation tick. Hide all pieces and remove all their bodies together when they break. Fixture damage follows support loss. Cloud tops also support landings in the bay and on the pier, where destruction is disabled. Previewed layouts must stay hidden until selected.
+
+Run `node local.cjs --party` for the focused checks. They cover keyboard toggles, all arena pieces and resets, landing on a cloud, floor and container kicks, a fast crate impact, one sound per wall collision, all new win conditions and spin power in both directions. The device checks include touch and L3 toggles.
+
 ## Control and feedback update
+
+Running toggles per seat with Shift, L3 or the touch Run button. A held Shift spin chord keeps the current run setting. Throw power builds from angular travel and filtered speed. Charge fades on stopping and resets on reversing. The old tangential release still works with a lifted player. Seven new effects from Sound cover thumps, metal, wood, ice, explosions, clouds and powered throws. Contact feedback uses pre-solver approach speeds and a short cooldown per actor or object.
 input.js uses radial dead zones. game.js tracks jump buffering, two-grip lift and carrier yaw at 90 Hz. combat.js buffers strikes and calculates the tangential release velocity from filtered yaw rate and the actual separation vector. doll.js launches the entire assembly. Fast throws are capped. effects.js shares pooled ring meshes and instanced particles across split-screen views. Keep the water-entry camera delay independent of elimination scoring. local.cjs tests clockwise and reverse spin releases, controller face buttons, two-grip lift, overhead height, the scoreboard and splash particles.
 
 ## Collision and aerial movement

@@ -23,6 +23,8 @@ body[data-mode=touch] .touchguide{display:block;font-size:14px}
 body[data-mode=touch] .desktop,body[data-mode=touch] article p{display:none}
 #stick,#actions{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));touch-action:none}
 #stick{left:max(20px,env(safe-area-inset-left));width:clamp(110px,29vw,140px);aspect-ratio:1;border:3px solid #fff9;border-radius:50%;background:#16365142;display:grid;place-items:center}
+#run{position:absolute;bottom:calc(100% + 10px);height:39px;border:2px solid white;padding:0 16px;font-size:14px}
+#run[aria-pressed=true]{background:#13a49f;color:white}
 #stick div{width:44%;aspect-ratio:1;border-radius:50%;background:#fffdf6de;box-shadow:0 3px 6px #16365144}
 #actions{right:max(15px,env(safe-area-inset-right));display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 #actions button{height:clamp(45px,12vw,57px);width:clamp(45px,12vw,57px);font-size:13px;border:2px solid white;touch-action:none}
@@ -37,7 +39,7 @@ article{padding:16px}
 }
 @media(max-height:520px){body[data-mode=touch] #hint{bottom:15px;max-width:38vw;white-space:normal;text-align:center}#actions button{height:45px;width:45px}#stick{width:106px}}
 </style>
-<div id="touch"><div id="stick" aria-label="Move"><div></div></div><div id="actions">
+<div id="touch"><div id="stick" aria-label="Move"><div></div><button id="run" aria-pressed="false">Run</button></div><div id="actions">
 <button data-action="KeyZ">Jab</button><button data-action="KeyC">Kick</button><button data-action="KeyV">Push</button>
 <button data-action="KeyG">Fall</button><button data-action="KeyX">Cross</button><button data-action="KeyT">Throw</button>
 <button data-action="KeyQ">L grip</button><button data-action="KeyE">R grip</button><button data-action="Space">Jump</button>
@@ -62,7 +64,7 @@ article{padding:16px}
 @media(max-width:499px){nav{gap:3px;right:4px}nav button{min-width:35px;height:36px;padding:4px}header{scale:.62}}
 </style>
 <style>
-.competition #bar{gap:5px}
+.competition #bar{gap:5px;max-width:96vw;white-space:normal;text-align:center}
 @media(max-width:720px){.competition #bar{font-size:12px;padding:7px;gap:2px}.competition #bar i{padding:3px}.competition #result{font-size:16px}}
 body.competition[data-mode=touch] footer{top:auto;bottom:5px;left:50%;transform:translateX(-50%);transform-origin:center;scale:1}
 body.competition[data-mode=touch] #actions,body.competition[data-mode=touch] #stick{bottom:44px}
@@ -94,9 +96,10 @@ body.competition[data-mode=touch] #actions,body.competition[data-mode=touch] #st
    <select id="level"><option value="0">Rotate all</option><option value="-2">Rotate new</option></select>
    <button id="arenaNext" type="button" aria-label="Next arena"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
   </section>
+  <label>Game<select id="rules"><option value="meteor">Meteor Shower</option><option value="bomb">Hot Potato</option><option value="crown">Crown Rush</option><option value="smash">Smash</option></select></label>
   <label>First to<select id="goal"><option>1</option><option selected>3</option><option>5</option><option>7</option><option>10</option></select></label>
   <label>Round time<select id="limit"><option value="45">45 seconds</option><option value="90" selected>90 seconds</option><option value="180">3 minutes</option><option value="0">Unlimited</option></select></label>
-  <p>Last player standing wins a point. Ties score zero. Starting solo adds a second keyboard player.</p>
+  <p id="ruleTip"></p>
   <div><button type="button" id="begin">Start match</button><button type="button" id="practice">Practice Pier</button><button type="button" id="cancel">Back</button></div>
  </form>
 </main>
@@ -250,7 +253,7 @@ body:has(aside:not([hidden])) canvas{pointer-events:none}
 #setup .choose button{margin:0;min-width:38px;width:38px;height:38px;padding:0;border-radius:13px}
 #setup select{height:39px;font-size:15px;min-width:0;max-width:100%}
 #setup #level{width:100%;padding:5px}
-#setup p{font-size:14px;margin:6px 0}
+#setup p{font-size:14px;margin:6px 0;min-height:2.8em}
 #setup button{margin-top:7px;height:42px}
 #setup :focus-visible,#setup .padFocus{outline:3px solid #1978a4;outline-offset:1px;box-shadow:none}
 @media(max-width:680px) and (orientation:portrait){
@@ -266,7 +269,7 @@ body:has(aside:not([hidden])) canvas{pointer-events:none}
  #setup b{font-size:21px;margin-bottom:6px}
  #setup .choose{margin-bottom:3px}#setup label{margin:2px 0}
  #setup select,#setup button,#setup .choose button{height:32px;font-size:14px}
- #setup p,#arenaTip{font-size:12px}#arenaName{font-size:17px}
+ #setup p,#arenaTip{font-size:12px}#setup p{margin:2px 0}#arenaName{font-size:17px}
  #setup figcaption{padding:7px 12px}
  #arenaView{height:0;flex:1 1 0px;contain:size}#setup #practice{padding:0 4px}
 }
@@ -335,15 +338,16 @@ body:has(aside:not([hidden])) canvas{pointer-events:none}
   <h3>Open World</h3>
   Find the gold parcel on the promenade. Bring it to the turquoise ring and release both grips to earn 25 coins. Tap the objective, press Tab or use D-pad up for the harbor map. Pause to recover lost cargo. Ride the ferry between the east and west docks or walk around the bay. Explore the footbridge, trampolines and rooftops for 15 stars. Returning to the main menu or resetting starts a fresh session.
   <h3>Controls</h3>
-  <div class="touchguide">Drag the stick to move and swipe the scene to look. Tap a grip to toggle it. Use both to lift, then tap Throw. Hold Fall to tumble. Tap Jump again in the air to flip.</div>
-  <p>Move / sprint<span>WASD / Shift · LS / L3</span></p><p>Orbit / zoom<span>Drag / wheel · RS</span></p>
+  <div class="touchguide">Drag the stick to move. Tap Run to toggle sprint. Swipe the scene to look or spin held cargo. Tap a grip to toggle it. Use both to lift, then tap Throw. Hold Fall to tumble. Tap Jump again in the air to flip.</div>
+  <p>Move / toggle run<span>WASD / Shift · LS / L3</span></p><p>Orbit / zoom<span>Drag / wheel · RS</span></p>
   <p>Jump / flip / climb<span>Space · A</span></p><p>Left / right grip<span>Q / E · LT / RT</span></p>
   <p>Lift / throw<span>Both grips / T · X</span></p><p>Tumble<span>G · D-pad down</span></p>
   <p>Punch<span>Z / X · Mouse · LB / RB</span></p><p>Kick / shove<span>C / V · X / B</span></p><p>Pause / help / reset<span>Esc / H / R</span></p>
   <h3>Play together</h3>
-  Press Start on each gamepad to join. Hold View to leave. Press 2 for a second keyboard player. Use arrows, comma / period to turn the camera, right Shift, Enter to jump, J / L to grip, K to throw, M to fall, U / O to punch and P / Y to kick or shove.
+  Press Start on each gamepad to join. Hold View to leave. Press 2 for a second keyboard player. Use arrows, comma / period to turn the camera, right Shift to toggle running, Enter to jump, J / L to grip, K to throw, M to fall, U / O to punch and P / Y to kick or shove.
   <h3>Practice Pier &amp; matches</h3>
-  Grab a ledge and jump to climb. Throw a ball through the hoop. In matches, stay out of the water. Use Rotate new to cycle through the twelve new arenas. A flashing red ring marks a falling crate. Dodge it, then use both grips to pick it up. Chain two punches into a punch, kick or shove. Spin a held player with the right stick, Shift + A/D or comma / period, then let go. Holds last four seconds with a 1.5 second cooldown. Tap Jump three times to escape.
+  In Local Matches, kick the floor to break it, smash cover and jump onto clouds. Meteor Shower blasts holes in the arena. In Hot Potato tag a rival before the bomb goes off. In Crown Rush steal the crown with a hit and wear it for 12 seconds in total to win. In every mode the last survivor wins a point. Ties score zero. Starting solo adds an arrow-key opponent.
+  <br><br>Grab a ledge and jump to climb. Throw a ball through the hoop. In matches, stay out of the water. Use Rotate new to cycle through the twelve new arenas. A flashing red ring marks a falling crate. Dodge it, then use both grips to pick it up. Chain two punches into a punch, kick or shove. Spin a rival or cargo with the right stick, Shift + A/D or comma / period. Throw during a fast turn for extra power. Release both grips to sling a lifted rival sideways. Holds last four seconds with a 1.5 second cooldown. Tap Jump three times to escape.
  </div>
  <button id="panelBack" hidden>Back</button>
 </article></aside>

@@ -15,7 +15,7 @@ const fs=require('fs'),{chromium}=require('playwright'),assert=require('node:ass
  await page.setContent(fs.readFileSync('../TumbleBay.html','utf8'))
 await page.locator('#playPier').click()
  await page.keyboard.press('a')
- await page.waitForFunction(()=>decoded===7)
+ await page.waitForFunction(()=>decoded===14)
  await page.keyboard.press('z')
  await page.waitForFunction(()=>played.length>1)
  await page.locator('#sound').click()

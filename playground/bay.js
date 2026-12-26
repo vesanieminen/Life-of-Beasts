@@ -1,3 +1,4 @@
+import {skyRoute} from './clouds.js'
 import * as T from 'three'
 import {Body,Box,Vec3} from 'cannon-es'
 import {sound} from './audio.js'
@@ -290,6 +291,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
  const pointer=group(root)
  const tip=mesh(pointer,new T.ConeGeometry(.37,.58,5),gold,0,0,0);tip.rotation.z=Math.PI
  box(pointer,cream,0,.41,0,.34,.34,.34,.05)
+ const clouds=skyRoute(root,(x,y,z,w,h,d)=>body(0,x,y,z,w,h,d),51,(x,z,i)=>Math.abs(x)>39?2.45+i%2:4.9+i%3,40)
  const bodies=world.bodies.slice(start)
  function mount(on){
    root.visible=on
@@ -415,7 +417,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props}){
    }
    return origin().name+'  →  '+destination().name
  }
- return {mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
+ return {clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
    get held(){return held},
    get score(){return collected+' / '+stars.length+'  ★　'+deliveries*25+' coins'},
    get job(){return held?'Drop in the ring at '+destination().name:'Pick up the parcel'},

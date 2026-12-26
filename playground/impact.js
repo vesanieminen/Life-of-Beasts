@@ -34,3 +34,55 @@ export function stepWithProps(world,dt,props,actors){
    if(impulse>=12)p.fall(Math.min(.96,.32+impulse*.019))
  }
 }
+
+// Capture approach speeds before the solver cancels them. A ragdoll has many
+// possible contacts, but one heavy collision should produce just one sound.
+export function contactFeedback(world,actors,props,dt,sound,damage){
+ const sources=new Map()
+ for(const p of actors){
+   p.bumpWait=Math.max(0,(p.bumpWait||0)-dt)
+   sources.set(p.core.collisionFilterGroup,{p,b:p.core,v:p.core.velocity.clone()})
+ }
+ for(const o of props){
+   o.bumpWait=Math.max(0,(o.bumpWait||0)-dt)
+   if(!actors.some(p=>p.limbs.some(l=>l.item===o.b)))sources.set(o.b,{o,b:o.b,v:o.b.velocity.clone()})
+ }
+ return ()=>{
+   for(const c of world.contacts){
+     for(const side of [1,-1]){
+       const self=side===1?c.bi:c.bj,other=side===1?c.bj:c.bi
+       const source=sources.get(self.collisionFilterGroup)||sources.get(self)
+       if(!source||source.p?.holder)continue
+       const rival=sources.get(other.collisionFilterGroup)
+       if(other.collisionFilterGroup!==1&&(!rival||!source.p||rival.p.holder||rival.p.captive||source.p.captive))continue
+       const at=self.position.vadd(side===1?c.ri:c.rj)
+       let v=rival?.v||sources.get(other)?.v||other.velocity
+       if(!other.mass&&other.angularVelocity.lengthSquared()>0){
+         // A sweeper's tip can hit hard even if its center never moves.
+         v=other.velocity.clone();other.getVelocityAtWorldPoint(at,v)
+       }
+       const speed=side*(source.v.dot(c.ni)-v.dot(c.ni))
+       if(speed<3.1||speed<=(source.speed||0))continue
+       Object.assign(source,{speed,other,at,down:side*c.ni.y<-.65})
+     }
+   }
+   for(const {p,o,b,other,speed,at,down} of sources.values()){
+     const source=p||o
+     if(!other||source.bumpWait>0)continue
+     source.bumpWait=.22
+     const pan=p?.pan??Math.max(-.65,Math.min(.65,at.x/12))
+     const mat=other.cloud?'cloud':other.piece?.material
+     const tone=mat==='cloud'?'puff':mat==='metal'?'clang':mat==='ice'?'shatter':
+       o?.b.mass<1?'bounce':o||mat==='wood'?'crate':'thump'
+     sound(tone,Math.min(.75,speed*.053),Math.max(.7,1.42-speed*.043),pan)
+     if(!damage||other.collisionFilterGroup!==1)continue
+     // Ordinary jumps, running and standing contact leave terrain intact.
+     if(o&&speed>7){
+       damage.hit(other,speed>18?6:speed>12?3:2,at,pan)
+       if(!down||speed>18)damage.hit(b,speed>18?4:2,at,pan)
+     }else if(p&&((!down&&speed>8.3)||(down&&speed>13&&p.limp))){
+       damage.hit(other,speed>13?5:2,at,pan)
+     }
+   }
+ }
+}

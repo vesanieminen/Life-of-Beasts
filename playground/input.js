@@ -22,7 +22,7 @@ export function controls({canvas,look,action}){
    ;[state.x,state.z]=stickPair(x*k,z*k,.08)
    knob.style.transform='translate('+state.x*radius+'px,'+state.z*radius+'px)'
  }
- stick.onpointerdown=e=>{pointer=e.pointerId;stick.setPointerCapture(pointer);move(e)}
+ stick.onpointerdown=e=>{if(e.target.id==='run')return;pointer=e.pointerId;stick.setPointerCapture(pointer);move(e)}
  stick.onpointermove=move
  stick.onlostpointercapture=e=>{if(e.pointerId===pointer)center()}
  const buttons=[...document.querySelectorAll('[data-action]')]

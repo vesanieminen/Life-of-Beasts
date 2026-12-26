@@ -50,6 +50,19 @@ function nearest(p,players,range,grabbing){
  }
  return target
 }
+// Build power from sustained rotation. Direction changes cancel the windup,
+// and stopping quickly dissipates it so it cannot be stored for later.
+export function windUp(p,delta,dt,loaded){
+ if(!loaded){
+   p.spin=p.wind=p.power=0
+   return
+ }
+ const speed=Math.max(-13,Math.min(13,delta/dt))
+ p.spin+=(speed-p.spin)*.145
+ if(speed*p.wind<0)p.wind=0
+ p.wind=Math.abs(speed)>1.5?Math.max(-5,Math.min(5,p.wind+speed*dt)):p.wind*.91
+ p.power=Math.min(1,Math.abs(p.wind)/4.6)*Math.min(1,Math.abs(p.spin)/5)
+}
 export function grapple(p,players,left,right,toss,jump){
  const raised=p.lift||p.liftGrace>0
  p.left=left;p.right=right;p.lift=left&&right
@@ -67,11 +80,13 @@ export function grapple(p,players,left,right,toss,jump){
        // A passive release keeps the horizontal tangent omega x radius.
        const w=raised&&Math.abs(p.spin)>2.1?p.spin:0
        if(toss||w){
-         const power=toss?(raised?6.6:4.7):0
+         const boost=toss?p.power||0:0
+         const power=toss?(raised?6.6:4.7)+boost*9:0
          let x=(q.pos.z-p.pos.z)*w+Math.sin(p.face)*power+p.core.velocity.x*.65
          let z=-(q.pos.x-p.pos.x)*w+Math.cos(p.face)*power+p.core.velocity.z*.65
-         const scale=Math.min(1,11/Math.max(.01,Math.hypot(x,z)))
-         q.doll.launch(x*scale,toss?(raised?3.6:2):0,z*scale,w)
+         const scale=Math.min(1,(11+8*boost)/Math.max(.01,Math.hypot(x,z)))
+         q.doll.launch(x*scale,toss?(raised?3.6:2)+boost*3:0,z*scale,w+p.spin*boost)
+         if(boost>.18)p.launchFx(boost)
          q.fall(.58)
        }
      }
@@ -91,7 +106,7 @@ export function grapple(p,players,left,right,toss,jump){
  }
  return false
 }
-export function resolve(players,dt,props=[],feedback){
+export function resolve(players,dt,props=[],feedback,scenery,onHit){
  // Determine every contact before interrupting anyone. Hits from an earlier
  // tick still cancel a windup, but same-tick swings can trade.
  const impacts=new Map()
@@ -135,7 +150,8 @@ export function resolve(players,dt,props=[],feedback){
    if(a.time<a.contact||a.spent)continue
    const q=nearest(p,players.concat(loose),a.range,false)
    if(!q){
-     if(a.time>a.contact+.045){a.spent=true;resetChain(p)}
+     if(scenery?.(p,a)){a.spent=true;a.pause=.04;resetChain(p)}
+     else if(a.time>a.contact+.045){a.spent=true;resetChain(p)}
      continue
    }
    a.spent=a.connected=true
@@ -167,10 +183,11 @@ export function resolve(players,dt,props=[],feedback){
    // Keep one response per target, independent of join or update order.
    const force=push*push+up*up,prior=impacts.get(q)
    if(!prior||force>prior.force||force===prior.force&&p.slot<prior.slot){
-     impacts.set(q,{a,angle,push,up,force,slot:p.slot,end})
+     impacts.set(q,{a,angle,push,up,force,slot:p.slot,end,p})
    }
  }
- for(const [q,{a,angle,push,up,end}] of impacts){
+ for(const [q,{a,angle,push,up,end,p}] of impacts){
+   onHit?.(p,q)
    unlink(q);q.releaseProps()
    q.flash=.24;q.stagger=a.kind==='shove'?.28:.215
    q.core.velocity.set(Math.sin(angle)*push,up,Math.cos(angle)*push)

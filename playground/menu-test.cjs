@@ -35,12 +35,25 @@ const {chromium}=require('playwright')
    await click('toMenu')
    await click('playMatch')
    assert.equal(await page.locator('#level option').count(),20)
+   assert.equal(await page.locator('#rules option').count(),4)
+   for(const [mode,label] of [['crown','crown'],['bomb','bomb'],['smash','kicks'],['meteor','Meteors']]){
+     await page.selectOption('#rules',mode)
+     assert((await page.locator('#ruleTip').textContent()).includes(label))
+   }
    await click('arenaNext')
    assert.equal(await page.locator('#level').inputValue(),'-2')
    assert.equal(await page.locator('#arenaName').textContent(),'Cargo Clash')
    assert(await page.locator('#arenaDrop').isVisible())
    await click('arenaPrev')
    assert.equal(await page.locator('#arenaName').textContent(),'Beacon Spin')
+   await page.evaluate(()=>{
+     const picker=document.getElementById('level')
+     for(let id=1;id<=18;id++){
+       picker.value=id;picker.dispatchEvent(new Event('change'))
+       const title=document.getElementById('arenaName').textContent
+       if(!picker.selectedOptions[0].textContent.startsWith(title))throw Error('preview '+id)
+     }
+   })
    await page.selectOption('#level','11')
    assert.equal(await page.locator('#arenaName').textContent(),'Rush Hour')
    assert(await page.locator('#arenaDrop').isHidden())

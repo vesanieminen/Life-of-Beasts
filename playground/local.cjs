@@ -174,7 +174,7 @@ const fs=require('fs'),{chromium}=require('playwright')
  check(head.position.length()>.43&&head.position.length()<.45,'neck')
  run(139);a.pose()
  check(a.limbs.filter(l=>!l.arm).every(l=>Math.abs(l.boot.rotation.y)+Math.abs(l.boot.rotation.z)<.001),'shoe reset')
- $('goal').value='3';startMatch()
+ $('rules').value='smash';$('goal').value='3';startMatch()
  const b=players[1]
  const sink=p=>{for(const body of [p.core,...p.limbs.map(l=>l.b)])body.position.y=-4}
  run(30);sink(b);run(1);check(match.points[0]===1&&b.out,'point');frame(0);check($('points').textContent.includes('P1 1'),'scoreboard')
@@ -316,9 +316,9 @@ const fs=require('fs'),{chromium}=require('playwright')
    keys.clear();reset();run(28)
    keys.add('KeyS');run(34)
    check(a.core.velocity.z>4.3&&a.core.velocity.z<4.6,'walk '+a.core.velocity)
-   keys.add('ShiftLeft');run(30)
+   a.toggleRun();run(30)
    check(a.core.velocity.z>7.2&&a.core.velocity.z<7.6,'sprint '+a.core.velocity)
-   keys.clear()
+   a.toggleRun();keys.clear()
    function start(id){$('level').value=id;startMatch()}
    $('limit').value='0'
    for(const [selection,first] of [[0,1],[-2,7]]){
@@ -420,6 +420,107 @@ const fs=require('fs'),{chromium}=require('playwright')
    check(pierBodies.every(b=>b.world===world),'pier restored after drops')
    return 'Passed walk, sprint, 18 arenas, both rotations, '+patterns+' four-player formations, duels, trios, bumpers, belts, springs, '+sky+' drop arenas, impact, gripping and cleanup'
  }
+ window.partyTests=()=>{
+   const check=(v,m)=>{if(!v)throw Error(m)}
+   const run=n=>{while(n--)tick()}
+   const a=players[0],b=join(null,true)
+   const start=(id,mode='smash')=>{
+     keys.clear();$('rules').value=mode;$('level').value=id;$('goal').value='1';$('limit').value='0'
+     startMatch()
+   }
+   const shift=(code,repeat=false)=>window.dispatchEvent(new KeyboardEvent('keydown',{code,repeat}))
+   const up=code=>window.dispatchEvent(new KeyboardEvent('keyup',{code}))
+   for(let id=1;id<=18;id++)arenas.load(id)
+   start(1)
+   check(arenas.maps.slice(1).filter(m=>m.layout.root.visible).length===1,'inactive arena in scene')
+   shift('ShiftLeft');shift('ShiftLeft',true);up('ShiftLeft')
+   check(a.running&&!b.running,'run toggle P1')
+   shift('ShiftRight');up('ShiftRight');shift('ShiftLeft');up('ShiftLeft')
+   check(!a.running&&b.running,'run toggle P2')
+   b.toggleRun()
+   // Jump from real deck level and settle on a cloud, then kick it away.
+   a.spawn({x:0,z:5.25,h:0});run(30)
+   a.toggleRun();keys.add('KeyS');run(10);a.action('Space');run(85);keys.clear();run(37)
+   const cloud=arenas.layout.clouds.find(t=>t.g.position.z>12&&Math.abs(t.g.position.x)<.01)
+   check(!a.out&&Math.abs(a.pos.y-cloud.g.position.y-.89)<.12,'cloud landing '+a.pos)
+   a.toggleRun()
+   for(let i=0;i<2;i++){a.request='kick';run(39)}
+   check(!cloud.b.world&&!cloud.g.visible,'cloud dispersed')
+   beginRound()
+   check(cloud.b.world===world&&cloud.g.visible,'cloud restore')
+   // Actual character contact against a steel shipping container, once per impact.
+   start(7);a.spawn({x:5,z:4.2,h:0});run(25)
+   const clips=[]
+   for(let i=0;i<15;i++){
+     a.core.velocity.z=-7
+     const impact=contactFeedback(world,[a],[],step,name=>clips.push(name))
+     world.step(step);impact()
+   }
+   check(clips.length===1&&clips[0]==='clang','wall impact audio '+clips)
+   start(7);a.spawn({x:0,z:3.3,h:0});run(25)
+   for(let i=0;i<2;i++){a.request='kick';run(39)}
+   check(arenas.tiles.some(t=>!t.g.visible&&!t.b.world),'floor removal')
+   start(7)
+   a.spawn({x:5,z:4.2,h:0});run(25)
+   for(let i=0;i<3;i++){a.request='kick';run(39)}
+   check(arenas.layout.pieces.some(t=>!t.hp&&t.material==='metal'),'container removal')
+   // Remove every arena solid, including grouped colliders and moving hazards.
+   for(let id=1;id<=18;id++){
+     start(id)
+     const layout=arenas.layout
+     check(layout.bodies.every(b=>b.world===world&&b.piece),'unbound collider '+id)
+     for(const part of layout.pieces)wreck.hit(part.bodies[0],10,part.bodies[0].position)
+     wreck.flush(activeProps,players)
+     check(layout.bodies.every(b=>!b.world&&!b.piece.g.visible),'broken collision '+id)
+     beginRound()
+     check(layout.bodies.every(b=>b.world&&b.piece.g.visible&&b.piece.hp===b.piece.max),'restoration '+id)
+   }
+   start(4);run(20)
+   const cargo=activeProps[0]
+   a.place(cargo.b,0,2,0);cargo.b.velocity.set(0,-23,0)
+   run(13)
+   check(!cargo.b.world&&!activeProps.includes(cargo)&&arenas.tiles.some(t=>t.b.piece.hp<t.b.piece.max),'projectile damage')
+   start(7,'meteor');run(34)
+   party.current.next=match.time;run(2)
+   check(party.status()==='Meteor incoming!','meteor forecast')
+   run(170);check(arenas.tiles.some(t=>!t.b.world),'meteor crater')
+   start(7,'bomb');run(100)
+   const first=party.current.owner,other=first===a?b:a
+   first.spawn({x:0,z:.6,h:0});other.spawn({x:0,z:-.6,h:0});run(2)
+   check(party.current.owner===other,'pass bomb')
+   party.current.fuse=.01;run(2)
+   check(other.out&&match.winner===first,'bomb elimination')
+   start(7,'crown')
+   a.spawn({x:0,z:0,h:0});run(100)
+   check(party.current.owner===a,'crown pickup')
+   b.spawn({x:0,z:1.26,h:0});b.request='left';run(15)
+   check(party.current.owner===b,'crown steal')
+   party.current.times[b.slot]=11.99;run(2)
+   check(match.winner===b,'crown win')
+   freePlay()
+   // Compare an explicit throw from rest with a full powered turn in either direction.
+   function launch(prop,spin){
+     keys.clear();reset()
+     a.spawn({x:0,z:7,h:0});b.spawn({x:0,z:prop?-2:5.75,h:0})
+     const item=props[3].b
+     if(prop)a.place(item,0,.51,5.87)
+     run(27);keys.add('KeyQ');keys.add('KeyE');run(55)
+     a.setPad([], [0,0,spin,0]);run(60)
+     check(prop?a.limbs.some(l=>l.item===item):a.captive===b,'retained during spin '+prop)
+     check(spin?a.power>.9:a.power===0,'windup '+a.power)
+     a.action('KeyT');run(1)
+     const v=prop?item.velocity:b.core.velocity
+     return Math.hypot(v.x,v.z)
+   }
+   const speeds=[]
+   for(const prop of [false,true]){
+     const rest=launch(prop,0),left=launch(prop,-1),right=launch(prop,1)
+     speeds.push([rest,left,right].map(n=>n.toFixed(1)))
+     check(Math.min(left,right)>rest*1.35,'power gain '+speeds)
+   }
+   keys.clear();leave(b);freePlay()
+   return 'Passed toggles, cloud jump, wall impact sound and cooldown, destruction and restoration on 18 maps, meteor, tag, crown, spin speeds (straight, left, right) '+JSON.stringify(speeds)
+ }
  window.cleanup=()=>{
  navigator.getGamepads=()=>[]
  poll(6000)
@@ -438,6 +539,7 @@ await p.evaluate(()=>document.getElementById('playPier').click())
      throw Error(JSON.stringify({trades,reach}))
    console.log('Passed simultaneous punches, interrupted kick and obstacle checks for players and cargo')
  }
+ if(process.argv.includes('--party'))return console.log(await p.evaluate(()=>partyTests()))
  if(process.argv.includes('--probe-combat'))return await checkCombat(true)
  await p.evaluate(()=>verify())
  await p.screenshot({path:'../four.png'})
@@ -448,6 +550,7 @@ await p.evaluate(()=>document.getElementById('playPier').click())
  await checkCombat()
  await p.evaluate(()=>bayTests())
  console.log(await p.evaluate(()=>versusTests()))
+ console.log(await p.evaluate(()=>partyTests()))
  console.log('Passed bay delivery, star, parcel recovery, shared play, ferry, trampoline, water, mode switching')
  console.log('Passed four controllers, movement, grip disconnect, leave, rejoin, keyboard, model, jump, rotating carry, combo finishers, grab cooldown, hold timeout, arena scoring, draws, double jump, hoop, crate knockdown, player slide-off and XL crate jumps')
  }finally{await browser.close()}

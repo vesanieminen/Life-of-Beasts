@@ -5,6 +5,15 @@ import * as T from 'three'
 export function setupPicker(arenas,renderer){
  const $=id=>document.getElementById(id)
  const select=$('level'),canvas=$('arenaView'),ctx=canvas.getContext('2d')
+ const rules=$('rules')
+ const tips={
+   meteor:'Dodge the red circles. Meteors blast through the floor. Last survivor wins.',
+   bomb:'Tag a rival to pass the bomb before it explodes. Last survivor wins.',
+   crown:'Hold the crown for 12 seconds in total. Hit the leader to steal it.',
+   smash:'Break the floor with kicks and knock rivals into the sea. Last survivor wins.'
+ }
+ rules.onchange=()=>$('ruleTip').textContent=tips[rules.value]
+ rules.onchange()
  const {width,height}=canvas
  const {maps,firstNew}=arenas
  for(let id=1;id<maps.length;id++){

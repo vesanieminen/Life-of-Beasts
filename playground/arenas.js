@@ -1,4 +1,5 @@
 import * as C from 'cannon-es'
+import {skyRoute} from './clouds.js'
 import {registerBattles} from './battles.js'
 
 // Each formation describes one corner (x, z, deck height). z=0 means
@@ -22,26 +23,82 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
    maps.push({name,tip,starts,build,...options})
  }
  const ivory=0xfff4ce,navy=0x203759,yellow=0xffce36
- function arena(){
-   const root=group(scene),bodies=[],updates=[],tiles=[]
-   function solid(x,y,z,w,h,d){
+ function arena(config){
+   const root=group(scene),bodies=[],updates=[],tiles=[],pieces=[]
+   root.visible=false
+   function solid(x,y,z,w,h,d,g,material='metal',hp=5){
      const b=body(0,x,y,z,w,h,d)
-     bodies.push(b);world.removeBody(b);return b
+     bodies.push(b);world.removeBody(b)
+     if(!g)throw Error('Missing arena mesh in '+config.name)
+     if(!g.piece){
+       g.piece={g,material,hp,max:hp,bodies:[],extras:[]}
+       pieces.push(g.piece)
+     }
+     b.piece=g.piece;b.piece.bodies.push(b)
+     return b
    }
-   function tile(x,z,w,d,color,height=0){
-     const g=group(root,x,height,z),b=solid(x,height-.35,z,w,.7,d)
-     tiles.push({g,w,d})
-     box(g,navy,0,-.45,0,w,.53,d,.12)
-     box(g,color,0,-.13,0,w,.26,d,.09)
-     for(const s of [-1,1]){
+   function tile(x,z,w,d,color,height=0,whole=false){
+     // Large decks have individually removable panels. Keep physics flush,
+     // with hairline visual gaps so the seams cannot catch a foot.
+     if(!whole&&(w>8||d>8)){
+       const cols=Math.ceil(w/4.5),rows=Math.ceil(d/4.5)
+       for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
+         const px=x-w/2+w/cols*(i+.5),pz=z-d/2+d/rows*(j+.5)
+         const t=tile(px,pz,w/cols,d/rows,color,height,'panel')
+         for(const side of [-1,1]){
+           if(i===(side<0?0:cols-1))box(t.g,ivory,side*(t.w/2-.17),.005,0,.06,.012,t.d)
+           if(j===(side<0?0:rows-1))box(t.g,ivory,0,.005,side*(t.d/2-.17),t.w,.012,.06)
+         }
+       }
+       return
+     }
+     const g=group(root,x,height,z)
+     const mat=config.ice?'ice':config.wood?'wood':'stone'
+     const b=solid(x,height-.35,z,w,.7,d,g,mat,mat==='ice'?3:whole==='panel'?4:6)
+     const t={g,b,w,d,color}
+     tiles.push(t);g.piece.floor=t
+     const panel=whole==='panel'
+     box(g,navy,0,-.45,0,w,.53,d,panel?0:.12)
+     box(g,color,0,-.13,0,w-(panel?.042:0),.26,d-(panel?.042:0),panel?0:.09)
+     if(!panel)for(const s of [-1,1]){
        box(g,ivory,0,.005,s*(d/2-.17),w-.3,.012,.06)
        box(g,ivory,s*(w/2-.17),.005,0,.06,.012,d-.3)
        for(const t of [-1,1])cyl(g,yellow,s*(w/2-.32),.01,t*(d/2-.32),.083,.026)
      }
-     return {g,b}
+     return t
    }
-   root.visible=false
-   return {root,solid,tile,updates,tiles,bodies,triggers:[]}
+   return {root,solid,tile,updates,tiles,bodies,pieces,triggers:[]}
+ }
+ // Match painted markings to the panel below. They leave with that panel.
+ function finish(a){
+   for(const g of a.root.children){
+     if(g.piece)continue
+     const {x,y,z}=g.position
+     const deck=a.tiles.find(t=>Math.abs(t.g.position.y-y)<.12&&
+       Math.abs(t.g.position.x-x)<=t.w/2+.001&&Math.abs(t.g.position.z-z)<=t.d/2+.001)
+     if(deck)deck.g.piece.extras.push(g)
+   }
+   // A fixture loses its footing when its supporting panel gives way.
+   // The moving cars cross panels and can be smashed separately.
+   for(const piece of a.pieces){
+     const base=piece.bodies[0]
+     if(piece.floor||piece.vehicle)continue
+     const {x,y,z}=base.position,bottom=y-base.shapes[0].halfExtents.y
+     const t=a.tiles.find(({g,w,d})=>Math.abs(g.position.x-x)<=w/2&&Math.abs(g.position.z-z)<=d/2&&
+       Math.abs(g.position.y-bottom)<.38)
+     if(t)(t.g.piece.fixtures??=[]).push(base)
+   }
+   const radius=4.5+Math.max(...a.tiles.map(t=>Math.hypot(Math.abs(t.g.position.x)+t.w/2,Math.abs(t.g.position.z)+t.d/2)))
+   const elevation=(x,z)=>{
+     let dist=Infinity,h=0
+     for(const t of a.tiles){
+       const r=Math.hypot(Math.max(0,Math.abs(x-t.g.position.x)-t.w/2),Math.max(0,Math.abs(z-t.g.position.z)-t.d/2))
+       if(r<dist){dist=r;h=t.g.position.y}
+     }
+     return h+2.15
+   }
+   a.clouds=skyRoute(a.root,a.solid,radius,elevation,8*Math.max(1,Math.round(radius*Math.PI/34)))
+   for(const t of a.clouds)t.g.piece.floor=t
  }
  register('Beacon Spin','Jump the accelerating sweeper. Watch for cargo from above.',
    [[4.7,4.7],[5.35,3.8],[5.48,5.48]],({root,solid,tile,updates})=>{
@@ -50,12 +107,13 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
      const a=i*Math.PI/16
      box(root,yellow,5.75*Math.sin(a),.019,5.75*Math.cos(a),.69,.02,.15).rotation.y=a
    }
-   const rotor=group(root,0,.47,0),bar=solid(0,.47,0,11,.62,.56)
+   const rotor=group(root,0,.47,0),bar=solid(0,.47,0,11,.62,.56,rotor)
    bar.type=C.Body.KINEMATIC;bar.updateMassProperties()
    box(rotor,0xff5634,0,0,0,11,.62,.56,.14)
    for(let i=-5;i<=5;i++)box(rotor,ivory,i,0,0,.32,.635,.575,.07)
-   cyl(root,navy,0,.54,0,.66,1.08);egg(root,yellow,0,1.09,0,.48,.32,.48)
-   solid(0,.54,0,1,1.08,1)
+   const hub=group(root)
+   cyl(hub,navy,0,.54,0,.66,1.08);egg(hub,yellow,0,1.09,0,.48,.32,.48)
+   solid(0,.54,0,1,1.08,1,hub)
    updates.push(t=>{
      const angle=t*.72+.008*t*t
      rotor.rotation.y=angle
@@ -64,7 +122,7 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
    })
  },{drops:[[3,3],[4.4,1.3],[1.35,4.4],[2.5,1.55]]})
  register('Reef Crossing','Leap between coral banks and the raised center island.',
-   [[5.1,2.4],[4.7,4.7,.85],[5.5,4.95,.85]],({root,tile})=>{
+   [[5.1,2.4],[4.7,4.7,.85],[5.5,4.95,.85]],({root,tile,solid})=>{
    tile(0,0,4.6,4.6,0xffaa34,.67)
    for(const s of [-1,1]){
      tile(s*5.1,0,3.8,12,0x0ca7a7)
@@ -72,6 +130,7 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
      for(const t of [-1,1]){
        tile(s*5.1,t*4.8,2.7,2.3,0x20d2b6,.85)
        const buoy=group(root,s*8,0,t*6)
+       solid(s*8,.08,t*6,1.12,1.2,1.12,buoy)
        cyl(buoy,0xed5342,0,-.25,0,.68,1.6,.32)
        cyl(buoy,ivory,0,.15,0,.45,.3)
        egg(buoy,yellow,0,.65,0,.22)
@@ -96,7 +155,7 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
  // Large arenas share a 12 m starting square. All routes have a return
  // landing within one running double jump. Phase offsets stagger hazards.
  function moving(a,x,z,w,d,color,h,axis,amplitude,frequency,phase){
-   const {b,g}=a.tile(x,z,w,d,color,h)
+   const {b,g}=a.tile(x,z,w,d,color,h,true)
    b.type=C.Body.KINEMATIC;b.updateMassProperties()
    const start=g.position[axis]
    a.updates.push(t=>{
@@ -108,7 +167,7 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
    })
  }
  function rotor(a,x,z,h,len,speed){
-   const g=group(a.root,x,h+.55,z),b=a.solid(x,h+.55,z,len,.55,.49)
+   const g=group(a.root,x,h+.55,z),b=a.solid(x,h+.55,z,len,.55,.49,g)
    b.type=C.Body.KINEMATIC;b.updateMassProperties()
    box(g,0xff4631,0,0,0,len,.55,.49,.09)
    for(let i=-len/2+.5;i<len/2;i++)box(g,ivory,i,0,0,.26,.56,.51)
@@ -116,9 +175,9 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
    a.updates.push(t=>{g.rotation.y=t*speed;b.quaternion.setFromAxisAngle(new C.Vec3(0,1,0),t*speed);b.angularVelocity.y=speed;b.aabbNeedsUpdate=true})
  }
  function roof(a,x,z,w,d,h,color){
-   const {g}=a.tile(x,z,w,d,color,h)
+   const {g}=a.tile(x,z,w,d,color,h,true)
    box(g,navy,0,-(h+1)/2,0,w-.6,h+.75,d-.6)
-   a.solid(x,(h-1)/2,z,w-.6,h+.7,d-.6)
+   a.solid(x,(h-1)/2,z,w-.6,h+.7,d-.6,g)
    for(const s of [-1,1]){
      box(g,0xffb039,0,-.84,s*(d/2-.28),w-.85,.26,.07)
      box(g,0xffb039,s*(w/2-.28),-.84,0,.07,.26,d-.85)
@@ -146,13 +205,13 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
        const gate=group(a.root,s*11,3.8,u*11)
        for(const j of [-1,1]){
          cyl(gate,red,j*2.35,1.88,0,.21,3.76)
-         a.solid(s*11+j*2.35,5.68,u*11,.43,3.76,.43)
+         a.solid(s*11+j*2.35,5.68,u*11,.43,3.76,.43,gate,'wood')
          cyl(gate,yellow,j*1.67,2.95,0,.3,.64)
          cyl(gate,navy,j*1.67,2.6,0,.22,.11)
        }
        box(gate,red,0,3.45,0,6,.24,.46)
        box(gate,navy,0,3.9,0,6.6,.38,.77,.1)
-       a.solid(s*11,7.53,u*11,6.5,.7,.76)
+       a.solid(s*11,7.53,u*11,6.5,.7,.76,gate)
      }
    }
  },{xl:true,stock:true})
@@ -175,6 +234,7 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
        a.tile(s*14,u*19,7,3,0xf26a38,1.1)
        // Industrial gantry outside each corner.
        const crane=group(a.root,s*21,0,u*21)
+       a.solid(s*21,4,u*21,1.3,10,1.3,crane)
        box(crane,yellow,0,4,0,1.3,10,1.3)
        for(let j=0;j<7;j++)box(crane,navy,0,j*1.36,0,1.38,.22,1.38)
        box(crane,yellow,-s*3,9,0,11,.75,1.25)
@@ -207,8 +267,10 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
        a.tile(s*19,u*19,6,6,purple,6.55)
        rotor(a,s*19,u*19,6.55,5,s*1.55)
        for(const [x,z] of [[19,11],[11,19],[11,11],[19,19]]){
-         cyl(a.root,navy,x*s,1,z*u,1.32,4.6)
-         cyl(a.root,yellow,x*s,2.5,z*u,1.4,.32)
+         const tower=group(a.root,x*s,0,z*u)
+         cyl(tower,navy,0,1,0,1.32,4.6)
+         cyl(tower,yellow,0,2.5,0,1.4,.32)
+         a.tiles.find(t=>t.g.position.x===x*s&&t.g.position.z===z*u).g.piece.extras.push(tower)
        }
      }
    }
@@ -219,8 +281,9 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
  function load(id){
    const map=maps[id]
    if(!map.layout){
-     const a=arena()
+     const a=arena(map)
      map.build(a)
+     finish(a)
      for(const update of a.updates)update(0)
      map.layout=a
    }
@@ -229,6 +292,7 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
  let active,config
  return {
    maps,firstNew,load,
+   get layout(){return active},
    get tiles(){return active?.tiles||[]},
    get current(){return config},
    starts(count){
@@ -238,7 +302,14 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
      return formation(row,count)
    },
    use(id){
-     if(active){active.root.visible=false;active.bodies.forEach(b=>world.removeBody(b))}
+     if(active){
+       active.root.visible=false
+       for(const b of active.bodies)if(b.world)world.removeBody(b)
+       for(const part of active.pieces){
+         part.hp=part.max;part.g.visible=true
+         for(const g of part.extras)g.visible=true
+       }
+     }
      config=id>0?maps[id]:null
      active=config?load(id):null
      if(active){active.root.visible=true;active.bodies.forEach(b=>world.addBody(b));this.step(0)}

@@ -27,6 +27,14 @@ Use these IDs in commits and future tickets. Everything unchecked is proposed wo
 - [x] **M6 first neighborhood**. One continuous harbor district with walk-in shops, a beach, streets, roofs, four trampolines, docks, a lighthouse footbridge, a working ferry and a labeled harbor map.
 - [x] **M7 first delivery**. Players can share a physical parcel, follow a six-stop loop, recover lost cargo and earn 25 shared coins per delivery. The optional hunt has 15 stars. Scores last for one session.
 
+## Party games
+
+- [x] Per-player run toggle on keyboard, gamepad and touch. Powered spin throws for rivals and cargo.
+- [x] Meteor Shower, Hot Potato, Crown Rush and Smash across all 18 local arenas.
+- [x] Breakable arena panels, cover, fixtures, moving hazards, cargo and clouds. Restored at round start.
+- [x] Cloud platforms in all three game areas. Contact sounds for solid objects and different materials.
+- [ ] Playtest bomb transfer distance, crown steals, cloud escapes and meteor cadence on a four-controller couch setup.
+
 ## Recommended next playtest
 
 Try the delivery loop together on one device. Pass the parcel to a partner, ride the ferry with cargo in both directions and try the shoreline route. Check the camera inside shops, at the edge of a roof and in four viewports. Test that new players can find their next stop from the map. Keep online play deferred while improving activities in the existing neighborhood.

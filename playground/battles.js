@@ -6,16 +6,19 @@ export function registerBattles({register,group,box,cyl,egg,moving,rotor,ivory,n
  const signs=[-1,1]
  const coral=0xf84a39,orange=0xff8525,jade=0x18b693,blue=0x2573bc,ink=0x132341,pink=0xf33980
  function corners(fn){for(const x of signs)for(const z of signs)fn(x,z)}
- function wall(a,x,z,w,d,h,c,y=0){
-   a.solid(x,y+h/2,z,w,h,d)
-   return box(a.root,c,x,y+h/2,z,w,h,d,.08)
+ function wall(a,x,z,w,d,h,c,y=0,owner){
+   const g=owner||group(a.root)
+   a.solid(x,y+h/2,z,w,h,d,g)
+   const m=box(a.root,c,x,y+h/2,z,w,h,d,.08)
+   g.piece.extras.push(m)
+   return g
  }
  function stripes(root,x,z,n,color){
    for(let i=0;i<n;i++)box(root,color,x+(i-(n-1)/2)*.48,.038,z,.21,.03,.62).rotation.y=-.46
  }
  function tower(a,x,z,w,d,h,c){
-   const {g}=a.tile(x,z,w,d,c,h)
-   wall(a,x,z,w-.46,d-.46,h+.25,navy,-.65)
+   const {g}=a.tile(x,z,w,d,c,h,true)
+   wall(a,x,z,w-.46,d-.46,h+.25,navy,-.65,g)
    for(let j=1;j<h;j+=1.2)for(const s of signs){
      box(g,0x55cbdf,0,-j,s*(d/2-.2),w-.86,.49,.09)
      box(g,0x55cbdf,s*(w/2-.2),-j,0,.09,.49,d-.86)
@@ -36,17 +39,19 @@ export function registerBattles({register,group,box,cyl,egg,moving,rotor,ivory,n
    })
  }
  function bumper(a,x,z,c){
-   cyl(a.root,ink,x,.3,z,1.02,.6)
-   cyl(a.root,c,x,.68,z,1.16,.33)
-   cyl(a.root,ivory,x,.91,z,.84,.17)
-   const cap=cyl(a.root,c,x,1,z,.66,.15)
-   a.solid(x,.47,z,1.55,.94,1.55)
+   const g=group(a.root)
+   cyl(g,ink,x,.3,z,1.02,.6)
+   cyl(g,c,x,.68,z,1.16,.33)
+   cyl(g,ivory,x,.91,z,.84,.17)
+   const cap=cyl(g,c,x,1,z,.66,.15)
+   a.solid(x,.47,z,1.55,.94,1.55,g)
    let flash=0
    a.updates.push(t=>{
      if(!t)flash=0
      cap.position.y=1+.22*Math.max(0,1-(t-flash)/.18)*(flash>0)
    })
    a.triggers.push((p,fx,sound,t)=>{
+     if(!g.visible)return
      const dx=p.pos.x-x,dz=p.pos.z-z,d=Math.hypot(dx,dz)
      if(d>1.63||d<.01||p.pos.y>1.66||p.pos.y<.3||p.stagger>0)return
      p.core.velocity.set(9*dx/d,4.4,9*dz/d);p.stagger=.18
@@ -54,11 +59,14 @@ export function registerBattles({register,group,box,cyl,egg,moving,rotor,ivory,n
    })
  }
  function spring(a,x,z,h=0){
-   cyl(a.root,ink,x,h+.09,z,1.43,.18)
-   cyl(a.root,yellow,x,h+.21,z,1.31,.1)
-   cyl(a.root,pink,x,h+.27,z,1.06,.08)
-   for(const s of signs)box(a.root,ivory,x+s*.28,h+.32,z,.83,.03,.18).rotation.y=-s*.69
+   const g=group(a.root)
+   a.solid(x,h+.015,z,2.52,.03,2.52,g,'metal',4)
+   cyl(g,ink,x,h+.09,z,1.43,.18)
+   cyl(g,yellow,x,h+.21,z,1.31,.1)
+   cyl(g,pink,x,h+.27,z,1.06,.08)
+   for(const s of signs)box(g,ivory,x+s*.28,h+.32,z,.83,.03,.18).rotation.y=-s*.69
    a.triggers.push((p,fx,sound)=>{
+     if(!g.visible)return
      const v=p.core.velocity
      if(p.pos.y<h+.58||p.pos.y>h+1.16||v.y>1||Math.hypot(p.pos.x-x,p.pos.z-z)>1.38)return
      p.doubleLanding=true
@@ -70,18 +78,19 @@ export function registerBattles({register,group,box,cyl,egg,moving,rotor,ivory,n
    a.tile(0,0,19,16,0x4c6986)
    corners((s,t)=>{
      const x=s*5,z=t*2.35,c=s===t?orange:0x159eac
-     wall(a,x,z,5,2,2,c)
-     for(let j=-5;j<=5;j++)box(a.root,navy,x+j*.41,1,z+t, .095,1.78,.11)
-     for(const side of signs)box(a.root,ivory,x+side*2.4,1,z, .12,2.1,2.09)
+     const crate=wall(a,x,z,5,2,2,c)
+     for(let j=-5;j<=5;j++)box(crate,navy,x+j*.41,1,z+t, .095,1.78,.11)
+     for(const side of signs)box(crate,ivory,x+side*2.4,1,z, .12,2.1,2.09)
      stripes(a.root,x,7.19*t,11,yellow)
    })
    for(const s of signs){
      for(let i=-5;i<=5;i++)box(a.root,ivory,1.69*s,.018,1.32*i,.09,.02,.71)
-     const x=s*11
-     box(a.root,yellow,x,2.6,0,.78,7,.78)
-     box(a.root,yellow,x-.85*s,6,0,3.8,.51,.7)
-     box(a.root,navy,x,5.43,0,1.42,1.23,1.22)
-     box(a.root,0x68ddff,x,5.49,0,1.45,.62,1.28)
+     const x=s*11,crane=group(a.root)
+     a.solid(x,2.6,0,.78,7,.78,crane)
+     box(crane,yellow,x,2.6,0,.78,7,.78)
+     box(crane,yellow,x-.85*s,6,0,3.8,.51,.7)
+     box(crane,navy,x,5.43,0,1.42,1.23,1.22)
+     box(crane,0x68ddff,x,5.49,0,1.45,.62,1.28)
    }
  },{drops:[[0,0],[.65,5],[5,5],[4.8,0],[8.5,4.7]]})
  register('Twin Turbines','Two counter-rotating arms guard a pair of narrow crossings.',
@@ -102,8 +111,8 @@ export function registerBattles({register,group,box,cyl,egg,moving,rotor,ivory,n
    a.tile(0,0,19,19,sand)
    for(let i=1;i<=3;i++){
      const w=17-i*4
-     a.tile(0,0,w,w,i===3?0x12b49d:i===2?0xf78e49:0xf7a851,i*.8)
-     wall(a,0,0,w-.2,w-.2,.24,navy,i*.8-.88)
+     const {g}=a.tile(0,0,w,w,i===3?0x12b49d:i===2?0xf78e49:0xf7a851,i*.8,true)
+     wall(a,0,0,w-.2,w-.2,.24,navy,i*.8-.88,g)
    }
    for(const s of signs){
      moving(a,s*8,0,2.7,4,jade,1.35,'y',1.35,.93,s)
@@ -115,8 +124,10 @@ export function registerBattles({register,group,box,cyl,egg,moving,rotor,ivory,n
    }
    corners((s,t)=>{
      const x=10.4*s,z=10.4*t
-     cyl(a.root,sand,x,1.8,z,.56,5.6,.38);cyl(a.root,jade,x,4.55,z,.76,.44)
-     egg(a.root,yellow,x,5.05,z,.46)
+     const post=group(a.root)
+     a.solid(x,2,z,1.1,5.7,1.1,post)
+     cyl(post,sand,x,1.8,z,.56,5.6,.38);cyl(post,jade,x,4.55,z,.76,.44)
+     egg(post,yellow,x,5.05,z,.46)
    })
  },{drops:[[0,0,2.4],[3.4,3.4,1.6],[5.6,2,.8],[7.8,6]]})
  register('Driftwood Docks','Time your jump from the floating pontoons to the central raft.',
@@ -136,7 +147,7 @@ export function registerBattles({register,group,box,cyl,egg,moving,rotor,ivory,n
      moving(a,0,6.8*s,4.4,3.4,jade,.2,'x',1.91,.86,s)
      moving(a,6.8*s,0,3.4,4.4,yellow,.2,'z',1.91,.86,-s)
    }
- })
+ },{wood:true})
  register('Rush Hour','Jump the crossing traffic or take shelter on the corner sidewalks.',
    [[5,5,.18],[7.6,7.6,.18],[6.7,4.4,.18]],a=>{
    a.tile(0,0,18,18,0x465269)
@@ -153,7 +164,8 @@ export function registerBattles({register,group,box,cyl,egg,moving,rotor,ivory,n
    }
    for(const vertical of [false,true]){
      const car=group(a.root),c=vertical?coral:yellow
-     const b=a.solid(0,.66,0,vertical?1.8:3.3,1.32,vertical?3.3:1.8)
+     const b=a.solid(0,.66,0,vertical?1.8:3.3,1.32,vertical?3.3:1.8,car)
+     b.piece.vehicle=true
      b.type=C.Body.KINEMATIC;b.updateMassProperties()
      if(vertical)car.rotation.y=Math.PI/2
      box(car,c,0,.61,0,3.3,.73,1.83,.21)
@@ -177,8 +189,10 @@ export function registerBattles({register,group,box,cyl,egg,moving,rotor,ivory,n
    corners((s,t)=>{
      a.tile(6.9*s,6.9*t,6.72,6.72,s===t?0x377cba:0x1aa892)
      const x=11.4*s,z=11.4*t
-     for(let i=0;i<5;i++)cyl(a.root,i%2?ivory:coral,x,i*.53,z,.35,.53)
-     egg(a.root,yellow,x,2.57,z,.36)
+     const post=group(a.root)
+     a.solid(x,1.2,z,.7,3,.7,post)
+     for(let i=0;i<5;i++)cyl(post,i%2?ivory:coral,x,i*.53,z,.35,.53)
+     egg(post,yellow,x,2.57,z,.36)
    })
    for(const s of signs){
      tide(a,0,s*6.9,6.7,6.72,yellow,0)
@@ -192,8 +206,8 @@ export function registerBattles({register,group,box,cyl,egg,moving,rotor,ivory,n
    for(const s of signs){bumper(a,4.9*s,0,pink);bumper(a,0,4.9*s,jade)}
    corners((s,t)=>{
      for(let i=0;i<5;i++)cyl(a.root,i%2?ivory:pink,s*(2.44+i*.88),.033,t*(6.5-i*.84),.129,.05)
-     wall(a,7.99*s,7.99*t,.71,.71,1.31,pink)
-     egg(a.root,ivory,7.99*s,1.35,7.99*t,.42)
+     const post=wall(a,7.99*s,7.99*t,.71,.71,1.31,pink)
+     egg(post,ivory,7.99*s,1.35,7.99*t,.42)
    })
  },{drops:[[3.6,3.6],[6.7,2.35],[2.25,6.7]]})
  register('Slipstream','Follow the arrows around the express belts. Mind the open center.',
@@ -202,7 +216,7 @@ export function registerBattles({register,group,box,cyl,egg,moving,rotor,ivory,n
    for(const s of signs)for(const vertical of [false,true]){
      const x=vertical?s*8:0,z=vertical?0:s*8
      const w=vertical?4.6:10,d=vertical?10:4.6
-     const {g}=a.tile(x,z,w,d,ink)
+     const {g}=a.tile(x,z,w,d,ink,0,true)
      const axis=vertical?'z':'x',dir=vertical?s:-s
      const arrows=[]
      for(let i=0;i<5;i++)for(const r of signs){
@@ -212,7 +226,7 @@ export function registerBattles({register,group,box,cyl,egg,moving,rotor,ivory,n
      }
      a.updates.push(t=>{for(const {m,i} of arrows)m.position[axis]=dir*((i*1.8+t*4)%9-4.5)})
      a.triggers.push(p=>{
-       if(p.pos.y>.97||p.pos.y<.65||Math.abs(p.pos.x-x)>w/2||Math.abs(p.pos.z-z)>d/2)return
+       if(!g.visible||p.pos.y>.97||p.pos.y<.65||Math.abs(p.pos.x-x)>w/2||Math.abs(p.pos.z-z)>d/2)return
        p.core.velocity[axis]+=dir*1.32
      })
    }
@@ -240,8 +254,10 @@ export function registerBattles({register,group,box,cyl,egg,moving,rotor,ivory,n
      a.tile(7*s,7*t,5,5,0xf7ffff,.29)
      for(let i=0;i<3;i++){
        const x=s*(11+i*.84),z=t*(9-i*1.4)
-       cyl(a.root,0x93d9ed,x,.32,z,1.14,2.1)
-       cyl(a.root,ivory,x,2+i*.5,z,1.16,2.42+i,.05)
+       const tree=group(a.root)
+       a.solid(x,1.5,z,1.5,4+i,1.5,tree,'ice',3)
+       cyl(tree,0x93d9ed,x,.32,z,1.14,2.1)
+       cyl(tree,ivory,x,2+i*.5,z,1.16,2.42+i,.05)
      }
    })
  },{ice:true,drops:[[0,0],[3.1,3.1],[7,0]]})
@@ -249,11 +265,12 @@ export function registerBattles({register,group,box,cyl,egg,moving,rotor,ivory,n
    [[6.5,5.3],[8.45,7.7],[4.8,3.55]],a=>{
    for(const s of signs){
      const x=s*6.5
-     const {g}=a.tile(x,0,7,18,0xc57843)
+     const {g}=a.tile(x,0,7,18,0xc57843,0,true)
      for(let j=-8;j<=8;j++)box(g,0xe3994a,0,.023,j,6.6,.032,.86)
-     wall(a,x,0,.64,.64,5.2,navy)
-     box(g,navy,0,4.67,0,3.4,.15,.15)
-     for(let i=0;i<4;i++)box(g,i%2?ivory:s===1?coral:blue,i*.74-1.11,3.82,0,.74,1.62,.09)
+     const mast=wall(a,x,0,.64,.64,5.2,navy)
+     mast.position.x=x
+     box(mast,navy,0,4.67,0,3.4,.15,.15)
+     for(let i=0;i<4;i++)box(mast,i%2?ivory:s===1?coral:blue,i*.74-1.11,3.82,0,.74,1.62,.09)
      for(let i=-3;i<=3;i++){
        cyl(g,navy,s*3.3,.27,i*2.38,.18,.61)
        cyl(g,ivory,s*3.3,.56,i*2.38,.195,.16)
@@ -261,7 +278,7 @@ export function registerBattles({register,group,box,cyl,egg,moving,rotor,ivory,n
      tide(a,0,s*5.25,5.97,2.55,0xd39861,s>0?0:5)
    }
    a.tile(0,0,5.97,1.6,0x864127)
- },{drops:[[6.5,4],[5,7],[8,6]]})
+ },{wood:true,drops:[[6.5,4],[5,7],[8,6]]})
  register('Skyline Rush','Fight across towers and ride the gold lifts to the helipad.',
    [[4.7,4.7,3],[11,11,5.4],[18.8,18.8,7.2],[18,0,4.2]],a=>{
    tower(a,0,0,12,12,3,0x475873)

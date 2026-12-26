@@ -1,9 +1,11 @@
+import * as C from 'cannon-es'
 import * as T from 'three'
 import {sound} from './audio.js'
 
 // Reuse the three pier crates. Only live crates belong to the simulation and
 // activeProps, so a hidden crate cannot block a punch, grab or another drop.
-export function crateDrops(scene,world,props){
+export function crateDrops(scene,world,props,prepareCrate){
+ const probe=new C.RaycastResult()
  const crates=props.filter(o=>o.b.mass>=1)
  const marker=new T.Group()
  scene.add(marker);marker.visible=false
@@ -39,7 +41,8 @@ export function crateDrops(scene,world,props){
      if(!available(live,players)){next=t+1;return}
      const choices=zones.flatMap(([x,z,h=0])=>(x?[-x,x]:[0]).flatMap(px=>
        (z?[-z,z]:[0]).map(pz=>new T.Vector3(px,h+.075,pz))))
-     const clear=choices.filter(v=>(!last||last.distanceTo(v)>2)&&live.every(o=>o.b.position.distanceTo(v)>1.65))
+     const supported=v=>world.raycastClosest(new C.Vec3(v.x,v.y+.06,v.z),new C.Vec3(v.x,v.y-.26,v.z),{collisionFilterMask:1},probe)
+     const clear=choices.filter(v=>supported(v)&&(!last||last.distanceTo(v)>2)&&live.every(o=>o.b.position.distanceTo(v)>1.65))
      if(!clear.length){next=t+1;return}
      const spot=clear[Math.floor(Math.random()*clear.length)]
      marker.position.copy(spot);marker.visible=true
@@ -56,6 +59,7 @@ export function crateDrops(scene,world,props){
    const o=available(live,players)
    if(!o){marker.visible=false;next=t+1;return}
    if(o.b.world)remove(o,live)
+   prepareCrate(o);o.bumpWait=0
    const b=o.b
    players[0].place(b,spot.x,spot.y+9,spot.z)
    b.cooldown=0;b.collisionFilterMask=-1;b.wakeUp()
@@ -64,6 +68,7 @@ export function crateDrops(scene,world,props){
    sound('swish',.38,.69)
  }
  function finish(live,players,fx){
+   if(fall&&!fall.b.world){fall=null;marker.visible=false}
    if(fall){
      const b=fall.b
      if(held(fall,players)||b.position.y<last.y+.54||world.contacts.some(c=>c.bi===b||c.bj===b)){

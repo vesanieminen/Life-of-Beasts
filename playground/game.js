@@ -2,14 +2,17 @@ import {setupPicker} from './arena-picker.js'
 import {makeMenu} from './menu.js'
 import {makeTitle} from './title.js'
 import {createBay} from './bay.js'
-import {stepWithProps} from './impact.js'
+import {partyGames} from './party.js'
+import {demolition} from './demolition.js'
+import {skyRoute,fadeClouds} from './clouds.js'
+import {stepWithProps,contactFeedback} from './impact.js'
 import {effects} from './effects.js'
 import {stickPair} from './input.js'
 import {createArenas} from './arenas.js'
 import {crateDrops} from './drops.js'
 import {sound,enable,quiet,initSound} from './audio.js'
 import {makeDoll} from './doll.js'
-import {bindings,second,resolve,grapple,unlink,clearReach} from './combat.js'
+import {bindings,second,resolve,grapple,windUp,unlink,clearReach} from './combat.js'
 import {controls} from './input.js'
 import {createGait} from './gait.js'
 import * as T from 'three'
@@ -20,15 +23,18 @@ const canvas=renderer.domElement
 canvas.id='game'
 document.body.append(canvas)
 renderer.shadowMap.enabled=true
-renderer.shadowMap.type=T.PCFSoftShadowMap
-function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(matchMedia("(pointer:coarse)").matches?1.15:1.6,devicePixelRatio));renderer.setSize(innerWidth,innerHeight)}
+// Bound shadow and fill costs on software WebGL. Keep device quality on GPUs.
+const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info')
+const software=info&&/SwiftShader|llvmpipe|Software Renderer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
+renderer.shadowMap.type=software?T.BasicShadowMap:T.PCFSoftShadowMap
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(software?Math.min(1,960/innerWidth):Math.min(matchMedia("(pointer:coarse)").matches?1.15:1.6,devicePixelRatio));renderer.setSize(innerWidth,innerHeight)}
 onresize=resize;resize()
 scene.background=new T.Color(0x82d6ff);scene.fog=new T.Fog(0xbdeeff,24,90)
 scene.add(new T.HemisphereLight(0xfffaff,0xffddb4,1.8))
 let sun=new T.DirectionalLight(0xfff4dd,2.1)
 sun.position.set(-9,17,7);sun.castShadow=true
 Object.assign(sun.shadow.camera,{left:-17,right:17,top:17,bottom:-17,far:60})
-const shadowSize=matchMedia("(pointer:coarse)").matches?1024:2048;sun.shadow.mapSize.set(shadowSize,shadowSize);sun.shadow.normalBias=.018;scene.add(sun)
+const shadowSize=software?640:matchMedia("(pointer:coarse)").matches?1024:2048;sun.shadow.mapSize.set(shadowSize,shadowSize);sun.shadow.normalBias=.018;scene.add(sun)
 const white=0xfff6df,red=0xec3933,blue=0x157da5,teal=0x08b5ae,gold=0xffb514,black=0x241527,brown=0x623029,orange=0xff6816,skin=0xffbc13
 const sphere=new T.SphereGeometry(1,24,16),cube=new T.BoxGeometry(),mats=new Map()
 function put(parent,obj,x,y,z){parent.add(obj);obj.position.set(x,y,z);return obj}
@@ -49,7 +55,7 @@ const horizon=group(scene)
 for(let i=0;i<17;i++){
  let x=43*Math.cos(i*2.4),z=43*Math.sin(i*2.4)
  for(let j=-1;j<=1;j++){
- egg(scene,white,x+j*3,8+i%6,z,4,2-Math.abs(j)*.8,2)
+
  egg(horizon,i%2?0x49b595:0x70c87a,x+j*4,-2,z,7,3+(i*7+j*3+12)%9,6)
  }
 }
@@ -119,6 +125,9 @@ for(let [x,z,r] of [[-1,2,.46],[2.5,1,.46],[-3,4,.46],[4,3,0],[-5,2,0],[6,1,0]])
  props.push({g,b,x,z})
 }
 
+const freeCloud=(x,y,z,w,h,d)=>body(0,x,y,z,w,h,d)
+const pierSky=[...skyRoute(pier,freeCloud,19,2.4,8,.21),...skyRoute(pier,freeCloud,27,4.7,8,.34),
+ ...skyRoute(pier,freeCloud,35,6.8,8,.46),...skyRoute(pier,freeCloud,43,9,32,.07)]
 const pierBodies=world.bodies.slice(pierStart)
 const $=id=>document.getElementById(id),keys=new Set(),step=1/90
 let paused=false,score=0,notice='',timer=0
@@ -200,6 +209,12 @@ for(let side of [-1,1])for(let arm of [true,false]){
    world.removeBody(b)
  }
  const player={spawnX:[0,1.8,-1.8,3.6][slot],color:'#'+red.toString(16).padStart(6,'0'),pan:0,slot,pos:core.position,limbs,core,scene,gait:null,controller:null,arrows:false,
+   running:false,
+   toggleRun(){player.running=!player.running},
+   launchFx(power){
+     fxPool.burst(pos,'wind',1+power)
+     sound('whip',.32+power*.4,1.3-power*.42,player.pan)
+   },
    get face(){return face},turnWith(holder,angle){face+=angle;doll.turn(holder.pos,angle)},get disabled(){return limp>0||rising>0||!!hang},
    releaseProps(){limbs.forEach(drop);hang=null;lock=true},
    fall(seconds){rising=0;limp=Math.max(limp,seconds);hang=null},
@@ -213,9 +228,9 @@ for(let side of [-1,1])for(let arm of [true,false]){
      }}
      pad=buttons;axes=sticks
    },
-   clear(){jump=toss=false;player.spin=jumpBuffer=spinDrag=0;pad=[];axes=[]},
+   clear(){jump=toss=false;windUp(player,0,step,false);jumpBuffer=spinDrag=0;pad=[];axes=[]},
    action(k){if(bindings[k])player.request=bindings[k];else if(k==='Space')jump=true;else toss=true},
-   look(x,y){if(player.captive)spinDrag-=x*.012;else yaw-=x*.006*menu.speed;pitch+=y*.005*menu.speed},
+   look(x,y){if(player.captive||limbs.some(l=>l.item))spinDrag-=x*.012;else yaw-=x*.006*menu.speed;pitch+=y*.005*menu.speed},
    wheel(d){zoom=Math.max(3,Math.min(18,zoom+d*.005))},
    attach(){
      scene.visible=true
@@ -271,7 +286,7 @@ function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelo
  doll.set(false)
  unlink(player);player.blockGrip=false;player.grabWait=player.protection=player.liftGrace=player.labelTime=0
  const x=start?.x??player.spawnX,z=start?.z??(bay?22:5),height=start?start.h+.21:0
- player.clear();grounded=false;extraJump=false;flip=0;player.doubleLanding=false;jumpBuffer=carryView=splashTime=0;waterEntry=null
+ player.clear();player.bumpWait=0;grounded=false;extraJump=false;flip=0;player.doubleLanding=false;jumpBuffer=carryView=splashTime=0;waterEntry=null
  // Every player starts looking inward, including outer roofs and islands.
  yaw=start?Math.atan2(x,z):0;face=yaw+Math.PI
  for(const l of limbs){
@@ -327,9 +342,10 @@ function prepare(){
  if(limp||player.holder||hang||waterEntry){flip=0;extraJump=false}
  if(jump&&!player.holder)jumpBuffer=.145
  else jumpBuffer=Math.max(0,jumpBuffer-step)
- if(!player.captive)yaw-=(axes[2]||0)*step*2.7*menu.speed
+ const loaded=player.captive?.carriers.size===1||limbs.some(l=>l.item)
+ if(!loaded)yaw-=(axes[2]||0)*step*2.7*menu.speed
  pitch+=(axes[3]||0)*step*1.6*menu.speed
- if(player.arrows&&!player.captive)yaw+=(keys.has('Comma')-keys.has('Period'))*step*2.7*menu.speed
+ if(player.arrows&&!loaded)yaw+=(keys.has('Comma')-keys.has('Period'))*step*2.7*menu.speed
  let x=down('KeyD')-down('KeyA')+input.x+(axes[0]||0),z=down('KeyS')-down('KeyW')+input.z+(axes[1]||0)
  let dx=x*Math.cos(yaw)+z*Math.sin(yaw),dz=z*Math.cos(yaw)-x*Math.sin(yaw),speed=Math.hypot(dx,dz)
  let left=down('KeyQ')||pad[6],right=down('KeyE')||pad[7]
@@ -369,23 +385,27 @@ function prepare(){
  else if(!lock&&edge&&!limbs.some(l=>l.item))hang=edge
  if(hang){dx=hang.x-pos.x;dz=hang.z-pos.z}
  const oldFace=face
- const keyboardSpin=player.arrows?Number(keys.has('Comma'))-Number(keys.has('Period')):
+ const keyboardSpin=!loaded?0:player.arrows?Number(keys.has('Comma'))-Number(keys.has('Period')):
    slot===0&&down('ShiftLeft')?Number(keys.has('KeyA'))-Number(keys.has('KeyD')):0
- const spinInput=player.captive?.carriers.size===1?keyboardSpin-(axes[2]||0):0
- if(player.captive&&(spinInput||spinDrag)){
+ if(keyboardSpin&&pendingShift===player)pendingShift=null
+ const spinInput=loaded?keyboardSpin-(axes[2]||0):0
+ if(loaded&&(spinInput||spinDrag)){
    face+=Math.max(-.21,Math.min(.21,spinInput*step*8+spinDrag))
  }else if((speed||hang)&&!player.holder&&!player.attack){let delta=Math.atan2(dx,dz)-face;face+=Math.atan2(Math.sin(delta),Math.cos(delta))*(player.captive?.19:.29)}
  spinDrag=0
- if(player.captive?.carriers.size===1){
-   player.spin+=(Math.max(-13,Math.min(13,(face-oldFace)/step))-player.spin)*.145
- }else player.spin=0
+ const wasReady=player.power>=.95
+ windUp(player,face-oldFace,step,loaded&&!player.disabled)
+ if(player.power>=.95&&!wasReady){
+   fxPool.burst(pos,'wind',1.25)
+   sound('swish',.32,1.5,player.pan)
+ }
  if(player.captive?.carriers.size===1&&face!==oldFace)player.captive.turnWith(player,face-oldFace)
  let fx=Math.sin(face),fz=Math.cos(face)
  if(!limp&&!rising){
  core.quaternion.setFromAxisAngle(V(0,1,0),face)
- const sprint=down('ShiftLeft')||(players.every(p=>!p.arrows)&&down('ShiftRight'))||pad[10]||Math.hypot(input.x,input.z)>.94
- let rate=(sprint?7:4.2)*1.08/Math.max(1,speed)
- if(player.captive)rate*=keyboardSpin?0:lift?.59:.77
+ let rate=(player.running?7:4.2)*1.08/Math.max(1,speed)
+ if(keyboardSpin)rate=0
+ else if(player.captive)rate*=lift?.59:.77
  if(player.attack)rate*=.42
  const reverse=dx*vel.x+dz*vel.z<-.1
  let blend=player.stagger||player.holder?0:flip>.2?.022:grounded?(reverse?.36:speed?.225:.34):speed?.105:.043
@@ -449,9 +469,10 @@ function prepare(){
  o.velocity.lerp(pull,.19,o.velocity)
  }
  for(let o of thrown){lock=true;if(players.some(p=>p!==player&&p.limbs.some(l=>l.item===o)))continue;const heavy=o.mass>=1
- const power=heavy?13:11.6
- o.velocity.set(fx*power+vel.x,heavy?3.7:7.3,fz*power+vel.z)
- if(heavy)o.angularVelocity.set(fz*3,1,-fx*3)}
+ const boost=player.power||0,power=(heavy?13:11.6)+boost*10
+ o.velocity.set(fx*power+vel.x,(heavy?3.7:7.3)+boost*2.7,fz*power+vel.z)
+ if(boost>.18)player.launchFx(boost)
+ if(heavy||boost)o.angularVelocity.set(fz*3,1+player.spin*boost,-fx*3)}
  jump=toss=false
 
  // Start deflecting before the lower head can support the upper feet.
@@ -539,6 +560,7 @@ function finish(){
  else if(player.labelTime)msg=player.chainLabel
  else if(!held&&player.grabWait>0)msg='Grab in '+player.grabWait.toFixed(1)+'s'
  else if(!held&&player.protection>0)msg='Grip safe · '+player.protection.toFixed(1)+'s'
+ if(player.power>.2&&(held||player.captive))msg=player.power>.9?'Power throw ready!':'Spin  '+Math.round(player.power*100)+'%'
  player.hint=msg
 }
 function pose(){
@@ -576,7 +598,10 @@ return player
 }
 let match=null,activeProps=props,bay=null,neighborhood
 const arenas=createArenas({world,scene,group,body,box,cyl,egg})
-const drops=crateDrops(scene,world,props)
+const fxPool=effects(scene)
+const wreck=demolition(scene,world,fxPool)
+const drops=crateDrops(scene,world,props,wreck.prepareCrate)
+const party=partyGames({scene,world,group,egg,cyl,arenas,wreck,fx:fxPool,knockOut})
 const titles=arenas.maps.map(m=>m.name)
 const previewArena=setupPicker(arenas,renderer)
 function setMap(id){
@@ -589,13 +614,14 @@ function setMap(id){
    if(practice&&!b.world)world.addBody(b)
    if(!practice&&b.world)world.removeBody(b)
  }
- drops.reset()
+ party.clear();wreck.reset();drops.reset()
  arenas.use(id)
  activeProps=practice?props:arenas.current?.stock?props.filter(o=>o.b.mass>=1):[]
  for(const o of props){
-   o.g.visible=activeProps.includes(o);o.b.cooldown=0
+   o.g.visible=activeProps.includes(o);o.b.cooldown=0;o.bumpWait=0
+   if(!arenas.current)delete o.b.piece
    if(arenas.current?.stock&&o.g.visible){
-     world.addBody(o.b)
+     wreck.prepareCrate(o);world.addBody(o.b)
      const [x,z]=[[-3,0],[3,0],[0,3]][activeProps.indexOf(o)]
      players[0].place(o.b,x,1,z)
    }
@@ -617,6 +643,7 @@ function beginRound(){
  match.id=match.level>0?match.level:first+match.round%(titles.length-first)
  match.time=0;match.delay=0;match.round++
  setMap(match.id)
+ party.start(match.mode)
  primary.clear()
  const starts=arenas.starts(players.length)
  players.forEach((p,i)=>{
@@ -627,7 +654,7 @@ function beginRound(){
 }
 function startMatch(){
  if(players.length===1)join(null,true)
- match={level:+$('level').value,goal:+$('goal').value,limit:+$('limit').value,round:0,points:[0,0,0,0]}
+ match={mode:$('rules').value,level:+$('level').value,goal:+$('goal').value,limit:+$('limit').value,round:0,points:[0,0,0,0]}
  score=timer=0
  beginRound()
 }
@@ -641,6 +668,7 @@ function knockOut(p){
  Object.assign(p,{controller,arrows,out:true,hint:'Out'})
 }
 function propHit(b,p){
+ if(match)wreck.hit(b,p.attack.kind==='kick'?2:1,b.position,p.pan)
  fxPool.burst(b.position,'hit',.75)
  sound(b.mass>=1?'crate':'bounce',.55,1,p.pan)
 }
@@ -657,8 +685,10 @@ function matchTick(){
  const zones=arenas.current.drops
  if(zones)drops.update(m.time,zones,activeProps,active)
  active.forEach(p=>p.prepare())
- resolve(active,step,activeProps,propHit)
+ resolve(active,step,activeProps,propHit,wreck.strike,party.steal)
+ const impacts=contactFeedback(world,active,activeProps,step,sound,wreck)
  stepWithProps(world,step,activeProps,active)
+ impacts()
  if(zones)drops.finish(activeProps,active,fxPool)
  else for(const [index,{b}] of activeProps.entries())if(b.position.y<-1.2){
    fxPool.burst(b.position,'splash',.67);sound('water',.44,1.12)
@@ -666,9 +696,11 @@ function matchTick(){
  }
  active.forEach(p=>{p.finish();arenas.interact(p,fxPool,sound,m.time)})
  for(const p of active)if(p.pos.y< -1.45){knockOut(p)}
+ const champion=party.step(active.filter(p=>!p.out),activeProps,m.time,step)
+ wreck.flush(activeProps,active)
  const survivors=players.filter(p=>!p.out)
- if(survivors.length>1&&(!m.limit||m.time<m.limit))return
- const win=survivors.length===1?survivors[0]:null
+ if(!champion&&survivors.length>1&&(!m.limit||m.time<m.limit))return
+ const win=champion||(survivors.length===1?survivors[0]:null)
  m.delay=2.35
  let result='Draw · No point'
  if(win){
@@ -683,18 +715,19 @@ function matchTick(){
  $('result').textContent=result
 }
 initSound()
-const stage=scene,fxPool=effects(scene)
+const stage=scene
 const primary=controls({canvas,look:(x,y)=>{if(!paused)players[0].look(x,y)},action:k=>players[0].action(k)})
 function join(id=null,arrows=false){
  const index=colors.findIndex((_,i)=>(!arrows||i!==0)&&!players.some(p=>p.slot===i))
  if(index<0)return
  const p=pool[index]??=createPlayer(index)
- p.attach();p.controller=id;p.arrows=arrows
+ p.running=false;p.attach();p.controller=id;p.arrows=arrows
  players.push(p)
  return p
 }
 join()
 function leave(p){
+ p.running=false
  restore(p);if(match)match.points[p.slot]=0
  unlink(p)
  if(players.length===1){
@@ -732,6 +765,7 @@ function toggleArrows(){
  $('local').blur()
 }
 $('local').onclick=toggleArrows
+let pendingShift=null
 onkeydown=e=>{
  if(menu.key(e))return
  let k=e.code
@@ -744,6 +778,13 @@ onkeydown=e=>{
      if(players.length===4)return
      join();players.sort((a,b)=>a.slot-b.slot)
    }
+   if(k==='ShiftLeft'||k==='ShiftRight'){
+     const p=(k==='ShiftRight'&&players.find(p=>p.arrows))||players.find(p=>p.slot===0)
+     // While carrying, left Shift is a spin modifier. A tap still toggles.
+     if(p&&k==='ShiftLeft'&&(p.captive||p.limbs.some(l=>l.item)))pendingShift=p
+     else p?.toggleRun()
+   }
+   if(k==='KeyA'||k==='KeyD')pendingShift=null
    keys.add(k)
    if(bindings[k])players[0].request=bindings[k]
    if(second[k]){const p=players.find(p=>p.arrows);if(p)p.request=second[k]}
@@ -756,9 +797,16 @@ onkeydown=e=>{
    if(k==='KeyR')reset()
  }
 }
-onkeyup=e=>keys.delete(e.code)
-onblur=()=>keys.clear()
+onkeyup=e=>{
+ if(e.code==='ShiftLeft'){
+   if(pendingShift&&keys.has(e.code)&&!paused)pendingShift.toggleRun()
+   pendingShift=null
+ }
+ keys.delete(e.code)
+}
+onblur=()=>{pendingShift=null;keys.clear()}
 canvas.onwheel=e=>players[0].wheel(e.deltaY)
+$('run').onclick=()=>{if(!paused)players[0].toggleRun();$('run').blur()}
 const lastButtons=new Map(),leaving=new Map()
 function poll(now){
  const pads=primary.pads()
@@ -793,6 +841,7 @@ function poll(now){
      if(!leaving.has(i))leaving.set(i,now)
      if(now-leaving.get(i)>900){leave(p);return}
    }
+   if(buttons[10]&&!prev[10])p.toggleRun()
    p.setPad(buttons,sticks)
  })
  primary.updateMode(players[0].controller!==null)
@@ -804,14 +853,15 @@ function recallParcel(){
  bay.recall(players[0].place);announce('Parcel returned to pickup')
 }
 function tick(){
- fxPool.update(step)
+ fxPool.update(step);wreck.update(step)
  if(match)return matchTick()
  bay?.sail(step)
- const speeds=activeProps.map(o=>o.b.velocity.clone())
  const before=activeProps.map(o=>o.b.position.z)
  players.forEach(p=>p.prepare())
  resolve(players,step,activeProps,propHit)
+ const impacts=contactFeedback(world,players,activeProps,step,sound)
  stepWithProps(world,step,activeProps,players)
+ impacts()
  players.forEach(p=>p.finish())
  const place=players[0].place
  timer-=step
@@ -821,13 +871,7 @@ function tick(){
  if(!bay&&(before[i]+6)*(p.z+6)<0&&Math.hypot(p.x,p.y-2.55)<1.03&&!players.some(actor=>actor.limbs.some(l=>l.item===b))){
  sound("bell",.18);sound("pop",.1,1.5);score++;timer=2;notice='Through the hoop!  +1'
  }
- const impact=speeds[i].distanceTo(b.velocity)
- const pan=Math.max(-.65,Math.min(.65,p.x/12))
- if(impact>2.3&&world.contacts.some(c=>c.bi===b||c.bj===b)){
-   if(b.mass<1)sound('bounce',Math.min(.18,impact*.023),1,pan)
-   else sound('crate',Math.min(.54,impact*.055),.93,pan)
- }
- if(p.y< -1.05&&b!==bay?.item){fxPool.burst(p,'splash',.68);sound('water',.53,1.18,pan);place(b,x,.66,z)}
+ if(p.y< -1.05&&b!==bay?.item){fxPool.burst(p,'splash',.68);sound('water',.53,1.18,Math.max(-.65,Math.min(.65,p.x/12)));place(b,x,.66,z)}
  })
 
 }
@@ -850,9 +894,18 @@ function overview(el,p,x,y,w,h){
  else{
    c.translate(120,120)
    c.rotate(Math.atan2(camera.matrixWorld.elements[8],camera.matrixWorld.elements[10]))
-   c.scale(3.75,3.75)
+   c.scale(2.75,2.75)
    c.fillStyle='#92cade88'
-   for(const {g,w,d} of arenas.tiles)if(g.position.y>-.6)c.fillRect(g.position.x-w/2,g.position.z-d/2,w,d)
+   for(const {g,w,d} of arenas.tiles)if(g.visible&&g.position.y>-.6)c.fillRect(g.position.x-w/2,g.position.z-d/2,w,d)
+   c.fillStyle='#ffffffb0'
+   for(const {g} of arenas.layout.clouds)if(g.visible){
+     c.beginPath();c.ellipse(g.position.x,g.position.z,2.8,2,0,0,Math.PI*2);c.fill()
+   }
+   if(party.marker){
+     const {x,z}=party.marker
+     c.strokeStyle=party.current.mode==='crown'?'#ffde29':'#ff6237'
+     c.lineWidth=.85;c.beginPath();c.arc(x,z,3.55,0,Math.PI*2);c.stroke()
+   }
    if(drops.target){
      c.fillStyle='#ff473f';c.beginPath();c.arc(drops.target.x,drops.target.z,1.8,0,Math.PI*2);c.fill()
    }
@@ -900,12 +953,14 @@ function frame(now){
    p.pan=halfX?(x?.53:-.53):0
    renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h)
    camera.aspect=w/h;camera.updateProjectionMatrix();(p.out&&match?.delay<1.6?players.find(q=>!q.out)||p:p).view()
+   fadeClouds(arenas.layout?.clouds||bay?.clouds||pierSky,camera,p)
    renderer.render(scene,camera)
    if(!radars[i].hidden)overview(radars[i],p,x,y,w,h)
    if(n>1){
      badge.style.left=x+w/2+'px';badge.style.top=innerHeight-y-h+10+'px'
      badge.style.background=p.color
      badge.textContent='P'+(p.slot+1)+' · '+(p.arrows?'Arrows':p.controller===null?'WASD':'Pad '+(p.controller+1))
+     if(p.running)badge.textContent+=' · Run'
      if(leaving.has(p.controller))badge.textContent+=' · Leaving…'
      else if(p.hint)badge.textContent+='  '+p.hint
    }
@@ -925,7 +980,8 @@ function frame(now){
  $('local').textContent=players.some(p=>p.arrows)?'− P2':'+ P2'
  if(match){
    const clock=match.limit?' · '+Math.max(0,Math.ceil(match.limit-match.time))+'s':''
-   hud=titles[match.id]+' · Round '+match.round+clock+(drops.target?' · Crate incoming!':'')
+   const event=party.status()
+   hud=titles[match.id]+(event?' · '+event:' · Round '+match.round)+clock+(drops.target?' · Crate incoming!':'')
  }
  const board=$('points')
  const scores=bay?bay.score:match?'<span>First to '+match.goal+'</span>'+players.slice().sort((a,b)=>a.slot-b.slot).map(p=>'<strong style="background:#'+colors[p.slot].toString(16).padStart(6,'0')+'">P'+(p.slot+1)+' <b>'+match.points[p.slot]+'</b></strong>').join(''):'<span>Hoops</span><strong style="background:#067f85"><b>'+score+'</b></strong>'
@@ -936,8 +992,14 @@ function frame(now){
    const distance=bay.distance(players[0])
    const label=bay.job+(n===1?' · '+distance+' m':'')
    if($('job').textContent!==label)$('job').textContent=label
-   if(n===1&&input.mode==='keyboard')hud='<i>W A S D</i> Move <i>Shift</i> Sprint <i>Space</i> Jump <i>Q</i><i>E</i> Grab <i>Tab</i> Map'
+   if(n===1&&input.mode==='keyboard')hud='<i>W A S D</i> Move <i>Shift</i> Toggle run <i>Space</i> Jump <i>Q</i><i>E</i> Grab <i>Tab</i> Map'
  }
+ const running=players[0].running
+ if($('run').getAttribute('aria-pressed')!==String(running)){
+   $('run').setAttribute('aria-pressed',String(running))
+   $('run').textContent=running?'Run on':'Run'
+ }
+ if(running&&n===1)hud='<i>RUN</i> '+hud
  if($('bar').innerHTML!==hud)$('bar').innerHTML=hud
 }
 requestAnimationFrame(frame)

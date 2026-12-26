@@ -19,20 +19,24 @@ Press Tab or D-pad up, or tap the objective to see the harbor map. The small map
 
 ### Movement and Practice Pier
 
+Tap **left Shift** to switch between walking and running. Tap again to walk. The arrow player uses **right Shift**. Each player's choice lasts across rounds. Leaving a seat clears it.
+
+Sprint toward a cloud and jump from the edge. Aim for its white center. Try the clouds off Practice Pier or either side of the harbor before attempting a mid-fight escape.
+
 Press Jump again in the air (Space, Enter, gamepad A or touch Jump) to tuck and somersault. Steer on the second press for a burst in that direction. Time it near the apex for extra height. Land to recharge.
 
 The full hoop rim, posts and feet block characters. Aim through the opening. Fast crate throws can knock players down and break their grips.
 
 ## Touch and controllers
-On a phone, drag the stick and push to its rim to sprint. Swipe the scene to rotate the camera. Tap either grip to toggle holding, enable both grips to raise cargo, then Throw. Tap Jump near a gripped ledge to pull up. Hold Fall for ragdoll. Landscape gives the widest view.
+On a phone, drag the stick to move. Tap **Run** above the stick to toggle sprint. Swipe the scene to rotate the camera. Tap either grip to toggle holding, enable both grips to raise cargo, then Throw. Tap Jump near a gripped ledge to pull up. Hold Fall for ragdoll. Landscape gives the widest view.
 
-On a standard gamepad, press a button to activate. Move with the left stick, press it for sprint and look with the right. Use triggers to grab, both triggers together to lift, X to throw, A to jump, B to shove, D-pad down to fall, Start to pause and hold View to leave.
+On a standard gamepad, press a button to activate. Move with the left stick, click it once to toggle sprint and look with the right. Use triggers to grab, both triggers together to lift, X to throw, A to jump, B to shove, D-pad down to fall, Start to pause and hold View to leave.
 
 ## Local split-screen
 
 Play on one device with up to four people. Each player gets a camera and a color. All players share the world, props and objectives. For gamepads only, press Start on each standard controller. To mix keyboard and pads, move with WASD first and then press Start on each pad. Pressing Start on an assigned pad pauses or resumes the session. Hold View / Select for one second to leave. Disconnecting releases held objects. When the last player leaves the game returns to solo keyboard control.
 
-Press 2 or click + P2 for an additional keyboard player. Press 2 again to leave. Use arrows to move, right Shift to sprint, Enter to jump, J and L to grip, both together to lift, K to throw and M to fall. R resets the whole session. Touch controls serve one player. Browser gamepad support and the number of controllers available depend on the device. Run npm test in playground for locomotion and simulated multiplayer checks.
+Press 2 or click + P2 for an additional keyboard player. Press 2 again to leave. Use arrows to move, right Shift to toggle sprint, Enter to jump, J and L to grip, both together to lift, K to throw and M to fall. R resets the whole session. Touch controls serve one player. Browser gamepad support and the number of controllers available depend on the device. Run npm test in playground for locomotion and simulated multiplayer checks.
 
 ## Friendly sparring
 
@@ -40,7 +44,7 @@ Face someone nearby. A punch staggers, a third linked punch launches, a kick kno
 
 | Action | Main keyboard | Arrow player | Standard pad |
 |---|---|---|---|
-| Move / sprint | WASD / left Shift | Arrows / right Shift | Left stick / L3 |
+| Move / toggle run | WASD / left Shift | Arrows / right Shift | Left stick / L3 |
 | Left / right punch | Z / X | U / O | LB / RB |
 | Kick / shove | C / V | P / Y | X / B |
 | Grip left / right | Q / E | J / L | LT / RT |
@@ -68,7 +72,18 @@ Click or tap the game or press a keyboard key to unlock audio if your browser bl
 
 ## Local matches
 
-Select **Local Matches** on the title screen or **Matches** during play to start a last-player-standing competition on one device. Connect the controllers first and press Start on each. Starting solo adds an arrow-key opponent for a second person. Pick first to 1, 3, 5, 7 or 10 points and 45, 90, 180 seconds or unlimited time. The sole survivor wins a point. Simultaneous elimination and timeout score zero. Eliminated players spectate. Changing the roster restarts the round and departing players lose their points. R resets the match. After a win Start also rematches. Select Matches → Practice Pier to return to the pier.
+Select **Local Matches** on the title screen or **Matches** during play to compete on one device. Connect the controllers first and press Start on each. Starting solo adds an arrow-key opponent for a second person. Pick first to 1, 3, 5, 7 or 10 points and 45, 90, 180 seconds or unlimited time. The sole survivor wins a point. Simultaneous elimination and timeout score zero. Eliminated players spectate. Changing the roster restarts the round and departing players lose their points. R resets the match. After a win Start also rematches. Select Matches → Practice Pier to return to the pier.
+
+Pick a **Game** on any of the 18 maps.
+
+| Game | How to win |
+|---|---|
+| Meteor Shower | Dodge the red circles. A meteor blasts a hole in the floor and flings nearby players. Be the last survivor. |
+| Hot Potato | Get close to a rival to pass the bomb. The 14-second fuse keeps counting down after a pass. The holder is out when it explodes. Survive the last blast. |
+| Crown Rush | Follow the gold arrow and collect the crown. Hit or grab its wearer to steal it. Wear it for a total of 12 seconds in one round or be the last survivor. |
+| Smash | Knock everyone else into the sea. No timed hazards are added to the arena. |
+
+**Break the arena.** Punch or kick cover, moving machinery and cargo. With no target in front, a kick hits the floor ahead. Watch for cracks. A hard throw can smash a panel, leaving a hole where a rival was standing. Even clouds can break. The arena rebuilds every round. The distant scenery stays decorative. Open World and Practice Pier keep their structures intact.
 
 Use the arrows beside **Arena** to see a preview, a tip and the **Crate drops** badge where applicable. Pick one arena, **Rotate all** for all 18 in order, or **Rotate new** for the last 12, beginning with Cargo Clash.
 
@@ -106,7 +121,7 @@ The three original XL arenas start with three throwable crates on the central de
 
 One grip drags. Add the second to lift overhead, then release one to lower. Hold both triggers and steer with the right stick. Release the last trigger during a fast spin to sling the opponent sideways. A slow release drops them. X kicks when empty-handed and throws when carrying. B shoves.
 
-On keyboard hold Shift and A or D to spin in place, or drag the mouse. The arrow player uses comma and period. Click left or right to punch. Touch players can toggle both grips and swipe to spin. For a cooperative lift both partners must raise the opponent.
+For a **power throw**, hold a player, crate or ball and turn quickly in one direction. Throw when the power prompt appears. Reversing or stopping loses the boost. On keyboard hold left Shift and A or D to spin in place, or drag the mouse. The arrow player uses comma and period. Click left or right to punch. Touch players can toggle both grips and swipe to spin. For a cooperative lift both partners must raise the opponent.
 
 Player holds end automatically after four seconds. After a release the carrier waits 1.5 seconds before grabbing anyone, and the freed player has 1.5 seconds of protection from every carrier. Let go of both grips after a forced release to rearm them. Crates and ledges remain available.
 
