@@ -65,3 +65,5 @@ input.js uses radial dead zones. game.js tracks jump buffering, two-grip lift an
 impact.js advances the world once per fixed tick. It captures free object velocities before solving and uses confirmed contacts, mass and approach speed to select knockback or ragdoll. The hoop uses overlapping spheres around the entire circumference plus separate post and base bodies. local.cjs tests eight contact angles, a post, a normal grab and throw, an aerial redirect, third jump rejection, recharge and XL starts.
 
 game.js rotates the visual rig around the torso while gait.js tucks the limbs. The locomotion collider stays upright during the somersault. Test low ceilings and edge landings manually. XL minimaps use live tile transforms and omit hazards.
+
+combat.js selects one player or loose prop per strike. game.js emote updates the head meshes. Ground contact requires collision group 1 for terrain or cargo. Keep actor groups separate when adding bodies.

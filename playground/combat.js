@@ -81,7 +81,9 @@ export function grapple(p,players,left,right,toss,jump){
  }
  return false
 }
-export function resolve(players,dt){
+export function resolve(players,dt,props=[],feedback){
+ const loose=props.filter(({b})=>!players.some(actor=>actor.limbs.some(l=>l.item===b)))
+   .map(({b})=>({pos:b.position,prop:b}))
  for(const p of players){
    p.labelTime=Math.max(0,(p.labelTime||0)-dt)
    p.stagger=Math.max(0,p.stagger-dt)
@@ -118,13 +120,25 @@ export function resolve(players,dt){
    a.time+=dt
    if(a.time>=a.duration){p.attack=null;continue}
    if(a.time<a.contact||a.spent)continue
-   const q=nearest(p,players,a.range,false)
+   const q=nearest(p,players.concat(loose),a.range,false)
    if(!q){
      if(a.time>a.contact+.045){a.spent=true;resetChain(p)}
      continue
    }
    a.spent=a.connected=true
    const angle=Math.atan2(q.pos.x-p.pos.x,q.pos.z-p.pos.z)
+   if(q.prop){
+     const b=q.prop,kick=a.kind==='kick',push=a.kind==='shove'
+     const force=(kick?14:push?11:7)/Math.sqrt(b.mass)
+     const dx=Math.sin(angle),dz=Math.cos(angle)
+     b.wakeUp()
+     b.velocity.set(dx*force,kick?5.4/Math.sqrt(b.mass):push?.48:2,dz*force)
+     b.angularVelocity.set(dz*force*.65,(a.side||0)*4,-dx*force*.65)
+     b.cooldown=0
+     a.pause=.035;a.connected=false
+     resetChain(p);feedback?.(b,p)
+     continue
+   }
    const count=q===p.chainTarget?p.hits+1:1
    const end=count===3||!a.side
    a.finisher=end&&count>1

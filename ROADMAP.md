@@ -3,6 +3,7 @@
 Use these IDs in commits and future tickets. Everything unchecked is proposed work. Update this file when work ships. [Setup and architecture](HANDOFF.md) · [Controls](README.md) · [Reference analysis](FieldNotes.md)
 
 ## Playable baseline
+- [x] Loose object strikes, contextual facial expressions and player slide-off on landing.
 - [x] **P04a** Automatic two-hand lift, protected release, forced drop, quicker attacks, same-target combos, uppercut, high kick and power push.
 - [x] Solid hoop and supports, momentum-based crate knockdowns, directional double jump and tucked somersaults.
 - [x] Three XL maps with moving platforms, branching routes, cargo and per-player minimaps.

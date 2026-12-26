@@ -130,17 +130,37 @@ const hero=group(scene),spine=group(hero,0,-.17,0),chest=group(spine,0,.17,0),ne
 egg(chest,orange,0,0,0,.38,.43,.29)
 egg(chest,white,0,0,.18,.21,.38,.14)
 egg(chest,white,0,.3,-.08,.43,.16,.38)
+const eyes=[]
 for(let s of [-1,1]){
  cyl(chest,white,s*.116,.11,.31,.022,.28)
- egg(head,black,.19*s,0,.443,.051,.092,.032)
- egg(head,white,.19*s+.014,.04,.47,.016)
- egg(head,brown,.19*s,.146,.414,.075,.025,.027).rotation.z=-s*.18
+ const eye=egg(head,black,.19*s,0,.443,.051,.092,.032)
+ const shine=egg(head,white,.19*s+.014,.04,.47,.016)
+ const brow=egg(head,brown,.19*s,.146,.414,.075,.025,.027)
+ eyes.push({eye,shine,brow,s})
  egg(head,brown,s*.45,.09,.13,.09,.22,.18)
 }
 egg(head,skin,0,0,0,.503,.48,.483)
 egg(head,brown,0,.06,-.095,.531,.48,.458)
-egg(head,black,0,-.142,.461,.096,.073,.018)
-egg(head,0xff6863,0,-.171,.475,.059,.03,.01)
+const mouth=egg(head,black,0,-.142,.469,.096,.073,.018)
+const tongue=egg(head,0xff6863,0,-.171,.484,.059,.03,.01)
+// Width, height, eye opening, brow tilt, tongue visibility
+const expressions={
+ relaxed:[.073,.018,1,-.12,false],happy:[.119,.083,.74,-.23,true],
+ focused:[.068,.014,.61,.43,false],hurt:[.094,.035,.13,-.42,false],
+ startled:[.052,.076,1.22,-.3,false]
+}
+function emote(){
+ const mood=player.holder||waterEntry?'startled':player.flash||limp||rising?'hurt':
+   player.attack||player.captive||hang?'focused':extraJump||player.doubleLanding?'happy':
+   !grounded&&vel.y< -4?'startled':'relaxed'
+ player.expression=mood
+ const [w,h,open,tilt,smile]=expressions[mood]
+ mouth.scale.set(w,h,.018);tongue.visible=smile
+ for(const {eye,brow,shine,s} of eyes){
+   eye.scale.y=.092*open;shine.visible=open>.4;shine.position.y=.04*open
+   brow.rotation.z=s*tilt;brow.position.y=open>1?.175:.14
+ }
+}
 for(let i=-2;i<=2;i++)egg(head,brown,i*.147,.267,.39-i*i*.021,.105,.165,.075).rotation.z=.62
 egg(head,red,0,.365,0,.552,.413,.531)
 cyl(head,red,0,.322,0,.558,.168)
@@ -386,7 +406,24 @@ function prepare(){
  px=pos.x;pz=pos.z;fall=vel.y
 }
 function finish(){
- grounded=world.contacts.some(c=>(c.bi===core||doll.touches(c.bi))&&c.ni.y<-.6||(c.bj===core||doll.touches(c.bj))&&c.ni.y>.6)
+ // Layer 1 is the environment and loose cargo. Each actor has its own bit.
+ grounded=false
+ for(const c of world.contacts){
+   const below=c.ni.y<-.6&&(c.bi===core||doll.touches(c.bi))?c.bj:
+     c.ni.y>.6&&(c.bj===core||doll.touches(c.bj))?c.bi:null
+   if(!below)continue
+   if(below.collisionFilterGroup===1){grounded=true;continue}
+   if(player.holder||player.captive||limp||rising)continue
+   const other=players.find(q=>q.core.collisionFilterGroup===below.collisionFilterGroup)
+   if(!other||pos.y-other.pos.y<.45)continue
+   // Slide off even on a perfectly centered landing, without giving a bounce.
+   const dx=pos.x-other.pos.x,dz=pos.z-other.pos.z,d=Math.hypot(dx,dz)
+   const nx=d>.06?dx/d:slot<other.slot?-1:1,nz=d>.06?dz/d:0
+   const slide=Math.max(0,4.8-vel.x*nx-vel.z*nz)
+   vel.x+=nx*slide;vel.z+=nz*slide
+   if(fall<=0)vel.y=Math.min(0,vel.y)
+   grace=0
+ }
  if(grounded&&vel.y<1){flip=0;extraJump=false}
  const old=phase
  phase=gait.advance(Math.hypot(pos.x-px,pos.z-pz),step,grounded&&!limp&&!rising,fall)
@@ -440,6 +477,7 @@ function finish(){
  player.hint=msg
 }
 function pose(){
+ emote()
  scene.position.set(0,0,0);scene.quaternion.identity()
  const t=1-flip/.56
  player.tuck=flip&&!doll.live?Math.sin(t*Math.PI):0
@@ -525,6 +563,10 @@ function knockOut(p){
  unlink(p);p.detach()
  Object.assign(p,{controller,arrows,out:true,hint:'Out'})
 }
+function propHit(b,p){
+ fxPool.burst(b.position,'hit',.75)
+ sound(b.mass>=1?'crate':'bounce',.55,1,p.pan)
+}
 function matchTick(){
  const m=match
  if(players.length<2){freePlay();return}
@@ -536,7 +578,7 @@ function matchTick(){
  arenas.step(m.time)
  const active=players.filter(p=>!p.out)
  active.forEach(p=>p.prepare())
- resolve(active,step)
+ resolve(active,step,activeProps,propHit)
  stepWithProps(world,step,activeProps,active)
  for(const [index,{b}] of activeProps.entries())if(b.position.y<-1.2){
    fxPool.burst(b.position,'splash',.67);sound('water',.44,1.12)
@@ -672,7 +714,7 @@ function tick(){
  const speeds=props.map(o=>o.b.velocity.clone())
  const before=props.map(o=>o.b.position.z)
  players.forEach(p=>p.prepare())
- resolve(players,step)
+ resolve(players,step,props,propHit)
  stepWithProps(world,step,props,players)
  players.forEach(p=>p.finish())
  const place=players[0].place

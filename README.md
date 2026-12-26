@@ -76,3 +76,5 @@ On keyboard hold Shift and A or D to spin in place, or drag the mouse. The arrow
 Player holds end automatically after four seconds. After a release the carrier waits 1.5 seconds before grabbing anyone, and the freed player has 1.5 seconds of protection from every carrier. Let go of both grips after a forced release to rearm them. Crates and ledges remain available.
 
 The scoreboard shows each player's round wins and the match target. Practice Pier counts shared hoops.
+
+Object strikes use the usual punches, kick and shove against loose balls and crates. Jumping brings out a big smile. Players slide off other players and cannot use them as jump platforms.

@@ -14,3 +14,9 @@ The public Tumble Bay prototype includes local play for up to four people, six s
 - Next playtest on physical controllers and phones. Check tap rhythm, feedback, split-screen readability, trigger release timing and the four-second hold limit. P04 remains open for swept strike collision, obstacle checks and simultaneous hit fairness. The current reach cone still allows hits through thin geometry.
 - node devices.cjs and node audio-test.cjs passed with simulated touch, controller, keyboard, pause, audio decode, attack playback, mute and settings.
 - Published [0fd82ee](https://github.com/vesanieminen/Life-of-Beasts/commit/0fd82eebf1ec619e4efaeb6094d00154ad530933) to [Tumble Bay](https://tumble-bay-practice-pier.vesa-nieminen.chatgpt.site). Sites confirmed version appgprj_6b2fc99b312481918955cddbfb53f2b3~appgver_df04523522c0819188f3815141366b6e succeeded.
+
+## Object strikes, expressions and player landings after afa427c
+
+Requested kicks, pushes and other attacks against objects, contextual faces with a happy jump, and no jumping on players. Chose nearest eligible target per swing, excluding held props. Kicks loft, shoves stay low and punches spin. Loose balls accelerate more than crates. Faces show calm, joy, focus, pain or surprise. Players slide off each other without recharging jump. Carries remain separate.
+
+npm run build and npm test passed including both fists, kick and push against both props, calm/focus/jump expressions and a centered player landing with attempted jump. Next verify expression readability on small screens and tune strikes on physical pads. Cone targeting still needs obstacle checks.
