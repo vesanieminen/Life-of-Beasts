@@ -21,3 +21,9 @@ Requested kicks, pushes and other attacks against objects, contextual faces with
 
 npm run build and npm test passed including both fists, kick and push against both props, calm/focus/jump expressions and a centered player landing with attempted jump. Next verify expression readability on small screens and tune strikes on physical pads. Cone targeting still needs obstacle checks.
 node devices.cjs and node audio-test.cjs passed for simulated input, pause, playback and settings. Published Git revision 2ef8f9d31501e5fb6a33fbfda675962eb70915b6. Sites confirmed appgprj_6b2fc99b312481918955cddbfb53f2b3~appgver_7d3e9c277bd8819184d87a51c6d6f916 succeeded.
+
+## Carry and landing fixes after 7b1a694
+
+Requested a fix for flying after lifting a crate and jumping in XL arenas, plus stronger slide-off between players. Reproduced uncontrolled ascent on Lantern Heights even without jumping (peak 19.25). Removed the second force path from prop joints, disabled collision only with each carrier during the hold and moved wrist placement into gait.js. The cargo drive still exchanges horizontal momentum. Separated upright characters before full head contact while excluding intentional carries.
+
+local.cjs passed with both grips held through a jump, movement and landing on each XL arena. It checks a normal jump peak, grounded return with cargo, collision restoration on drop and faster separation after a centered player landing. Next check wrist alignment during tight turns and shared lifts on physical controllers.

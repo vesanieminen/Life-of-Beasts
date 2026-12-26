@@ -235,7 +235,9 @@ const gait=createGait({scene,hero,spine,chest,neck,orange,head,limbs,group,egg,c
  let px,pz,fall,edge
 const pos=core.position,vel=core.velocity
 function drop(l){
- if(l.grip){world.removeConstraint(l.grip);l.grip=null;l.item=null}
+ const item=l.item
+ l.item=null
+ if(item&&!limbs.some(hand=>hand.item===item))item.collisionFilterMask|=bit
 }
 function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelocity.setZero();b.quaternion.set(0,0,0,1);b.aabbNeedsUpdate=true}
 
@@ -377,9 +379,9 @@ function prepare(){
  let closest=activeProps.map(({b})=>b).filter(o=>o.position.vsub(pos).dot(V(fx,0,fz))>-.22).sort((a,c)=>a.position.distanceTo(b.position)-c.position.distanceTo(b.position))[0]
  if(closest&&closest.position.distanceTo(b.position)<1.55){
  l.item=closest
- let offset=b.position.vsub(closest.position);offset.normalize();offset.scale(.43,offset)
- l.grip=new C.PointToPointConstraint(b,V(0,-.21,0),closest,closest.quaternion.inverse().vmult(offset),55)
- world.addConstraint(l.grip)
+ // The velocity servo moves cargo. A second drive through hand joints
+ // would feed its lift back into the carrier and defeat gravity.
+ closest.collisionFilterMask&=~bit
  }}
  if(limp)continue
  let swing=rising?0:grounded?Math.sin(phase)*Math.min(1,speed)*.54:.24
@@ -390,7 +392,9 @@ function prepare(){
  }
  for(let o of new Set(limbs.map(l=>l.item).filter(Boolean))){
  let double=limbs.filter(l=>l.item===o).length===2
- let target=V(pos.x+fx*.87,pos.y+(lift?.66:-.14),pos.z+fz*.87)
+ const reach=o.mass>=1?1.13:.94
+ let target=V(pos.x+fx*reach,pos.y+(lift?.66:-.14),pos.z+fz*reach)
+ if(o.position.distanceTo(pos)>2.7){limbs.filter(l=>l.item===o).forEach(drop);continue}
  let pull=target.vsub(o.position);pull.scale(double?16:11,pull)
  if(pull.length()>12)pull.scale(12/pull.length(),pull)
  pull.vadd(vel,pull);pull.y+=.85
@@ -403,6 +407,19 @@ function prepare(){
  if(heavy)o.angularVelocity.set(fz*3,1,-fx*3)}
  jump=toss=false
 
+ // Start deflecting before the lower head can support the upper feet.
+ if(!player.holder&&!player.captive&&!limp&&!rising&&!hang){
+   for(const q of players){
+     if(q===player||q.out||q.holder||q.disabled)continue
+     const dy=pos.y-q.pos.y
+     if(dy<.56||dy>2.58)continue
+     const dx=pos.x-q.pos.x,dz=pos.z-q.pos.z,d=Math.hypot(dx,dz)
+     if(d>=.96)continue
+     const nx=d>.06?dx/d:slot<q.slot?-1:1,nz=d>.06?dz/d:0
+     const outward=Math.max(0,Math.min(5,(.96-d)*18)-(vel.x-q.core.velocity.x)*nx-(vel.z-q.core.velocity.z)*nz)
+     vel.x+=nx*outward;vel.z+=nz*outward
+   }
+ }
  px=pos.x;pz=pos.z;fall=vel.y
 }
 function finish(){
@@ -626,7 +643,7 @@ function leave(p){
  if(players.length===1){
    p.controller=null;p.arrows=false;p.clear();keyboardActive=false
    if(p.slot){p.detach();players.pop();join()}
-   else p.limbs.forEach(l=>{if(l.grip){world.removeConstraint(l.grip);l.grip=l.item=null}})
+   else p.releaseProps()
    return
  }
  p.detach();players.splice(players.indexOf(p),1)

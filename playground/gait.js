@@ -95,6 +95,10 @@ export function createGait({scene,hero,spine,chest,neck,orange,head,limbs,group,
        const armRotation=chest.getWorldQuaternion(new T.Quaternion()).multiply(new T.Quaternion().setFromEuler(new T.Euler(swing-.1-air*.48,0,s*(.22+air*.78))))
        const wrist=reaching?new T.Vector3(0,-.211,0).applyQuaternion(l.g.quaternion).add(l.g.position):
          new T.Vector3(0,-.49+.08*run,.09*run).applyQuaternion(armRotation).add(pivot)
+       if(l.item){
+         const grip=new T.Vector3(s*.31,-.06,-.37).applyQuaternion(hero.quaternion).add(l.item.position)
+         wrist.copy(grip).sub(pivot).clampLength(0,.95).add(pivot)
+       }
        if(tuck)wrist.lerp(new T.Vector3(s*.31,-.08,.46).applyQuaternion(hero.quaternion).add(hero.position),tuck)
        if(brace>0)wrist.lerp(new T.Vector3(s*.43,-.22,prone?.4:-.31).applyQuaternion(hero.quaternion).add(hero.position),brace)
        if(player.captive&&(player.lift||(s>0?player.left:player.right))){

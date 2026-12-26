@@ -178,7 +178,7 @@ const fs=require('fs'),{chromium}=require('playwright')
  const b=join(null,true)
  move(a,0,3.55,0);move(b,0,.89,0);run(24)
  a.action("Space");run(2);check(a.core.velocity.y<2,"head jump")
- run(125);check(a.pos.y<1.1&&Math.hypot(a.pos.x-b.pos.x,a.pos.z-b.pos.z)>.65,"unstack "+a.pos+" "+b.pos)
+ run(75);check(a.pos.y<1.1&&Math.hypot(a.pos.x-b.pos.x,a.pos.z-b.pos.z)>.65,"unstack "+a.pos+" "+b.pos)
  reset()
  move(b,0,.89,-.5)
  const crate=props[3].b
@@ -190,6 +190,19 @@ const fs=require('fs'),{chromium}=require('playwright')
  for(const id of [4,5,6]){
    $('level').value=id;startMatch();run(150)
    check(match.id===id&&!a.out&&!b.out&&activeProps.length===3&&activeProps.every(o=>o.b.world===world),'arena '+id)
+   const box=activeProps[0].b
+   a.place(box,a.pos.x,.51,a.pos.z-1.15)
+   keys.add('KeyQ');keys.add('KeyE');run(45)
+   check(a.limbs.some(l=>l.item===box)&&box.position.y>1.1,'lift XL '+id+' '+box.position)
+   a.action("Space")
+   let peak=0
+   for(let i=0;i<360;i++){
+     if(i===90)keys.add('KeyD')
+     if(i===135)keys.delete('KeyD')
+     tick();peak=Math.max(peak,a.pos.y)
+   }
+   check(peak>3&&peak<4.6&&a.pos.y<1.15&&!a.out&&a.limbs.some(l=>l.item===box),'flying XL '+id+' '+peak)
+   keys.clear();run(2);check(box.collisionFilterMask===-1,'restore cargo')
  }
  freePlay();leave(b);reset()
  }
@@ -209,6 +222,6 @@ const fs=require('fs'),{chromium}=require('playwright')
  await p.evaluate(()=>spar())
  await p.evaluate(()=>roundTests())
  await p.evaluate(()=>challengeTests())
- console.log('Passed four controllers, movement, grip disconnect, leave, rejoin, keyboard, model, jump, rotating carry, combo finishers, grab cooldown, hold timeout, arena scoring, draws, double jump, hoop, crate knockdown and XL maps')
+ console.log('Passed four controllers, movement, grip disconnect, leave, rejoin, keyboard, model, jump, rotating carry, combo finishers, grab cooldown, hold timeout, arena scoring, draws, double jump, hoop, crate knockdown, player slide-off and XL crate jumps')
  }finally{await browser.close()}
 })()
