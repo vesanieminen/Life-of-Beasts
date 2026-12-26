@@ -1,7 +1,7 @@
 import {Vec3,RaycastResult,Body} from 'cannon-es'
 import {sound} from './audio.js'
 
-const transport=new Set(['traffic','bus','ferry','police','getaway','motorist','engine','medic'])
+const transport=new Set(['armored truck','traffic','bus','ferry','police','getaway','motorist','engine','medic'])
 const handhold=b=>b?.collisionFilterMask&&(b.vehicle||transport.has(b.piece?.kind))
 
 // Motion still goes through the player's physical body. The low profile

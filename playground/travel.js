@@ -30,6 +30,9 @@ export function travelMenu(getBay,getPlayers,show){
      b.onclick=()=>{
        const group=i<0?team:[team[i]],landing=[]
        for(const p of group){
+         if(bay.law.jailed(p)||bay.law.stars(p)){
+           info.textContent=p.profile.label+' must shake off the police first.';return
+         }
          if(p.car||p.captive||p.holder||p.moving||p.haul||p.attraction||p.fishing||p.canSpin||p.weapon||bay.work.state?.porter===p){
            info.textContent=p.profile.label+' must dismount and put things down first.';return
          }

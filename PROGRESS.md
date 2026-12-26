@@ -247,3 +247,11 @@ Added vehicle damage and moving grabs, grappling, parachutes, rope winches, supp
 gear.js handles grapple and parachute. winch.js applies cable tension, releases the parking brake only under load and checks line of sight. vehicle-damage.js deforms the drivable fleet and handles detachable parts on vehicles with doors or wheels. mobility.js follows a moving grip around corners. structures.js tracks supported roof spans. For local performance physical rubble is capped at 24 slabs within 60 m. demolition.js sweeps shrapnel paths for secondary damage. Matching limb velocity on swimming jumps fixed a regression in the harbor checks.
 
 Passed node vehicle-damage-test.cjs, node gear-test.cjs, node cable-test.cjs, node structures-test.cjs, node local.cjs --demolition, node local.cjs --bay and node islands-test.cjs swim, plus vehicle service, passenger, driving, parking, paint, incidents, riding and hanging regressions. Checked the second browser checkpoint. No public release. Next up are heists and police.
+
+### Phase 3 · Heists and jail
+
+Added bank and armored truck heists, private coupe theft, co-op roles, police searchlights, wanted levels and multiple jail escapes.
+
+bank.js and heist-truck.js share a mission board in heists.js. law.js tracks stars, pursuit, jail state and release per local player. The maximum sentence is 30 seconds. Travel is unavailable during pursuit or detention. Pursuit speed scales with movement mode to allow a solo runner to complete the cash route. Heist payouts go to wallets without counting as civilian promotions. Ordinary transport remains free.
+
+Passed node heists-test.cjs, node bank-test.cjs, node truck-test.cjs, node law-test.cjs, node local.cjs --demolition and node vehicle-test.cjs drive service. Checked packaged heist navigation at three sizes. Fixed the full rebuild invariant for parked police helicopters. Browser checkpoint only. Next up are ownership and persistence.

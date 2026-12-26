@@ -188,6 +188,7 @@ export function makeCareer({profiles,getBay,getPlayers,applyLook}){
      if(p.repaint(vehicle.id,color?Number(id.slice(3)):tone,color?finish:Number(id.slice(6)))&&active())bay.cars.paint?.(active(),vehicle.id)
      return render()
    }
+   if(id==='call'&&bay.law?.jailed(active()))return render('No vehicle calls from jail.')
    if(id==='call')return render(bay.cars.recall(active(),vehicle.id))
    if(id==='buy'){
      const item=(second?upgrades:furniture).find(f=>f.id===selected)

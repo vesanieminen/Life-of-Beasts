@@ -1,3 +1,4 @@
+import {heistMenu} from './heists.js'
 import {eventMenu} from './dispatch.js'
 import {travelMenu} from './travel.js'
 import {contractBoard} from './contract-board.js'
@@ -35,6 +36,7 @@ export function makeMenu({announce,getBay,getPlayers,career,renderer,wardrobe,tr
    contracts(name==='Contracts')
    travel(name==='Travel')
    radio(name==='Bay radio')
+   heists(name==='Heists')
    $('kit').hidden=name!=='Gear'
    if(name==='Gear'){
      $('toolList').replaceChildren(...getPlayers().map(p=>{
@@ -214,6 +216,7 @@ export function makeMenu({announce,getBay,getPlayers,career,renderer,wardrobe,tr
      else activate(el,true)
    }
  }
+ const heists=heistMenu({getBay,getPlayers,show,announce})
  const radio=eventMenu({getBay,getPlayers,show,announce,weather:()=>weather.value})
  const travel=travelMenu(getBay,getPlayers,show)
  const contracts=contractBoard(getBay,getPlayers,show)

@@ -1,3 +1,6 @@
+import {lawEnforcement} from './law.js'
+import {bankHeist} from './bank.js'
+import {truckHeist} from './heist-truck.js'
 import {structuralSupport} from './structures.js'
 import {constructionCrews} from './crews.js'
 import {cityEvents} from './dispatch.js'
@@ -26,7 +29,7 @@ import {sound} from './audio.js'
 
 // One continuous neighborhood. Its colliders live in the same Cannon world
 // as the players. Batch the fixed scenery by geometry to keep four views cheap.
-export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,profiles,wreck}){
+export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,profiles,wreck,getProps}){
  const root=group(scene),start=world.bodies.length
  // A matching T-shirt on the shop sign, minimaps and harbor chart.
  function shirtIcon(ctx,x,y,r){
@@ -349,7 +352,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
    }
  }
  for(const z of [-3,3])for(let i=-4;i<=4;i++)block(white,i*.77,.048,z,.47,.01,1.36)
- for(const [x,z] of [[5,5],[-5,5],[5,-5],[-5,-5],[-28,5],[28,5],[-28,-17],[28,-17]])lamp(x,z)
+ for(const [x,z] of [[5,5],[-5,5],[5,-5],[-5,-5],[-28,5],[28,5],[-22,-16.6],[28,-17]])lamp(x,z)
  for(const x of [-18,18]){
    block(cream,x,.014,8.5,5,.023,9.44)
    block(cream,x,.014,-6.8,4.8,.023,5.25)
@@ -399,7 +402,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
      return !p.disabled&&!p.holder&&y>.5&&y<1.6&&Math.abs(x-9)<1.64&&z>8.22&&z<14
    }
  }
- for(const [x,z] of [[-26,9],[-28,-9],[-10,-13],[9,-14],[27,-10],[27,10],[-9,9],[-40,18],[39,19],[-11,22],[12,21],[-29,-26],[6,-29],[18,-28],[-6,-27],[-42,-27]])tree(x,z,1+(x*x%7)*.07)
+ for(const [x,z] of [[-26,9],[-10.6,-7.2],[-10,-13],[9,-14],[27,-10],[27,10],[-9,9],[-40,18],[39,19],[-11,22],[12,21],[-29,-26],[6,-29],[18,-28],[-6,-27],[-42,-27]])tree(x,z,1+(x*x%7)*.07)
  for(let i=0;i<90;i++){
    const x=41*Math.sin(i*37),z=-13+5*Math.sin(i*29)
    if(Math.abs(x)<6||Math.abs(x)>29||Math.abs(Math.abs(x)-18)<6)continue
@@ -482,6 +485,8 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
  }
  const setOwner=p=>{owner=p}
  const district={root,world,site,cargo,group,body,box,egg,cyl,mesh,profiles,block,solid,ball,post,tree,paint:setOwner,setOwner,sign,streets,buildings,wreck}
+ floor(31,-48,16,16,0x94d580)
+ floor(31,-37,4,6,wood)
  const eastSide=east(district)
  owner=null
  const westSide=west(district)
@@ -551,7 +556,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
  box(pointer,cream,0,.41,0,.34,.34,.34,.05)
  const clouds=skyRoute(root,site.cloud,51,(x,z,i)=>{
    // Leave standing room above the villa roofs and their landing pads.
-   if(x<0&&x> -40&&z< -44)return 11
+   if(x<0&&x> -40&&z< -44||x>22&&x<40&&z< -32)return 11
    return Math.abs(x)>39?2.45+i%2:4.9+i%3
  },40)
  const repair=repairs({root,site,recycle,world,group})
@@ -559,6 +564,19 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
  const homes=estate.housing({root,world,site,profiles,body,group,box,cyl,egg})
  const town=city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wreck})
  const work=contracts({root,world,site,cargo,group,body,box,egg,cyl,mesh,cars,jobs,east:eastSide,profiles,wreck})
+ const law=lawEnforcement({...district,cars,town})
+ const heistOptions={...district,cars,town,award,law,getProps}
+ const branchStart=site.pieces.length
+ const bank=bankHeist(heistOptions),truck=truckHeist(heistOptions)
+ for(const part of site.pieces.slice(branchStart)){
+   const b=part.bodies[0]
+   if(b.type!==Body.STATIC||!b.shapes[0]?.halfExtents)continue
+   b.updateAABB()
+   const bounds=b.aabb
+   blocks.push({part,box:new T.Box3(new T.Vector3().copy(bounds.lowerBound),new T.Vector3().copy(bounds.upperBound))})
+ }
+ const caper=()=>bank.active?bank:truck.active||truck.chop&&!work.active?truck:null
+ function resetCrime(){bank.reset();truck.reset();law.reset()}
  const structures=structuralSupport(district)
  const crews=constructionCrews({...district,repair,work,jobs,trouble})
  const events=cityEvents({...district,town,work,trouble,crews})
@@ -567,7 +585,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
  const bodies=world.bodies.slice(start)
  function mount(on){
    world.broadphase.setHarbor(on?bodies:[])
-   if(!on){structures.reset();rest.clear();work.off();cars.reset();westSide.clear();haul.clear();trouble.reset()}
+   if(!on){resetCrime();structures.reset();rest.clear();work.off();cars.reset();westSide.clear();haul.clear();trouble.reset()}
    root.visible=on
    for(const b of bodies){
      if(on&&!b.world)world.addBody(b)
@@ -604,7 +622,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
      from=stops[0];to=stops[1]
      draw=rotation(stops,to)
    }
-   structures.reset();crews.reset();events.reset();rest.clear();cars.reset();repair.reset();homes.sync();town.reset();work.reset();eastSide.reset?.();westSide.reset();haul.clear();trouble.reset()
+   resetCrime();structures.reset();crews.reset();events.reset();rest.clear();cars.reset();repair.reset();homes.sync();town.reset();work.reset();eastSide.reset?.();westSide.reset();haul.clear();trouble.reset()
    jobs.reset(keep)
    recycle.reset(keep)
    time=0;held=picked=false
@@ -619,10 +637,13 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
    homes.update?.(players,fx,announce)
    trouble.update(players,dt,fx,cars,town,work)
    town.update(players,dt,fx)
+   law.update(dt,players,fx,announce)
+   bank.update(dt,players,fx,announce)
+   truck.update(dt,players,fx,announce)
    structures.update(dt,players,fx,announce)
    crews.update(dt,players,fx)
-   events.update(dt,players,fx,announce,weather)
-   work.update(players,dt,fx,announce)
+   if(events.current||!caper())events.update(dt,players,fx,announce,weather)
+   if(!bank.active&&!truck.active)work.update(players,dt,fx,announce)
    if(goalDirty)moveGoal()
    for(const p of players){
      if(p.disabled||p.holder)continue
@@ -643,7 +664,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
        break
      }
    }
-   jobs.update(players,dt,time,fx,announce)
+   if(!bank.active&&!truck.active)jobs.update(players,dt,time,fx,announce)
    recycle.update(players,time,fx,announce)
    deliveryTier=difficulty(players,'delivery')
    ring.scale.setScalar(1-.055*deliveryTier)
@@ -679,16 +700,17 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
      clerk.position.y=1.65+.045*Math.sin(time*3+v.x)
    }
    for(const {m,y,x} of stars)if(m.visible){m.rotation.y=time*2+x;m.position.y=y+.13*Math.sin(time*3+x)}
-   pointer.visible=!work.active&&(!!item.world||recyclingTrip()||onJob())
+   pointer.visible=!!caper()||!work.active&&(!!item.world||recyclingTrip()||onJob())
    const t=target()
-   pointer.position.set(t.x,(onJob()?jobs.offer.id==='hoops'?6.6:4.15:held||recyclingTrip()?2.45:(t.y||0)+1.38)+.16*Math.sin(time*4),t.z)
-   tip.material=held?ring.material:recyclingTrip()?greenMarker:onJob()?jobMarker:parcelMarker
+   pointer.position.set(t.x,(caper()?Math.max(3.9,(t.y||0)+2.5):onJob()?jobs.offer.id==='hoops'?6.6:4.15:held||recyclingTrip()?2.45:(t.y||0)+1.38)+.16*Math.sin(time*4),t.z)
+   tip.material=caper()?heistMarker:held?ring.material:recyclingTrip()?greenMarker:onJob()?jobMarker:parcelMarker
  }
+ const heistMarker=new T.MeshStandardMaterial({color:0xff5362})
  const parcelMarker=tip.material,greenMarker=new T.MeshStandardMaterial({color:0x9bfd43})
  const jobMarker=new T.MeshStandardMaterial({color:0xff4b91})
  function onJob(){return !held&&!recyclingTrip()&&jobs.active&&!!jobs.target}
  function recyclingTrip(){return !held&&recycle.ready&&!(preferJob&&jobs.active)}
- function target(){return work.target|| (held?goal.position:recyclingTrip()?recycle.zone.position:onJob()?jobs.target:!item.world?origin():item.position)}
+ function target(){return caper()?.target||work.target|| (held?goal.position:recyclingTrip()?recycle.zone.position:onJob()?jobs.target:!item.world?origin():item.position)}
  function cameraDistance(aim,dir,dist){
    const ray=new T.Ray(aim,dir),hit=new T.Vector3()
    for(const {part,box} of blocks)if(part.hp&&ray.intersectBox(box,hit))dist=Math.min(dist,Math.max(.66,hit.distanceTo(aim)-.22))
@@ -730,6 +752,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
    eastSide.radar?.(c,large);westSide.radar(c,large)
    homes.radar(dot,c)
    cars.radar(c);events.radar(c)
+   law.radar(c);bank.radar(c);truck.radar(c)
    recycle.radar(dot)
    if(item.world)dot(item.position,2.05,'#ffb314')
    jobs.radar(dot)
@@ -738,7 +761,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
      const x=t.x-focus.x,z=t.z-focus.z,d=Math.hypot(x,z)
      if(d>45)t={x:focus.x+x*45/d,z:focus.z+z*45/d}
    }
-   dot(t,3.9,'#213558');dot(t,2.85,work.active?'#00ffda':held?'#00ffda':recyclingTrip()?'#a8ff37':onJob()?'#ff82b7':'#ffb314')
+   dot(t,3.9,'#213558');dot(t,2.85,caper()?'#ff5362':work.active?'#00ffda':held?'#00ffda':recyclingTrip()?'#a8ff37':onJob()?'#ff82b7':'#ffb314')
  }
  function map(canvas,players){
    const c=canvas.getContext('2d')
@@ -752,7 +775,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
      c.lineWidth=1.74;c.strokeStyle='#143354';c.fillStyle='white'
      c.strokeText(text,x,z);c.fillText(text,x,z)
    }
-   for(const [text,x,z] of [['Airport',73,-41],['Works',76,-8],['Farm',76,40],['Warehouse',-73,-32],['Funfair',-70,33],['North Gardens',-20,-66],['Lighthouse',12,-58],['Garage',23,-17],['Market',-23,-17],
+   for(const [text,x,z] of [['Jail',31,-57],['Bank',-28,-12],['Airport',73,-41],['Works',76,-8],['Farm',76,40],['Warehouse',-73,-32],['Funfair',-70,33],['North Gardens',-20,-66],['Lighthouse',12,-58],['Garage',23,-17],['Market',-18,-17],
      ['Rescue',0,-23],['Surf Club',26,5],['Shop',16,20],['Promenade',-20,25],['East Dock',32,51],
      ['West Beach',-35,12],['Crane',-42,41],['Fish',0,36],['West Dock',-31,51],['Ferry',1,49],['N ↑',-88,-56]]){
      if(text!=='Ferry'||boat.hp)label(text,x,z)
@@ -770,7 +793,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
    if(part.floor)jobs.damage()
    if(part.floor&&part===site.at(goal.position.x,goal.position.z))goalDirty=true
  }
- return {site,town,homes,work,structures,crews,events,rest,east:eastSide,west:westSide,haul,seaLife,trouble,buildings,lights,get time(){return time},shop,cars,repair,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
+ return {site,town,homes,work,law,bank,truck,get caper(){return caper()},structures,crews,events,rest,east:eastSide,west:westSide,haul,seaLife,trouble,buildings,lights,get time(){return time},shop,cars,repair,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
    get held(){return held},
    get destination(){return goal.position},
    summary(coins){
@@ -788,6 +811,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
    get recyclingTrip(){return recyclingTrip()},
    get onJob(){return onJob()},
    get job(){
+     if(caper())return caper().task
      if(work.active)return work.task
      if(held)return 'Drop at '+destination().name+(this.express?' · '+seconds()+'s':'')
      if(recyclingTrip())return 'Recycle at '+recycle.stop

@@ -815,7 +815,7 @@ function setMap(id){
    }
  }
  if(id===-1){
-   bay=neighborhood??=createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,profiles,wreck})
+   bay=neighborhood??=createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,profiles,wreck,getProps:()=>activeProps})
    bay.mount(true)
  }
  document.body.classList.toggle('bay',!!bay)
@@ -1003,6 +1003,7 @@ function join(id=null,arrows=false){
 }
 join()
 function leave(p){
+ bay?.law.leave(p)
  bay?.west.leave(p);bay?.haul.release(p);p.swim=null
  bay?.work.leave(p)
  if(p.car&&players.length===1)p.spawn()
@@ -1064,6 +1065,9 @@ const menu=makeMenu({announce,getBay:()=>bay,getPlayers:()=>players,career,rende
  $('storeRoute').textContent=bay.shop.open?'Bay Threads · East of the parcel start':'Shop closed · Rebuild area'
  $('route').textContent=bay.map(canvas,players)
  $('radioStatus').textContent=bay.events.status(bay.time)
+ const busy=!!(bay.bank.active||bay.truck.active)
+ $('pickWork').disabled=$('skipJob').disabled=$('toggleJob').disabled=busy
+ $('showHeists').textContent=busy?'Heist •':'Heists'
  const base=(id,amount)=>payRange(players.map(p=>amount+p.profile.bonus(id)))+' coins'
  $('parcelPay').textContent='Parcel delivery · '+base('delivery',25)
  $('recyclePay').textContent='Recycling · '+base('recycle',30)
@@ -1088,6 +1092,10 @@ $('reset').onclick=reset
 // Only the player who pressed the button may use their nearest action.
 function interaction(p){
  if(!p||!bay||menu.open())return
+ for(const service of [bay.law,bay.bank,bay.truck]){
+   const label=service.prompt(p)
+   if(label)return {label,kind:'crime',service}
+ }
  const attraction=bay.haul.prompt(p)||bay.west.prompt(p,fxPool,announce)
  if(attraction)return {...attraction,kind:'work'}
  const work=bay.work.prompt(p,fxPool,announce)||bay.east.prompt?.(p,fxPool,announce)
@@ -1106,6 +1114,7 @@ function interaction(p){
 function visit(p){
  const action=interaction(p)
  if(!action)return false
+ if(action.kind==='crime')return action.service.use(p,fxPool,announce)
  if(action.kind==='work')action.use()
  if(action.kind==='door')bay.town.use(action.door)
  if(action.kind==='home')menu.show('My Bay','',null,p.slot)
@@ -1118,6 +1127,11 @@ function visit(p){
  if(action.kind==='repair'&&bay.repair.use(p,fxPool,announce))p.profile.record('repair')
  return true
 }
+const wanted=colors.map(()=>{
+ const el=document.createElement('div')
+ el.className='wanted';el.hidden=true;document.body.append(el)
+ return el
+})
 const shopPrompts=colors.map((_,slot)=>{
  const button=document.createElement('button')
  button.className='visitShop';button.hidden=true
@@ -1352,6 +1366,7 @@ function frame(now){
  for(const button of shopPrompts)button.hidden=true
  for(let i=0;i<4;i++){
    const badge=$('slot'+i),p=players[i]
+   wanted[i].hidden=true
    badge.hidden=!p||n===1
    radars[i].hidden=!p||(!bay&&!arenas.current?.xl)
    if(!p)continue
@@ -1369,6 +1384,14 @@ function frame(now){
    else if(focus.swim&&focus.pos.y< -1.6)bay.seaLife.draw(scene,camera,renderer,surface)
    else renderer.render(scene,camera)
    if(!radars[i].hidden)overview(radars[i],focus,x,y,w,h)
+   const heat=bay?.law.label(p)
+   if(heat){
+     const el=wanted[i]
+     el.hidden=false
+     el.style.left=x+w*(w>=440?.78:.5)+'px';el.style.maxWidth=Math.max(112,w*(w>=440?.39:.86))+'px'
+     el.style.top=innerHeight-y-h+Math.round(n===1?Math.max(98,h*.19):Math.min(h*.4,66))+'px'
+     if(el.textContent!==heat)el.textContent=heat
+   }
    const action=interaction(p)
    if(action){
      const button=shopPrompts[p.slot],key=p.controller!==null?'D-pad ↓':p.arrows?keyboard.label('KeyN'):primary.mode==='touch'?'Tap':keyboard.label('KeyF')
@@ -1428,7 +1451,8 @@ function frame(now){
    $('job').classList.toggle('contract',!!bay.work.active)
    $('job').classList.toggle('recycling',bay.recyclingTrip)
    $('job').classList.toggle('featured',bay.onJob)
-   const label=(bay.work.active?'◆ ':bay.work.offer?'Call! · ':'Jobs · ')+bay.job+(n===1?' · '+distance+' m':'')
+   $('job').classList.toggle('crime',!!bay.caper)
+   const label=(bay.caper?'Heist · ':bay.work.active?'◆ ':bay.work.offer?'Call! · ':'Jobs · ')+bay.job+(n===1?' · '+distance+' m':'')
    if($('job').textContent!==label)$('job').textContent=label
    hud=input.mode==='pad'?'<i>LS</i> Move <i>A</i> Jump <i>LT / RT</i> Grab <i>↑</i> Map &amp; jobs':
      input.mode==='touch'?'Tap the objective for jobs':

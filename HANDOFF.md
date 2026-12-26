@@ -235,3 +235,7 @@ routines.js schedules 11 residents. response.js manages traffic emergencies and 
 ### Phase 2 · Physical damage and gear
 
 gear.js handles grapple and parachute. winch.js applies cable tension, releases the parking brake only under load and checks line of sight. vehicle-damage.js deforms the drivable fleet and handles detachable parts on vehicles with doors or wheels. mobility.js follows a moving grip around corners. structures.js tracks supported roof spans. For local performance physical rubble is capped at 24 slabs within 60 m. demolition.js sweeps shrapnel paths for secondary damage. Matching limb velocity on swimming jumps fixed a regression in the harbor checks.
+
+### Phase 3 · Heists and jail
+
+bank.js and heist-truck.js share a mission board in heists.js. law.js tracks stars, pursuit, jail state and release per local player. The maximum sentence is 30 seconds. Travel is unavailable during pursuit or detention. Pursuit speed scales with movement mode to allow a solo runner to complete the cash route. Heist payouts go to wallets without counting as civilian promotions. Ordinary transport remains free.

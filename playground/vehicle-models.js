@@ -13,6 +13,8 @@ const specs=[
  ['boat','Speedboat',28.2,31.2,0xf45139,2.25,1.18,3.98,15,0],
  ['helicopter','Helicopter',37,15.3,gold,2.3,1.19,3.4,14,Math.PI],
  ['plane','Airplane',-37,24.5,0xe44238,2.25,1.24,4.38,19,Math.PI/2],
+ ['coupe','Coupe',-13.1,17.2,0xec3371,2.1,1.08,3.8,18,Math.PI],
+ ['coupe','Coupe',23.8,17.1,0x8061ed,2.1,1.08,3.8,18,Math.PI],
  ...eastFleet
 ]
 
@@ -156,6 +158,24 @@ export function workVehicles({root,site,group,body,box,cyl,egg},batch){
        const tail=car.tail=group(g,.22,.955,-2.91)
        for(let i=0;i<2;i++)box(tail,ink,0,0,0,.066,.829,.095).rotation.x=i*Math.PI/2
        batch(tail)
+     }
+   }else if(kind==='coupe'){
+     car.private=true
+     strip(ink,0,-.17,0,2.059,.282,3.61,.12)
+     strip(paint,0,.117,0,2.08,.472,3.781,.122)
+     strip(paint,0,.423,1.18,2.008,.279,1.381,.139)
+     strip(paint,0,.465,-1.23,2.03,.389,1.309,.149)
+     strip(ink,0,.211,1.89,.883,.201,.06)
+     strip(ink,0,.926,-1.626,2.19,.079,.436,.034)
+     for(const s of [-1,1]){
+       for(const z of [-1.22,1.22])wheel(s*.971,z,.427,.261)
+       seat(s*.481,.789,-.019,s>0)
+       strip(ink,s*.693,.76,-1.626,.098,.346,.224)
+       strip(cream,s*.181,.569,1.18,.199,.026,1.241)
+       strip(cream,s*.181,.665,-1.224,.199,.025,1.126)
+       strip(red,s*.655,.413,-1.869,.566,.142,.077)
+       strip(cream,s*.67,.376,1.843,.503,.163,.096)
+       strip(gold,s*1.04,-.093,-.159,.066,.059,1.476)
      }
    }else if(kind==='tractor'||kind==='bulldozer'){
      workBody(car,{batch,group,strip,box,cyl,egg,tube,seat,wheel,headlights})

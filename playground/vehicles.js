@@ -130,7 +130,7 @@ export function vehicles(options){
  function prompt(p){
    if(p.car)return p.car.exit===p?'Cancel exit':'Exit '+p.car.name.toLowerCase()
    const car=nearest(p)
-   if(!car)return ''
+   if(!car||car.private&&!car.stolen&&!car.driver)return ''
    if(car.driver)return 'Ride along'
    return (car.air?'Pilot ':car.kind==='bike'?'Ride ':'Drive ')+car.name.toLowerCase()
  }
@@ -156,7 +156,7 @@ export function vehicles(options){
    const v=b.pointToWorldFrame(new Vec3(s.x,s.y,s.z))
    align(p,v.x,v.y,v.z)
  }
- function use(p){
+ function use(p,steal=false){
    if(p.car){
      const car=p.car
      if(car.exit===p){car.exit=null;return true}
@@ -170,7 +170,7 @@ export function vehicles(options){
      return true
    }
    const car=nearest(p)
-   if(!car)return false
+   if(!car||car.private&&!car.stolen&&!car.driver&&!steal)return false
    unlink(p);p.releaseProps();p.guard=0
    if(car.driver)car.passenger=p
    else {car.driver=p;finishVehicle(car,p)}
@@ -209,6 +209,11 @@ export function vehicles(options){
  function parking(car,x=car.x,z=car.z,yaw=car.heading){
    const s=Math.abs(Math.sin(yaw)),c=Math.abs(Math.cos(yaw))
    return clear(x,z,(car.w*c+car.d*s)/2+.06,(car.d*c+car.w*s)/2+.06,car.air?3.5:2,car,car.water)
+ }
+ function returnPrivate(car){
+   if(!car.private||car.driver||car.towedBy||!car.b.world||!parking(car))return false
+   park(car);damage.repair(car);site.restore(car.part);car.stolen=null
+   return true
  }
  function recall(p,id){
    if(!p.profile.ownsVehicle(id))return 'Buy a garage license first'
@@ -489,12 +494,12 @@ export function vehicles(options){
      if(b.piece.kind!=='kart'){
        c.fillStyle='#192e52';c.fillRect(-2.51,-2.62,5.02,4.76)
        c.font='900 4.2px sans-serif';c.textAlign='center';c.fillStyle='#fffbcc'
-       const initials={plane:'A',helicopter:'H',pickup:'P',fire:'F',forklift:'L',scooter:'S',bike:'B',boat:'⚓',tractor:'T',bulldozer:'D',ambulance:'+',garbage:'G',tow:'W'}
+       const initials={coupe:'$',plane:'A',helicopter:'H',pickup:'P',fire:'F',forklift:'L',scooter:'S',bike:'B',boat:'⚓',tractor:'T',bulldozer:'D',ambulance:'+',garbage:'G',tow:'W'}
        c.fillText(initials[b.piece.kind],0,1.42)
      }
      c.restore()
    }
    shops.radar(c);cab.radar(c)
  }
- return {cab,fleet,tires,normal,damage,paint,recall,untow:tools.unlink,prompt,use,reset,release,drive,update,seat,radar}
+ return {cab,fleet,tires,normal,damage,paint,recall,nearest,returnPrivate,untow:tools.unlink,prompt,use,reset,release,drive,update,seat,radar}
 }

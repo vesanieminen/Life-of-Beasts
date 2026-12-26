@@ -314,3 +314,7 @@ Open the harbor map and choose **Bay radio**. Call in a robbery, crash, fire, co
 ### Physical damage and gear
 
 Open **Harbor map → Gear** to choose a tool for each player. Use empty hands and press **T**, **K** on the second keyboard layout, **X** on a pad or the touch action. Aim the camera toward a ledge to grapple or deploy the parachute in flight. Tap again to release. For the winch, face cargo or a parked vehicle within 15 m, then tap to latch, reel and cut. Hold either grip to catch a moving vehicle. Jump to leap away. Stop on a wrench pad for repairs. Watch for red roof warnings. Rebuild supports to prevent collapse.
+
+### Heists and jail
+
+On the map choose **Heists**. At the bank west of Market, interact with the alarm and stop the dial on green twice. The blue lookout radio adds 20 seconds. Grab the green bag for West Dock. On the truck, hold a grip, use the action to cut the lock, then take the gold to the hideout. The action key is **F**, **N**, **D-pad down** or the on-screen prompt. Each job pays 95 coins per free player. An assisted truck getaway adds 15. To steal a marked private coupe use its Steal prompt, then park and exit on the red pad for 35 coins. Get out of sight or outrun the light for seven seconds per star. In jail, follow the pad sequence and unlock the gate, break through, wait out the sentence or ask a teammate to pull the outside lever.
