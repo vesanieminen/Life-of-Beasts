@@ -288,6 +288,8 @@ const fs=require('fs'),{chromium}=require('playwright')
    check(bay.held&&bay.score.startsWith('1 /')&&bay.score.endsWith('0 coins'),'carry '+a.pos+' '+parcel.position+' '+bay.score)
    keys.clear();run(90)
    check(!bay.held&&bay.score.endsWith('25 coins'),'delivery '+a.pos+' '+parcel.position+' '+bay.score)
+   rebuild(true);run(3)
+   check(bay.score.startsWith('1 /')&&bay.score.endsWith('25 coins')&&Math.abs(parcel.position.z+7)<.01,'rebuild keeps delivery and star')
    a.place(parcel,1,-2,32);run(5)
    check(parcel.position.y>0&&Math.abs(parcel.position.z+7)<.01&&bay.score.endsWith('25 coins'),'automatic parcel recovery')
    a.place(parcel,25,1,6);recallParcel();check(Math.abs(parcel.position.z+7)<.01,'manual parcel recovery')
@@ -628,7 +630,7 @@ const fs=require('fs'),{chromium}=require('playwright')
    wreck.hit(part.bodies[0],100,part.g.position);wreck.flush(activeProps,players);tick()
    check(!pad.pad.visible,'no floating pickups')
    freePlay(-1);tick()
-   check(!a.weapon&&weapons.rack.every(r=>!r.spot&&!r.pad.visible),'no inventory or pads in harbor')
+   check(!a.weapon&&weapons.rack.every(r=>r.spot?.support&&r.pad.visible),'fresh harbor weapon pads')
    leave(b);freePlay()
    return 'Passed spinning ragdoll lifts, 90 arena pads, 11 accelerating rotors, lift and car contacts, 5 weapons, cover, ammo, pad refill and teardown'
  }
@@ -690,6 +692,116 @@ const fs=require('fs'),{chromium}=require('playwright')
    keys.clear();leave(b);reset()
    return 'Passed independent right-stick orbit during drag, lift, ragdoll and crate carries, D-pad spins, releases and P2 orbit'
  }
+ window.demolitionTests=()=>{
+   const check=(v,m)=>{if(!v)throw Error(m)}
+   const a=players[0],run=n=>{while(n--)tick()}
+   const smash=part=>wreck.hit(part.bodies[0],part.max,part.bodies[0].position)
+   const kick=()=>{a.request='kick';run(43)}
+   const stand=(p,x,z)=>{
+     p.spawn({x,z,h:0});p.look(Math.atan2(x,z)/(.006*menu.speed),0);p.turnWith(p,Math.PI-p.face);run(25)
+   }
+   keys.clear();freePlay()
+   const panel=dock.at(0,7.5)
+   stand(a,0,8.35);kick()
+   check(panel.hp===2&&panel.mark.visible,'pier floor cracks')
+   kick()
+   check(!panel.hp&&!panel.g.visible&&!panel.bodies[0].world,'pier kick opens a hole')
+   keys.add('KeyW');run(34);keys.clear();run(95)
+   check(a.pos.y>.8&&dock.at(a.pos.x,a.pos.z)?.hp,'safe deck respawn')
+   reset()
+   smash(dock.pieces.find(p=>p.kind==='upright'))
+   smash(ledges[2].part);run(2)
+   check(!rim.world&&!hoop.visible&&!weapons.rack[3].pad.visible,'hoop and weapon supports')
+   const ball=props[0].b
+   a.place(ball,0,2.55,-5.875);ball.velocity.z=-10;run(3)
+   check(!score,'no invisible hoop score')
+   score=3;rebuild(true)
+   check(score===3&&rim.world&&hoop.visible&&!panel.mark.visible,'rebuild keeps hoops')
+   freePlay(-1)
+   const {site,item,hull,recycle}=bay
+   const door=site.pieces.find(p=>p.kind==='door')
+   const {x,z}=door.g.position
+   stand(a,-4,18)
+   const rocket=a.weapon
+   check(rocket?.toy.name==='Sky rocket','promenade rocket')
+   stand(a,x,z+4);a.weapon=rocket
+   const hidden=bay.cargo.find(o=>o.b.mass===2).b
+   a.place(hidden,x,.5,z-1.25)
+   const outside=site.at(x,z+.3)
+   a.action('KeyT');run(34)
+   check(!door.hp&&!outside.hp,'rocket breaks door and pavement')
+   check(hidden.piece.hp===hidden.piece.max,'door protects cargo from blast')
+   reset()
+   stand(a,x,z+1.25);kick();kick()
+   check(!door.hp&&!door.bodies[0].world,'kick cottage door')
+   keys.add('KeyW');run(60);keys.clear()
+   check(a.pos.z<z-.65,'walk inside cottage')
+   const roof=site.pieces.find(p=>p.kind==='roof')
+   for(const wall of roof.supports.slice(1))smash(wall)
+   run(1);check(roof.hp>0,'roof with one support')
+   // A blast can graze a roof before taking out its last support on the same tick.
+   wreck.hit(roof.bodies[0],1,roof.g.position)
+   smash(roof.supports[0]);run(1)
+   check(!roof.hp&&roof.fixtures.every(b=>!b.world),'roof and attached signs collapse')
+   reset()
+   const b=join(null,true)
+   const lamps=site.pieces.filter(p=>p.kind==='lamp')
+   for(let i=0;i<3;i++){
+     smash(lamps[i]);run(2)
+     const nut=recycle.pool.find(g=>g.visible)
+     check(nut,'visible salvage')
+     stand(i===1?b:a,nut.position.x,nut.position.z)
+     check(recycle.stock===i+1,'shared scrap '+i)
+   }
+   check(bay.job.includes('Garage'),'recycling objective')
+   rebuild(true);run(4)
+   check(recycle.stock===3&&bay.job.includes('Garage'),'rebuild keeps collected scrap')
+   stand(a,0,15.4);keys.add('KeyQ');keys.add('KeyE');run(34)
+   check(bay.held&&bay.job.includes('Rescue'),'parcel takes priority')
+   keys.clear();run(20)
+   const {x:gx,z:gz}=recycle.zone.position
+   smash(site.at(gx,gz));run(4)
+   const next=recycle.zone.position
+   check(recycle.zone.visible&&site.at(next.x,next.z)?.hp&&Math.hypot(next.x-gx,next.z-gz)>1,'recycle ring relocates')
+   // The broken panel also drops a nut on the surviving tile. Preserve
+   // leftover scrap for the next run when the full batch is cashed in.
+   const extra=recycle.pool.filter(g=>g.visible).length
+   stand(b,next.x,next.z)
+   check(recycle.coins===30&&bay.score.includes('30 coins'),'recycling payout')
+   check(extra>0&&recycle.stock+recycle.pool.filter(g=>g.visible).length===extra,'spare scrap after recycling')
+   leave(b)
+   smash(item.piece);smash(hull.piece);smash(site.at(0,14));run(4)
+   check(!item.world&&!hull.world&&!activeProps.some(o=>o.b===item),'ferry and parcel removed')
+   run(550)
+   check(item.world&&item.position.y>0&&site.at(item.position.x,item.position.z)?.hp,'parcel recovery over broken ground')
+   smash(item.piece);run(1);recallParcel();run(2)
+   check(item.world&&activeProps.filter(o=>o.b===item).length===1,'manual parcel replacement')
+   rebuild(true);run(2)
+   check(recycle.coins===30&&hull.world&&site.at(0,14).hp&&activeProps.length===7,'harbor repair')
+   reset();check(recycle.coins===0,'new session clears earnings')
+   const counts=[],team=[join(1),join(2),join(3)]
+   for(const id of [0,-1]){
+     freePlay(id);run(20)
+     const area=bay?.site||dock,count=world.bodies.length,cargoCount=activeProps.length
+     counts.push(area.pieces.length)
+     check(world.bodies.every(b=>b.collisionFilterGroup!==1||b.piece),'every solid destructible '+id)
+     for(const part of area.pieces)smash(part)
+     wreck.flush(activeProps,players,bay?.broken)
+     check(area.pieces.every(p=>!p.hp&&!p.g.visible&&p.bodies.every(b=>!b.world)),'complete demolition '+id)
+     check(world.bodies.length===20&&activeProps.length===0,'only the four players left '+id)
+     const stable=()=>players.every(({pos})=>pos.y>.8&&pos.y<1.1&&area.at(pos.x,pos.z)?.hp)
+     run(180)
+     check(stable(),'emergency landing '+id)
+     run(620)
+     check(stable()&&activeProps.length===cargoCount&&activeProps.every(({b})=>b.position.y>.3&&b.position.y<1),
+       'separate landings after all cargo returns '+id)
+     rebuild(true);run(3)
+     check(area.pieces.every(p=>p.hp===p.max&&p.g.visible&&p.bodies.every(b=>b.world&&b.piece===p)),'complete rebuild '+id)
+     check(world.bodies.length===count,'no extra bodies '+id)
+   }
+   team.forEach(leave);freePlay()
+   return 'Passed four-player demolition and rebuild of '+counts[0]+' pier and '+counts[1]+' harbor pieces, kicks, rocket cover, cottage access, roof collapse, safe respawns, ferry, parcel, hoop, weapon pads and shared recycling'
+ }
  window.cleanup=()=>{
  navigator.getGamepads=()=>[]
  poll(6000)
@@ -708,6 +820,7 @@ await p.evaluate(()=>document.getElementById('playPier').click())
      throw Error(JSON.stringify({trades,reach}))
    console.log('Passed simultaneous punches, interrupted kick and obstacle checks for players and cargo')
  }
+ if(process.argv.includes('--demolition'))return console.log(await p.evaluate(()=>demolitionTests()))
  if(process.argv.includes('--orbit'))return console.log(await p.evaluate(()=>orbitTests()))
  if(process.argv.includes('--battle'))return console.log(await p.evaluate(()=>battleTests()))
  if(process.argv.includes('--party'))return console.log(await p.evaluate(()=>partyTests()))
@@ -724,6 +837,7 @@ await p.evaluate(()=>document.getElementById('playPier').click())
  console.log(await p.evaluate(()=>partyTests()))
  console.log(await p.evaluate(()=>battleTests()))
  console.log(await p.evaluate(()=>orbitTests()))
+ console.log(await p.evaluate(()=>demolitionTests()))
  console.log('Passed bay delivery, star, parcel recovery, shared play, ferry, trampoline, water, mode switching')
  console.log('Passed four controllers, movement, grip disconnect, leave, rejoin, keyboard, model, jump, rotating carry, combo finishers, grab cooldown, hold timeout, arena scoring, draws, double jump, hoop, crate knockdown, player slide-off and XL crate jumps')
  }finally{await browser.close()}

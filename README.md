@@ -17,6 +17,18 @@ For the first optional delivery, walk straight toward the gold parcel. Hold both
 
 Press Tab or D-pad up, or tap the objective to see the harbor map. The small map keeps north up. The white arrow shows your camera heading. Drag the scene or use the right stick to look around. The arrow-key player uses comma and period. Stars and coins are shared session scores. Resetting with R, starting another mode or reloading starts a fresh session.
 
+### Smash, recycle and rebuild
+
+In **Open World** and **Practice Pier**, punch a target, throw something heavy or use a toy weapon. Kick with **C**, **P** on the arrow keyboard, **X** on an unarmed controller or **Kick** on touch. With no target in front you'll hit the ground ahead. Try two kicks on the same wooden panel at the pier or three on the promenade. Watch for cracks and be ready to jump.
+
+- In Tumble Bay, kick a cottage door twice and walk in. Break the last wall to bring down the roof. You can also smash roads, shop fixtures, trees, trampolines, bridges, boats, the ferry, the lighthouse and even cloud platforms.
+- On the pier, break a climbing platform or knock out a hoop post. Once the rim comes down, throwing a ball through the gap no longer scores.
+- Trim and small decorations break with their supporting piece. The sky, water and game markers stay in place. Broken balls, crates and the parcel come back after six seconds. If the original landing spot is gone, the game looks for surviving ground.
+
+**Garage recycling** is a repeatable job in Open World. Walk into the bright green nuts left by wreckage. Everyone shares the three scrap slots. Once they're full, any player can step into the lime ring in front of the Garage to earn **30 coins** for the team. Open the harbor map to check the count and find the ring. While someone carries the parcel, the delivery takes priority on the objective display.
+
+Choose **Pause → Rebuild area · Keep score** to restore the scenery, restock the pads and bring everyone back to the start empty-handed. The team keeps its collected scrap, coins, stars, delivery stop and hoop score. The parcel returns to its current pickup. **R** clears the session and starts over.
+
 ### Movement and Practice Pier
 
 Tap **left Shift** to switch between walking and running. Tap again to walk. The arrow player uses **right Shift**. Each player's choice lasts across rounds. Leaving a seat clears it.
@@ -71,17 +83,17 @@ Either punch can start the chain. A missed attack breaks it. A kick or shove aft
 
 ## Toy weapons
 
-In **Practice Pier** and **Local Matches**, walk over a colored pad with empty hands to pick up a weapon. Face a rival and press **T**, **K** on the arrow keyboard, **X** on a pad, or **Use** on touch. Tap once per shot or swing. The player label shows the remaining uses. Grabbing still works while armed. Throwing takes priority while carrying someone or something, and gamepad X kicks when empty-handed and unarmed.
+In all three modes, walk over a colored pad with empty hands to pick up a weapon. Face a target and press **T**, **K** on the arrow keyboard, **X** on a pad, or **Use** on touch. Tap once per shot or swing. The player label shows the remaining uses. Grabbing still works while armed. Throwing takes priority while carrying someone or something, and gamepad X kicks when empty-handed and unarmed.
 
 | Weapon | Uses | Try it |
 |---|---:|---|
 | Pop pistol | 1 | Aim down a clear lane for a fast, powerful shot. On Practice Pier look for the yellow pad to the left of the starting spot, just past the beach balls. |
 | Bubble blower | 6 | Nudge a rival toward an edge with repeated hits. |
-| Sky rocket | 1 | The slow rocket bursts on contact or at the end of its range. Nearby rivals can get caught in the blast. |
+| Sky rocket | 1 | The slow rocket bursts on contact or at the end of its range. Nearby rivals can get caught in the blast. In free play it also damages nearby scenery exposed to the blast. |
 | Boxing glove | 3 | Get within five meters and send a rival up in the air. |
-| Mallet | 3 | Sweep an arc in front of you. In matches the blow can also break cover or smash a panel. |
+| Mallet | 3 | Sweep an arc in front of you. The blow can also break cover or smash a panel. |
 
-Cover blocks shots. A pickup returns after nine seconds if the platform survives. You can pick up a new weapon after you spend the last charge. Each round starts unarmed. Colored diamonds mark available weapons on XL minimaps. There are no weapons on the harbor delivery route.
+Cover blocks shots. A pickup returns after nine seconds if the platform survives. You can pick up a new weapon after you spend the last charge. Each round starts unarmed. Colored diamonds mark available weapons on XL minimaps. From the Open World starting point, look left for the red rocket pad and right for the yellow pistol pad on the promenade.
 
 ## Sound
 
@@ -100,7 +112,7 @@ Pick a **Game** on any of the 18 maps.
 | Crown Rush | Follow the gold arrow and collect the crown. Hit or grab its wearer to steal it. Wear it for a total of 12 seconds in one round or be the last survivor. |
 | Smash | Knock everyone else into the sea. No timed hazards are added to the arena. |
 
-**Break the arena.** Punch or kick cover, moving machinery and cargo. With no target in front, a kick hits the floor ahead. Watch for cracks. A hard throw can smash a panel, leaving a hole where a rival was standing. Even clouds can break. The arena rebuilds every round. The distant scenery stays decorative. Open World and Practice Pier keep their structures intact.
+**Break the arena.** Punch or kick cover, moving machinery and cargo. With no target in front, a kick hits the floor ahead. Watch for cracks. A hard throw can smash a panel, leaving a hole where a rival was standing. Even clouds can break. The arena rebuilds every round. The distant scenery around the battle arenas stays decorative.
 
 Use the arrows beside **Arena** to see a preview, a tip and the **Crate drops** badge where applicable. Pick one arena, **Rotate all** to play all 18 once in shuffled order before reshuffling, or **Rotate new** for the last 12, beginning with Cargo Clash.
 

@@ -224,13 +224,18 @@ article button:hover,#setup button:hover{background:#ffe488}
 #skipTrack svg{width:21px;height:21px;fill:currentColor;stroke:currentColor;stroke-width:2}
 #options #playlist #musicMute{grid-column:span 2}
 #options #playlist #musicMute[aria-pressed=true],#options #gameMute[aria-pressed=true]{background:#ffdd67}
+.competition #rebuild{display:none}
 #recall,#showMap{display:none}.bay #recall,.bay #showMap{display:flex}
 #job{height:auto}
 #job:hover{background:#ffcb33}
 #townMap{width:min(100%,52dvh);height:auto;margin:8px auto;border-radius:20px;touch-action:pan-y}
 #atlas{text-align:center;font-size:13px}
 #route{font-size:17px;color:#0b7777}
-#atlas p{display:block}
+#atlas p{display:block;margin:7px 0}
+#recyclingInfo{display:grid;grid-template-columns:30px 1fr auto;align-items:center;text-align:left;gap:8px;padding:9px 12px;border-radius:14px;background:#d9f4d0;color:#155345}
+#recyclingInfo svg{width:29px;height:29px;fill:#9bfd43;stroke:#106c58;stroke-width:2}
+#recyclingInfo strong{display:block;font-size:14px}
+#scrapCount{white-space:nowrap;font-size:15px}
 body[data-mode=touch].multi .radar{pointer-events:none;bottom:auto!important;top:62px!important;max-width:70px;max-height:70px}
 body[data-mode=touch].multi .radar ~ .radar{display:none}
 body[data-mode=touch].multi.vertical .radar{top:84px!important}
@@ -251,11 +256,23 @@ body:has(aside:not([hidden])) canvas{pointer-events:none}
 .bay:not(.multi) header{display:none}
 @media(min-width:721px) and (min-height:491px){
  .bay:not(.multi) #points,.bay:not(.multi) #job{left:24px;transform:none;padding:9px 16px}
+ .bay[data-mode=touch]:not(.multi) #points{top:24px}
  .bay:not(.multi) #job{top:68px}
  body[data-mode=touch].bay:not(.multi) .radar{top:124px}
 }
 .bay #job:before{content:"";width:.93em;height:.93em;display:inline-block;background:linear-gradient(90deg,transparent 39%,white 39% 61%,transparent 61%),#cf6c10;border:1.6px solid #944713;border-radius:3px}
-@media(max-width:390px){.bay:not(.multi) #points,.bay:not(.multi) #job{font-size:11px;padding:6px 7px}.bay #job:before{display:none}}
+.bay #job.recycling{background:#aaff55}
+.bay #job.recycling:before{border:none;background:radial-gradient(circle,transparent 24%,#146348 27%);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+@media(max-width:410px){
+ .bay:not(.multi) #points,.bay:not(.multi) #job{font-size:11px;padding:6px 6px}
+ .bay #job:before{display:none}
+}
+@media(max-width:520px){
+ .bay:not(.multi) #job{top:94px;right:10px}
+ body[data-mode=touch].bay:not(.multi) .radar{top:134px}
+ body.bay[data-mode=touch] #hint{top:134px}
+}
+
 @media(max-aspect-ratio:84/100){#choices button svg{width:3.1vh;height:3.1vh}#choices button .arrow{width:2.1vh}}
 #setup{width:min(780px,96vw);padding:22px;border-radius:26px;max-height:94dvh}
 #setup .battle{display:grid;grid-template-columns:1.15fr 1fr;gap:22px}
@@ -333,6 +350,7 @@ body:has(aside:not([hidden])) canvas{pointer-events:none}
   <button id="resume">Resume play</button>
   <button id="showMap">Harbor map</button>
   <button id="recall">Return parcel to pickup</button>
+  <button id="rebuild">Rebuild area · Keep score</button>
   <button id="showGuide">Controls</button>
   <button id="showOptions">Settings</button>
   <button id="toMenu">Main menu</button>
@@ -341,7 +359,11 @@ body:has(aside:not([hidden])) canvas{pointer-events:none}
   <div id="route"></div>
   <canvas id="townMap" width="960" height="960" aria-label="Map of Tumble Bay with player positions and delivery route"></canvas>
   <p>Gold parcel · Turquoise drop-off · ★ Stars</p>
-  Ride the ferry or walk along the beach.
+  <div id="recyclingInfo">
+   <svg viewBox="0 0 32 32" aria-hidden="true"><path fill-rule="evenodd" d="M9 3H23L30 16L23 29H9L2 16Z M21 16A5 5 0 1 1 11 16A5 5 0 1 1 21 16Z"/></svg>
+   <div><strong>Garage recycling · 30 coins</strong>Collect three green nuts from wreckage and step into the lime ring.</div>
+   <span id="scrapCount">0 / 3</span>
+  </div>
  </div>
  <div id="roster" hidden>
   <div id="seats"></div>
@@ -364,6 +386,9 @@ body:has(aside:not([hidden])) canvas{pointer-events:none}
  <div id="guide" hidden>
   <h3>Open World</h3>
   Find the gold parcel on the promenade. Bring it to the turquoise ring and release both grips to earn 25 coins. Tap the objective, press Tab or use D-pad up for the harbor map. Pause to recover lost cargo. Ride the ferry between the east and west docks or walk around the bay. Explore the footbridge, trampolines and rooftops for 15 stars. Returning to the main menu or resetting starts a fresh session.
+  <h3>Smash and rebuild</h3>
+  Kick empty ground to crack a panel. Break doors to get inside houses, or knock out the walls to bring down a roof. Look for a rocket and a pistol on the promenade. In free play a rocket can blast several nearby pieces at once. In Tumble Bay, collect three green nuts together and bring them to the lime ring at the Garage for 30 coins.
+  <br><br>Broken balls, crates and parcels return in six seconds. Choose Rebuild area while paused to restore the harbor or pier and return everyone to the start with your score. R starts fresh.
   <h3>Controls</h3>
   <div class="touchguide">Drag the stick to move. Tap Run to toggle sprint. Swipe to look around, even while lifting. Hold Spin L or Spin R to wind up a throw. Tap a grip to toggle it. Use both to lift, then tap Throw. Hold Fall to tumble. Tap Jump again in the air to flip.</div>
   <p>Move / toggle run<span>WASD / Shift · LS / L3</span></p><p>Orbit / zoom<span>Drag / wheel · RS</span></p>
@@ -373,10 +398,10 @@ body:has(aside:not([hidden])) canvas{pointer-events:none}
   <p>Use weapon<span>T / K · X · Tap Use</span></p>
   <h3>Play together</h3>
   Press Start on each gamepad to join. Hold View to leave. Press 2 for a second keyboard player. Use arrows, comma / period to turn the camera, right Shift to toggle running, Enter to jump, J / L to grip, K to throw, M to fall, U / O to punch and P / Y to kick or shove.
-  <h3>Practice Pier &amp; matches</h3>
+  <h3>Toy weapons &amp; local matches</h3>
   Walk over a colored pad to equip a toy. Face your rival and tap Use once per shot. The pop pistol and sky rocket are single-shot. Try a bubble blower, boxing glove or mallet for more uses. Throw takes priority when carrying. Pads refill after nine seconds. Colored diamonds mark them on XL minimaps.
   <br><br>Rotate all shuffles all 18 arenas. Spinners speed up. Jump over cars and stay clear of descending platforms. If you’re out, your view follows a survivor until the next round.
-  <br><br>In Local Matches, kick the floor to break it, smash cover and jump onto clouds. Meteor Shower blasts holes in the arena. In Hot Potato tag a rival before the bomb goes off. In Crown Rush steal the crown with a hit and wear it for 12 seconds in total to win. In every mode the last survivor wins a point. Ties score zero. Starting solo adds an arrow-key opponent.
+  <br><br>In all three modes, kick the floor to break it, smash cover and jump onto clouds. Meteor Shower blasts holes in the arena. In Hot Potato tag a rival before the bomb goes off. In Crown Rush steal the crown with a hit and wear it for 12 seconds in total to win. In all four match types the last survivor wins a point. Ties score zero. Starting solo adds an arrow-key opponent.
   <br><br>Grab a ledge and jump to climb. Throw a ball through the hoop. In matches, stay out of the water. Use Rotate new to cycle through the twelve new arenas. A flashing red ring marks a falling crate. Dodge it, then use both grips to pick it up. Chain two punches into a punch, kick or shove. Use the right stick, mouse drag or comma / period to look around while carrying. Hold D-pad left or right to spin a rival or cargo. Keyboard players can hold Z / X or U / O to spin. Shift + A/D also works for P1. Throw during a fast turn for extra power. Release both grips to sling a lifted rival sideways. Holds last four seconds with a 1.5 second cooldown. Tap Jump three times to escape.
  </div>
  <button id="panelBack" hidden>Back</button>

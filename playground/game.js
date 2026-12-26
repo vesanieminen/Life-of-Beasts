@@ -4,6 +4,7 @@ import {makeTitle} from './title.js'
 import {createBay} from './bay.js'
 import {createWeapons} from './weapons.js'
 import {partyGames} from './party.js'
+import {breakables,SceneryBroadphase} from './breakables.js'
 import {demolition} from './demolition.js'
 import {skyRoute,fadeClouds} from './clouds.js'
 import {stepWithProps,contactFeedback,arenaContacts} from './impact.js'
@@ -44,7 +45,7 @@ function mesh(p,g,c,x,y,z){if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial
 function box(p,c,x,y,z,w,h,d,r=0){let m=mesh(p,r?new RoundedBoxGeometry(w,h,d,2,r):cube,c,x,y,z);if(!r)m.scale.set(w,h,d);return m}
 function egg(p,c,x,y,z,a,b=a,d=a){let m=mesh(p,sphere,c,x,y,z);m.scale.set(a,b,d);return m}
 function cyl(p,c,x,y,z,r,h,t=r){return mesh(p,new T.CylinderGeometry(t,r,h,32),c,x,y,z)}
-const world=new C.World({gravity:new C.Vec3(0,-16,0)})
+const world=new C.World({gravity:new C.Vec3(0,-16,0),broadphase:new SceneryBroadphase()})
 world.solver.iterations=16
 world.defaultContactMaterial.friction=.35
 const slick=new C.Material(),normal=new C.Material();world.addContactMaterial(new C.ContactMaterial(slick,normal,{friction:0}))
@@ -52,63 +53,88 @@ const V=(...a)=>new C.Vec3(...a)
 function body(m,x,y,z,w,h,d,layer=1){let b=new C.Body({mass:m,material:layer===2?slick:normal,position:V(x,y,z),shape:h?new C.Box(V(w/2,h/2,d/2)):new C.Sphere(w),collisionFilterGroup:layer,collisionFilterMask:layer===2?1:-1});world.addBody(b);return b}
 box(scene,0x21bfd5,0,-1.08,0,180,.2,180).castShadow=false
 for(let i=0;i<230;i++)box(scene,0x8febee,Math.sin(i*37)*39,-.967,Math.cos(i*13)*36,.6+i%4,.02,.1).castShadow=false
+const pier=group(scene),pierStart=world.bodies.length
+const dock=breakables(world,pier,body)
 const horizon=group(scene)
 for(let i=0;i<17;i++){
- let x=43*Math.cos(i*2.4),z=43*Math.sin(i*2.4)
+ const x=43*Math.cos(i*2.4),z=43*Math.sin(i*2.4)
+ const hill=group(horizon,x,0,z)
+ let height=0
  for(let j=-1;j<=1;j++){
-
- egg(horizon,i%2?0x49b595:0x70c87a,x+j*4,-2,z,7,3+(i*7+j*3+12)%9,6)
+   const h=3+(i*7+j*3+12)%9
+   height=Math.max(height,h-2)
+   egg(hill,i%2?0x49b595:0x70c87a,j*4,-2,0,7,h,6)
  }
+ dock.add('islet',body(0,x,(height-1)/2,z,12,height+1,8),hill,'stone',6)
 }
-let island=group(horizon,-14,0,-28)
+const island=group(horizon,-14,0,-28)
 egg(island,0xffcf81,0,-2,0,7,2.7,6);egg(island,0x8cd052,0,-1,0,6,2.2,5)
-for(let i=0;i<5;i++)cyl(island,i%2?red:white,0,1.8+i*1.6,0,1.75-i*.14,1.6,1.61-i*.14)
-cyl(island,blue,0,9,0,1.6,.27);cyl(island,gold,0,9.85,0,1,1.5);cyl(island,red,0,11,0,1.6,.93,.1)
+const rock=dock.add('island',body(0,-14,.1,-28,9,2.2,7),island,'stone',6)
+const tower=group(island)
+for(let i=0;i<5;i++)cyl(tower,i%2?red:white,0,1.8+i*1.6,0,1.75-i*.14,1.6,1.61-i*.14)
+cyl(tower,blue,0,9,0,1.6,.27);cyl(tower,gold,0,9.85,0,1,1.5);cyl(tower,red,0,11,0,1.6,.93,.1)
+dock.support(dock.add('lighthouse',body(0,-14,6,-28,3,9.6,3),tower,'stone',6),rock)
 for(let i=0;i<5;i++){
- let boat=group(horizon,15-i*7,-.85,i%2?-34:-25)
+ const boat=group(horizon,15-i*7,-.85,i%2?-34:-25)
  cyl(boat,i%2?red:blue,0,0,0,1,.68,1.6).scale.z=.54
  cyl(boat,brown,0,2,0,.056,4)
- let sail=cyl(boat,white,.42,2,0,1,3,.01);sail.scale.z=.1;sail.rotation.z=.24
+ const sail=cyl(boat,white,.42,2,0,1,3,.01);sail.scale.z=.1;sail.rotation.z=.24
+ const {x,z}=boat.position
+ dock.add('boat',body(0,x,.9,z,2.25,3.8,1.1),boat)
 }
-const pier=group(scene),pierStart=world.bodies.length
-body(0,0,-.35,0,20,.7,24)
-for(let i=0;i<48;i++)box(pier,[0xe9a869,0xf5bd7c,0xeeb173][i%3],0,-.17,i*.5-11.75,20,.34,.492,.022)
-for(let s of [-1,1]){
- box(pier,white,9.85*s,.013,0,.27,.03,24)
+// Keep the planks flush, but remove a four-meter section at a time.
+for(let col=-2;col<=2;col++)for(let row=0;row<6;row++){
+ const x=col*4,z=row*4-10,g=group(pier,x,0,z)
+ dock.floor('deck',body(0,x,-.35,z,4,.7,4),g,4,4,0xe9a869)
+ for(let i=0;i<8;i++)box(g,[0xe9a869,0xf5bd7c,0xeeb173][(i+row*8)%3],0,-.17,i*.5-1.75,3.982,.34,.492,.022)
+ if(Math.abs(col)===2)box(g,white,Math.sign(col)*1.85,.013,0,.27,.03,4)
+}
+const bunting=group(pier),poles=[]
+for(const s of [-1,1]){
  for(let i=-11;i<12;i+=2.75){
- cyl(pier,0x935438,9.75*s,0,i,.21,2.2);cyl(pier,white,9.75*s,1.1,i,.23,.17)
- cyl(pier,teal,9.75*s,.86,i,.22,.21)
+   const post=group(pier,9.75*s,0,i)
+   cyl(post,0x935438,0,0,0,.21,2.2);cyl(post,white,0,1.1,0,.23,.17)
+   cyl(post,teal,0,.86,0,.22,.21)
+   dock.support(dock.add('bollard',body(0,9.75*s,.1,i,.42,2.2,.42),post))
  }
- let post=group(pier,8*s,0,-10)
+ const post=group(pier,8*s,0,-10)
  cyl(post,blue,0,2.35,0,.085,4.7);egg(post,gold,0,4.7,0,.16)
+ poles.push(dock.support(dock.add('flagpole',body(0,8*s,2.35,-10,.18,4.7,.18),post,'metal')))
 }
 for(let i=0;i<30;i++){
- let x=(i-14.5)*.53,y=3.25+x*x*.021
- box(pier,brown,x,y,-10,.55,.033,.035).rotation.z=x*.042
- mesh(pier,new T.ConeGeometry(.26,.57,3),[red,white,gold,teal][i%4],x,y-.26,-10).rotation.z=Math.PI
+ const x=(i-14.5)*.53,y=3.25+x*x*.021
+ box(bunting,brown,x,y,-10,.55,.033,.035).rotation.z=x*.042
+ mesh(bunting,new T.ConeGeometry(.26,.57,3),[red,white,gold,teal][i%4],x,y-.26,-10).rotation.z=Math.PI
 }
+const flags=dock.add('bunting',body(0,0,3.45,-10,15.6,.62,.11),bunting,'wood',2)
+for(const post of poles)dock.support(flags,post)
 const ledges=[]
-for(let [x,z,w,h,d] of [[-5,-2,4,1.55,4],[-5,-6,4,3,4],[5,-4,4,2,5]]){
- ledges.push({x,z,w,h,d});body(0,x,h/2,z,w,h,d)
- box(pier,blue,x,h/2,z,w,h,d,.08)
- box(pier,teal,x,h-.14,z,w+.04,.29,d+.04,.05)
- for(let i=-1.8;i<2;i+=.5)box(pier,white,x+i,h-.15,z+d/2+.03,.25,.27,.025).rotation.z=-.42
- for(let i=-1;i<=1;i++)box(pier,0x18567c,x+i,h/2,z+d/2,.095,h-.65,.12,.04)
+for(const [x,z,w,h,d] of [[-5,-2,4,1.55,4],[-5,-6,4,3,4],[5,-4,4,2,5]]){
+ const g=group(pier,x,0,z)
+ const part=dock.support(dock.add('ledge',body(0,x,h/2,z,w,h,d),g,'metal',6))
+ ledges.push({x,z,w,h,d,part})
+ box(g,blue,0,h/2,0,w,h,d,.08)
+ box(g,teal,0,h-.14,0,w+.04,.29,d+.04,.05)
+ for(let i=-1.8;i<2;i+=.5)box(g,white,i,h-.15,d/2+.03,.25,.27,.025).rotation.z=-.42
+ for(let i=-1;i<=1;i++)box(g,0x18567c,i,h/2,d/2,.095,h-.65,.12,.04)
 }
 const hoop=mesh(pier,new T.TorusGeometry(1.47,.115,16,64),gold,0,2.55,-6)
-// Continuous open ring with overlapping round segments, feet and uprights.
 const rim=new C.Body({mass:0,material:normal,position:V(0,2.55,-6)})
 for(let i=0;i<80;i++){
  const a=i*Math.PI/40
  rim.addShape(new C.Sphere(.128),V(1.47*Math.cos(a),1.47*Math.sin(a),0))
 }
 world.addBody(rim)
-for(let s of [-1,1]){
- body(0,s*1.27,.96,-6,.21,1.92,.21)
- body(0,s*1.27,.12,-6,.56,.24,.56)
- cyl(pier,red,s*1.27,.96,-6,.097,1.92)
- for(let i=0;i<4;i++)cyl(pier,white,s*1.27,.25+i*.42,-6,.1,.2)
- cyl(pier,blue,s*1.27,.12,-6,.32,.24)
+const ring=dock.add('hoop',rim,hoop,'metal',5)
+for(const s of [-1,1]){
+ const g=group(pier,s*1.27,0,-6)
+ const pole=dock.support(dock.add('upright',body(0,s*1.27,.96,-6,.21,1.92,.21),g,'metal',4))
+ const foot=body(0,s*1.27,.12,-6,.56,.24,.56)
+ foot.piece=pole;pole.bodies.push(foot)
+ dock.support(ring,pole)
+ cyl(g,red,0,.96,0,.097,1.92)
+ for(let i=0;i<4;i++)cyl(g,white,0,.25+i*.42,0,.1,.2)
+ cyl(g,blue,0,.12,0,.32,.24)
 }
 const props=[]
 for(let [x,z,r] of [[-1,2,.46],[2.5,1,.46],[-3,4,.46],[4,3,0],[-5,2,0],[6,1,0]]){
@@ -126,7 +152,8 @@ for(let [x,z,r] of [[-1,2,.46],[2.5,1,.46],[-3,4,.46],[4,3,0],[-5,2,0],[6,1,0]])
  props.push({g,b,x,z})
 }
 
-const freeCloud=(x,y,z,w,h,d)=>body(0,x,y,z,w,h,d)
+for(const o of props)dock.cargo(o,o.b.mass<1?'ball':'crate')
+const freeCloud=dock.cloud
 const pierSky=[...skyRoute(pier,freeCloud,19,2.4,8,.21),...skyRoute(pier,freeCloud,27,4.7,8,.34),
  ...skyRoute(pier,freeCloud,35,6.8,8,.46),...skyRoute(pier,freeCloud,43,9,32,.07)]
 const pierBodies=world.bodies.slice(pierStart)
@@ -292,7 +319,8 @@ function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelo
  function spawn(start){
  doll.set(false)
  unlink(player);player.blockGrip=false;player.grabWait=player.protection=player.liftGrace=player.labelTime=0
- const x=start?.x??player.spawnX,z=start?.z??(bay?22:5),height=start?start.h+.21:0
+ const {x,z}=start||(bay?.site||dock).safe(player.spawnX,bay?22:5,core)
+ const height=start?start.h+.21:0
  player.clear();player.weapon=null;player.cooldown=0;player.bumpWait=player.carWait=0;player.crushed=false;grounded=false;extraJump=false;flip=0;player.doubleLanding=false;jumpBuffer=carryView=splashTime=0;waterEntry=null
  // Every player starts looking inward, including outer roofs and islands.
  yaw=start?Math.atan2(x,z):0;face=yaw+Math.PI
@@ -331,11 +359,12 @@ function upright(active){
  }
 }
 function nearEdge(){
- for(let {x,z,w,h,d} of match||bay?[]:ledges){
+ for(let {x,z,w,h,d,part} of match||bay?[]:ledges){
+ if(!part.hp)continue
  let dx=pos.x-x,dz=pos.z-z
  if(h-pos.y<.24||h-pos.y>1.36)continue
- if(Math.abs(dx)<w/2&&Math.abs(Math.abs(dz)-d/2)<.74)return {x:pos.x,z:z+Math.sign(dz)*(d/2-.65),h}
- if(Math.abs(dz)<d/2&&Math.abs(Math.abs(dx)-w/2)<.74)return {z:pos.z,x:x+Math.sign(dx)*(w/2-.65),h}
+ if(Math.abs(dx)<w/2&&Math.abs(Math.abs(dz)-d/2)<.74)return {x:pos.x,z:z+Math.sign(dz)*(d/2-.65),h,part}
+ if(Math.abs(dz)<d/2&&Math.abs(Math.abs(dx)-w/2)<.74)return {z:pos.z,x:x+Math.sign(dx)*(w/2-.65),h,part}
  }
 }
 let previousGrip=false,previousLift=false,previousFinisher=false,previousSwing=null,previousFlash=0,prone=false
@@ -387,7 +416,7 @@ function prepare(){
    left=right=false
  }
  edge=nearEdge()
- if(limp||!(left||right))hang=null
+ if(limp||!(left||right)||hang?.part?.hp===0)hang=null
  else if(!lock&&edge&&!limbs.some(l=>l.item))hang=edge
  if(hang){dx=hang.x-pos.x;dz=hang.z-pos.z}
  const oldFace=face
@@ -571,7 +600,7 @@ function finish(){
  if(player.controller!==null&&player.canSpin&&!player.disabled&&!player.flash&&(held||player.lift))
    msg='D-pad ←/→ Spin · X Throw'
  if(player.power>.2&&(held||player.captive))msg=player.power>.9?'Power throw ready!':'Spin  '+Math.round(player.power*100)+'%'
- if(player.weapon&&!player.disabled&&!held&&!player.captive&&!player.holder&&!player.flash){
+ if(timer<=0&&player.weapon&&!player.disabled&&!held&&!player.captive&&!player.holder&&!player.flash){
    const key=player.controller!==null?'X':player.arrows?'K':input.mode==='touch'?'Tap':'T'
    msg=player.weapon.toy.name+' ×'+player.weapon.ammo+' · '+(key==='Tap'?'Tap Use':'Press '+key)
  }
@@ -600,7 +629,8 @@ function view(){
  if(waterEntry)aim.set(waterEntry.x,.34,waterEntry.z)
  let dir=new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
  let dist=(zoom+Math.abs(carryView)*1.3)*Math.min(1.48,Math.max(1,.79/camera.aspect))
- for(let {x,z,w,h,d} of match||bay?[]:ledges){
+ for(let {x,z,w,h,d,part} of match||bay?[]:ledges){
+ if(!part.hp)continue
  let hit=new T.Ray(aim,dir).intersectBox(new T.Box3(new T.Vector3(x-w/2,0,z-d/2),new T.Vector3(x+w/2,h,z+d/2)),new T.Vector3())
  if(hit)dist=Math.min(dist,Math.max(1.1,hit.distanceTo(aim)-.2))
  }
@@ -610,7 +640,7 @@ function view(){
 }
 return player
 }
-let match=null,activeProps=props,bay=null,neighborhood
+let match=null,activeProps=props.slice(),bay=null,neighborhood
 const arenas=createArenas({world,scene,group,body,box,cyl,egg})
 const fxPool=effects(scene)
 const wreck=demolition(scene,world,fxPool)
@@ -621,6 +651,7 @@ const useButton=document.querySelector('[data-action="KeyT"]')
 const titles=arenas.maps.map(m=>m.name)
 const previewArena=setupPicker(arenas,renderer)
 function setMap(id){
+ if(pier.visible)dock.reset()
  if(bay)bay.mount(false)
  bay=null
  const practice=id===0
@@ -632,10 +663,10 @@ function setMap(id){
  }
  party.clear();wreck.reset();drops.reset()
  arenas.use(id)
- activeProps=practice?props:arenas.current?.stock?props.filter(o=>o.b.mass>=1):[]
+ activeProps=practice?props.slice():arenas.current?.stock?props.filter(o=>o.b.mass>=1):[]
  for(const o of props){
    o.g.visible=activeProps.includes(o);o.b.cooldown=0;o.bumpWait=0
-   if(!arenas.current)delete o.b.piece
+   if(!practice)delete o.b.piece
    if(arenas.current?.stock&&o.g.visible){
      wreck.prepareCrate(o);world.addBody(o.b)
      const [x,z]=[[-3,0],[3,0],[0,3]][activeProps.indexOf(o)]
@@ -644,7 +675,7 @@ function setMap(id){
  }
  if(id===-1){
    bay=neighborhood??=createBay({scene,world,body,group,box,egg,cyl,mesh,props})
-   bay.mount(true);activeProps=bay.cargo
+   bay.mount(true)
  }
  document.body.classList.toggle('bay',!!bay)
  document.querySelector('header small').textContent=bay?'Open World':titles[id]
@@ -684,7 +715,7 @@ function knockOut(p){
  Object.assign(p,{controller,arrows,out:true,hint:'Out'})
 }
 function propHit(b,p){
- if(match)wreck.hit(b,p.attack.kind==='kick'?2:1,b.position,p.pan)
+ wreck.hit(b,p.attack.kind==='kick'?2:1,b.position,p.pan)
  fxPool.burst(b.position,'hit',.75)
  sound(b.mass>=1?'crate':'bounce',.55,1,p.pan)
 }
@@ -758,11 +789,25 @@ function leave(p){
 }
 function reset(){
  if(match){startMatch();return}
- primary.clear();score=timer=0
+ score=0
+ rebuild(false)
+}
+function rebuild(keep){
+ if(match)return
+ primary.clear();timer=0;wreck.reset()
+ const site=bay?.site||dock
+ site.reset()
+ activeProps=(bay?.cargo||props).slice()
  for(const p of players)p.spawn()
- if(bay)bay.reset(players[0].place)
+ for(const o of activeProps)o.bumpWait=o.b.cooldown=0
+ if(bay)bay.reset(players[0].place,keep)
  else for(const {b,x,z} of props)players[0].place(b,x,.56,z)
- weapons.reset(bay?null:[],players)
+ const pads=bay?[[4,18],[-16,4],[-4,18],[19,-5],[11,4]]:
+   [[-3,1],[7.6,4.5],[-7.6,4.5],[5,-4,2],[-5,-6,3]]
+ weapons.reset([],players,pads.map(([x,z,y=0])=>({
+   x,y,z,support:y?ledges.find(l=>l.x===x&&l.z===z).part:site.at(x,z)
+ })))
+ if(keep)announce('Area rebuilt · Score kept')
 }
 function pauseGame(value){
  primary.clear();quiet(value);paused=value;keys.clear()
@@ -770,7 +815,10 @@ function pauseGame(value){
 }
 const mascot=players[0].greeting()
 let drawTitle
-const menu=makeMenu({renderer,previewArena,pause:pauseGame,recall:recallParcel,toggleArrows,map:canvas=>bay.map(canvas,players),enter(mode){
+const menu=makeMenu({renderer,previewArena,pause:pauseGame,rebuild:()=>rebuild(true),recall:recallParcel,toggleArrows,map:canvas=>{
+ $('scrapCount').textContent=bay.recycle.stock+' / 3'
+ return bay.map(canvas,players)
+},enter(mode){
  if(mode==='match')startMatch()
  else freePlay(mode==='world'?-1:0)
 }})
@@ -870,31 +918,34 @@ function announce(message){notice=message;timer=2.2}
 function recallParcel(){
  if(!bay)return
  if(bay.held)return announce('Let go of the parcel first')
+ if(!bay.item.world)activeProps.push(bay.cargo.find(o=>o.b===bay.item))
  bay.recall(players[0].place);announce('Parcel returned to pickup')
 }
 function tick(){
  fxPool.update(step);wreck.update(step)
  if(match)return matchTick()
+ const site=bay?.site||dock
+ site.replenish(step,activeProps,players[0].place,bay)
  bay?.sail(step)
  const before=activeProps.map(o=>o.b.position.z)
  players.forEach(p=>p.prepare())
- if(!bay)weapons.tick(step,players)
- resolve(players,step,activeProps,propHit)
- const impacts=contactFeedback(world,players,activeProps,step,sound)
+ weapons.tick(step,players)
+ resolve(players,step,activeProps,propHit,wreck.strike)
+ const impacts=contactFeedback(world,players,activeProps,step,sound,wreck)
  stepWithProps(world,step,activeProps,players)
  impacts()
  players.forEach(p=>p.finish())
  const place=players[0].place
  timer-=step
- if(bay)bay.update(players,step,fxPool,announce)
  activeProps.forEach(({b,x,z},i)=>{
  let p=b.position
- if(!bay&&(before[i]+6)*(p.z+6)<0&&Math.hypot(p.x,p.y-2.55)<1.03&&!players.some(actor=>actor.limbs.some(l=>l.item===b))){
+ if(!bay&&rim.world&&(before[i]+6)*(p.z+6)<0&&Math.hypot(p.x,p.y-2.55)<1.03&&!players.some(actor=>actor.limbs.some(l=>l.item===b))){
  sound("bell",.18);sound("pop",.1,1.5);score++;timer=2;notice='Through the hoop!  +1'
  }
- if(p.y< -1.05&&b!==bay?.item){fxPool.burst(p,'splash',.68);sound('water',.53,1.18,Math.max(-.65,Math.min(.65,p.x/12)));place(b,x,.66,z)}
+ if(p.y< -1.05&&b!==bay?.item){fxPool.burst(p,'splash',.68);sound('water',.53,1.18,Math.max(-.65,Math.min(.65,p.x/12)));const v=site.safe(x,z,b);place(b,v.x,.66,v.z)}
  })
-
+ wreck.flush(activeProps,players,bay?.broken)
+ if(bay)bay.update(players,step,fxPool,announce)
 }
 let acc=0,last=performance.now(),lastRoster=''
 // The harbor is north-up. XL arena tiles rotate with each camera.
@@ -1030,6 +1081,7 @@ function frame(now){
  if(!match&&input.mode==='touch')hud='Practice Pier'
  if(bay){
    const distance=bay.distance(players[0])
+   $('job').classList.toggle('recycling',bay.recycle.ready&&!bay.held)
    const label=bay.job+(n===1?' · '+distance+' m':'')
    if($('job').textContent!==label)$('job').textContent=label
    if(n===1&&input.mode==='keyboard')hud='<i>W A S D</i> Move <i>Shift</i> Toggle run <i>Space</i> Jump <i>Q</i><i>E</i> Grab <i>Tab</i> Map'

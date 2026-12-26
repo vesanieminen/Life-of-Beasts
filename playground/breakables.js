@@ -1,0 +1,123 @@
+import * as T from 'three'
+import {Body,NaiveBroadphase} from 'cannon-es'
+
+// Static panels never collide with each other. Preserve Cannon's pair order
+// for everything that moves, without testing every pair of street tiles.
+export class SceneryBroadphase extends NaiveBroadphase{
+ collisionPairs(world,first,second){
+   const moving=[]
+   for(let i=0;i<world.bodies.length;i++){
+     const a=world.bodies[i],fixed=a.type===Body.STATIC
+     const previous=fixed?moving:world.bodies
+     const count=fixed?moving.length:i
+     for(let j=0;j<count;j++){
+       const b=previous[j]
+       if(this.needBroadphaseCollision(a,b))this.intersectionTest(a,b,first,second)
+     }
+     if(!fixed)moving.push(a)
+   }
+ }
+}
+
+// Free-play scenery shares the battle damage queue. Keep the original pieces
+// separately from the live bodies so an area can always be rebuilt.
+export function breakables(world,root,body){
+ const pieces=[],land=[],loose=[]
+ function add(kind,b,g,material='wood',hp=4){
+   if(!g){
+     g=new T.Group();root.add(g);g.position.copy(b.position)
+   }
+   const part={kind,g,bodies:[b],material,hp,max:hp,extras:[]}
+   b.piece=part;pieces.push(part)
+   return part
+ }
+ function floor(kind,b,g,w,d,color,material='wood',hp=4){
+   const part=add(kind,b,g,material,hp)
+   part.floor={g,w,d,color}
+   land.push(part)
+   return part
+ }
+ function at(x,z){
+   return land.find(({floor:{w,d,g}})=>Math.abs(g.position.x-x)<=w/2+.0001&&Math.abs(g.position.z-z)<=d/2+.0001)
+ }
+ function support(part,base=at(part.g.position.x,part.g.position.z)){
+   if(base)(base.fixtures??=[]).push(part.bodies[0])
+   return part
+ }
+ function cargo(o,kind){
+   const part=add(kind,o.b,o.g,kind==='ball'?'rubber':'wood',kind==='ball'?3:4)
+   part.cargo=o;loose.push(part)
+ }
+ function cloud(x,y,z,w,h,d,g,material,hp){
+   const b=body(0,x,y,z,w,h,d)
+   add('cloud',b,g,material,hp).floor={g,w,d,cloud:true}
+   return b
+ }
+ function restore(part){
+   part.hp=part.max;part.g.visible=true;part.wait=null
+   if(part.mark)part.mark.visible=false
+   for(const extra of part.extras)extra.visible=true
+   for(const b of part.bodies){
+     b.piece=part
+     if(!b.world)world.addBody(b)
+   }
+ }
+ function reset(){
+   for(const part of pieces)restore(part)
+ }
+ // Keep a player, cargo or delivery ring on real ground after a hole opens.
+ function occupied(x,z){
+   return pieces.some(q=>q.hp&&!q.floor&&!q.cargo&&q.bodies.some(b=>{
+     if(b.aabbNeedsUpdate)b.updateAABB()
+     const {lowerBound:l,upperBound:u}=b.aabb
+     return l.y<2.2&&u.y>.06&&l.x<x+.55&&u.x>x-.55&&l.z<z+.55&&u.z>z-.55
+   }))
+ }
+ // Only physical arrivals need space apart or can restore emergency ground.
+ // Markers and scrap wait if there is nowhere left to put them.
+ function safe(x,z,arriving){
+   if(arriving&&land.every(part=>part.hp))return {x,z}
+   const nearby=arriving?world.bodies.filter(b=>b!==arriving&&b.type===Body.DYNAMIC&&
+     (arriving.collisionFilterGroup===1||b.collisionFilterGroup!==arriving.collisionFilterGroup)&&
+     b.position.y>-.25&&b.position.y<2.1):[]
+   function clear(a,b){
+     return !nearby.some(({position:v})=>Math.abs(v.x-a)<1.17&&Math.abs(v.z-b)<1.17)&&!occupied(a,b)
+   }
+   if(at(x,z)?.hp&&clear(x,z)&&(!arriving||[
+     [x-.55,z],[x+.55,z],[x,z-.55],[x,z+.55]
+   ].every(([a,b])=>at(a,b)?.hp)))return {x,z}
+   const distance=({g:{position:v}})=>(v.x-x)**2+(v.z-z)**2
+   const intact=land.filter(part=>part.hp).sort((a,b)=>distance(a)-distance(b))
+   for(const {g:{position:v}} of intact)if(clear(v.x,v.z))return {x:v.x,z:v.z}
+   if(!arriving)return null
+   // After complete demolition several players and loose props may return
+   // together. Use spare corners before rebuilding another landing panel.
+   for(const {g:{position:v},floor:{w,d}} of intact){
+     for(const i of [-1,1])for(const j of [-1,1]){
+       const a=v.x+i*(w/2-.65),b=v.z+j*(d/2-.65)
+       if(clear(a,b))return {x:a,z:b}
+     }
+   }
+   const spare=land.filter(part=>!part.hp).sort((a,b)=>distance(a)-distance(b))
+     .find(({g:{position:v}})=>clear(v.x,v.z))
+   if(!spare)return {x,z}
+   restore(spare)
+   return {x:spare.g.position.x,z:spare.g.position.z}
+ }
+ function replenish(dt,active,place,parcel){
+   for(const part of loose){
+     if(part.hp)continue
+     part.wait=(part.wait??6)-dt
+     if(part.wait>0)continue
+     const o=part.cargo
+     restore(part);active.push(o)
+     o.b.cooldown=o.bumpWait=0
+     if(o.b===parcel?.item)parcel.recall(place)
+     else{
+       const {x,z}=safe(o.x,o.z,o.b)
+       place(o.b,x,.65,z)
+     }
+   }
+ }
+ return {pieces,land,add,floor,at,support,cargo,cloud,restore,reset,safe,replenish}
+}

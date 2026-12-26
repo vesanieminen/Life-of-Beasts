@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id)
-export function makeMenu({renderer,previewArena,enter,pause,recall,map,toggleArrows}){
+export function makeMenu({renderer,previewArena,enter,pause,rebuild,recall,map,toggleArrows}){
  const home=$('home'),panel=document.querySelector('aside'),setup=$('setup')
  const article=panel.querySelector('article')
  let screen='',parent='',dirty=true,focus=null
@@ -60,6 +60,7 @@ export function makeMenu({renderer,previewArena,enter,pause,recall,map,toggleArr
  $('playPier').onclick=$('practice').onclick=()=>start('pier')
  $('resume').onclick=$('panelBack').onclick=back
  $('toMenu').onclick=main
+ $('rebuild').onclick=()=>{rebuild();back()}
  $('recall').onclick=()=>{recall();back()}
  $('pause').onclick=()=>show('Paused')
  $('homeHelp').onclick=$('help').onclick=()=>show('Controls')

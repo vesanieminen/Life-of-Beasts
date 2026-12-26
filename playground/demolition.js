@@ -3,8 +3,8 @@ import * as T from 'three'
 import {sound} from './audio.js'
 
 // Simultaneous hits all see the same arena. Commit changes between physics steps.
-const fracture={metal:'clang',stone:'boom',wood:'crack',ice:'shatter',cloud:'puff'}
-const color={metal:0xff9a34,stone:0x32669c,wood:0xcb7739,ice:0x79eaff,cloud:0xffffff}
+const fracture={rubber:'pop',metal:'clang',stone:'boom',wood:'crack',ice:'shatter',cloud:'puff'}
+const color={rubber:0xffe547,metal:0xff9a34,stone:0x32669c,wood:0xcb7739,ice:0x79eaff,cloud:0xffffff}
 export function demolition(scene,world,fx){
  const pending=new Map(),damaged=new Set()
  const pool=[],chip=new T.Object3D(),tint=new T.Color()
@@ -74,8 +74,10 @@ export function demolition(scene,world,fx){
    debris.count=n
    if(n){debris.instanceMatrix.needsUpdate=true;debris.instanceColor.needsUpdate=true}
  }
- function flush(props,players){
+ function flush(props,players,onBreak){
    for(const [part,{amount,at,pan}] of pending){
+     // Let a later support collapse requeue a piece we already grazed this tick.
+     pending.delete(part)
      const {g,cargo,bodies,material,floor}=part
      if(!part.hp||!bodies[0].world)continue
      part.hp=Math.max(0,part.hp-amount)
@@ -105,14 +107,16 @@ export function demolition(scene,world,fx){
        if(index>=0)props.splice(index,1)
      }
      // Map iterators also visit newly queued dependent fixtures.
-     for(const b of part.fixtures||[])hit(b,b.piece.max,b.position,pan)
+     for(const b of part.fixtures||[]){
+       if(!b.piece.supports?.some(s=>s.hp))hit(b,b.piece.max,b.position,pan)
+     }
      for(const b of bodies)if(b.world)world.removeBody(b)
      g.visible=false
      for(const extra of part.extras)extra.visible=false
      breakApart(part,at)
+     onBreak?.(part,at)
      if(material!=='cloud')sound('boom',.34,1.42,pan)
    }
-   pending.clear()
  }
  return {reset,prepareCrate,hit,strike,flush,update}
 }

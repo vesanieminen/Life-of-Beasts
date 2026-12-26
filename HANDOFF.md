@@ -34,6 +34,16 @@ From `playground`, run `node local.cjs --probe-combat` for the two tables. Both 
 
 The title has a separate scene and a copy of the initial player rig. During menus, poll devices for navigation but skip simulation. Open the map with Tab, D-pad up or a click on the objective. Confirm all players can switch between the neighborhood and pier and that the map never obscures touch buttons.
 
+### Free play destruction and jobs
+
+Use `node local.cjs --demolition` from `playground` to check kicks, a rocket and blast cover, entry through a cottage door, roof collapse, safe respawns, ferry loss, parcel recovery, hoop and weapon supports, shared recycling and full teardown followed by repair. The check runs in `npm test`. All 143 pier pieces and 622 harbor pieces currently break. The test verifies ownership on every solid and counts bodies after a rebuild so future additions can change those totals.
+
+Each area keeps its own `breakables` registry. Add floor panels with `site.floor`, attach fixtures with `site.support` and register loose props with `site.cargo`. A roof lists its walls in `supports` so it survives until the final wall goes. In the bay each static instance belongs to a piece. Its visibility setter swaps the instance matrix for a zero scale on damage and restores the original on repair. Keep painted surfaces split at panel boundaries. The three static batches stay together. `SceneryBroadphase` omits static pairs and preserves Cannon's iteration order for pairs involving moving bodies.
+
+`wreck.flush` removes bodies and visuals after physics. Clear each queued entry as it is processed so a later support collapse can requeue the same part in one tick. Keep a working copy of the active cargo array because destruction splices it. Loose items return after six seconds. Use `site.safe` for fallback positions. Pass the arriving body as the third argument for player and cargo respawns. Keep each clear of other players and cargo, use spare corners and restore additional panels only as needed. Omit the body for rings and scrap. They wait for intact ground after damage settles.
+
+Recycling is optional. Destruction in the bay can drop green nuts from a pool of 16. The team can hold three and earns 30 coins when any player enters the lime Garage ring with a full stock. A held parcel takes precedence for directions. The Garage machine breaks like other props and the objective ring stays available. Pause → Rebuild area calls `rebuild(true)`, clears loose scrap and weapons, respawns players, restores scenery and returns the parcel to the current pickup. Keep stars, completed deliveries, collected scrap, recycling rewards and hoops. A mode change or full reset starts a new session.
+
 ## How it fits together
 
 | Source in playground | Responsibility |
@@ -41,6 +51,8 @@ The title has a separate scene and a copy of the initial player rig. During menu
 | shell.html, build.cjs | Controls, responsive overlay, esbuild bundle, Nunito and license notices |
 | game.js | Three.js pier and actor meshes, Cannon world, player pool, controls, fixed tick, scoring, camera viewports |
 | bay.js | Neighborhood, collision bodies, minimap and map, star hunt, deliveries and ferry |
+| breakables.js | Free play scenery, support relationships, spawn recovery, timed cargo return and physics broadphase |
+| recycling.js | Shared scrap pickups, Garage turn-in zone, recycling rewards and map markers |
 | menu.js, title.js | Title scene, navigation, roster, settings, pause and controls |
 | menu-test.cjs | Built HTML roster, map, settings persistence, mode changes and pad navigation |
 | input.js | Touch pointers, stick and button state, browser gamepad enumeration |
@@ -68,7 +80,7 @@ Normal control drives an upright core with hand and foot proxies. During limp si
 4. For rollback, revert the game change in Git, rebuild and publish the verified previous build. Keep GitHub and Sites aligned.
 
 ## Known limits
-Local multiplayer only. One repeatable parcel route and a scheduled ferry. No accounts, progression saves, netcode, drivable vehicles or full wardrobe. Touch controls serve one person. Physical controllers and phones need device validation. The pier uses flat surfaces and scripted mantling. Decorative scenery without physics bodies does not block attacks. Close quarters may cause clipping, grab jitter or recovery pops. The rig inherits animated limb directions, with capped rotation and simplified get-up poses. No real-device frame budget has been established.
+Local multiplayer only. A repeatable parcel route, Garage recycling and a scheduled ferry. No accounts, progression saves, netcode, drivable vehicles or full wardrobe. Touch controls serve one person. Physical controllers and phones need device validation. The pier uses flat surfaces and scripted mantling. Decorative scenery without physics bodies does not block attacks. Close quarters may cause clipping, grab jitter or recovery pops. The rig inherits animated limb directions, with capped rotation and simplified get-up poses. No real-device frame budget has been established.
 
 ## Audio pipeline
 
@@ -89,13 +101,13 @@ The three original XL maps use the stock crates. Ten arenas use `drops.js` with 
 
 Meteor Shower is the default. Smash keeps last-player-standing scoring with map hazards only. Hot Potato keeps the 14-second fuse when tagging and has a one-second transfer lock. Crown Rush awards a point for 12 cumulative seconds of possession in a round. A strike or grip can steal the crown. All modes still award a point for sole survival. `party.js` uses simulation time and calls the existing knockout path. Its markers and clocks reset on every map change.
 
-In matches every solid has a piece with one or more bodies and associated visuals. Use `a.solid` with its owner mesh or group. Large flat tiles are divided into panels unless explicitly kept whole for attached structures or animation. A kick without a target checks a downward ray. Damage from strikes, throws, high-speed body contacts and blasts accumulates until the end of the simulation tick. Hide all pieces and remove all their bodies together when they break. Fixture damage follows support loss. Cloud tops also support landings in the bay and on the pier, where destruction is disabled. Previewed layouts must stay hidden until selected.
+In matches every solid has a piece with one or more bodies and associated visuals. Use `a.solid` with its owner mesh or group. Large flat tiles are divided into panels unless explicitly kept whole for attached structures or animation. A kick without a target checks a downward ray. Damage from strikes, throws, high-speed body contacts and blasts accumulates until the end of the simulation tick. Hide all pieces and remove all their bodies together when they break. Fixture damage follows support loss. Clouds support landings and break in all modes. Previewed layouts must stay hidden until selected.
 
 Run `node local.cjs --party` for the focused checks. They cover keyboard toggles, all arena pieces and resets, landing on a cloud, floor and container kicks, a fast crate impact, one sound per wall collision, all new win conditions and spin power in both directions. The device checks include touch and L3 toggles.
 
 ### Weapons and moving hazards
 
-Reset weapon pads after placing the players. Practice Pier uses fixed locations. Each battle places five pads on clear panels away from spawn points. The pads follow moving surfaces and disappear with broken supports. The nine-second refill, ammunition and projectiles use simulation time. Combat reads the throw input as Use only when armed with free hands. Keep the touch label and controls guide in sync. Projectiles sweep each segment from the player core and exclude their owner. Direct hits apply knockback, queued damage to scenery and crown transfers. An area hit requires a clear path. Keep weapons off the harbor delivery route.
+Reset weapon pads after placing the players. Practice Pier and Open World use fixed locations on specific breakable supports. Each battle places five pads on clear panels away from spawn points. The pads follow moving surfaces and disappear with broken supports. The nine-second refill, ammunition and projectiles use simulation time. Combat reads the throw input as Use only when armed with free hands. Keep the touch label and controls guide in sync. Projectiles sweep each segment from the player core and exclude their owner. Direct hits apply knockback, queued damage to scenery and crown transfers. An area hit requires a clear path. In free play the sky rocket also tests nearby surfaces within 3.6 meters for blast damage. Keep the two promenade pickups clear of the straight path to the parcel.
 
 `arenas.js` integrates angular velocity for the sweepers, capped at 65 seconds. Compare actual tile heights across steps to include scripted movement. After the solver, `arenaContacts` uses the sign of the contact normal to distinguish a platform underside from a safe ride. A front impact from a car releases grips and launches the whole doll in the direction of traffic. Both roads extend 18 meters from the center.
 

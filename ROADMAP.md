@@ -26,14 +26,16 @@ Use these IDs in commits and future tickets. Everything unchecked is proposed wo
 - [x] **P04b** Both valid punches on the same tick land. Earlier hits interrupt windups. Solid obstacles block strikes and grips. Added player order, post and cargo checks to `npm test`.
 - [x] Title menu with Open World, Practice Pier and Local Matches, local player roster, pause, controls, sound, shadows and camera speed.
 - [x] **M6 first neighborhood**. One continuous harbor district with walk-in shops, a beach, streets, roofs, four trampolines, docks, a lighthouse footbridge, a working ferry and a labeled harbor map.
+- [x] **M6 breakable neighborhood and Practice Pier**. Open cottage interiors by smashing doors or walls. Destroy individual floor sections, supports, fixtures, cargo and clouds. Rebuild either area without losing the session score.
 - [x] **M7 first delivery**. Players can share a physical parcel, follow a six-stop loop, recover lost cargo and earn 25 shared coins per delivery. The optional hunt has 15 stars. Scores last for one session.
+- [x] **M7 Garage recycling**. Collect three pieces of scrap together and take them to the Garage for 30 shared coins. The route and harbor map update as the ground changes.
 
 ## Party games
 
 - [x] Independent camera orbit during drags and lifts, with D-pad spins and separate keyboard and touch spin controls.
 - [x] Stable spinning lifts for ragdolled opponents with collision masks restored on release.
 - [x] Rotate all shuffles the full arena set. Eliminated players follow a survivor with a spectator label.
-- [x] Five toy weapons on the pier and all battle maps, including a single-shot pistol. Pads refill and follow surviving platforms.
+- [x] Five toy weapons in Tumble Bay, on the pier and on all battle maps, including a single-shot pistol. Pads refill and follow surviving platforms.
 - [x] Descending platforms can crush players, sweepers accelerate, and cars launch players on longer roads in Rush Hour.
 - [x] Per-player run toggle on keyboard, gamepad and touch. Powered spin throws for rivals and cargo.
 - [x] Meteor Shower, Hot Potato, Crown Rush and Smash across all 18 local arenas.
@@ -44,7 +46,7 @@ Use these IDs in commits and future tickets. Everything unchecked is proposed wo
 
 ## Recommended next playtest
 
-Try the delivery loop together on one device. Pass the parcel to a partner, ride the ferry with cargo in both directions and try the shoreline route. Check the camera inside shops, at the edge of a roof and in four viewports. Test that new players can find their next stop from the map. Keep online play deferred while improving activities in the existing neighborhood.
+Try the two jobs together on one device. Have one player carry the parcel while another collects scrap. Break a dock or the Garage forecourt and see whether the team can find the relocated rings. Rebuild, pass the parcel to a partner and try the ferry and shoreline routes. Check the camera inside shops, at the edge of a roof and in four viewports. Test that new players can find their next stop from the map. Keep online play deferred while improving activities in the existing neighborhood.
 
 ## Remaining character work
 
@@ -62,8 +64,8 @@ Try the delivery loop together on one device. Pass the parcel to a partner, ride
 - [ ] **M3 LAN and online physics** is deferred. Current play is local only. Split device sampling into tick-stamped commands, assign stable object IDs and make a host authoritative over contested grips. Start with LAN, then sessions, invites, interpolation, local prediction and reconciliation. Test disconnect and reconnect with 100 ms RTT and 2% loss. After 50 contested grabs, no duplicate cargo or persistent grips.
 - [ ] **M4 Character art and wardrobe.** Build the shared skeleton and skinned model in Blender. Add brows, eyelids, mouth shapes, hair, cloth normals, seam detail, soft shadows and material variation. Modular colors, faces, hats, goggles, tops, bottoms, shoes, gloves, bags and accessory sockets. Casual, adventurer, builder and futuristic explorer sets must mix freely without changing reach or mass. Check all sets in a deep crouch, overhead carry and fall.
 - [ ] **M5 Vehicles.** Start with car suspension, steering, doors, trunk and passenger seats. Then pickup cargo, forklift, skateboard, bicycle, motorcycle, boat, tractor, helicopter and airplane. Test moving platforms, exterior grabs, ejection, towing and shared seat authority. Complete ten trips with loose cargo.
-- [ ] **M6 Neighborhood expansion.** Extend the current harbor with accessible houses, a warehouse, playground, construction site and more emergency services. Introduce NPC routes, traffic, map, day/night, weather, streaming and persistent props. Measure stalls before adding districts.
-- [ ] **M7 Jobs.** Extend parcel delivery with a buoy from a shed to a ferry and rescue station. Support unloading, loss recovery, optional hints and abandonment. Add furniture moves, construction, recycling, taxi, firefighting, repairs, fishing, cooking, warehouse and rescue work. Keep free play available throughout.
+- [ ] **M6 Neighborhood expansion.** Furnish the accessible houses and add working doors, a warehouse, playground, construction site and more emergency services. Introduce NPC routes, traffic, day/night, weather, streaming and persistent props. Measure stalls before adding districts.
+- [ ] **M7 Jobs.** Extend parcel delivery with a buoy from a shed to a ferry and rescue station. Support unloading, loss recovery, optional hints and abandonment. Let players repair individual damaged structures. Add furniture moves, construction, taxi, firefighting, fishing, cooking, warehouse and rescue work. Keep free play available throughout.
 - [ ] **M8 Progression.** Versioned local saves, inventory, currency, rewards, outfits, collectibles, vehicles, homes, furniture, achievements, multiplayer ownership and optional cloud sync. Test interrupted writes, upgrades and restores.
 - [ ] **M9 Release.** Expand districts only after performance and synchronization checks. Add original audio, settings, rebinding, accessibility, onboarding, QA, localization and release packaging throughout development. Verify offline and hosted builds, migration, privacy and rollback.
 

@@ -16,7 +16,7 @@ const free=p=>!p.disabled&&!p.holder&&!p.captive&&!p.limbs.some(l=>l.item)&&!p.a
 
 export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
  const root=group(scene),rack=[],shots=[],hands=[]
- let time=0
+ let time=0,freePlay=false
  function model(toy){
    const g=new T.Group(),c=toy.color
    const barrel=(color,z,r,len)=>{cyl(g,color,0,.18,z,r,len).rotation.x=Math.PI/2}
@@ -59,18 +59,13 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
  for(let i=0;i<4;i++)hands.push(rack.map(({item})=>{
    const g=item.clone();g.scale.setScalar(1);root.add(g);return g
  }))
- function reset(tiles,players){
-   time=0
+ function reset(tiles,players,fixed){
+   time=0;freePlay=!!fixed
    for(const s of shots)s.mesh.visible=false
    for(const row of hands)for(const g of row)g.visible=false
    for(const r of rack){r.pad.visible=false;r.spot=null;r.wait=0}
-   if(!tiles)return
-   const spots=[]
-   if(!tiles.length){
-     // A fixed practice layout lets players find the same toy again.
-     for(const [x,z,y=0] of [[-3,1],[7.6,4.5],[-7.6,4.5],[5,-4,2],[-5,-6,3]])
-       spots.push({x,y,z})
-   }else{
+   const spots=fixed||[]
+   if(!fixed){
      const ray=new C.RaycastResult()
      // Prefer panel centers. Smaller arenas may need spare positions
      // around the edges when all four corners are occupied at spawn.
@@ -107,7 +102,25 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
      b.velocity.set(dir.x*toy.push,toy.up,dir.z*toy.push)
    }
  }
- function blast(s,players,center,primary){
+ // In free play the burst can tear up a street or bring down several fixtures.
+ // Raycast to each nearby surface before committing any damage. A door still
+ // protects the contents of the room on the tick that it breaks.
+ function blastScenery(center,direct,pan){
+   const touched=new Set([direct]),target=new C.Vec3(),result=new C.RaycastResult()
+   for(const b of world.bodies){
+     if(!b.piece||touched.has(b.piece))continue
+     if(b.aabbNeedsUpdate)b.updateAABB()
+     const {lowerBound:l,upperBound:u}=b.aabb
+     for(const axis of ['x','y','z'])target[axis]=Math.min(u[axis],Math.max(l[axis],center[axis]))
+     if(target.distanceSquared(center)>3.6**2)continue
+     target.lerp(b.position,.04,target)
+     if(!world.raycastClosest(center,target,{collisionFilterMask:1},result)||result.body!==b||result.distance>3.6)continue
+     touched.add(b.piece)
+     wreck.hit(b,result.distance<1.6?6:result.distance<2.6?3:1,result.hitPointWorld,pan)
+   }
+ }
+ function blast(s,players,center,primary,direct){
+   if(freePlay)blastScenery(center,direct,s.owner.pan)
    fx.burst(center,'score',2);fx.burst(center,'wind',4)
    sound('boom',.81,1,s.owner.pan)
    for(const q of players){
@@ -170,7 +183,7 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
        pad.position.x+=spot.dx;pad.position.z+=spot.dz
      }
      r.wait=Math.max(0,r.wait-dt)
-     pad.visible=!r.wait&&(!spot.deck||spot.deck.visible&&pad.position.y>-.2)
+     pad.visible=!r.wait&&(!spot.support||spot.support.hp>0)&&(!spot.deck||spot.deck.visible&&pad.position.y>-.2)
      if(!pad.visible)continue
      item.rotation.y=time*2;item.position.y=.78+.09*Math.sin(time*4)
      const {x,y,z}=pad.position
@@ -197,7 +210,7 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
      const q=hit&&players.find(p=>p.core.collisionFilterGroup===ray.body.collisionFilterGroup)
      if(q)hitPlayer(owner,q,toy,dir)
      else if(hit)hitObject(owner,ray.body,toy,dir,at)
-     if(toy===rocket)blast(s,players,at.vsub(dir.scale(.045)),q)
+     if(toy===rocket)blast(s,players,at.vsub(dir.scale(.045)),q,hit&&ray.body.piece)
      else{
        fx.burst(at,toy===bubbles?'wind':'hit',.85)
        sound(toy===bubbles?'pop':'hit',.47,toy===glove?.74:1.26,owner.pan)
