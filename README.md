@@ -304,3 +304,9 @@ Player holds end automatically after four seconds. After a release the carrier w
 The scoreboard shows each player's round wins and the match target. Practice Pier counts shared hoops.
 
 Object strikes use the usual punches, kick and shove against loose balls and crates. Jumping brings out a big smile. Players slide off other players and cannot use them as jump platforms.
+
+## Life in Tumble Bay and new local games
+
+### Living city
+
+Open the harbor map and choose **Bay radio**. Call in a robbery, crash, fire, collapse or storm, or switch off automatic incidents. Clear weather prevents storms. Keep clear of the red warning rings and give construction workers space to rebuild. Follow a resident through the day to see their home, workplace and shopping stops.

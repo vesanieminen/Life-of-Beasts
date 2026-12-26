@@ -1,7 +1,8 @@
+import {eventMenu} from './dispatch.js'
 import {travelMenu} from './travel.js'
 import {contractBoard} from './contract-board.js'
 const $=id=>document.getElementById(id)
-export function makeMenu({getBay,getPlayers,career,renderer,wardrobe,trophies,keyboard,saves,previewArena,enter,pause,rebuild,recall,map,toggleArrows}){
+export function makeMenu({announce,getBay,getPlayers,career,renderer,wardrobe,trophies,keyboard,saves,previewArena,enter,pause,rebuild,recall,map,toggleArrows}){
  const home=$('home'),panel=document.querySelector('aside'),setup=$('setup')
  const article=panel.querySelector('article')
  let screen='',parent='',dirty=true,focus=null,shopper=null
@@ -33,6 +34,7 @@ export function makeMenu({getBay,getPlayers,career,renderer,wardrobe,trophies,ke
    career?.show(name==='My Bay',slot)
    contracts(name==='Contracts')
    travel(name==='Travel')
+   radio(name==='Bay radio')
    $('options').hidden=name!=='Settings'
    $('roster').hidden=name!=='Local players'
    $('wardrobe').hidden=!shopper&&name!=='Wardrobe'
@@ -197,6 +199,7 @@ export function makeMenu({getBay,getPlayers,career,renderer,wardrobe,trophies,ke
      else activate(el,true)
    }
  }
+ const radio=eventMenu({getBay,getPlayers,show,announce,weather:()=>weather.value})
  const travel=travelMenu(getBay,getPlayers,show)
  const contracts=contractBoard(getBay,getPlayers,show)
  main()

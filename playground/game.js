@@ -1031,11 +1031,12 @@ const trophies=makeTrophies(profiles)
 const keyboard=makeKeyboard()
 const saves=makeSaves(profiles,applyLook)
 const career=makeCareer({profiles,getBay:()=>bay,getPlayers:()=>players,applyLook})
-const menu=makeMenu({getBay:()=>bay,getPlayers:()=>players,career,renderer,wardrobe,trophies,keyboard,saves,previewArena,pause:pauseGame,rebuild:()=>rebuild(true),recall:recallParcel,toggleArrows,map:(canvas,action)=>{
+const menu=makeMenu({announce,getBay:()=>bay,getPlayers:()=>players,career,renderer,wardrobe,trophies,keyboard,saves,previewArena,pause:pauseGame,rebuild:()=>rebuild(true),recall:recallParcel,toggleArrows,map:(canvas,action)=>{
  const {jobs,recycle,work}=bay
  if(action)bay.selectJob(action)
  $('storeRoute').textContent=bay.shop.open?'Bay Threads · East of the parcel start':'Shop closed · Rebuild area'
  $('route').textContent=bay.map(canvas,players)
+ $('radioStatus').textContent=bay.events.status(bay.time)
  const base=(id,amount)=>payRange(players.map(p=>amount+p.profile.bonus(id)))+' coins'
  $('parcelPay').textContent='Parcel delivery · '+base('delivery',25)
  $('recyclePay').textContent='Recycling · '+base('recycle',30)
@@ -1230,7 +1231,7 @@ function tick(){
  wreck.flush(activeProps,players,bay?.broken)
  if(bay){
    bay.cars.update(players,step,fxPool,announce,wreck)
-   bay.update(players,step,fxPool,announce)
+   bay.update(players,step,fxPool,announce,menu.weather)
    bay.rest.after(players)
  }
 }

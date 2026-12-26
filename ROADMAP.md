@@ -123,3 +123,7 @@ Try all five featured jobs on one device. Compare balances after joining mid-ses
 ### Feedback pass
 - [x] Overhead lift and camera framing, tangential spin releases, two-grip lift controls, controller face-button attacks, score display and water / hit / landing / scoring effects.
 - [ ] Verify right-stick orbit during a two-trigger lift, D-pad spins and release timing on physical controllers. Check simultaneous swipe and spin on touch screens and four-player performance during simultaneous splashes.
+
+## Six local browser milestones following 835ba2a
+
+- [x] **Phase 1 · Living city.** Added daily routines, collisions, ambulance and fire calls, police pursuits, dynamic incidents and gradual construction repairs.

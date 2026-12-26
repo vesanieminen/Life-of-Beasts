@@ -114,5 +114,5 @@ export function incidents({root,site,solid,block,post,group,egg,wreck}){
      if(++f.next>6)remove(part)
    }
  }
- return {update,broken,reset,barrels,fires,blasts}
+ return {update,broken,reset,ignite,extinguish:remove,barrels,fires,blasts}
 }

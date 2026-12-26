@@ -225,3 +225,9 @@ impact.js advances the world once per fixed tick. It captures free object veloci
 game.js rotates the visual rig around the torso while gait.js tucks the limbs. The locomotion collider stays upright during the somersault. Test low ceilings and edge landings manually. XL minimaps use live tile transforms and omit hazards.
 
 combat.js selects one player or loose prop per strike. game.js emote selects the mouth stroke in costumes.js. Ground contact requires collision group 1 for terrain or cargo. Keep actor groups separate when adding bodies.
+
+## Development phases following 835ba2a
+
+### Phase 1 · Living city
+
+routines.js schedules 11 residents. response.js manages traffic emergencies and pursuits. dispatch.js schedules shuffled incidents starting after 38 seconds and defers automatic calls during jobs. crews.js shares safe placement checks with repairs.js, with a 36 second delay and 2.4 seconds per part. These timings leave room for players to repair things first.

@@ -73,7 +73,8 @@ export function daylight(scene,sun,ambient){
    const hour=Math.min(phase,1-phase)
    const dusk=T.MathUtils.smoothstep(hour,.19,.336),night=T.MathUtils.smoothstep(hour,.336,.41)
    const season=frac(t/480)
-   const cloud=weather==='rain'?1:weather==='clear'?0:
+   const storm=bay.events?.storm
+   const cloud=weather==='rain'||storm?1:weather==='clear'?0:
      T.MathUtils.smoothstep(season,.105,.132)*(1-T.MathUtils.smoothstep(season,.19,.22))
    function tint(color,index){
      return color.copy(colors[index]).lerp(colors[index+1],dusk).lerp(colors[index+2],night)
@@ -84,6 +85,7 @@ export function daylight(scene,sun,ambient){
    scene.fog.far=90-20*cloud
    tint(sun.color,6);sun.intensity=(2.1-.29*dusk-.86*night)*(1-.41*cloud)
    tint(ambient.color,9);tint(ambient.groundColor,12);ambient.intensity=1.8-.42*dusk-.17*night
+   if(storm){sky.material.uniforms.topColor.value.lerp(colors[2],.54);sun.intensity+=storm.flash*.92}
    uniforms.night.value=night;uniforms.cloud.value=cloud*.95
    const side=Math.sin(phase*Math.PI*2)
    uniforms.disk.value.set(side*.39-.25*night,.92-.82*dusk+.06*night,-1).normalize()

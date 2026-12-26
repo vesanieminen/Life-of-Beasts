@@ -39,6 +39,11 @@ export function repairs({root,site,recycle,world,group}){
      return c.x>l.x+.01&&a.x<u.x-.01&&c.y>l.y+.01&&a.y<u.y-.01&&c.z>l.z+.01&&a.z<u.z-.01
    })
  }
+ // Automatic crews use the same last-moment checks as a manual fix.
+ function canRestore(part){
+   const supported=part.supports?part.supports.some(s=>s.hp):!part.base||part.base.hp
+   return !!supported&&!!(part.hp||!occupied(part))
+ }
  function inspect(p){
    const target=nearest(p)
    if(!target)return
@@ -47,7 +52,7 @@ export function repairs({root,site,recycle,world,group}){
    const reason=!supported?'Repair support first':!part.hp&&occupied(part)?'Clear the '+name:!recycle.stock?'Collect 1 scrap':''
    return {part,name,reason}
  }
- const labels=new Map()
+ const labels=new Map(),claimed=new Set()
  const label=t=>t?t.reason||'Fix '+t.name+' · 1 scrap':''
  function prompt(p){
    // Consume the preview's label once during this frame's HUD pass.
@@ -86,13 +91,14 @@ export function repairs({root,site,recycle,world,group}){
    panel.add(fill,rim);g.add(icon);g.visible=false
    return {g,panel,fill,rim,icon}
  })
- function reset(){labels.clear();for(const {g} of previews)g.visible=false}
+ function reset(){claimed.clear();labels.clear();for(const {g} of previews)g.visible=false}
  function pose(players,time){
    reset()
    const seen=new Set()
    for(const p of players){
      const t=inspect(p)
      labels.set(p,label(t))
+     if(t&&!t.reason)claimed.add(t.part)
      if(!t||seen.has(t.part))continue
      const {g,panel,fill,rim,icon}=previews[seen.size]
      seen.add(t.part)
@@ -104,5 +110,5 @@ export function repairs({root,site,recycle,world,group}){
      icon.position.y=panel.scale.y/2+.63+.08*Math.sin(time*4)
    }
  }
- return {prompt,use,pose,reset}
+ return {prompt,use,pose,reset,canRestore,claimed:part=>claimed.has(part)&&recycle.stock>0}
 }

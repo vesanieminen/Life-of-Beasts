@@ -1,3 +1,5 @@
+import {constructionCrews} from './crews.js'
+import {cityEvents} from './dispatch.js'
 import {restLoads} from './rest.js'
 import {renderDistricts,sceneryBatches} from './district-render.js'
 import {freightLoads} from './haul.js'
@@ -554,8 +556,10 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
  const repair=repairs({root,site,recycle,world,group})
  const cars=vehicles({root,site,world,group,body,egg,cyl,box,cargo,profiles})
  const homes=estate.housing({root,world,site,profiles,body,group,box,cyl,egg})
- const town=city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors})
+ const town=city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wreck})
  const work=contracts({root,world,site,cargo,group,body,box,egg,cyl,mesh,cars,jobs,east:eastSide,profiles,wreck})
+ const crews=constructionCrews({...district,repair,work,jobs,trouble})
+ const events=cityEvents({...district,town,work,trouble,crews})
  renderDistricts(scene,root,scenery)
  const rest=restLoads(world,cargo,work.works.seat,westSide.park.bumpers)
  const bodies=world.bodies.slice(start)
@@ -598,7 +602,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
      from=stops[0];to=stops[1]
      draw=rotation(stops,to)
    }
-   rest.clear();cars.reset();repair.reset();homes.sync();town.reset();work.reset();eastSide.reset?.();westSide.reset();haul.clear();trouble.reset()
+   crews.reset();events.reset();rest.clear();cars.reset();repair.reset();homes.sync();town.reset();work.reset();eastSide.reset?.();westSide.reset();haul.clear();trouble.reset()
    jobs.reset(keep)
    recycle.reset(keep)
    time=0;held=picked=false
@@ -606,13 +610,15 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
    for(const {b,x,z} of cargo){place(b,x,.56,z);b.cooldown=0}
    recall(place)
  }
- function update(players,dt,fx,announce){
+ function update(players,dt,fx,announce,weather){
    time+=dt
    eastSide.update?.(players,dt,fx,announce,wreck,cars)
    westSide.update(players,dt,fx,announce)
    homes.update?.(players,fx,announce)
    trouble.update(players,dt,fx,cars,town,work)
    town.update(players,dt,fx)
+   crews.update(dt,players,fx)
+   events.update(dt,players,fx,announce,weather)
    work.update(players,dt,fx,announce)
    if(goalDirty)moveGoal()
    for(const p of players){
@@ -720,7 +726,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
    }
    eastSide.radar?.(c,large);westSide.radar(c,large)
    homes.radar(dot,c)
-   cars.radar(c)
+   cars.radar(c);events.radar(c)
    recycle.radar(dot)
    if(item.world)dot(item.position,2.05,'#ffb314')
    jobs.radar(dot)
@@ -757,11 +763,11 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
    return origin().name+'  →  '+destination().name
  }
  function broken(part,point){
-   recycle.broken(part,point);eastSide.broken?.(part,point);trouble.broken(part,point)
+   crews.broken(part,point);recycle.broken(part,point);eastSide.broken?.(part,point);trouble.broken(part,point)
    if(part.floor)jobs.damage()
    if(part.floor&&part===site.at(goal.position.x,goal.position.z))goalDirty=true
  }
- return {site,town,homes,work,rest,east:eastSide,west:westSide,haul,seaLife,trouble,buildings,lights,get time(){return time},shop,cars,repair,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
+ return {site,town,homes,work,crews,events,rest,east:eastSide,west:westSide,haul,seaLife,trouble,buildings,lights,get time(){return time},shop,cars,repair,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
    get held(){return held},
    get destination(){return goal.position},
    summary(coins){

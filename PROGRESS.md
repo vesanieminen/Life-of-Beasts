@@ -227,3 +227,15 @@ On Debian 13 with Node 24.22.3, Chromium 156.0.8078.79, Playwright and software 
 - `node menu-test.cjs`, `node devices.cjs` and `node audio-test.cjs` passed. Map, Travel and both contract pages were checked at 320 × 568, 390 × 844, 844 × 390, 980 × 620 and 1360 × 800. The standalone preview passed profile reload, travel to both islands, starting Harvest run, simulated controller and keyboard flows, a late second keyboard player in survival, touch kart entry and exit, CPU team play, saved settings and medals. With the network offline, the packaged document loaded and ran a two-player pier session without external requests.
 
 The release target is GitHub main plus the private preview. The public Sites build is unchanged. Saves remain local to the browser and origin. Actual controllers, phone hardware and sustained frame rates on the owner's equipment remain unverified. Next, try a full four-person round on physical controllers and check low-height split-screen readability, loaded turns, the three survival waves and rescue handoffs.
+
+## Six sequential phases after 835ba2a
+
+The owner requested all six phases in order with a verification gate after each one. Keep local multiplayer and the standalone browser build. Durations, economy, controls and play balance below are implementation choices.
+
+### Phase 1 · Living city
+
+Added daily routines, collisions, ambulance and fire calls, police pursuits, dynamic incidents and gradual construction repairs.
+
+routines.js schedules 11 residents. response.js manages traffic emergencies and pursuits. dispatch.js schedules shuffled incidents starting after 38 seconds and defers automatic calls during jobs. crews.js shares safe placement checks with repairs.js, with a 36 second delay and 2.4 seconds per part. These timings leave room for players to repair things first.
+
+Passed node routines-test.cjs, node traffic-test.cjs, node dispatch-test.cjs, node crews-test.cjs, node world-test.cjs, node repair-test.cjs and node local.cjs --demolition (143 pier and 5,220 harbor pieces). Packaged radio opened and started a robbery at 320×568, 844×390 and 980×620. Checked for the first browser checkpoint. Sites unchanged. Next up are physics and tools.
