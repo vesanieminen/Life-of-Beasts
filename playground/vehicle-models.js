@@ -2,23 +2,34 @@ import {eastFleet,truckBed,workBody} from './vehicle-work.js'
 import * as T from 'three'
 
 const ink=0x172842,cream=0xfff3d9,gold=0xffc42d,orange=0xff920e,red=0xf03434,steel=0x9eb7c9
+const pickup=(x,z,paint,heading,region)=>['pickup','Pickup',x,z,paint,2.38,1.08,4.14,12,heading,region]
+const wagon=(x,z,paint,heading,region)=>['wagon','Wagon',x,z,paint,2.1,1.08,3.8,14,heading,region]
+const helicopter=(x,z,paint,heading,region)=>['helicopter','Helicopter',x,z,paint,2.3,1.19,3.4,14,heading,region]
 const specs=[
  // kind, label, x, z, paint, width, height, length, speed, direction
- ['pickup','Pickup',25,-8.5,0x1283c8,2.38,1.08,4.14,12,Math.PI],
- ['pickup','Pickup',-20.8,25.3,0xff7832,2.38,1.08,4.14,12,Math.PI],
+ pickup(25,-8.5,0x1283c8,Math.PI),
  ['fire','Fire engine',-7.6,-7.7,red,2.4,1.14,4.36,13,0],
  ['forklift','Forklift',-30,29.8,gold,1.66,1.04,2.12,8,0],
  ['bike','Bicycle',13.7,15.3,0xd6319c,.72,.92,2.02,10,Math.PI/2],
  ['scooter','Pizza scooter',-12.15,-5.7,0x00b88d,.8,.93,2.23,16,0],
  ['boat','Speedboat',28.2,31.2,0xf45139,2.25,1.18,3.98,15,0],
- ['helicopter','Helicopter',37,15.3,gold,2.3,1.19,3.4,14,Math.PI],
+ helicopter(37,15.3,gold,Math.PI),
  ['plane','Airplane',-37,24.5,0xe44238,2.25,1.24,4.38,19,Math.PI/2],
  ['coupe','Coupe',-13.1,17.2,0xec3371,2.1,1.08,3.8,18,Math.PI],
  ['coupe','Coupe',23.8,17.1,0x8061ed,2.1,1.08,3.8,18,Math.PI],
- ['wagon','Wagon',10.4,17.3,0xfb7d3b,2.1,1.08,3.8,14,Math.PI],
- ['wagon','Wagon',76,-18,0x24b787,2.1,1.08,3.8,14,Math.PI],
+ wagon(10.4,17.3,0xfb7d3b,Math.PI),
  ['airliner','Airliner',70,-29.3,0x1397cf,2.95,1.67,7.56,16,Math.PI],
- ...eastFleet
+ // One free two-seater in view of each countryside arrival. Park on the
+ // shoulder facing along the route, leaving the full road and stop open.
+ helicopter(-2.25,-223.75,0xe83944,-2.51,'alpine'),
+ pickup(182,-116,0xff7832,-2.51,'pine'),
+ pickup(247.5,-25,0x169790,1.72,'orchard'),
+ wagon(149.5,144.5,0xea497e,1.38,'dunes'),
+ wagon(-40,141.25,0x24b787,-2.03,'marsh'),
+ pickup(-179.5,164.5,0x1884ea,-2.5,'mesa'),
+ wagon(-231.5,-7,0x9656de,2.2,'meadow'),
+ pickup(-200.9,-212,0xffbc22,Math.PI,'moor'),
+ ...eastFleet.map(spec=>[...spec,'east'])
 ]
 
 // The rigid chassis stays in Cannon. Only articulated parts (wheels, prop,
@@ -34,7 +45,7 @@ export function workVehicles({root,site,group,body,box,cyl,egg},batch){
    m.position.lerpVectors(start,end,.5)
    m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),end.sub(start).normalize())
  }
- function make([kind,name,x,z,paint,w,h,d,maxSpeed,heading]){
+ function make([kind,name,x,z,paint,w,h,d,maxSpeed,heading,region]){
    const bike=kind==='bike',scooter=kind==='scooter',two=bike||scooter
    const air=kind==='helicopter'||kind==='plane'||kind==='airliner',water=kind==='boat'
    const b=body(two?11:air?27:40,x,water?-.38:h/2+.06,z,w,h,d)
@@ -42,7 +53,7 @@ export function workVehicles({root,site,group,body,box,cyl,egg},batch){
    const g=group(root,x,b.position.y,z),shell=group(g)
    const part=site.add(kind,b,g,'metal',two?5:air?8:10)
    const wheels=[],seats=[]
-   const car={kind,name,x,z,paint,w,h,d,maxSpeed,heading,water,air,b,part,g,shell,wheels,seats}
+   const car={kind,name,x,z,paint,w,h,d,maxSpeed,heading,region,water,air,b,part,g,shell,wheels,seats}
    const strip=(c,x,y,z,w,h,d,r)=>box(shell,c,x,y,z,w,h,d,r)
    function seat(x,y,z,steering=false){
      seats.push({x,y,z})

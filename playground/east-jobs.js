@@ -32,7 +32,7 @@ export function eastJobs(options){
  const drops=pick([[15,-20],[32,15],[-14,-21],[-31,0],[0,19],[70,32]])
  const strays=pick([[87.82,-29.52],[69.2,-19.3],[87.2,25.44],[55.2,16.87]])
  const roads=pick([[70.5,-6.85],[77.55,9.21],[69.84,-17.6]])
- const all=cars.fleet.filter(car=>car.x>52)
+ const all=cars.fleet.filter(car=>car.region==='east')
  const targetVehicle=kind=>all.find(k=>k.kind===kind)
  const vehicleJob={label,use}
  let id,s,level,clock,car

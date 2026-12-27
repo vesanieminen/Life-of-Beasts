@@ -39,6 +39,7 @@ node islands-test.cjs
 node east-test.cjs
 node wrestling-test.cjs
 node local-games-test.cjs
+node basketball-test.cjs
 node cup-test.cjs
 node chase-games-test.cjs
 node chaos-games-test.cjs
@@ -128,7 +129,9 @@ Run `node local.cjs --jobs` from `playground` for the 20 layouts, shared rescue 
 
 Open the map from the HUD, Tab or D-pad up. Contracts are a separate selectable activity. Accepting one freezes the featured job. Completion, abandonment and a rebuild release all grips and cargo and restore the previous featured-job state. During normal play, one of three temporary incidents appears after 45–75 seconds. It keeps its location if accepted and expires after 55 seconds. A call alone never stops a featured job. `world-test.cjs` covers the board, on-foot work, incident lifecycle, city, doors, bus grips and traversal. `work-vehicle-test.cjs` covers the scooter, forklift, crane and fire engine. Browser tests stage some long trips and run the fixed simulation through the actual interactions.
 
-The fleet has 24 public vehicles and two marked private coupes sharing one physics world. Keep pilot and passenger inputs separate. Cargo uses `loadedBy` and retains its body identity during loading, unloading, destruction, reset and disconnect. Free aircraft fly at an assisted altitude. Service rings repair a stopped vehicle. Licenses allow recall while keeping public spawns available. Traffic, sliding doors and the ferry use kinematic bodies. Door trim and the camera blocker must follow the collider. The ground lookup indexes static tiles in placement order so broken ground at a seam resolves consistently.
+The fleet has 30 public vehicles and two marked private coupes sharing one physics world. Keep pilot and passenger inputs separate. Cargo uses `loadedBy` and retains its body identity during loading, unloading, destruction, reset and disconnect. Free aircraft fly at an assisted altitude. Service rings repair a stopped vehicle. Licenses allow recall while keeping public spawns available. Traffic, sliding doors and the ferry use kinematic bodies. Door trim and the camera blocker must follow the collider. The ground lookup indexes static tiles in placement order so broken ground at a seam resolves consistently.
+
+Each countryside stop has a two-seater on the road shoulder within 13 m. `vehicle-models.js` tags the regional vehicles by biome and the eight eastern job vehicles with `east`. Keep eastern assignments independent of coordinates. Park and recover vehicles at local ground height. Travel shows the nearest stopped public vehicle within 16 m when the menu opens. Run `node outdoor-vehicle-test.cjs`, `node country-map-test.cjs` and `node east-test.cjs` for boarding, driving, recovery, travel and job coverage.
 
 Profiles extend the existing four keys with `career` and `details` data. Version 3 adds appearance, a slot name, paint, pearls and house upgrades. Version 4 adds businesses and vehicle upgrades. Versions 1 and 2 receive defaults during import. Earlier saves preserve total completions and assign each previously seen job one run because per-job counts are unavailable. Keep stable catalog IDs for 22 job types, eight homes, 40 furnishing slots, 24 home upgrades, four businesses, 13 vehicle unlocks and milestone wearables. Shared jobs use the lowest participating rank for difficulty. Each player earns a five-coin bonus per level above one. The initial harbor has 10,026 active pieces and 64 optional fixtures. Inactive furniture must stay hidden, undamaged and outside the physics world until purchased. `career-test.cjs` covers purchase, recovery, recall, migration and rewards.
 
@@ -139,6 +142,8 @@ Run `node islands-test.cjs` for travel, sleeping freight, conveyor, shutter, lif
 Fixed steps advance attractions before physics and align riders after physics. Clear seat masks on jump, breakage, departure, restart and map changes. Reapply the water pass only for submerged cameras, then restore surface, sky and fog. Scenery batches must preserve per-piece damage state across shadow updates and both halves of a split view. Run `node district-render-test.cjs` after changing materials, visibility, camera passes or batching.
 
 Use `node wrestling-test.cjs` for limb targeting, hip toss, body slam, tackle and secondary knockdown. `node local-games-test.cjs` covers the original eight competitions and the 16-game picker, results, previews, bots and teardown. Survival can have four humans plus four enemies. AI actors have separate collision bits and never own a camera or collect a saved reward. Keep ordinary arena scoring and modifiers isolated from local game rules.
+
+On Sunset Court, press Shoot to start timing and release to throw. `basketball.js` uses distance at release to set the timing window and launch speed. `team-games.js` scores the descending rim crossing and leaves missed balls in play. The game clock drives both the meter and CPU timing. Keep the press event and held state separate so a tap can miss and football can still kick immediately. Run `node basketball-test.cjs` for both keyboards, a simulated pad, CPU play, interruptions, rebounds and baseline shots.
 
 ## How it fits together
 

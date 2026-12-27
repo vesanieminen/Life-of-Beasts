@@ -104,7 +104,7 @@ export function vehicles(options){
  function paint(p,id){
    for(const car of fleet)if(car.kind===id&&(car.driver===p||!car.driver&&car.artist===p.slot))customize(car,p)
  }
- function park(car,x=car.x,z=car.z,yaw=car.heading,y=0){
+ function park(car,x=car.x,z=car.z,yaw=car.heading,y=site.height(x,z)??0){
    const {b,g,shell,lamp}=car
    springs.reset(car);resetHandling(car)
    if(car.trunk){racks.spill(car);car.trunk.open=false;car.trunk.g.rotation.x=0}

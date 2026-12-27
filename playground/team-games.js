@@ -2,6 +2,7 @@ import {Vec3} from 'cannon-es'
 import {sound} from './audio.js'
 import {clearReach} from './combat.js'
 import {side,end} from './courts.js'
+import {shotMeter,launch,crossRim,hoopZ,range as shotRange,bounds} from './basketball.js'
 
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export function nearest(items,cost){
@@ -122,30 +123,40 @@ export function teamGames({m,layout,roster,spawn,respawn,controls,finish,fx,acti
  const {ball,ring}=layout
  const state={pos:new Vec3(),v:new Vec3(),owner:null,lock:0}
  const {pos,v}=state
- const half=basket?11:13,width=basket?7.5:8.5,range=basket?8.5:11.5
+ const half=basket?11:13,range=basket?shotRange:11.5
+ const rails=Object.entries(basket?bounds:{x:8.5-.49,z:half+.03})
+ const meter=basket?shotMeter(m):null
+ const target=p=>-side(p.team)*(basket?hoopZ:13)
+ const toGoal=p=>Math.hypot(p.pos.x,p.pos.z-target(p))
  function center(){
+   meter?.clear()
    state.owner=state.shot=null;state.lock=m.time+.52
    pos.set(0,.52,0);v.setZero();ball.position.copy(pos);ring.position.set(0,.1,0)
  }
  center()
  function loose(p){
    if(state.owner!==p)return
+   meter?.clear()
    state.owner=null;state.shot=null;state.lock=m.time+.21
    v.set(Math.sin(p.face)*3.2,2,Math.cos(p.face)*3.2)
  }
- function shoot(p){
-   const s=side(p.team),targetZ=basket?-s*9.5:-s*13
-   const targetX=basket?0:Math.min(2.17,Math.max(-2.17,p.pos.x*.5+Math.sin(p.face)*2.3))
-   const d=Math.hypot(targetZ-pos.z,targetX-pos.x)
-   const flight=basket?.94+.034*d:d/17
-   const u=(targetX-pos.x)/Math.max(.18,flight),w=(targetZ-pos.z)/Math.max(.18,flight)
-   const inRange=Math.hypot(p.pos.x,p.pos.z-targetZ)<=range
-   // Long shots become loose balls, so teammates can chase a rebound.
-   const ratio=inRange?1:Math.min(.67,range/Math.max(.01,d))
+ function tryShot(p){
+   const input=controls.get(p),dist=toGoal(p),inRange=dist<=range
+   const targetZ=target(p)
    if(basket){
-     v.set(u*ratio,(3.13-pos.y)/flight+8*flight,w*ratio)
-   }else v.set(u*ratio,3.8,w*ratio)
-   state.shot={inRange,t:p.team,points:basket?Math.hypot(p.pos.x,p.pos.z-targetZ)>6?3:2:1,at:m.time}
+     const error=meter.aim(p,input,dist)
+     if(error===undefined)return
+     pos.y=p.pos.y+.89
+     launch(pos,v,targetZ,error,inRange)
+   }else{
+     if(!input.use)return
+     const targetX=Math.min(2.17,Math.max(-2.17,p.pos.x*.5+Math.sin(p.face)*2.3))
+     const d=Math.hypot(targetZ-pos.z,targetX-pos.x)
+     const ratio=inRange?1:Math.min(.67,range/Math.max(.01,d))
+     const speed=ratio/Math.max(.18,d/17)
+     v.set((targetX-pos.x)*speed,3.8,(targetZ-pos.z)*speed)
+   }
+   state.shot={inRange,t:p.team,points:basket?dist>6?3:2:1,at:m.time}
    state.owner=null;state.lock=m.time+.23
    sound('whip',.38,1.24,p.pan);fx.burst(pos,'wind',.53)
  }
@@ -156,14 +167,15 @@ export function teamGames({m,layout,roster,spawn,respawn,controls,finish,fx,acti
      else{
        const reach=basket?.58:.91
        pos.set(owner.pos.x+Math.sin(owner.face)*reach,
-         basket?owner.pos.y+.18+.48*Math.sin(m.time*11):owner.pos.y-.38,
+         basket?owner.pos.y+(meter.charging ? .89 : .18+.48*Math.sin(m.time*11)):owner.pos.y-.38,
          owner.pos.z+Math.cos(owner.face)*reach)
-       if(controls.get(owner).use)shoot(owner)
+       tryShot(owner)
      }
    }else{
      const before=pos.y
+     pos.x+=v.x*dt;pos.z+=v.z*dt
+     pos.y+=v.y*dt-(basket?8:16)*dt*dt
      v.y-=16*dt
-     pos.x+=v.x*dt;pos.y+=v.y*dt;pos.z+=v.z*dt
      if(pos.y<.48){
        if(v.y< -2)sound('bounce',.24,basket?1.12:.9)
        pos.y=.48;v.y=Math.abs(v.y)*(basket?.55:.35)
@@ -171,7 +183,11 @@ export function teamGames({m,layout,roster,spawn,respawn,controls,finish,fx,acti
        v.x*=f;v.z*=f
      }
      const t=pos.z<0?1:2
-     const net=basket?before>3.13&&pos.y<=3.13&&Math.hypot(pos.x,Math.abs(pos.z)-9.5)<.84:
+     const rim=basket&&shot?.inRange&&crossRim(pos,v,before,dt)
+     if(rim==='rim'){
+       state.shot=null;sound('bounce',.48,1.56)
+     }
+     const net=basket?rim==='score':
        Math.abs(pos.z)>=13&&Math.abs(pos.x)<2.78&&pos.y<2.83
      if(net&&shot?.inRange){
        score(t,basket?shot.points:1,pos)
@@ -181,7 +197,7 @@ export function teamGames({m,layout,roster,spawn,respawn,controls,finish,fx,acti
          pos.z=side(3-t)*3.2
        }
      }else{
-       for(const [key,limit] of [['x',width-.49],['z',basket?half-.38:half+.03]]){
+       for(const [key,limit] of rails){
          if(Math.abs(pos[key])>limit){
            pos[key]=Math.sign(pos[key])*limit;v[key]*=-.72
            sound('bounce',.22,.96)
@@ -193,7 +209,7 @@ export function teamGames({m,layout,roster,spawn,respawn,controls,finish,fx,acti
            const p=nearest(candidates,p=>distance(p.pos,pos))
            state.owner=p;state.shot=null
            sound('pop',.22,1.34,p.pan)
-           if(controls.get(p).use)shoot(p)
+           tryShot(p)
          }
        }
      }
@@ -201,19 +217,24 @@ export function teamGames({m,layout,roster,spawn,respawn,controls,finish,fx,acti
    ball.position.copy(pos);ball.rotation.x+=dt*(v.z||4);ball.rotation.z-=dt*v.x
    ring.position.set(pos.x,.12,pos.z)
    for(const p of roster){
-     const inRange=distance(p.pos,{x:0,z:-side(p.team)*(basket?9.5:13)})<=range
-     p.hint=state.owner===p?inRange?actionKey(p)+' · Shoot at '+end(3-p.team)+'!':'Move closer':state.owner?state.owner.team===p.team?'Block for your teammate':'Hit to steal':'Get the ball'
+     if(meter?.showing(p))p.hint=''
+     else if(state.owner!==p)p.hint=!state.owner?'Get the ball':state.owner.team===p.team?'Block for your teammate':'Hit to steal'
+     else if(toGoal(p)>range)p.hint='Move closer'
+     else{
+       const key=actionKey(p)
+       p.hint=basket?'Hold '+(key==='Tap'?'Shoot':key)+' · '+(toGoal(p)>6?'3 pts':'2 pts'):key+' · Shoot at '+end(3-p.team)+'!'
+     }
    }
  }
  function plan(){
    for(const p of m.bots){
      if(m.time<[1.2,.7,.25][m.skill])continue
-     const owner=state.owner,s=side(p.team),goal={x:0,z:s*(basket?-9.5:-13)}
+     const owner=state.owner,s=side(p.team),goal={x:0,z:target(p)}
      const teammate=owner?.team===p.team&&owner!==p
      const defender=winners(p.team).at(-1)===p&&roster.length>2
      if(owner===p){
-       seek(p,goal,m)
-       if(distance(p.pos,goal)<(basket?6.9:10.4)&&m.time>(p.cpu.ready||0))p.action('KeyT')
+       seek(p,goal,m,meter?.charging?0:1)
+       if(!meter?.charging&&distance(p.pos,goal)<(basket?6.9:10.4)&&m.time>(p.cpu.ready||0))p.action('KeyT')
      }else{
        p.cpu.ready=m.time+[.78,.46,.31][m.skill]
        const defend=defender&&Math.abs(pos.z-s*half)>4
@@ -223,6 +244,6 @@ export function teamGames({m,layout,roster,spawn,respawn,controls,finish,fx,acti
      }
    }
  }
- return {...base,plan,update,state,lost:loose,close:center,
+ return {...base,plan,update,state,lost:loose,close:center,drawShot:meter?.drawShot,cancelShot:meter?.cancelShot,
    status:()=>m.time<until?notice:(basket?'Hoops':'Football')+' · '+(state.owner?end(state.owner.team)+' ball':'Loose ball')}
 }

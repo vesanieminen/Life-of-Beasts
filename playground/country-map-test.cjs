@@ -31,11 +31,21 @@ require('./browser-scenarios.cjs')(`
        $('chartWorld').click();touchStop(stop)
        assertMap(!$('travel').hidden&&$('countryStops').querySelector('.marked')?.dataset.stop===stop.name,'tap '+stop.name)
        assertMap($('countryStops').children.length===8&&$('harborStops').hidden,'countryside tab')
+       const ride=bay.cars.fleet.find(k=>k.region===stop.biome)
+       assertMap($('countryStops').querySelector('.marked .ride')?.textContent.startsWith(ride.name+' · '),'ride near '+stop.name)
        $('harborTab').click()
        assertMap($('countryStops').hidden&&!$('harborStops').hidden&&$('harborStops').children.length===14,'legacy stops')
        chart()
      }
      menu.show('')
+   },
+   moved(){
+     reset()
+     const k=bay.cars.fleet.find(k=>k.region==='alpine')
+     k.b.position.x+=32
+     travel()
+     assertMap($('countryStops').querySelectorAll('.ride').length===7,'moved vehicle no longer listed')
+     menu.show('');reset()
    },
    group(){
      reset()

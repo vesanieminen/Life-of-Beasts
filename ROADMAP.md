@@ -151,6 +151,12 @@ Keep the existing browser build, local play for one to four players and the orig
 - [x] **5. Local competitions.** Add train robbery, sumo, monster truck racing, capture the chicken, explosive hot potato, destruction competitions, pirate ship battles, prison escape, avalanche survival and randomized physics challenges. Add tournaments with cumulative scores and configurable rules. Check each venue, player counts, scoring and rematches.
 - [x] **6. Presentation and performance.** Improve character expression, grabbing, climbing, balance, vehicle handling, scenery, vegetation, water, reflections, weather, cameras and the split-screen HUD. Profile one and four views, optimize and run browser regression tests. Track physical hardware testing separately.
 
+## Local basketball
+
+- [x] **M4 · Timed shooting.** Hold Shoot and release inside a distance-dependent target. Early and late releases change ball flight. Players can collect rebounds. CPU shooters use the same timing and flight rules.
+
 ## Countryside expansion after 7739558
 
 - [x] **M6 · Terrain and settlement scale.** Expanded playable ground to about 15.3 times the former area. Eight regions surround Tumble Bay with continuous slopes, 114 enterable buildings spaced at least 32 m apart center to center, four causeways, two winding road loops and a tidal channel with two river crossings. Added regional travel and map views, slope-aware movement and vehicles, localized excavation and shared saves.
+
+- [x] **M5 · Regional vehicles.** Park an accessible two-seater at each of the eight countryside travel stops. Show the closest parked vehicle and its distance on the Travel menu and preserve dedicated eastern job vehicles.

@@ -66,6 +66,17 @@ article{padding:16px}
 .multi.vertical:before{display:none}
 @media(max-width:550px){#local{display:none}.badge{font-size:11px}}
 </style>
+<style>
+#shotMeter{position:fixed;transform:translate(-50%,-50%);pointer-events:none;background:#102e47f5;border:2px solid #fffaf0;box-shadow:0 3px 0 #09264366;border-radius:16px;padding:4px 13px 10px;text-align:center;color:#fffaf0;font-size:14px;line-height:1.35}
+#shotMeter div{height:11px;background:#d18037;border-radius:8px;position:relative;margin-top:5px}
+#shotMeter div:before,#shotMeter div:after{content:'';position:absolute}
+#shotMeter div:before{left:var(--start);width:var(--width);background:#32e594;inset-block:-1px;border-inline:2px solid white;box-sizing:border-box}
+#shotMeter div:after{left:var(--release);transform:translateX(-50%);inset-block:-5px;width:5px;border:2px solid #102e47;border-radius:5px;background:white}
+.home #shotMeter,#shotMeter.out div:before{display:none}
+#shotMeter.out div{background:#8495a4}
+@media(max-height:500px){#shotMeter{font-size:11px;padding:2px 9px 7px}#shotMeter div{height:8px;margin-top:3px}}
+</style>
+<div id="shotMeter" hidden><span></span><div></div></div>
 <div id="slot0" class="badge" hidden></div><div id="slot1" class="badge" hidden></div><div id="slot2" class="badge" hidden></div><div id="slot3" class="badge" hidden></div>
 <style>
 .mix{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.mix label{display:grid;font-size:14px}.mix input{accent-color:#078d92}
@@ -720,6 +731,8 @@ body:has(aside:not([hidden])) canvas:not(#fitting,#townMap){pointer-events:none}
 #travel button.marked{outline:2px solid #163651}
 #travel small{font-size:12px;letter-spacing:0;text-transform:none;line-height:1.16}
 #countryStops button{background:#def6df;box-shadow:0 3px #96c5a5;min-height:63px}
+#countryStops .ride{color:#11684f;display:flex;align-items:center;justify-content:center;gap:4px}
+#countryStops .ride:before{content:'';background:#06966c;width:6px;height:6px;border-radius:50%}
 #countryStops button strong{display:flex;align-items:center;justify-content:center;gap:6px}
 #countryStops svg{width:25px;height:25px;flex-shrink:0;fill:none;stroke:#173654;stroke-width:1.8}
 article:has(#travel:not([hidden])){width:min(528px,96vw);padding:16px 21px 20px}
@@ -939,7 +952,7 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
   <br><br>Find the gold parcel on the promenade. Bring it to the turquoise ring and release both grips to earn 25 coins. Every other delivery adds a 20-second express bonus worth 10 extra coins. Pause to recover lost cargo. Ride the ferry between the east and west docks or walk around the bay. Explore the footbridge, trampolines and rooftops for 15 stars. Returning to the main menu or resetting starts a fresh session.
   <h3>Beyond Tumble Bay</h3>
   Open the map and choose World to see the whole island. Tap any gold stop, or choose Travel → Countryside. Pick All players or a single seat. Try the snowfields at Cloudcap, the barns of Cider Hill or the tidal river at Reedwater.
-  <br><br>Drive out past the warehouse, airport, northern woods or southeast beach. Two winding loops link all eight regions. On the hills, kicks and rockets dig into the ground. Rebuild the area to restore the landscape.
+  <br><br>Drive out past the warehouse, airport, northern woods or southeast beach. Two winding loops link all eight regions. Look just ahead of each countryside travel stop for a pickup, wagon or helicopter with room for two. On the hills, kicks and rockets dig into the ground. Rebuild the area to restore the landscape.
   <h3>Northern coast</h3>
   Open the map and Travel to Gem Ridge, Twin Rivers, Downtown or Container port. Bridges connect the north to Warehouse, North Gardens and Airport. Explore the caves, ride a lift to the skyline or find a manhole. Board a passenger plane at the airport.
   <h3>Heists and jail</h3>
@@ -972,7 +985,7 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
   <h3>Driving &amp; taxis</h3>
   Find a kart near the starting parcel or on the loop road. Stand beside it and use F, N for the arrow player, D-pad down or tap Drive kart. Move forward to accelerate, back to reverse and sideways to steer. Tap Jump to brake, or use Brake on a touchscreen. Use the same interaction again to park and step out.
   <br><br>Stop at the yellow checker ring for a duck passenger. Follow the mint stop on the map and brake inside it. The driver earns at least 20 coins. Leaving the kart ends the fare. Wrecked karts return after six seconds if their parking spot is clear.
-  <br><br>Interact beside a stopped pickup, fire engine, boat or aircraft to ride with a friend. Stop at a green wrench to repair damage. Use T, K for the arrow player, X on a controller or the touch action to operate special equipment.
+  <br><br>Interact beside a stopped pickup, wagon, fire engine, boat or aircraft to ride with a friend. Stop at a green wrench to repair damage. Use T, K for the arrow player, X on a controller or the touch action to operate special equipment.
   <br><br>Back a pickup toward a crate or parcel, or face a crate with the forklift. Stop and use the action to load or unload. Aim the fire hose with the camera. Aircraft climb automatically after takeoff. Land over open ground. Dock the boat to return to East Dock.
   <h3>Trophies</h3>
   Visit the medal button on the title screen or Trophies in the pause menu. Track medals, jobs, stars and six hidden pearls per player. Check the clues and look for achievement prizes in My Bay → Rewards. Restarting a session brings stars back to the world and keeps your collection.
@@ -1016,7 +1029,7 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
   <br><br>Carry the chicken to the glowing nest. Pass the hot potato by touch. In Prison escape, swipe all three keycards in order and dodge searchlights.
   <br><br>Stay in the shrinking Sumo ring. Dodge snowball lanes in Avalanche. Fire at pillars in Tower topple. In Physics mayhem chase energy cells as the forces change.
   <br><br>
-  Open Battle Mode → Local games. Use T, K, gamepad X or the action button to shoot in football and basketball, bowl or boost a kart. Steer the kart through the gates and Jump to brake. In bowling, line up the arrow before rolling.
+  Open Battle Mode → Local games. Use T, K, gamepad X or the action button to shoot in football, bowl or boost a kart. In basketball, hold the same button and release in the green zone. Move closer for a wider target. Steer the kart through the gates and Jump to brake. In bowling, line up the arrow before rolling.
   <br><br>In Capture the flag, bring the other flag to your ring. In Hide &amp; seek, tag by touch. Team up against three waves in Co-op survival or break targets for points in Demolition.
   <br><br>Race downhill in Shopping carts. Hop over crates. In Demolition derby, ram the sides of cars. Use Jump to brake in either game. In King of the hill, hold the moving crown alone for 15 seconds. In Floor is lava, reach blue stones before the wave.
   <br><br>In Tug of war, pull once per green beat. In Dodgeball, run over a ball to pick it up. Throw with the action button or catch just before impact with empty hands.

@@ -88,7 +88,15 @@ Open **Pause → My Bay** during play, or **Settings → My Bay** from the title
 
 ### Vehicles
 
-The 24 public vehicles include four karts, two wagons, three pickups, a bicycle, a scooter, a fire engine, a forklift, a speedboat, two helicopters, two planes, a four-seat airliner, a bin truck, an ambulance, a bulldozer, a tow truck and a tractor. The pickups, fire engine, boat and aircraft have room for a friend. Interact beside a stopped vehicle to board. A passenger takes over if the driver leaves. Stop on a green wrench for repairs, including by East Dock for the boat.
+Each countryside travel stop starts with a free two-seater parked within 13 m. Open **Tab → Travel → Countryside** to see the nearest parked vehicle and its distance from the stop. If someone drives it away, the listing updates the next time you open Travel.
+
+| Vehicle | Countryside stops |
+|---|---|
+| Helicopter | Cloudcap |
+| Pickup | Fir Hollow, Cider Hill, Ochre Bluff, Heather Fell |
+| Wagon | Sunspit, Reedwater, Buttercup |
+
+The 30 public vehicles include four karts, four wagons, six pickups, a bicycle, a scooter, a fire engine, a forklift, a speedboat, three helicopters, two planes, a four-seat airliner, a bin truck, an ambulance, a bulldozer, a tow truck and a tractor. The wagons, pickups, fire engine, boat and aircraft have room for a friend. Interact beside a stopped vehicle to board. A passenger takes over if the driver leaves. Stop on a green wrench for repairs, including by East Dock for the boat.
 
 Use **T**, **K**, gamepad **X** or the touch action for the vehicle's tool.
 
@@ -241,7 +249,7 @@ Select **Battle Mode → Local games** to pick a game, CPU skill and time. One t
 | Game | Objective |
 |---|---|
 | Football | Dribble by running into the ball. Shoot near it to kick toward the opposite goal. First to three. |
-| Basketball | Run to pick up the ball. Shoot from the attacking half for two, or three from beyond the arc. Hit the carrier to steal. First to six. |
+| Basketball | Run into the ball. Hold **Shoot** and release when the marker reaches green. Early throws fall short and late throws go long. Shoot close for a wider window and two points, or beyond the arc for three. Hit to steal or chase a rebound. First to six. |
 | Bowling | Play three frames in parallel lanes. Move sideways and time the rolling arrow. Strikes add five points and spares add two. |
 | Kart racing | Steer through the gates for three laps. Karts accelerate automatically. Jump brakes, Boost spends a charge and lightning bolts refill it. |
 | Capture the flag | Touch the enemy flag, then return to your ring. Knock the other flag loose with a hit. First to three captures. |

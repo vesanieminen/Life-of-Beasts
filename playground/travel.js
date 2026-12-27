@@ -25,12 +25,29 @@ const emblems={
  meadow:'<path fill="#fffdf5" d="M16 8c5-10 15 1 8 7 11 4 2 17-7 9-5 12-17 1-9-7C-4 12 5 2 16 8Z"/><circle fill="#ffc73a" cx="16" cy="16" r="5"/>',
  moor:'<path fill="#ad83df" d="M3 25 4 15l9-4 6 4 5-8h4l2 18Z"/><path fill="#825ab8" d="M3 23Q15 9 30 22v5H3Z"/>'
 }
-function stopButton(place){
+// The same vehicle may have been driven or called away since the last visit.
+function nearbyRide(place,fleet){
+ let best=16,label=''
+ for(const k of fleet){
+   if(!k.b.world||k.driver||k.private||k.airborne||k.towedBy||k.b.velocity.length()>2)continue
+   const v=k.b.position,d=Math.hypot(v.x-place.x,v.z-place.z)
+   if(d<best){best=d;label=k.name+' · '+Math.round(d)+' m'}
+ }
+ return label
+}
+function stopButton(place,fleet){
  const b=document.createElement('button'),title=document.createElement('strong'),detail=document.createElement('small')
  const icon=emblems[place.biome]
  if(icon)title.innerHTML='<svg aria-hidden="true" viewBox="0 0 32 32">'+icon+'</svg>'
  title.append(place.name);detail.textContent=place.detail
  b.dataset.stop=place.name;b.append(title,detail)
+ if(place.biome){
+   const ride=nearbyRide(place,fleet)
+   if(ride){
+     const note=document.createElement('small')
+     note.className='ride';note.textContent=ride;b.append(note)
+   }
+ }
  return b
 }
 function landingSpot(site,place,avoid){
@@ -111,7 +128,7 @@ export function travelMenu(getBay,getPlayers,show){
      const div=document.createElement('div')
      div.id=id;div.className='stops'
      for(const place of list){
-       const b=stopButton(place)
+       const b=stopButton(place,bay.cars.fleet)
        b.onclick=()=>go(place)
        div.append(b)
      }

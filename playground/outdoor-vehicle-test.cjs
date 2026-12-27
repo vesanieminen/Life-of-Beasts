@@ -22,6 +22,34 @@ require('./browser-scenarios.cjs')(`
    return k
  }
  window.gameScenarios={
+   stops(){
+     keys.clear();reset()
+     const partner=join(null,true),land=site.countryside
+     advance(70)
+     for(const stop of land.stops){
+       const k=cars.fleet.find(k=>k.region===stop.biome)
+       check(k&&!k.private&&k.seats.length>=2,'two public seats at '+stop.name)
+       const v=k.b.position,dx=v.x-stop.x,dz=v.z-stop.z
+       check(Math.hypot(dx,dz)<13&&dx*Math.sin(stop.yaw)+dz*Math.cos(stop.yaw)<-3&&
+         land.roadDistance(v.x,v.z)>4,'park ahead, off the road at '+stop.name)
+       check(k.ground&&k.b.sleepState===C.Body.SLEEPING&&Math.hypot(v.x-k.x,v.z-k.z)<.1&&
+         Math.abs(v.y-ground(v)-k.h/2)<.14,'unstable '+stop.name+' '+v+' '+k.b.velocity)
+       for(const [q,d] of [[p,2.1],[partner,-2.1]])q.spawn({x:v.x+Math.cos(k.yaw)*d,z:v.z-Math.sin(k.yaw)*d})
+       advance(12)
+       check(visit(p)&&k.driver===p&&visit(partner)&&k.passenger===partner,'board at '+stop.name)
+       const start=v.clone()
+       if(k.air)p.action('KeyT')
+       else keys.add('KeyW')
+       advance(37);keys.clear()
+       check(k.driver===p&&k.passenger===partner&&v.distanceTo(start)>1,'depart '+stop.name+' '+v)
+     }
+     leave(partner);reset();advance(40)
+     const k=cars.fleet.find(k=>k.region==='alpine')
+     wreck.hit(k.b,k.part.max,k.b.position);advance(2)
+     check(!k.b.world,'break rural vehicle')
+     k.wait=.01;advance(46)
+     check(k.b.world&&k.ground&&Math.abs(k.b.position.y-ground(k.b.position)-k.h/2)<.14,'recover at altitude')
+   },
    climb(){
      const k=drive('pickup',4,-143),v=k.b.position
      const freight=bay.cargo.find(o=>o.x===25).b

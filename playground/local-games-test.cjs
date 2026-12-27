@@ -30,7 +30,13 @@ window.arcadeTests=()=>{
    stand(b,5,-4)
    stand(a,0,.53);run(52)
    check(s.state.owner===a,'collect '+mode)
-   stand(a,0,-distance);run(4);a.action('KeyT');tick()
+   stand(a,0,-distance);run(4)
+   keys.add('KeyT');a.action('KeyT')
+   if(mode==='basketball'){
+     run(points===2?52:62)
+     check(s.state.owner===a&&!s.state.shot,'hold to aim')
+   }
+   keys.delete('KeyT');tick()
    check(!s.state.owner&&s.state.shot?.inRange,'shoot '+mode)
    run(142)
    check(match.teamPoints[1]===points&&match.points[0]===points,mode+' awards '+points+' actual '+match.teamPoints)

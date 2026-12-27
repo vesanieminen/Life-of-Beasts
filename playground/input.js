@@ -6,14 +6,14 @@ export function stickPair(x=0,z=0,dead=.13){
  const gain=amount*(.68+.32*amount)/length
  return [x*gain,z*gain]
 }
-export function controls({canvas,look,action}){
+export function controls({canvas,look,action,cancelUse}){
  const stick=document.querySelector('#stick'),knob=stick.firstElementChild
  const state={x:0,z:0,held:new Set(),mode:matchMedia('(pointer:coarse)').matches?'touch':'keyboard'}
- let pointer=null,cam=null
+ let pointer=null,cam=null,usePointer=null
  function mode(m){if(state.mode==='touch'&&m!=='touch')state.clear?.();state.mode=m;document.body.dataset.mode=m}
  mode(state.mode)
  window.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')mode('touch')},true)
- window.addEventListener('keydown',()=>mode('keyboard'))
+ window.addEventListener('keydown',()=>{if(usePointer===null)mode('keyboard')})
  function center(){state.x=state.z=0;knob.style.transform='';pointer=null}
  function move(e){
    if(e.pointerId!==pointer)return
@@ -38,7 +38,10 @@ export function controls({canvas,look,action}){
    sync()
  }
  function sync(){for(const b of buttons)b.setAttribute('aria-pressed',String(state.held.has(b.dataset.action)))}
- state.clear=()=>{state.held.clear();sync();center();cam=null}
+ state.clear=()=>{
+   if(usePointer!==null)cancelUse?.()
+   state.held.clear();sync();center();cam=usePointer=null
+ }
  window.addEventListener('blur',state.clear)
  for(const b of buttons){
    const key=b.dataset.action
@@ -47,12 +50,18 @@ export function controls({canvas,look,action}){
      if(carrying&&b.dataset.spin)state.held.add(key)
      else if(['Space','KeyT','KeyZ','KeyX','KeyC','KeyV'].includes(key)){
        action(key)
-       if(key==='KeyT')state.held.clear()
+       if(key==='KeyT'){state.held.clear();state.held.add(key);usePointer=e.pointerId}
      }else if(state.held.has(key))state.held.delete(key)
      else state.held.add(key)
      sync()
    }
-   b.onlostpointercapture=()=>{if(key==='KeyG'||b.dataset.spin){state.held.delete(key);sync()}}
+   if(key==='KeyT'){
+     b.onpointerup=b.onlostpointercapture=b.onpointercancel=e=>{
+       if(usePointer!==e.pointerId)return
+       if(e.type!=='pointerup')cancelUse?.()
+       usePointer=null;state.held.delete(key);sync()
+     }
+   }else b.onlostpointercapture=()=>{if(key==='KeyG'||b.dataset.spin){state.held.delete(key);sync()}}
  }
  let click=null
  canvas.oncontextmenu=e=>e.preventDefault()

@@ -189,7 +189,7 @@ const colors=[0xec3933,0x008ec9,0x8841de,0x27904a]
 const players=[],pool=[]
 const profiles=loadPlayers(),costumes=makeCostumes({group,egg,cyl,box,profiles})
 const neutral={x:0,z:0,held:new Set(),mode:'pad'}
-const arrows={KeyW:'ArrowUp',KeyA:'ArrowLeft',KeyS:'ArrowDown',KeyD:'ArrowRight',KeyQ:'KeyJ',KeyE:'KeyL',KeyG:'KeyM',KeyZ:'KeyU',KeyX:'KeyO',ShiftLeft:'ShiftRight'}
+const arrows={KeyW:'ArrowUp',KeyA:'ArrowLeft',KeyS:'ArrowDown',KeyD:'ArrowRight',KeyQ:'KeyJ',KeyE:'KeyL',KeyG:'KeyM',KeyT:'KeyK',KeyZ:'KeyU',KeyX:'KeyO',ShiftLeft:'ShiftRight'}
 function createPlayer(slot,bot=false,collisionSlot=slot){
  const scene=group(stage),red=colors[slot]
  const bit=2<<collisionSlot
@@ -249,7 +249,8 @@ for(let side of [-1,1])for(let arm of [true,false]){
      }}
      pad=buttons;axes=sticks
    },
-   clear(){player.fire=jump=toss=false;windUp(player,0,step,false);jumpBuffer=0;pad=[];axes=[]},
+   cancelUse(){toss=false;match?.local?.cancelShot?.(player)},
+   clear(){player.cancelUse();player.fire=jump=false;windUp(player,0,step,false);jumpBuffer=0;pad=[];axes=[]},
    action(k){
      if(bindings[k])player.request=bindings[k]
      else if(k==='Space')jump=true
@@ -413,7 +414,8 @@ function prepare(){
  let x=down('KeyD')-down('KeyA')+input.x+(axes[0]||0),z=down('KeyS')-down('KeyW')+input.z+(axes[1]||0)
  if(match?.local){
    const use=toss?!player.captive&&!limbs.some(l=>l.item):!match.local.action&&player.request==='kick'
-   if(match.local.input(player,x,z,jump,use)){
+   const useHeld=down('KeyT')||!!pad[2]
+   if(match.local.input(player,x,z,jump,use,useHeld)){
      jump=toss=player.fire=false;player.request=null;jumpBuffer=0
      return
    }
@@ -1044,7 +1046,7 @@ function matchTick(){
 }
 initSound()
 const stage=scene
-const primary=controls({canvas,look:(x,y)=>{if(!paused)players[0].look(x,y)},action:k=>players[0].action(k)})
+const primary=controls({canvas,look:(x,y)=>{if(!paused)players[0].look(x,y)},action:k=>players[0].action(k),cancelUse:()=>players[0].cancelUse()})
 function join(id=null,arrows=false){
  const index=colors.findIndex((_,i)=>(!arrows||i!==0)&&!players.some(p=>p.slot===i))
  if(index<0)return
@@ -1284,7 +1286,7 @@ onkeyup=e=>{
  }
  keys.delete(k)
 }
-onblur=()=>{pendingShift=null;keys.clear()}
+onblur=()=>{pendingShift=null;keys.clear();for(const p of players)p.cancelUse()}
 canvas.onwheel=e=>players[0].wheel(e.deltaY)
 $('run').onclick=()=>{if(!paused)players[0].toggleRun();$('run').blur()}
 const lastButtons=new Map(),leaving=new Map(),usingAction=new Set()
@@ -1486,6 +1488,7 @@ function frame(now){
    else if(focus.swim&&focus.pos.y< -1.6)bay.seaLife.draw(scene,camera,renderer,surface)
    else renderer.render(scene,camera)
    if(!radars[i].hidden)overview(radars[i],focus,x,y,w,h)
+   match?.local?.drawShot?.(p,{x,y,w,h})
    const heat=bay?.law.label(p)
    if(heat){
      const el=wanted[i]

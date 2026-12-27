@@ -33,7 +33,7 @@ require('./browser-scenarios.cjs')(`
  window.gameScenarios={
    parking(){
      keys.clear();reset();advance(45)
-     for(const k of cars.fleet.filter(k=>k.x>52)){
+     for(const k of cars.fleet.filter(k=>k.region==='east'||k.kind==='airliner')){
        const v=k.b.position
        check(k.b.world&&k.ground&&Math.hypot(v.x-k.x,v.z-k.z)<.06&&Math.abs(v.y-k.h/2)<.07,k.kind+' parking obstructed '+v)
      }
@@ -41,7 +41,7 @@ require('./browser-scenarios.cjs')(`
    },
    freight(){
      keys.clear();reset();advance(20)
-     const k=cars.fleet.find(k=>k.kind==='pickup'&&k.x>52),q=bay.cargo.find(o=>o.b.teamLoad).b
+     const k=cars.fleet.find(k=>k.kind==='pickup'&&k.region==='east'),q=bay.cargo.find(o=>o.b.teamLoad).b
      board(k)
      q.position.set(k.x,.54,k.z+3.01);q.velocity.setZero();q.aabbNeedsUpdate=true;q.wakeUp()
      use(3)
@@ -130,7 +130,7 @@ require('./browser-scenarios.cjs')(`
      board(k);use()
      work.off();advance(5)
      check(!s.customer.towedBy&&!s.customer.reserved&&!k.job,'uncleared tow')
-     check(east.crops.length>30&&cars.fleet.filter(k=>k.x>52).length>=8,'missing east fleet')
+     check(east.crops.length>30&&cars.fleet.filter(k=>k.region==='east').length>=8,'missing east fleet')
      paid(0)
    }
  }
