@@ -3,6 +3,8 @@ import {sound} from './audio.js'
 
 const ivory=0xfffaeb,gold=0xffd835,ink=0x172b47
 
+const ballRadius=.42,launchSpeed=14,pinHeight=.39
+
 export function buildLanes(a,{panel,group,box,egg,cyl}){
  const {root}=a
  a.lanes=[]
@@ -20,15 +22,16 @@ export function buildLanes(a,{panel,group,box,egg,cyl}){
    for(const s of [-1,1])box(root,i%2?0xb7ecf6:ivory,x+s*1.52,1.58,-9.25,.4,3.94,.08).rotation.z=s*.48
    for(let j=0;j<=i;j++)egg(root,gold,x+.49*(j-i/2),1.63,-9.12,.2)
    const ball=group(root,x,.51,5.99),pins=[]
-   egg(ball,c,0,0,0,.42)
+   egg(ball,c,0,0,0,ballRadius)
    for(let j=0;j<3;j++)egg(ball,ink,Math.cos(j*2.1)*.12,.408,Math.sin(j*2.1)*.12,.048)
    for(let row=0;row<4;row++)for(let j=0;j<=row;j++){
      const px=x+(j-row/2)*.91,z=-4.25-row*.85
-     const g=group(root,px,.5,z)
-     egg(g,ivory,0,-.1,0,.246,.45,.246)
-     cyl(g,ivory,0,.27,0,.13,.42)
-     egg(g,ivory,0,.58,0,.16,.22,.16)
-     for(const y of [.23,.34])cyl(g,0xe63c3e,0,y,0,.138,.06)
+     const g=group(root,px,pinHeight,z)
+     cyl(g,ivory,0,-.33,0,.129,.12)
+     egg(g,ivory,0,.06,0,.246,.45,.246)
+     cyl(g,ivory,0,.43,0,.13,.42)
+     egg(g,ivory,0,.74,0,.16,.22,.16)
+     for(const y of [.39,.5])cyl(g,0xe63c3e,0,y,0,.138,.06)
      pins.push({g,x:px,z})
    }
    const pointer=group(root,x,.09,5.35)
@@ -50,7 +53,7 @@ export function bowling({m,layout,world,roster,spawn,controls,finish,fx,actionKe
      if(!all&&!pin.g.visible)continue
      pin.g.visible=true
      if(!pin.b.world)world.addBody(pin.b)
-     p.place(pin.b,pin.x,.48,pin.z)
+     p.place(pin.b,pin.x,pinHeight,pin.z)
      pin.g.position.copy(pin.b.position);pin.g.rotation.set(0,0,0)
    }
    lane.ball.visible=true;lane.pointer.visible=true
@@ -61,10 +64,26 @@ export function bowling({m,layout,world,roster,spawn,controls,finish,fx,actionKe
  for(const lane of layout.lanes)lane.pointer.visible=false
  roster.forEach((p,i)=>{
    const model=layout.lanes[i],{x}=model
+   // Catch flying pins against the padded wall. The ball drops into the
+   // return just before it so it can't bounce through the rack twice.
+   const wall=body(i,0,new C.Box(new C.Vec3(2.38,1.9,.13)))
+   wall.position.set(x,1.44,-9.41);wall.aabbNeedsUpdate=true
    const lane={...model,p,frame:1,roll:1,fallen:0,
-     b:body(i,2.4,new C.Sphere(.42)),pins:model.pins.map(pin=>{
-       const b=body(i,.52,new C.Box(new C.Vec3(.15,.465,.15)))
-       b.addShape(new C.Sphere(.198),new C.Vec3(0,-.12,0));b.updateMassProperties()
+     b:body(i,24,new C.Sphere(ballRadius)),pins:model.pins.map(pin=>{
+       // A narrow foot gives the pin a tipping edge. Hits on the belly and
+       // head have leverage above its low centre of mass, including pin-to-pin.
+       const b=body(i,.52)
+       b.addShape(new C.Box(new C.Vec3(.105,.09,.105)),new C.Vec3(0,.09-pinHeight,0))
+       b.addShape(new C.Sphere(.244),new C.Vec3(0,.08,0))
+       b.addShape(new C.Sphere(.17),new C.Vec3(0,.75,0))
+       b.updateMassProperties()
+       b.addEventListener('collide',({body,contact})=>{
+         if(body.collisionFilterGroup!==b.collisionFilterGroup||lane.elapsed<lane.nextClack)return
+         const speed=Math.abs(contact.getImpactVelocityAlongNormal())
+         if(speed<1)return
+         lane.nextClack=lane.elapsed+.048
+         sound('crate',Math.min(.52,speed*.08),body===lane.b?1.12:1.55,p.pan)
+       })
        return {...pin,b}
      })}
    lanes.set(p,lane)
@@ -76,7 +95,7 @@ export function bowling({m,layout,world,roster,spawn,controls,finish,fx,actionKe
    for(const pin of lane.pins){
      if(!pin.g.visible)continue
      const up=pin.b.quaternion.vmult(new C.Vec3(0,1,0))
-     if(up.y>.72&&pin.b.position.y>.36&&Math.abs(pin.b.position.x-lane.x)<2.33&&pin.b.position.z> -9.18)continue
+     if(up.y>.72&&pin.b.position.y>pinHeight-.06&&Math.abs(pin.b.position.x-lane.x)<2.33&&pin.b.position.z> -9.18)continue
      pin.g.visible=false;world.removeBody(pin.b)
      count++
    }
@@ -111,8 +130,10 @@ export function bowling({m,layout,world,roster,spawn,controls,finish,fx,actionKe
        const cpuBowl=lane.elapsed>1.3&&Math.abs(aim+px-x-offset)<[.9,.45,.19][m.skill]
        if((p.cpu?cpuBowl:input.use)||lane.elapsed>=12){
          p.place(lane.b,px,.46,5.52);world.addBody(lane.b)
-         lane.b.velocity.set(Math.sin(angle)*14,0,-Math.cos(angle)*14)
-         lane.b.angularVelocity.set(-31,0,-Math.sin(angle)*31)
+         const {velocity:v,angularVelocity:w}=lane.b
+         v.set(Math.sin(angle)*launchSpeed,0,-Math.cos(angle)*launchSpeed)
+         w.set(v.z/ballRadius,0,-v.x/ballRadius)
+         lane.nextClack=0
          lane.rolling=true;lane.pointer.visible=false;lane.elapsed=0
          sound('swish',.4,.74,p.pan)
        }
@@ -133,11 +154,10 @@ export function bowling({m,layout,world,roster,spawn,controls,finish,fx,actionKe
      }
      if(!lane.rolling)continue
      const b=lane.b
-     if(b.world&&(Math.abs(b.position.x-lane.x)>2.35||b.position.z< -9.49)){
+     if(b.world&&(Math.abs(b.position.x-lane.x)>2.35||b.position.z< -8.78)){
        world.removeBody(b);lane.ball.visible=false
      }
      lane.ball.position.copy(b.position);lane.ball.quaternion.copy(b.quaternion)
-     if(lane.elapsed<.83&&lane.elapsed+dt>=.83&&Math.abs(b.position.x-lane.x)<2.26)sound('crate',.42,1.27,p.pan)
      if(lane.elapsed>2.42)settle(lane)
    }
    if([...lanes.values()].every(l=>l.frame>3)){
@@ -149,7 +169,7 @@ export function bowling({m,layout,world,roster,spawn,controls,finish,fx,actionKe
    for(const b of bodies)if(b.world)world.removeBody(b)
    for(const lane of layout.lanes){
      lane.ball.position.set(lane.x,.5,5.99);lane.ball.visible=true;lane.pointer.visible=true
-     for(const pin of lane.pins){pin.g.position.set(pin.x,.5,pin.z);pin.g.rotation.set(0,0,0);pin.g.visible=true}
+     for(const pin of lane.pins){pin.g.position.set(pin.x,pinHeight,pin.z);pin.g.rotation.set(0,0,0);pin.g.visible=true}
    }
  }
  function view(p,camera,yaw,pitch,zoom){

@@ -63,3 +63,13 @@ Land searches for a supported footprint ahead and rechecks during descent. It fl
 Four City Line trains move by distance along the same chords used to build the rails. Each call lasts four seconds. A cubic easing curve gives sixteen seconds of travel with zero speed at either end. Orient the cab and coach independently through curves. Passengers use the ride collision filters. Restore those masks on exit, jump, destruction and mode change.
 
 The first-person eye ray uses the camera yaw and pitch in each viewport. On foot the avatar faces the view and can strafe. A gun converges on the first object or rival under the crosshair. Trace the arm, barrel and projectile segments in order. Retain the third-person aim assist and the independent carry controls. The right stick looks around and its click changes view.
+
+## Dash, giant arms and local games
+
+Dash runs at the normal 90 Hz physics rate. A fresh press on foot locks the input direction in world space, using the facing direction if the stick is neutral. The initial horizontal speed is 21 units per second and decays toward 11 over 0.16 seconds. Vertical motion and deck motion continue. A frontal contact ends the burst. Cooldown is 1.1 seconds from the press. Dash grants no invulnerability. A held button cannot retrigger it. Riding, swimming, carrying, climbing, knockdown and games that position their players directly take priority.
+
+Giant vs three uses the regular arm solve. Reset the player's display transform before each physics pose and render pose. The shoulder position comes from the chest matrix, so a scale left on the scene would displace both shoulders before the next enlargement. Scale the posed character 1.73 times around the feet once per rendered frame.
+
+Bubble Lanes launches the radius 0.42 ball at 14 units per second with mass 24, up from 2.4. Match spin to horizontal velocity divided by radius. The small foot, round belly and head give each 0.52-mass pin a stable base and two off-center contacts. Pin collisions can topple neighbors. The padded rear wall catches pins and the ball exits just before the wall. The rack stays visible until scoring 2.42 seconds after release.
+
+For Tug of war, count fresh presses and signed angular travel around each stick. Ignore small deflections and jumps across the center. Track the largest completed arc so backtracking cannot build up turns. Use the smaller of the two totals for the twin challenge. Aim and press requires at least 77% deflection and a direction within about 14° of the target when the named button is pressed. Normalize each team's total by its seat count and settle the lead at the same deadline for everyone.

@@ -235,6 +235,8 @@ Choose **Pause → Rebuild area · Keep score** to restore the scenery, restock 
 
 Tap **left Shift** to switch between walking and running. Tap again to walk. The arrow player uses **right Shift**. Each player's choice lasts across rounds. Leaving a seat clears it.
 
+Tap **1**, **backslash** on the arrow keyboard, **Y** on a gamepad or **Dash** on touch for a short burst on foot. Move to choose a direction, or stand still to dash where you face. Start on the ground with your hands free of passengers and cargo. You can still be hit and walls stop you. Dash recharges in 1.1 seconds and leaves your run toggle alone.
+
 Sprint toward a cloud and jump from the edge. Aim for its white center. Try the clouds off Practice Pier or either side of the harbor before attempting a mid-fight escape.
 
 Press Jump again in the air (Space, Enter, gamepad A or touch Jump) to tuck and somersault. Steer on the second press for a burst in that direction. Time it near the apex for extra height. Land to recharge.
@@ -265,6 +267,7 @@ Face someone nearby. A punch staggers, a third linked punch launches, a kick kno
 | Action | Main keyboard | Arrow player | Standard pad |
 |---|---|---|---|
 | Move / toggle run | WASD / left Shift | Arrows / right Shift | Left stick / L3 |
+| Dash | 1 | Backslash | Y |
 | Rotate camera | Mouse drag | Comma / period, semicolon / quote for pitch | Right stick |
 | Switch first person / chase view | B | / | Click right stick |
 | Aim in first person | Hold right click or Q | Hold J | Hold LT |
@@ -330,7 +333,7 @@ Select **Battle Mode → Local games** to pick a game, CPU skill and time. One t
 |---|---|
 | Football | Dribble by running into the ball. Shoot near it to kick toward the opposite goal. First to three. |
 | Basketball | Run into the ball. Hold **Shoot** and release by feel. Hold longer from farther out. Early throws fall short and late throws go long. Timing feedback appears after release. Shoot close for a wider window and two points, or beyond the arc for three. Hit to steal or chase a rebound. First to six. |
-| Bowling | Play three frames in parallel lanes. Move sideways and time the rolling arrow. Strikes add five points and spares add two. |
+| Bowling | Play three frames in parallel lanes. Move sideways and time the arrow. Aim just off the head pin to send pins into their neighbors. Strikes add five points and spares add two. |
 | Kart racing | Steer through the gates for three laps. Karts accelerate automatically. Jump brakes, Boost spends a charge and lightning bolts refill it. |
 | Capture the flag | Touch the enemy flag, then return to your ring. Knock the other flag loose with a hit. First to three captures. |
 | Hide & seek | Hiders get eight seconds to scatter. The seeker tags by touch before time expires. |
@@ -340,10 +343,31 @@ Select **Battle Mode → Local games** to pick a game, CPU skill and time. One t
 | Demolition derby | Ram the sides of other cars and avoid orbiting bumpers. Keep the most armor. |
 | King of the hill | Stand alone in the gold ring for 15 seconds total. The ring moves every nine seconds. |
 | Floor is lava | Run to blue stones or jump clear during eruptions. Each player gets three lives. |
-| Tug of war | Tap when the ring turns green. Pull the other team off the pier twice. |
+| Tug of war | Pull the other team off the pier twice. Choose Mixed challenges or practice one of the six games below. |
 | Dodgeball | Pick up a ball, throw or time a catch with empty hands. First team to five wins. |
 | Giant vs three | Choose the giant. Stomp or jump the shockwave. Hunters must beat the giant before time expires. |
 | Zombie survival | Survive until dawn together. Use Flash to repel zombies and the green cross to heal or revive. |
+
+#### Tug of war
+
+**Mixed challenges** opens with two timed pulls, then shuffles the other five challenges. Each player gets prompts for their own controls. You can select one challenge for the whole match under **Battle Mode → Local games → Tug of war → Challenge**.
+
+| Challenge | How to pull |
+|---|---|
+| Pull on green | Tap Pull once when the ring turns green. The beats speed up. |
+| Button mash | Tap Pull as fast as possible. Release between taps. |
+| Button sequence | Follow the gold key from left to right. A mistake restarts that group of four. |
+| Spin one stick | Turn the left stick in full circles in either direction. |
+| Spin both sticks | Circle both sticks. The slower stick determines your score. |
+| Aim and press | Move the white dot to the gold target. When it turns green, press the indicated button. |
+
+| Control | Main keyboard | Arrow player | Standard pad | Touch |
+|---|---|---|---|---|
+| Pull / Jump / Push | T / Space / V | K / Enter / Y | X / A / B | Tap the named button |
+| Left stick, clockwise | W D S A | ↑ → ↓ ← | Left stick | Left circle |
+| Right stick, clockwise | Z X C V | U O P Y | Right stick | Right circle |
+
+On a keyboard, cycle through the four keys for each stick. Reverse the order to turn the other way. For Aim and press, hold two adjacent directions for a diagonal.
 
 ### Arena battles
 
@@ -436,7 +460,7 @@ Open **My Bay**. Furnish Reef Flat or Dusk Loft above the North Quay arcade. In 
 
 ### Local games and cups
 
-From **Battle Mode → Local games**, choose any of 26 games. The action button is T, K or controller X. Hop crates in Shopping carts. Ram broadside in Demolition derby. Use Jump to brake in either game. Hold the golden hill alone for 15 seconds or survive the lava on blue stones. In Tug of war pull on green. In Dodgeball use the same action to throw and catch. In Giant vs three, stomp as the giant or jump the shockwave as a hunter. In Zombie survival, flash to repel zombies and use first aid to recover or revive a teammate.
+From **Battle Mode → Local games**, choose any of 26 games. The action button is T, K or controller X. Hop crates in Shopping carts. Ram broadside in Demolition derby. Use Jump to brake in either game. Hold the golden hill alone for 15 seconds or survive the lava on blue stones. In Tug of war follow each new challenge or select Pull on green for the original timing game. In Dodgeball use the same action to throw and catch. In Giant vs three, stomp as the giant or jump the shockwave as a hunter. In Zombie survival, flash to repel zombies and use first aid to recover or revive a teammate.
 
 ### Character, scenery and controller polish
 

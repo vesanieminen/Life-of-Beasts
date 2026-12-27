@@ -1,4 +1,5 @@
 import {timed} from './cup.js'
+import {tugChoices,tugTips} from './tug-challenges.js'
 import {games} from './courts.js'
 
 const $=id=>document.getElementById(id)
@@ -13,6 +14,7 @@ export function localPicker(preview,battle,hint){
  pane.id='sportOptions';pane.hidden=true
  pane.innerHTML=`
  <label>Local game<select id="sport"></select></label>
+ <label>Challenge<select id="tugChallenge"></select></label>
  <label>Format<select id="cupLength"><option value="0">Single game</option><option value="3">3-game shuffle</option><option value="5">5-game shuffle</option><option value="10">10-game shuffle</option><option value="26">All 26 games</option><option value="-3">3 of this game</option><option value="-5">5 of this game</option></select></label>
  <label>Scoring<select id="cupScore"><option value="points">3 win · 1 draw</option><option value="wins">Wins only</option><option value="double">6 for final win</option></select></label>
  <label>CPU rivals<select id="sportCPU"><option value="0">Auto</option><option value="1">Add 1 CPU</option>
@@ -24,6 +26,7 @@ export function localPicker(preview,battle,hint){
  <label>Seeker<select id="seeker"><option value="0">First player</option><option value="1">Last rival</option><option value="2">Random</option></select></label>
  <p id="sportNote"></p>`
  $('ruleTip').before(pane)
+ for(const [id,title] of Object.entries(tugChoices))$('tugChallenge').add(new Option(title,id))
  for(const [id,g] of Object.entries(games))$('sport').add(new Option(g.name,id))
  const style=document.createElement('style')
  style.textContent=`
@@ -49,13 +52,15 @@ export function localPicker(preview,battle,hint){
    if(pane.hidden)return battle()
    const id=$('sport').value,g=games[id]
    const rounds=+$('cupLength').value
+   $('tugChallenge').parentNode.hidden=id!=='tug'
    $('cupScore').parentNode.hidden=!rounds
    $('begin').textContent=rounds?'Start cup':'Start game'
    $('arenaName').textContent=g.venue
    $('arenaNo').textContent='Local · 1–4'
    $('arenaDrop').hidden=true
    $('arenaTip').textContent=g.blurb
-   $('ruleTip').textContent=g.tip+(g.action?hint(' '+g.action+' with T / K or pad X.'):'')
+   const tip=id==='tug'?tugTips[$('tugChallenge').value]||g.tip:g.tip
+   $('ruleTip').textContent=tip+(g.action&&id!=='tug'?hint(' '+g.action+' with T / K or pad X.'):'')
    $('sportNote').textContent=g.team?'CPUs balance teams. Seats alternate red and blue.':
      id==='giant'?'CPUs fill the other seats for a 1 vs 3 showdown.':
      id==='survival'||id==='zombies'?'All local players fight together, including late arrivals.':'Auto adds a CPU when you play alone.'
@@ -78,7 +83,7 @@ export function localPicker(preview,battle,hint){
    if(!on)$('rules').onchange()
    update();(on?$('sport'):$('level')).focus()
  }
- $('sport').onchange=$('cupLength').onchange=update
+ $('sport').onchange=$('tugChallenge').onchange=$('cupLength').onchange=update
  return ()=>{
    $('matchExtras').hidden=!pane.hidden
    update()
@@ -87,7 +92,7 @@ export function localPicker(preview,battle,hint){
 export function localChoice(){
  if($('sportOptions').hidden)return null
  const mode=$('sport').value
- return {mode,cpu:+$('sportCPU').value,skill:+$('sportSkill').value,seeker:+$('seeker').value,
+ return {mode,tugChallenge:mode==='tug'?$('tugChallenge').value:'mixed',cpu:+$('sportCPU').value,skill:+$('sportSkill').value,seeker:+$('seeker').value,
    limit:timed(mode)?+$('sportTime').value:0,seconds:+$('sportTime').value,
    rounds:+$('cupLength').value,scoring:$('cupScore').value,speed:+$('sportSpeed').value,pace:$('sportPace').parentNode.hidden?1:+$('sportPace').value,
    gear:'off',decks:1,gravity:16,teams:0,danger:'off'}

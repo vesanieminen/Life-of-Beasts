@@ -141,6 +141,7 @@ export function createGait({scene,hero,spine,chest,neck,head,limbs,group,egg}){
    const brace=Math.sin(Math.PI*recovery)
    const kneel=brace*(1-recovery)
    spine.rotation.x+=.59*kneel
+   if(player.dashTime)spine.rotation.x+=.36*Math.min(1,player.dashTime*19)
    spine.rotation.z+=kneel*.25
    spine.rotation.x+=brace*(prone?-.36:.52)
    neck.rotation.x+=brace*(prone?.28:-.24)

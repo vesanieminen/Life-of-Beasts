@@ -3,7 +3,7 @@
 const rows=[
  ['Forward','KeyW','ArrowUp'],['Left','KeyA','ArrowLeft'],
  ['Back','KeyS','ArrowDown'],['Right','KeyD','ArrowRight'],
- ['Toggle run','ShiftLeft','ShiftRight'],['Jump / brake','Space','Enter'],
+ ['Toggle run','ShiftLeft','ShiftRight'],['Dash','Digit1','Backslash'],['Jump / brake','Space','Enter'],
  ['Left grip','KeyQ','KeyJ'],['Right grip','KeyE','KeyL'],
  ['Throw / fire','KeyT','KeyK'],['Interact','KeyF','KeyN'],
  ['Tumble','KeyG','KeyM'],['Punch left','KeyZ','KeyU'],
@@ -70,10 +70,11 @@ export function makeKeyboard(){
      'right Shift':label('ShiftRight'),Shift:label('ShiftLeft'),'A/D':group('AD','/'),
      WASD:group('WASD'),arrows:directions[1].map(label).join(' '),'Z / X':group('ZX',' / '),
      'comma / period':label('Comma')+' / '+label('Period'),
+     '1 key':label('Digit1')+' key','backslash key':label('Backslash')+' key','gamepad Y':'gamepad Y','gamepad X':'gamepad X',
      'B key':label('KeyB')+' key','slash key':label('Slash')+' key',
      'semicolon / quote':label('Semicolon')+' / '+label('Quote')
    }
-   for(const [node,text] of guide)node.data=text.replace(/\b(?:right Shift|Shift|A\/D|WASD|arrows|Z \/ X|comma \/ period|B key|slash key|semicolon \/ quote|Space|Enter|[FNGQEZCVTKJLMPYOU])\b/g,
+   for(const [node,text] of guide)node.data=text.replace(/\b(?:right Shift|Shift|A\/D|WASD|arrows|Z \/ X|comma \/ period|1 key|backslash key|gamepad [XY]|B key|slash key|semicolon \/ quote|Space|Enter|[FNGQEZCVTKJLMPYOU])\b/g,
      t=>phrases[t]||token(t))
  }
  const style=document.createElement('style');style.textContent=styles;document.head.append(style)
@@ -86,7 +87,7 @@ export function makeKeyboard(){
  const article=panel.closest('article')
  panel.innerHTML='<div id="keyNote" role="status"></div><div id="keyLists"></div><div id="keyDefaults"><button>Reset P1</button><button>Reset P2</button><button>Reset both</button></div>'
  const note=$('keyNote')
- for(const [title,actions] of [['Move & carry',rows.slice(0,8)],['Actions',rows.slice(8)]]){
+ for(const [title,actions] of [['Move & carry',rows.slice(0,9)],['Actions',rows.slice(9)]]){
    const grid=document.createElement('div')
    grid.innerHTML='<strong>'+title+'</strong><span>P1</span><span>P2</span>'
    for(const [action,a,b] of actions){

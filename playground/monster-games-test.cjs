@@ -9,6 +9,29 @@ require('./browser-scenarios.cjs')(`
  }
  const a=players[0],wins=p=>p.profile.stats.win
  window.gameScenarios={
+   shoulders(){
+     const g=begin('giant')
+     a.spawn({x:4,z:5,h:0});stepN(8)
+     const chest=a.scene.getObjectByName('bodyChest').parent
+     for(let i=0;i<32;i++){
+       a.core.quaternion.setFromAxisAngle({x:0,y:1,z:0},i*.19)
+       if(i===3)a.action('KeyZ')
+       tick()
+       // Repeated renders between physics ticks must also keep both arms anchored.
+       for(let j=0;j<2;j++){
+         a.pose();g.pose();a.scene.updateMatrixWorld(true)
+         for(const l of a.limbs.filter(l=>l.arm)){
+           const shoulder=new T.Vector3(l.side*.342,.19,0).applyMatrix4(chest.matrixWorld)
+           const root=new T.Vector3(0,.068-l.upper.scale.y,0).applyQuaternion(l.upper.quaternion).add(l.upper.position).applyMatrix4(a.scene.matrixWorld)
+           check(root.distanceTo(shoulder)<.001,'detached shoulder at frame '+i+'/'+j)
+           const hand=l.hand.getWorldPosition(new T.Vector3())
+           const wrist=new T.Vector3(0,l.lower.scale.y-.068,0).applyQuaternion(l.lower.quaternion).add(l.lower.position).applyMatrix4(a.scene.matrixWorld)
+           check(hand.distanceTo(shoulder)<2.4&&hand.distanceTo(wrist)<.001,'detached hand')
+         }
+       }
+     }
+     freePlay()
+   },
    coliseum(){
      const normal=a.core.shapes[2].radius
      let g=begin('giant')

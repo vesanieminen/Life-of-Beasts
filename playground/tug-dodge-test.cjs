@@ -5,6 +5,7 @@ require('./browser-scenarios.cjs')(`
  const run=n=>{while(n-->0&&!match.winner)tick()}
  function setup(id,cpu=0){
    keys.clear()
+   $('tugChallenge').value='timing'
    $('sport').value=id;$('sportCPU').value=cpu
    $('sport').onchange()
    if(!match)$('begin').click()

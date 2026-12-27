@@ -35,11 +35,24 @@ body{overscroll-behavior:none;touch-action:none}
 body[data-mode=touch] #touch{display:block}
 body[data-mode=touch] .touchguide{display:block;font-size:14px}
 body[data-mode=touch] .desktop,body[data-mode=touch] article p{display:none}
-#stick,#actions{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));touch-action:none}
-#stick{left:max(20px,env(safe-area-inset-left));width:clamp(110px,29vw,140px);aspect-ratio:1;border:3px solid #fff9;border-radius:50%;background:#16365142;display:grid;place-items:center}
-#run{position:absolute;bottom:calc(100% + 10px);height:39px;border:2px solid white;padding:0 16px;font-size:14px}
+#stick,#rightStick,#actions{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));touch-action:none}
+#stick{left:max(20px,env(safe-area-inset-left))}
+#rightStick{right:max(20px,env(safe-area-inset-right));display:none}
+#stick,#rightStick{width:clamp(110px,29vw,140px);aspect-ratio:1;border:3px solid #fff9;border-radius:50%;background:#16365142;place-items:center}
+#stick,body[data-tug=twin] #rightStick{display:grid}
+body[data-tug] #run,body[data-tug] #dashButton,body[data-tug=twin] #actions,body[data-tug=spin] #actions{display:none}
+body[data-tug] #actions button:not([data-action=Space],[data-action=KeyV],[data-action=KeyT]){display:none}
+body[data-tug] #actions{grid-template-columns:repeat(2,1fr)}
+body[data-tug] #actions [data-action=KeyT]{background:#4de2c2}
+body[data-tug] #actions [data-action=Space]{grid-column:2}
+body:is([data-tug=mash],[data-tug=timing]) #actions button:not([data-action=KeyT]),body:is([data-tug=mash],[data-tug=timing],[data-tug=order]) #stick{display:none}
+body:is([data-tug=mash],[data-tug=timing]) #actions [data-action=KeyT]{width:80px;height:80px;font-size:17px}
+#run,#dashButton{position:absolute;bottom:calc(100% + 10px);height:40px;border:2px solid white;padding:0 10px;font-size:14px;white-space:nowrap}
+#run{right:52%}
+#dashButton{left:52%;background:#ffd655}
+#dashButton:disabled{background:#dde7f1;color:#456280}
 #run[aria-pressed=true]{background:#13a49f;color:white}
-#stick div{width:44%;aspect-ratio:1;border-radius:50%;background:#fffdf6de;box-shadow:0 3px 6px #16365144}
+#stick div,#rightStick div{width:44%;aspect-ratio:1;border-radius:50%;background:#fffdf6de;box-shadow:0 3px 6px #16365144}
 #actions{right:max(15px,env(safe-area-inset-right));display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 #actions button{height:clamp(45px,12vw,57px);width:clamp(45px,12vw,57px);font-size:13px;border:2px solid white;touch-action:none}
 #actions button[aria-pressed=true]{background:#13a49f;color:white}
@@ -51,9 +64,9 @@ header{top:10px;left:9px;scale:.72;transform-origin:top left}nav{top:12px;right:
 body[data-mode=touch] footer{top:64px;left:10px;scale:.73}
 article{padding:16px}
 }
-@media(max-height:520px){body[data-mode=touch] #hint{bottom:15px;max-width:38vw;white-space:normal;text-align:center}#actions button{height:45px;width:45px}#stick{width:106px}}
+@media(max-height:520px){body[data-mode=touch] #hint{bottom:15px;max-width:38vw;white-space:normal;text-align:center}#actions button{height:45px;width:45px}#stick,#rightStick{width:106px}}
 </style>
-<div id="touch"><div id="stick" aria-label="Move"><div></div><button id="run" aria-pressed="false">Run</button></div><div id="actions">
+<div id="touch"><div id="stick" aria-label="Move"><div></div><button id="run" aria-pressed="false">Run</button><button id="dashButton" data-action="Dash">Dash</button></div><div id="rightStick" aria-label="Rotate right stick"><div></div></div><div id="actions">
 <button data-action="KeyZ" data-spin="Spin L">Jab</button><button data-action="KeyC">Kick</button><button data-action="KeyV">Push</button>
 <button data-action="KeyG">Fall</button><button data-action="KeyX" data-spin="Spin R">Cross</button><button data-action="KeyT">Throw</button>
 <button data-action="PowerDown" hidden>−</button><button data-action="PowerUp" hidden>+</button><button data-action="Drift" hidden>Drift</button><button data-action="KeyQ">L grip</button><button data-action="KeyE">R grip</button><button data-action="Space">Jump</button>
@@ -88,7 +101,7 @@ article{padding:16px}
 .competition #bar{gap:5px;max-width:96vw;white-space:normal;text-align:center}
 @media(max-width:720px){.competition #bar{font-size:12px;padding:7px;gap:2px}.competition #bar i{padding:3px}.competition #result{font-size:16px}}
 body.competition[data-mode=touch] footer{top:auto;bottom:5px;left:50%;transform:translateX(-50%);transform-origin:center;scale:1}
-body.competition[data-mode=touch] #actions,body.competition[data-mode=touch] #stick{bottom:44px}
+body.competition[data-mode=touch] #actions,body.competition[data-mode=touch] #stick,body.competition[data-mode=touch] #rightStick{bottom:44px}
 #match{background:#ffcf47;border-radius:26px;padding:0 16px}
 #setup{border:0;border-radius:24px;padding:24px;background:#fffdf6;color:#163651;font:inherit;width:min(420px,94vw);max-height:92dvh}
 #setup::backdrop{background:#13274080;backdrop-filter:blur(4px)}
@@ -1103,8 +1116,9 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
   <br><br>Use one nut to repair a damaged section instead. Face the gap and check the spanner. Mint means ready, amber means you need scrap, a support or a clear space. Press F, N, D-pad down or tap Fix.
   <br><br>Broken balls, crates and parcels return in six seconds. Choose Rebuild area while paused to restore the harbor or pier and return everyone to the start with your score. R starts fresh.
   <h3>Controls</h3>
-  <div class="touchguide">Drag the stick to move. Tap Run to toggle sprint. Swipe to look around, even while lifting. Hold Spin L or Spin R to wind up a throw. Tap a grip to toggle it. Use both to lift, then tap Throw. Hold Fall to tumble. Tap Jump again in the air to flip.</div>
+  <div class="touchguide">Drag the stick to move. Tap Run to toggle sprint. Tap Dash for a quick burst. Swipe to look around, even while lifting. Hold Spin L or Spin R to wind up a throw. Tap a grip to toggle it. Use both to lift, then tap Throw. Hold Fall to tumble. Tap Jump again in the air to flip.</div>
   <p>Move / toggle run<span>WASD / Shift · LS / L3</span></p><p>Orbit / zoom<span>Drag / wheel · RS</span></p>
+  <p>Dash<span>1 key · gamepad Y</span></p>
   <p>Jump / flip / climb<span>Space · A</span></p><p>Left / right grip<span>Q / E · LT / RT</span></p>
   <p>Lift / throw<span>Both grips / T · X</span></p><p>Tumble<span>G · D-pad down</span></p>
   <p>Punch<span>Z / X · Mouse · LB / RB</span></p><p>Kick / shove<span>C / V · X / B</span></p><p>Pause / help / reset<span>Esc / H / R</span></p>
@@ -1112,13 +1126,13 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
   <p>First person<span>B key / slash key · Click RS</span></p>
   Tap the crosshair button or toggle your own view. In first person, look with the mouse, a swipe or the right stick. P2 turns with comma / period and looks up or down with semicolon / quote. Click the scene to capture the mouse where supported. Esc releases it.
   <br><br>With a gun, hold right click, Q, J or LT to aim. Fire with left click, T, K, X or RT. On touch, tap Aim, drag to line up, then tap Use. The crosshair flashes gold on a hit.<br><br>
-  Tap Tumble while walking to roll, or while running to slide. Sprint and jump toward low cover to vault. Move into a wall with both grips to climb. Stop to cling, move sideways to shimmy, back up to descend or Jump to kick away. Hold a grip against a passing vehicle or under a ledge to hang on. Release the grip or jump to let go.
+  Dash on foot in the direction you move, or straight ahead when standing still. It takes just over a second to recharge. Let go of people and cargo first.<br><br>Tap Tumble while walking to roll, or while running to slide. Sprint and jump toward low cover to vault. Move into a wall with both grips to climb. Stop to cling, move sideways to shimmy, back up to descend or Jump to kick away. Hold a grip against a passing vehicle or under a ledge to hang on. Release the grip or jump to let go.
   <br><br>Shove while lifting a friend to launch them upward. Hold Tumble while still, then move to crawl. When there’s no room to stand, move to crawl out. A brief guard after standing blocks melee hits and grabs. Attacking or gripping ends the guard.
   <br><br>Open Settings to change the keyboard controls, harbor light or weather.
   <br><br>Brake before turns. Grass and high snow have less grip than pavement. To drift in Open World or kart races, steer at speed and hold either grip (Q or E, J or L, LT or RT) or the touch Drift button. Release and steer gently into the slide to straighten out.
   <br><br>While driving, ease off or brake before reversing. The camera looks ahead at speed. Use the right stick or drag to look around. The camera waits briefly before following your steering again.
   <h3>Play together</h3>
-  Press Start on each gamepad to join. Hold View to leave. Press 2 for a second keyboard player. Use arrows, comma / period to turn the camera, right Shift to toggle running, Enter to jump, J / L to grip, K to throw, M to fall, U / O to punch and P / Y to kick or shove.
+  Press Start on each gamepad to join. Hold View to leave. Press 2 for a second keyboard player. Use arrows, comma / period to turn the camera, right Shift to toggle running, backslash key to dash, Enter to jump, J / L to grip, K to throw, M to fall, U / O to punch and P / Y to kick or shove.
   <h3>Wrestling</h3>
   Run toward a rival and Shove to tackle. On a downed rival, use the left grip for a hand or head and the right grip for a foot. Shove while holding one grip to hip toss. Hold both to lift, then tap Fall to slam or Shove to launch.
   <h3>Controller menus</h3>
@@ -1133,7 +1147,9 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
   Open Battle Mode → Local games. Use T, K, gamepad X or the action button to shoot in football, bowl or boost a kart. In basketball, hold the same button and release to shoot. Hold longer from farther out. Check your timing after the shot. Steer the kart through the gates and Jump to brake. In bowling, line up the arrow before rolling.
   <br><br>In Capture the flag, bring the other flag to your ring. In Hide &amp; seek, tag by touch. Team up against three waves in Co-op survival or break targets for points in Demolition.
   <br><br>Race downhill in Shopping carts. Hop over crates. In Demolition derby, ram the sides of cars. Use Jump to brake in either game. In King of the hill, hold the moving crown alone for 15 seconds. In Floor is lava, reach blue stones before the wave.
-  <br><br>In Tug of war, pull once per green beat. In Dodgeball, run over a ball to pick it up. Throw with the action button or catch just before impact with empty hands.
+  <br><br>In Tug of war, choose Mixed challenges or pick one game. Pull on green once per beat, tap Pull as fast as possible or follow the highlighted sequence. For Aim and press, point at the gold dot and press the indicated button. Pull, Jump and Push use T, Space and V or K, Enter and Y. Use gamepad X, A and B respectively.
+  <br><br>Circle the left stick for Spin one stick. In Spin both sticks, turn both at once. On a keyboard, cycle movement keys in a circle. Cycle Z, X, C, V or U, O, P, Y for your second stick. On touch, use the two circles. Only the slower stick counts.
+  <br><br>In Dodgeball, run over a ball to pick it up. Throw with the action button or catch just before impact with empty hands.
   <br><br>In Giant vs three, stomp as the giant or jump the shockwave as a hunter. In Zombie survival, flash to repel the horde. Get first aid to recover or revive a teammate. Stay alive until sunrise.
   <h3>Toy weapons &amp; Battle Mode</h3>
   Walk over a colored pad to equip a toy. Face your rival and tap Use once per shot. The pop pistol and sky rocket are single-shot. Try a bubble blower, boxing glove or mallet for more uses. Throw takes priority when carrying. Pads refill after nine seconds. Colored diamonds mark them on XL minimaps.

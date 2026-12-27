@@ -1,12 +1,14 @@
 import {Vector3,Quaternion} from 'three'
+import {tugChoices,challengeDeck,startChallenge,attempt} from './tug-challenges.js'
+import {tugDisplay} from './tug-display.js'
 import {sound} from './audio.js'
 import {side,end,color,ink,ivory,gold} from './courts.js'
 import {distance,nearest,seek} from './team-games.js'
 
 export const teamExtras={
  tug:{name:'Tug of war',venue:'Breakwater Gap',team:true,action:'Pull',
-   blurb:'Drag your rivals off the pier twice. Match your teammate’s timing to pull together.',
-   tip:'Tap once per beat as the ring turns green. A perfect pull beats a rushed one.'},
+   blurb:'Drag your rivals off the pier twice. Each teammate contributes to the pull.',
+   tip:'Start with two green beats, then play all five other challenges in random order. Follow your own prompts.'},
  dodgeball:{name:'Dodgeball',venue:'Neon Gym',team:true,action:'Throw / catch',
    blurb:'Stay on your half. Pick up a ball and throw at the nearest opponent. First to 5 hits or catches.',
    tip:'Jump to dodge. Empty hands? Tap just before impact to catch and steal the point.'}
@@ -99,20 +101,31 @@ export function playTeams(args){
  }
 }
 
-function tug({m,layout,roster,spawn,controls,actionKey,score,fx}){
+function tug({m,layout,roster,spawn,controls,actionKey,score,fx,keyboard}){
  const {rope,pulse,cue}=layout,pulls=new Map()
- const state={beat:1.35,period:1.35,shift:0}
+ const next=challengeDeck(m.tugChallenge)
+ const state={shift:0}
+ const display=tugDisplay(m,state,pulls,controls,keyboard,actionKey)
  let target=0,restart=0,loser=0,count=0
  roster.forEach((p,i)=>{
    const z=side(p.team)*(i<2?3.6:5.25)
    spawn(p,0,z);pulls.set(p,{z})
  })
  function beat(){
-   count++
-   state.period=Math.max(.65,1.04-count*.035)
+   state.period=count?Math.max(.65,1.04-count*.035):1.35
    state.beat=m.time+state.period
    for(const u of pulls.values())u.force=undefined
  }
+ function begin(){
+   count=0
+   state.kind=next()
+   document.body.dataset.tug=state.kind
+   pulse.visible=cue.visible=state.kind==='timing'
+   for(const p of roster)p.hint=''
+   if(state.kind==='timing')beat()
+   else startChallenge(state,pulls,m)
+ }
+ begin()
  function pose(p,u){
    const s=side(p.team),heave=Math.max(0,1-(m.time-(u.last??-1))*3.1)
    const drop=loser===p.team&&Math.abs(u.z)<4?Math.min(1,(m.time-restart+1.35)*1.8):0
@@ -125,19 +138,13 @@ function tug({m,layout,roster,spawn,controls,actionKey,score,fx}){
      l.b.quaternion.set(0,0,0,1)
    }
  }
- function update(dt){
-   const t=m.time
-   if(restart&&t>=restart){
-     loser=restart=target=state.shift=count=0
-     beat()
-   }
+ function timedPull(t){
    const delta=state.beat-t,open=Math.abs(delta)<=.17
-   pulse.visible=!restart
    pulse.scale.setScalar(.71+Math.max(0,delta-.16)*1.2)
    pulse.material.color.setHex(open?green:ivory)
-   cue.material.color.setHex(open&&!restart?green:gold)
+   cue.material.color.setHex(open?green:gold)
    for(const [p,u] of pulls){
-     if(!restart&&u.force===undefined&&delta<state.period*.65&&delta>=-.18){
+     if(u.force===undefined&&delta<state.period*.65&&delta>=-.18){
        if(p.cpu&&delta<=.03)u.force=[.3,.58,.82][m.skill]+Math.random()*.16
        else if(!p.cpu&&controls.get(p).use)u.force=open?1-.34*Math.abs(delta)/.17:.16
        if(u.force!==undefined){
@@ -146,23 +153,53 @@ function tug({m,layout,roster,spawn,controls,actionKey,score,fx}){
          if(u.force>.85)fx.burst(p.pos,'wind',.51)
        }
      }
-     p.hint=restart?loser===p.team?'Splash!':'Round won!':u.force!==undefined?
-       u.force>.85?'Perfect!':u.force>.4?'Good pull':'Too early!':open?actionKey(p)+' · PULL NOW!':'Pull on green'
+     p.hint=u.force!==undefined?
+       u.force>.85?'Perfect!':u.force>.4?'Good pull':'Too early!':actionKey(p)+(open?' · PULL NOW!':' · Pull on green')
    }
-   if(!restart&&delta<-.18){
-     const forces=[0,0,0]
-     for(const [p,u] of pulls)forces[p.team]+=u.force||0
-     const power=(forces[1]-forces[2])*2/roster.length
-     target+=power*1.19
-     sound('thump',.31,.84+Math.abs(power)*.53)
-     if(Math.abs(target)>=2.4){
-       const winner=target>0?1:2
-       loser=3-winner;target=side(winner)*2.87;restart=t+1.35
-       score(winner,rope.position,'Heave')
-       sound('splash',.38,1.16)
-     }else beat()
+   return delta<-.18
+ }
+ function challenge(t){
+   for(const [p,u] of pulls){
+     if(!attempt(state,u,controls.get(p),t,p.cpu))continue
+     u.last=t
+     if(!p.cpu)sound('whip',.13,1+Math.min(.6,u.force*.55),p.pan)
    }
-   state.shift+=(target-state.shift)*Math.min(1,dt*11)
+   return t>=state.ends
+ }
+ function update(dt){
+   const t=m.time
+   if(restart&&t>=restart){
+     loser=restart=target=state.shift=0
+     begin()
+   }
+   let live=target
+   if(!restart){
+     const timing=state.kind==='timing'
+     const done=timing?timedPull(t):challenge(t)
+     // Show a live lead while playing. Commit it only at the deadline
+     // so everyone gets the full window, including the last input tick.
+     if(!timing||done){
+       let lead=0
+       for(const [p,u] of pulls)lead+=side(p.team)*(u.force||0)
+       const power=lead*2/roster.length
+       live=Math.max(-2.87,Math.min(2.87,target+power*(timing?1.19:1.8)))
+       if(done){
+         target=live
+         sound('thump',.31,.84+Math.abs(power)*.53)
+         if(Math.abs(target)>=2.4){
+           const winner=target>0?1:2
+           loser=3-winner;target=live=side(winner)*2.87;restart=t+1.35
+           pulse.visible=cue.visible=false
+           score(winner,rope.position,'Heave')
+           sound('splash',.38,1.16)
+           for(const p of roster)p.hint=loser===p.team?'Splash!':'Round won!'
+         }else if(timing&&(count<1||m.tugChallenge==='timing')){
+           count++;beat()
+         }else begin()
+       }
+     }
+   }
+   state.shift+=(live-state.shift)*Math.min(1,dt*11)
    rope.position.z=state.shift
    for(const [p,u] of pulls)pose(p,u)
  }
@@ -172,12 +209,15 @@ function tug({m,layout,roster,spawn,controls,actionKey,score,fx}){
    camera.position.set(d*Math.sin(a),d*(.66+pitch),d*Math.cos(a));camera.lookAt(0,.7,0)
  }
  return {manual:true,state,pulls,update,view,
+   hud:(...args)=>display.draw(!restart&&!m.winner,...args),
    close(){
-     rope.position.z=0;pulse.visible=true;pulse.scale.setScalar(1)
+     display.close()
+     delete document.body.dataset.tug
+     rope.position.z=0;pulse.visible=cue.visible=true;pulse.scale.setScalar(1)
      cue.material.color.setHex(gold)
      for(const p of roster)for(const l of p.limbs)l.reach=false
    },
-   status:()=>Math.abs(state.beat-m.time)<=.17?'PULL! · Tap once':'Tug of war · Pull on green'}
+   status:()=>state.kind!=='timing'?tugChoices[state.kind]:Math.abs(state.beat-m.time)<=.17?'PULL! · Tap once':'Tug of war · Pull on green'}
 }
 
 function dodgeball({m,layout,roster,spawn,controls,team,score,fx,actionKey}){

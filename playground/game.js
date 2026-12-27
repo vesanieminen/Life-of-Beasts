@@ -210,7 +210,7 @@ let paused=false,score=0,notice='',timer=0
 const players=[],pool=[]
 const profiles=loadPlayers(),costumes=makeCostumes({group,egg,cyl,box,profiles})
 const neutral={x:0,z:0,held:new Set(),mode:'pad'}
-const arrows={KeyW:'ArrowUp',KeyA:'ArrowLeft',KeyS:'ArrowDown',KeyD:'ArrowRight',KeyQ:'KeyJ',KeyE:'KeyL',KeyG:'KeyM',KeyT:'KeyK',KeyZ:'KeyU',KeyX:'KeyO',ShiftLeft:'ShiftRight'}
+const arrows={KeyW:'ArrowUp',KeyA:'ArrowLeft',KeyS:'ArrowDown',KeyD:'ArrowRight',KeyQ:'KeyJ',KeyE:'KeyL',KeyG:'KeyM',KeyT:'KeyK',KeyZ:'KeyU',KeyX:'KeyO',KeyC:'KeyP',KeyV:'KeyY',ShiftLeft:'ShiftRight'}
 function createPlayer(slot,bot=false,collisionSlot=slot){
  const scene=group(stage)
  const bit=2<<collisionSlot
@@ -250,7 +250,7 @@ for(let side of [-1,1])for(let arm of [true,false]){
    world.removeBody(b)
  }
  const player={profile:profiles[slot],spawnX:[0,1.8,-1.8,3.6][slot],get color(){return skinColor(slot,this.profile)},pan:0,slot,pos:core.position,limbs,core,scene,gait:null,controller:null,arrows:false,
-   running:false,personalView:false,
+   running:false,personalView:false,dashCooldown:0,dashTime:0,
    get firstPerson(){return !bot&&(match?.views?.get(player)??player.personalView)},
    get aiming(){return player.firstPerson&&!!player.weapon&&(input.sights||pad[6]||down('KeyQ'))},
    toggleView(){
@@ -275,6 +275,7 @@ for(let side of [-1,1])for(let arm of [true,false]){
    setPad(buttons,sticks){
      if(!paused)for(const [i,name] of [[4,'left'],[5,'right'],[1,'shove']])
        if(buttons[i]&&!pad[i])player.request=name
+     if(!paused&&buttons[3]&&!pad[3])player.action('Dash')
      if(!paused&&buttons[11]&&!pad[11])player.toggleView()
      if(!paused&&player.firstPerson&&player.weapon&&buttons[7]&&!pad[7])player.action('KeyT')
      if(!paused){if(buttons[0]&&!pad[0])jump=true;if(buttons[2]&&!pad[2]){
@@ -284,9 +285,10 @@ for(let side of [-1,1])for(let arm of [true,false]){
      pad=buttons;axes=sticks
    },
    cancelUse(){toss=false;match?.local?.cancelShot?.(player)},
-   clear(){player.cancelUse();player.fire=jump=false;windUp(player,0,step,false);jumpBuffer=0;pad=[];axes=[]},
+   clear(){player.cancelUse();player.dashTime=0;dashQueued=player.fire=jump=false;windUp(player,0,step,false);jumpBuffer=0;pad=[];axes=[]},
    action(k){
-     if(bindings[k])player.request=bindings[k]
+     if(k==='Dash')dashQueued=true
+     else if(bindings[k])player.request=bindings[k]
      else if(k==='Space')jump=true
      else if(!player.haul&&player.weapon&&!player.captive&&!limbs.some(l=>l.item))player.fire=true
      else toss=true
@@ -369,7 +371,7 @@ function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelo
  unlink(player);player.blockGrip=false;player.guard=player.grabWait=player.protection=player.liftGrace=player.labelTime=0
  const {x,z}=start||(bay?.site||dock).safe(player.spawnX,bay?22:5,core)
  const height=start?(start.h??bay?.site.height(x,z)??0)+.21:0
- player.clear();player.hitMark=0;player.weapon=player.spent=null;player.cooldown=0;player.bumpWait=player.carWait=0;player.crushed=false;grounded=false;extraJump=false;flip=0;player.doubleLanding=false;jumpBuffer=carryView=splashTime=0;waterEntry=null
+ player.clear();player.dashCooldown=0;player.hitMark=0;player.weapon=player.spent=null;player.cooldown=0;player.bumpWait=player.carWait=0;player.crushed=false;grounded=false;extraJump=false;flip=0;player.doubleLanding=false;jumpBuffer=carryView=splashTime=0;waterEntry=null
  // Every player starts looking inward, including outer roofs and islands.
  yaw=start?.yaw??(start?Math.atan2(x,z):0);face=yaw+Math.PI
  for(const l of limbs){
@@ -433,14 +435,25 @@ function nearEdge(){
  }
 }
 let previousGrip=false,previousLift=false,previousFinisher=false,previousSwing=null,previousFlash=0,prone=false
+const dashDuration=.16
+let dashQueued=false,dashX=0,dashZ=0
 let extraJump=false,flip=0,flipYaw=0,flipTwist=1
 let grounded=false,aboard=false,grace=0,jumpBuffer=0,carryView=0,splashTime=0,waterEntry=null
 
+// Gait and grab anchors are solved at player scale. Giant vs Three applies
+// its display transform only after posing, including on extra render frames.
+function resetPoseTransform(){
+ scene.position.set(0,0,0);scene.quaternion.identity();scene.scale.setScalar(1)
+}
 function prepare(){
  faceTime+=step
+ const dashPressed=dashQueued
+ dashQueued=false
+ player.dashCooldown=Math.max(0,player.dashCooldown-step)
+ player.dashTime=Math.max(0,player.dashTime-step)
  const target=bay&&player.tool==='grapple'&&!player.disabled&&gear.target(player)
  hookView+=((target?Math.min(2.45,Math.max(0,target.point.y-pos.y)*.48):0)-hookView)*.115
- scene.position.set(0,0,0);scene.quaternion.identity()
+ resetPoseTransform()
  flip=Math.max(0,flip-step)
  if(limp||player.holder||hang||waterEntry){flip=0;extraJump=false}
  if(jump&&!player.holder)jumpBuffer=.145
@@ -451,17 +464,22 @@ function prepare(){
    if(orbitKeys||axes[2]||axes[3])follow.steer()
    follow.step(player,step,!player.disabled&&!player.holder&&!player.captive&&bay.hosts.visiting(player))
  }
+ const twin=match?.local?.state?.kind==='twin'
  const sensitivity=step*menu.speed*(player.aiming?.47:1)
- yaw+=(orbitKeys-(axes[2]||0))*2.7*sensitivity
+ if(!twin)yaw+=(orbitKeys-(axes[2]||0))*2.7*sensitivity
  const pitchKeys=player.arrows?keys.has('Quote')-keys.has('Semicolon'):0
- pitch+=((axes[3]||0)+pitchKeys)*1.6*sensitivity
+ if(!twin)pitch+=((axes[3]||0)+pitchKeys)*1.6*sensitivity
  if(player.firstPerson)pitch=T.MathUtils.clamp(pitch,-1.43,1.43)
  let x=down('KeyD')-down('KeyA')+input.x+(axes[0]||0),z=down('KeyS')-down('KeyW')+input.z+(axes[1]||0)
  const handbrake=!!(down('KeyQ')||down('KeyE')||pad[6]||pad[7]||slot===0&&input.held.has('Drift'))
  if(match?.local){
    const use=toss?!player.captive&&!limbs.some(l=>l.item):!match.local.action&&player.request==='kick'
    const useHeld=down('KeyT')||!!pad[2]
-   if(match.local.input(player,x,z,jump,use,useHeld,handbrake)){
+   // In two-stick tug, four attack keys act as a second directional pad
+   // (up, right, down, left). Each keyboard seat has its own bindings.
+   const rx=twin?(axes[2]||0)+(input.rx||0)+down('KeyX')-down('KeyV'):0
+   const rz=twin?(axes[3]||0)+(input.rz||0)+down('KeyC')-down('KeyZ'):0
+   if(match.local.input(player,x,z,jump,use,useHeld,handbrake,rx,rz)){
      jump=toss=player.fire=false;player.request=null;jumpBuffer=0
      return
    }
@@ -599,7 +617,26 @@ function prepare(){
  if(massHeld||player.haul)blend*=player.haul?.62:.87
  if(match&&arenas.current.ice&&grounded&&pos.y<1.05)blend*=.16
  const deckSpeed=aboard&&bay?bay.hull.velocity.x:0
- vel.x+=(dx*rate+deckSpeed-vel.x)*blend;vel.z+=(dz*rate-vel.z)*blend
+ // Drive the existing collider for a short, committed burst. A blocked
+ // dash ends on contact instead of applying another impulse into the wall.
+ if(player.dashTime||dashPressed){
+   const free=!player.disabled&&!player.holder&&!player.citizen&&!massHeld&&!player.captive&&!player.haul&&
+     !player.moving&&!player.fishing&&!player.stagger&&!player.attack&&!jumpBuffer&&
+     !player.wall&&!match?.local?.blind?.(player)
+   if(!free)player.dashTime=0
+   else if(dashPressed&&grounded&&!player.dashCooldown){
+     dashX=speed>.12?dx/speed:fx;dashZ=speed>.12?dz/speed:fz
+     player.dashTime=dashDuration;player.dashCooldown=1.1
+     fxPool.burst({x:pos.x,y:pos.y-.57,z:pos.z},'wind',1.25)
+     sound('swish',.44,1.42,player.pan)
+   }
+ }
+ if(player.dashTime){
+   const burst=11+10*player.dashTime/dashDuration
+   vel.x=dashX*burst+deckSpeed;vel.z=dashZ*burst
+ }else{
+   vel.x+=(dx*rate+deckSpeed-vel.x)*blend;vel.z+=(dz*rate-vel.z)*blend
+ }
  if(hang){
  vel.set(0,Math.max(-5,Math.min(5,(hang.h-.28-pos.y)*15)),0)
  if(jumpBuffer>0){jumpBuffer=0;pos.set(hang.x,hang.h+.96,hang.z);vel.y=1.6;hang=null;lock=true}
@@ -698,6 +735,10 @@ function finish(){
  grounded=aboard=false
  let support,climbSpeed=0
  for(const c of world.contacts){
+   if(player.dashTime&&Math.abs(c.ni.y)<.6){
+     const dir=c.bi===core?1:c.bj===core?-1:0
+     if(dir*(c.ni.x*dashX+c.ni.z*dashZ)>.48)player.dashTime=0
+   }
    const below=c.ni.y<-.6&&(c.bi===core||doll.touches(c.bi))?c.bj:
      c.ni.y>.6&&(c.bj===core||doll.touches(c.bj))?c.bi:null
    if(!below)continue
@@ -801,7 +842,7 @@ function finish(){
 }
 function pose(){
  emote()
- scene.position.set(0,0,0);scene.quaternion.identity()
+ resetPoseTransform()
  const roll=player.motion?.type==='roll'?player.motion:null
  const t=roll?roll.t:1-flip/.56
  player.tuck=(roll||flip)&&!doll.live?Math.sin(t*Math.PI):0
@@ -996,7 +1037,7 @@ function beginRound(){
  if(local){
    weapons.reset([],roster,null,'off')
    match.local=localGames({m:match,arena:arenas,world,roster,knockOut,restore,fx:fxPool,dt:step,
-     name:fighterName,wreck,physics:localPhysics,party,
+     name:fighterName,wreck,physics:localPhysics,party,keyboard,
      actionKey:p=>p.controller!==null?'X':p.arrows?'K':primary.mode==='touch'?'Tap':'T'})
    if(local.team||['survival','giant','zombies'].includes(match.mode))battles.reset(match,roster)
    return
@@ -1329,6 +1370,11 @@ onkeydown=e=>{
  else if(!paused){
    if(bay&&(k==='KeyF'||k==='KeyN'))return visit(players.find(p=>k==='KeyN'?p.arrows:p.slot===0))
    if(k==='Digit2')return toggleArrows()
+   if(k==='Digit1'||k==='Backslash'){
+     e.preventDefault()
+     if(k==='Digit1')keyboardActive=true
+     return players.find(p=>k==='Backslash'?p.arrows:p.slot===0)?.action('Dash')
+   }
    if(k==='KeyB'||k==='Slash'){
      e.preventDefault()
      return (k==='KeyB'?players[0]:players.find(p=>p.arrows))?.toggleView()
@@ -1514,7 +1560,7 @@ function overview(el,p,x,y,w,h){
  }
 }
 function hint(p){
- const msg=p.car&&timer>0?notice:p.hint
+ const msg=p.car&&timer>0?notice:p.hint||(p.dashCooldown>0?'Dash · '+p.dashCooldown.toFixed(1)+'s':'')
  return p.controller===null&&(p.arrows||primary.mode!=='touch')?keyboard.hint(msg):msg
 }
 let shadowWorld=null,shadowTime=-Infinity
@@ -1552,6 +1598,11 @@ function frame(now){
  const driftable=driving&&!first.car.air&&!first.car.water&&first.car.driver===first
  for(const b of powerButtons)b.hidden=!driving||!first.car.air||first.car.driver!==first
  driftButton.hidden=!driftable&&match?.mode!=='kart'
+ const dashButton=$('dashButton')
+ dashButton.hidden=driving||!!first.swim||!!first.attraction||!!match?.local?.manual
+ dashButton.disabled=first.dashCooldown>0
+ const dashText=dashButton.disabled?first.dashCooldown.toFixed(1)+'s':'Dash'
+ if(dashButton.textContent!==dashText)dashButton.textContent=dashText
  document.body.classList.toggle('driving',driving)
  if(jumpButton.textContent!==brake)jumpButton.textContent=brake
  if(useButton.textContent!==label)useButton.textContent=label
@@ -1584,6 +1635,7 @@ function frame(now){
    const focus=watching||p
    const eyes=focus.firstPerson,visible=focus.scene.visible,blind=match?.local?.blind?.(p)
    viewMarks(i,p,x,y,w,h,blind)
+   match?.local?.hud?.(p,x,innerHeight-y-h,w,h)
    camera.aspect=w/h;camera.fov=eyes?(focus.aiming?46:75):49
    camera.updateProjectionMatrix();focus.view();sky.center(camera)
    if(eyes)focus.scene.visible=false
@@ -1622,7 +1674,7 @@ function frame(now){
      const device=p.arrows?keyboard.device(true):p.controller!==null?'Pad '+(p.controller+1):primary.mode==='touch'?'Touch':keyboard.device(false)
      const watchingNow=watching?'Spectating '+fighterName(watching):'Eliminated'
      const note=p.out?watchingNow:leaving.has(p.controller)?'Leaving…':
-       [p.running&&!p.car?'Run':'',p.hint?hint(p):''].filter(Boolean).join(' · ')
+       [p.running&&!p.car?'Run':'',hint(p)].filter(Boolean).join(' · ')
      cards[i](p,{x,y,w,h},device,bay?p.profile.coins:null,note)
 
    }
@@ -1689,6 +1741,9 @@ function frame(now){
  }
  if(running&&!driving&&n===1)hud='<i>RUN</i> '+hud
  hud=keyboard.hud(hud)
+ if(n===1&&!match&&!driving&&!first.swim&&!first.attraction&&input.mode!=='touch'&&innerWidth>=860){
+   hud+=' <i>'+(input.mode==='pad'?'Y':keyboard.label('Digit1'))+'</i> Dash'
+ }
  if($('bar').innerHTML!==hud)$('bar').innerHTML=hud
 }
 requestAnimationFrame(frame)

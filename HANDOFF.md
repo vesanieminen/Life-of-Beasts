@@ -17,6 +17,9 @@ npm run build
 npm test
 node menu-test.cjs
 node wardrobe-test.cjs
+node dash-test.cjs
+node bowling-test.cjs
+node tug-challenges-test.cjs
 node cpu-test.cjs
 node world-test.cjs
 node coast-test.cjs
@@ -156,7 +159,11 @@ Fixed steps advance attractions before physics and align riders after physics. C
 
 Run `node cpu-test.cjs` for destroyed decks, crushed targets, spectators and a reachable island. Revalidate pursuit between planning ticks so a disappearing tile can cancel a jump on any difficulty. Run `node battle-options-test.cjs` for ordinary combat and arena coverage.
 
-Use `node wrestling-test.cjs` for limb targeting, hip toss, body slam, tackle and secondary knockdown. `node local-games-test.cjs` covers the original eight competitions and the 16-game picker, results, previews, bots and teardown. Survival can have four humans plus four enemies. AI actors have separate collision bits and never own a camera or collect a saved reward. Keep ordinary arena scoring and modifiers isolated from local game rules.
+Use `node wrestling-test.cjs` for limb targeting, hip toss, body slam, tackle and secondary knockdown. `node local-games-test.cjs` covers the original eight competitions and the local game picker, results, previews, bots and teardown. Survival can have four humans plus four enemies. AI actors have separate collision bits and never own a camera or collect a saved reward. Keep ordinary arena scoring and modifiers isolated from local game rules.
+
+In Breakwater Gap, `tug-dodge.js` owns the match, beat, team lead and restart. Keep `tugChallenge` in the local choice so rematches and cups use the selected rules. Mixed opens with two green beats and uses a shuffled deck for the other five. Only Spin both sticks consumes right-stick camera input. `node tug-dodge-test.cjs` covers the original beat and Dodgeball. `node tug-challenges-test.cjs` covers the new inputs, mixed rotation, CPU, split prompts and cleanup.
+
+Use `node dash-test.cjs` for direct keyboard, pad and touch actions, wall stops, cooldowns and transitions into bowling and Open World. `node bowling-test.cjs` checks launch speed, pin rotation before the score, an untouched neighboring lane, gutters and rack reset. Run `node monster-games-test.cjs` for giant arms on successive renders off center and while punching. Keep the player root unscaled while solving arm positions. Apply the giant transform once after posing.
 
 On Sunset Court, press Shoot to start timing and release to throw. `basketball.js` uses distance at release to set the timing window and launch speed. `team-games.js` scores the descending rim crossing and leaves missed balls in play. Use the game clock for both human and CPU timing. Keep charge hidden and display feedback only after release. Keep the press event and held state separate so a tap can miss and football can still kick immediately. Run `node basketball-test.cjs` for both keyboards, a simulated pad, CPU play, interruptions, rebounds and baseline shots.
 
@@ -174,6 +181,7 @@ On Sunset Court, press Shoot to start timing and release to throw. `basketball.j
 | lagoon.js, incidents.js | Swimming, underwater view, fuel and fire incidents, resident alarm |
 | district-render.js, rest.js | Per-view batching, distance-based detail and static support tracking |
 | courts.js, local-picker.js, local-games.js | Dedicated arenas, local game selection, roster and scoring |
+| tug-dodge.js, tug-challenges.js, tug-display.js | Team pulls, challenge scoring and per-viewport controls |
 | bowling.js, kart.js, team-games.js, challenges.js | Lane physics, track, sports, capture, hiding, survival and demolition |
 | breakables.js | Free play scenery, support relationships, spawn recovery, timed cargo return and physics broadphase |
 | architecture.js, panels.js | Modular cottage and shop details, collision sections and clipping at damage boundaries |

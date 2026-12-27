@@ -10,6 +10,7 @@ window.keyTests=()=>{
  check(keyboard.hint('Hold Q or E')==='Hold 3 or E'&&keyboard.hint('K  Throw')==='8  Throw','hint labels')
  check(keyboard.hud('<i>W A S D</i> Move <i>Space</i> Jump')==='<i>B A S D</i> Move <i>1</i> Jump','footer')
  check(keyboard.hud('<i>A</i> Jump <i>LT / RT</i> Grab')==='<i>A</i> Jump <i>LT / RT</i> Grab','gamepad preserved')
+ check($('guide').textContent.includes('gamepad X, A and B')&&$('guide').textContent.includes('gamepad Y'),'gamepad challenge and dash legends do not remap')
  check($('guide').textContent.includes('B A S D')&&$('guide').textContent.includes('3 / E'),'controls guide')
  $('playPier').click();press('Digit2');run(10)
  const [a,b]=players
@@ -20,6 +21,7 @@ window.keyTests=()=>{
  run(25);lift('KeyB');lift('KeyI')
  check(!keys.has('KeyW')&&!keys.has('ArrowUp')&&a.pos.z<z[0]-.2&&b.pos.z<z[1]-.2,'independent movement and release')
  run(16);press('Digit1');run(6)
+ check(keyboard.code('Space')==='Digit1'&&$('guide').textContent.includes('Space key'),'dash follows remapped key')
  check(a.pos.y>1.15&&b.pos.y<1.1,'jump')
  send('Digit3');send('Digit4')
  check(keys.has('KeyQ')&&keys.has('KeyL'),'grips')
@@ -51,7 +53,7 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','')
    const edit=async(k,next)=>{await bind(k).click();await press(next)}
    const open=async()=>{await p.click('#homeSettings');await p.click('#showKeys')}
    await load();await open()
-   assert.equal(await p.locator('[data-bind]').count(),36)
+   assert.equal(await p.locator('[data-bind]').count(),38)
    await edit('KeyW','KeyS')
    assert.equal(await bind('KeyS').textContent(),'W')
    await edit('KeyW','KeyW')

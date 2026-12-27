@@ -191,3 +191,11 @@ Track the physical layout in the [city plan](CITY_PLAN.md) and the driving model
 - [x] Reduced split-screen harbor draw submissions and repeated minimap, shadow and repair work. See the latest measurements in PROGRESS.md.
 - [x] **M9 · Open World performance.** Reduce unused physics checks, scale solo resolution under sustained load, limit shadow and radar refresh and simplify distant geometry in Chromium.
 - [ ] **Device checks.** Compare Chrome frame times on a hardware GPU in solo and four-way Open World. Try concurrent wardrobe changes with four physical controllers, including a disconnect, and playtest unaided basketball timing.
+
+## On-foot movement and local games after 0f39f75
+
+- [x] **M4 · Dash.** Add a directional ground dash with per-player recharge, remappable keys, pad and touch controls. Respect walls, knockdowns and seated activities.
+- [x] **M4 · Bubble Lanes.** Increase ball mass tenfold, retain launch speed, give pins tipping contacts and verify visible falls, pin scatter and rack resets.
+- [x] **M4 · Giant vs three.** Keep both arms anchored between physics ticks and repeated render frames while moving or attacking.
+- [x] **M4 · Tug of war.** Keep the original rhythm game and add rapid taps, ordered sequences, one or two stick rotations, and aim plus confirmation. Allow mixed or fixed challenges with individual prompts.
+- [ ] **Device checks.** Compare dash and stick response on physical pads, keyboard rollover on two shared layouts and simultaneous thumb circles on a phone. Check the tug difficulty and bowling feel with four people.

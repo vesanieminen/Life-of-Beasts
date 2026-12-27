@@ -7,24 +7,32 @@ export function stickPair(x=0,z=0,dead=.13){
  return [x*gain,z*gain]
 }
 export function controls({canvas,look,action,cancelUse,firstPerson,armed}){
- const stick=document.querySelector('#stick'),knob=stick.firstElementChild
- const state={x:0,z:0,held:new Set(),mode:matchMedia('(pointer:coarse)').matches?'touch':'keyboard'}
- let pointer=null,cam=null,usePointer=null
+ const state={x:0,z:0,rx:0,rz:0,held:new Set(),mode:matchMedia('(pointer:coarse)').matches?'touch':'keyboard'}
+ let cam=null,usePointer=null
  function mode(m){if(state.mode==='touch'&&m!=='touch')state.clear?.();state.mode=m;document.body.dataset.mode=m}
  mode(state.mode)
  window.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')mode('touch')},true)
  window.addEventListener('keydown',()=>{if(usePointer===null)mode('keyboard')})
- function center(){state.x=state.z=0;knob.style.transform='';pointer=null}
- function move(e){
-   if(e.pointerId!==pointer)return
-   const r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,z=e.clientY-r.top-r.height/2
-   const radius=r.width*.37,len=Math.hypot(x,z),k=1/Math.max(radius,len)
-   ;[state.x,state.z]=stickPair(x*k,z*k,.08)
-   knob.style.transform='translate('+state.x*radius+'px,'+state.z*radius+'px)'
+ function touchStick(id,horizontal,vertical){
+   const stick=document.getElementById(id),knob=stick.firstElementChild
+   let pointer=null
+   function center(){state[horizontal]=state[vertical]=0;knob.style.transform='';pointer=null}
+   function move(e){
+     if(e.pointerId!==pointer)return
+     const r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,z=e.clientY-r.top-r.height/2
+     const radius=r.width*.37,len=Math.hypot(x,z),k=1/Math.max(radius,len)
+     ;[state[horizontal],state[vertical]]=stickPair(x*k,z*k,.08)
+     knob.style.transform='translate('+state[horizontal]*radius+'px,'+state[vertical]*radius+'px)'
+   }
+   stick.onpointerdown=e=>{
+     if(e.target.closest('button')||pointer!==null)return
+     pointer=e.pointerId;stick.setPointerCapture(pointer);move(e)
+   }
+   stick.onpointermove=move
+   stick.onlostpointercapture=e=>{if(e.pointerId===pointer)center()}
+   return center
  }
- stick.onpointerdown=e=>{if(e.target.id==='run')return;pointer=e.pointerId;stick.setPointerCapture(pointer);move(e)}
- stick.onpointermove=move
- stick.onlostpointercapture=e=>{if(e.pointerId===pointer)center()}
+ const centerLeft=touchStick('stick','x','z'),centerRight=touchStick('rightStick','rx','rz')
  const buttons=[...document.querySelectorAll('[data-action]')]
  const spinButtons=buttons.filter(b=>b.dataset.spin).map(b=>[b,b.textContent])
  let carrying=false
@@ -40,7 +48,7 @@ export function controls({canvas,look,action,cancelUse,firstPerson,armed}){
  function sync(){for(const b of buttons)b.setAttribute('aria-pressed',String(state.held.has(b.dataset.action)))}
  state.clear=()=>{
    if(usePointer!==null)cancelUse?.()
-   state.held.clear();sync();center();cam=usePointer=null;state.sights=false
+   state.held.clear();sync();centerLeft();centerRight();cam=usePointer=null;state.sights=false
  }
  window.addEventListener('blur',state.clear)
  for(const b of buttons){
@@ -48,7 +56,7 @@ export function controls({canvas,look,action,cancelUse,firstPerson,armed}){
    b.onpointerdown=e=>{
      b.setPointerCapture(e.pointerId)
      if(key==='Drift'||key.startsWith('Power')||carrying&&b.dataset.spin)state.held.add(key)
-     else if(['Space','KeyT','KeyZ','KeyX','KeyC','KeyV'].includes(key)){
+     else if(['Dash','Space','KeyT','KeyZ','KeyX','KeyC','KeyV'].includes(key)){
        action(key)
        if(key==='KeyT'){
          const aiming=firstPerson?.()&&armed?.()&&state.held.has('KeyQ')
