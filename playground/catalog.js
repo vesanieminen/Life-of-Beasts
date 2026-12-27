@@ -10,10 +10,10 @@ export const vehicles=[
  {id:'tractor',name:'Tractor',price:140}
 ]
 export const cottages=[
- {id:'lemon',height:4,name:'Lemon Cove',area:'West of Bay Threads',price:100,x:-18,z:8.3,w:9,d:6.5,color:0xffec94,roof:0x2aaeac},
- {id:'mint',height:5.5,name:'Mint Lodge',area:'North of the market',price:150,x:-24,z:-29,w:8,d:6,color:0x8fe7cb,roof:0x16877c},
- {id:'rose',height:4,name:'Rose House',area:'North of Rescue',price:175,x:0,z:-29,w:8,d:6,color:0xf89aaa,roof:0xef473c},
- {id:'honey',height:7,name:'Honey Hill',area:'North of the garage',price:200,x:24,z:-29,w:8,d:6,color:0xffe6a2,roof:0x193559},
+ {id:'lemon',height:4,name:'Lemon Cove',area:'West of Bay Threads',price:100,x:-19.4,z:8.3,w:11.6,d:6.5,color:0xffec94,roof:0x2aaeac},
+ {id:'mint',height:5.5,name:'Mint Lodge',area:'North of the market',price:150,x:-24,z:-29,w:9.3,d:6,color:0x8fe7cb,roof:0x16877c},
+ {id:'rose',height:4,name:'Rose House',area:'North of Rescue',price:175,x:0,z:-29,w:9.3,d:6,color:0xf89aaa,roof:0xef473c},
+ {id:'honey',height:7,name:'Honey Hill',area:'North of the garage',price:200,x:24,z:-29,w:9.3,d:6,color:0xffe6a2,roof:0x193559},
  {id:'orchid',name:'Iris Villa',area:'North Gardens · West',price:380,x:-30,z:-53,w:13.6,d:11.2,height:5.5,color:0xdfbeff,roof:0x7045ae,villa:true},
  {id:'tide',name:'Tide Manor',area:'North Gardens · East',price:520,x:-10,z:-53,w:15,d:12,height:5.5,color:0xadf2ea,roof:0x176bb8,villa:true},
  {id:'reef',name:'Reef Flat',area:'North Quay · West',price:85,x:-55,z:-53,w:8,d:6,height:6.52,floor:3.6,apartment:true,color:0x8be4f3,roof:0x007892},
@@ -57,7 +57,7 @@ export const pearls=[
  {id:'orchard',name:'Old orchard',clue:'Behind the western villa',x:-33,y:1,z:-61.5},
  {id:'nest',name:'Eagle’s nest',clue:'Above the eastern villa',x:-8,y:7.54,z:-56},
  {id:'reef',name:'Jade reef',clue:'Dive south of the west bridge',x:-47,y:-3.8,z:14},
- {id:'wreck',name:'Lost galleon',clue:'Dive east of the ferry docks',x:38,y:-3.8,z:39},
+ {id:'wreck',name:'Lost galleon',clue:'Dive east of the ferry docks',x:31,y:-3.8,z:39},
  {id:'lens',name:'Hidden cove',clue:'Swim behind the lighthouse',x:12,y:-2.6,z:-58}
 ]
 export const feats=[

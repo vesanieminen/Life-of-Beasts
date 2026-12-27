@@ -23,7 +23,7 @@ export function utilities({site,solid,block,post,group,box,paint,sign,wreck,trou
    return part
  }
  const mains=cabinet('grid',27.5,-5.85,'MAINS')
- const shops=cabinet('shops',-24,-9,'SHOPS')
+ const shops=cabinet('shops',-25.9,-9,'SHOPS')
  const lifts=cabinet('lifts',65,-63,'LIFTS')
  const backup=cabinet('backup',69,-96,'BACKUP')
  const live=()=>!!(mains.hp&&states.grid||backup.hp&&states.backup)

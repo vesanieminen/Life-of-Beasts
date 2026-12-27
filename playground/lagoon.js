@@ -1,4 +1,6 @@
-import {bounds,inner} from './countryside.js'
+import {pearls} from './catalog.js'
+import {inner} from './countryside.js'
+import {ocean,span} from './ocean.js'
 import {seaSurface} from './sea-surface.js'
 import * as T from 'three'
 import {sound} from './audio.js'
@@ -7,7 +9,11 @@ import {sound} from './audio.js'
 export function lagoon({root,site,group,box,egg}){
  // The graphics and buoyancy share these wave trains. Evaluate the mesh
  // on the GPU once per view, and sample the field only at moving bodies.
+ // Fit an integer number of wavelengths across the ocean so a wrap
+ // leaves the waterline and its slope continuous in both directions.
+ const unit=2*Math.PI/span,periodic=k=>Math.round(k/unit)*unit
  const waves=[[.125,.48,.21,1.8],[.073,-.33,.68,2.24],[.037,.85,-.44,2.67]]
+   .map(([a,k,l,w])=>[a,periodic(k),periodic(l),w])
  const clock={value:0},trails=new Map(),foam=[]
  let dt=1/90
  const {material,reflect}=seaSurface(site,clock,waves)
@@ -65,11 +71,15 @@ export function lagoon({root,site,group,box,egg}){
  function reset(){
    trails.clear();foam.length=wake.count=clock.value=0
  }
- const {left,right,top,bottom}=bounds
- const inside=(x,z)=>x>left&&x<right&&z>top&&z<bottom
- // A raised river bridge is a road surface for drivers and open water
- // underneath for swimmers. Only the original bay has flat dock panels.
- const offshore=(x,z)=>inside(x,z)&&(inner(x,z)?!site.at(x,z):site.countryside.height(x,z)==null)
+ const {left,right,top,bottom}=ocean
+ // A river bridge leaves room for swimmers below it. Bluewater's
+ // low deck blocks the surface until a plank breaks away.
+ function offshore(x,z){
+   if(inner(x,z))return !site.at(x,z)
+   if(site.countryside.height(x,z)!=null)return false
+   const tile=site.at(x,z)
+   return !tile?.hp||!tile.floor.pier
+ }
  function float(b,fx){
    const {x,y,z}=b.position
    if(y>0||y< -4||b.loadedBy||b.teamLoad||!b.piece?.cargo||!offshore(x,z))return false
@@ -96,7 +106,7 @@ export function lagoon({root,site,group,box,egg}){
  underside.rotation.x=Math.PI/2;underside.position.set(cx,-1,cz)
  depths.add(underside)
  box(depths,0xd3c58f,cx,-6.79,cz,width,1,depth)
- const reefs=[[-47,14],[38,39],[12,-58]]
+ const reefs=pearls.filter(p=>p.y<0).map(p=>[p.x,p.z])
  for(const [x,z] of reefs){
    const wreck=group(depths,x+2,-5.75,z-3)
    wreck.rotation.z=-.22
@@ -160,7 +170,7 @@ export function lagoon({root,site,group,box,egg}){
    const f=(p.running?6:4.7)/Math.max(1,Math.hypot(x,z))
    v.x+=(x*f-v.x)*.18;v.z+=(z*f-v.z)*.18
    // Keep divers in open water, including at the lip of an intact dock.
-   const wall=(x,z)=>!inside(x,z)||(inner(x,z)?site.at(x,z)?.hp:site.countryside.height(x,z)!=null)
+   const wall=(x,z)=>inner(x,z)?site.at(x,z)?.hp:!offshore(x,z)
    for(const axis of ['x','z']){
      const dx=axis==='x'?Math.sign(v.x)*.6:0,dz=axis==='z'?Math.sign(v.z)*.6:0
      if(wall(pos.x+dx,pos.z+dz))v[axis]=0

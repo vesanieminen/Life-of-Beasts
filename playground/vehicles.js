@@ -1,4 +1,4 @@
-import {bounds} from './countryside.js'
+import {pier} from './ocean.js'
 import {vehicleGround} from './vehicle-ground.js'
 import {propel,roadFeedback,resetHandling} from './vehicle-handling.js'
 import {suspension} from './vehicle-springs.js'
@@ -21,7 +21,7 @@ const ink=0x172842,cream=0xfff3d9,gold=0xffc42d
 
 // Batch the painted shell and each wheel separately. Each moving kart uses
 // five draws plus a brake lamp, even in four-player split screen.
-function batch(g){
+export function batch(g){
  const data=g.children.map(m=>{
    m.updateMatrix()
    const geo=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone()
@@ -204,6 +204,9 @@ export function vehicles(options){
    }
    const car=nearest(p)
    if(!car||car.private&&!car.stolen&&!car.driver&&!steal)return false
+   return board(p,car)
+ }
+ function board(p,car){
    unlink(p);p.releaseProps();p.guard=0
    if(car.driver)car.passengers.push(p)
    else {car.driver=p;customize(car,p)}
@@ -213,6 +216,14 @@ export function vehicles(options){
    mount(p)
    sound('bell',.21,.84,p.pan)
    return true
+ }
+ // A boat tied alongside a ship has no ground tile. Reach it from a
+ // ladder or from the water without relaxing the land vehicle checks.
+ function boardBoat(p,car){
+   if(!car?.water||!car.b.world||car.reserved||p.car||car.exit||car.towedBy||car.b.velocity.length()>3||
+     car.driver&&car.passengers.length>=car.seats.length-1)return false
+   p.swim=null
+   return board(p,car)
  }
  function release(p){
    const car=p.car
@@ -241,14 +252,20 @@ export function vehicles(options){
    park(car);damage.repair(car);site.restore(car.part);car.stolen=null
    return true
  }
+ const dock=car=>car.region==='ocean'?pier:{name:'East Dock',x:25,z:31.2}
+ const mooring=car=>site.at(dock(car).x,dock(car).z)?.hp&&parking(car)
+ function dockBoat(car,announce){
+   if(mooring(car)){park(car);announce('Moored at '+dock(car).name)}
+   else announce(dock(car).name+' blocked')
+ }
  function recall(p,id){
    if(!p.profile.ownsVehicle(id))return 'Buy a garage license first'
    if(p.car||p.disabled||p.holder||p.captive)return 'Stand on foot to call a vehicle'
    const car=fleet.find(k=>k.kind===id&&k.b.world&&!k.driver&&!k.load&&!k.tow&&!k.towedBy&&!k.reserved&&!k.inService&&!k.airborne&&k.b.velocity.length()<2.2)
    if(!car)return 'Vehicle in use or recovering'
    if(car.water){
-     if(!parking(car))return 'Dock blocked'
-     park(car);customize(car,p);return 'Boat waiting by East Dock'
+     if(!mooring(car))return 'Dock blocked'
+     park(car);customize(car,p);return 'Boat waiting by '+dock(car).name
    }
    for(const r of [3.4,5.5,8])for(let i=0;i<8;i++){
      const angle=p.face+i*Math.PI/4
@@ -352,10 +369,7 @@ export function vehicles(options){
        else land(car)
      }else if(car.forks||car.kind==='pickup')announce(freight.hoist(car,players))
      else if(car.turret){car.jet=2.25;sound('swish',.56,.74,p.pan)}
-     else if(water){
-       if(parking(car)&&site.at(25,31.2)?.hp){park(car);announce('Moored at East Dock')}
-       else announce('East Dock blocked')
-     }
+     else if(water)dockBoat(car,announce)
    }
    tools.update(car,dt,time,wreck)
    if(car.forks||car.kind==='pickup')freight.follow(car,dt)
@@ -409,13 +423,6 @@ export function vehicles(options){
      seaLife.trail(b,car.d*.45)
      if(!p){b.velocity.x*=.948;b.velocity.z*=.948}
    }
-   if(car.airborne||water){
-     const {x,z}=b.position,v=b.velocity
-     if(x<=bounds.left+2&&v.x<0)v.x=1.9
-     if(x>=bounds.right-2&&v.x>0)v.x=-1.9
-     if(z<=bounds.top+2&&v.z<0)v.z=1.9
-     if(z>=bounds.bottom-2&&v.z>0)v.z=-1.9
-   }
  }
  function lost(car,fx,announce){
    const {b,g,part}=car,v=b.position
@@ -439,7 +446,7 @@ export function vehicles(options){
  // Respect occupied parking spaces. When a road panel has been blown
  // away, find the nearest usable shoulder instead of losing that car.
  function recoverySpot(car){
-   if(parking(car))return !car.water||site.at(25,31.2)?.hp?car:null
+   if(parking(car))return !car.water||site.at(dock(car).x,dock(car).z)?.hp?car:null
    if(car.air||car.water||car.private||site.at(car.x,car.z)?.hp)return
    for(const r of [3.8,6.8])for(let i=0;i<8;i++){
      const x=car.x+r*Math.sin(i*Math.PI/4),z=car.z+r*Math.cos(i*Math.PI/4)
@@ -540,5 +547,5 @@ export function vehicles(options){
    }
    shops.radar(c);cab.radar(c)
  }
- return {cab,fleet,tires,normal,damage,luggage:racks.luggage,paint,tune,recall,supported,nearest,returnPrivate,untow:tools.unlink,prompt,use,reset,release,drive,update,seat,radar}
+ return {cab,fleet,tires,normal,damage,boardBoat,dockBoat,luggage:racks.luggage,paint,tune,recall,supported,nearest,returnPrivate,untow:tools.unlink,prompt,use,reset,release,drive,update,seat,radar}
 }

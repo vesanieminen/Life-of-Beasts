@@ -51,16 +51,21 @@ require('./browser-scenarios.cjs')(`
      check(k.b.world&&k.ground&&Math.abs(k.b.position.y-ground(k.b.position)-k.h/2)<.14,'recover at altitude')
    },
    climb(){
-     const k=drive('pickup',4,-143),v=k.b.position
+     const k=drive('pickup',4,-140),v=k.b.position
      const freight=bay.cargo.find(o=>o.x===25).b
      freight.position.set(v.x,site.height(v.x,v.z+2.9)+.58,v.z+2.9)
      freight.aabbNeedsUpdate=true;freight.wakeUp()
      p.action('KeyT');advance(5)
      check(k.load===freight,'load on incline '+freight.position+' '+v)
      const start=v.clone()
-     keys.add('KeyW');advance(169);keys.clear()
+     // The old hill now ends at the level College Green intersection.
+     // Measure pitch during the climb, before the front wheels crest.
+     let pitch=0
+     keys.add('KeyW')
+     for(let i=0;i<169;i++){tick();pitch=Math.max(pitch,Math.abs(k.g.quaternion.z))}
+     keys.clear()
      check(v.z<start.z-14&&v.y>start.y+2.3&&k.axles>=2,'uphill drive '+start+' to '+v+' / '+k.axles)
-     check(Math.abs(k.g.quaternion.z)>.02,'chassis pitch')
+     check(pitch>.02,'chassis pitch')
      p.action('Space');advance(62)
      p.action('KeyT');advance(8)
      check(!k.load&&freight.position.y>ground(freight.position)+.28,'hill unload '+freight.position)

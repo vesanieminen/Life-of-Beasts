@@ -1,5 +1,20 @@
 import * as T from 'three'
-import {Body,GSSolver,NaiveBroadphase} from 'cannon-es'
+import {Body,GSSolver,NaiveBroadphase,World} from 'cannon-es'
+
+// The harbor grid owns immovable bodies for collision and ray tests. Only
+// integrate active actors, kinematic traffic and loose props. Keep Cannon's
+// original body indices for contact ordering. The game queues all removals
+// and rebuilds until outside the fixed physics step.
+export class SceneryWorld extends World{
+ internalStep(dt){
+   const {mobile}=this.broadphase
+   if(!mobile)return super.internalStep(dt)
+   const all=this.bodies
+   this.bodies=Array.from(mobile)
+   try{super.internalStep(dt)}
+   finally{this.bodies=all}
+ }
+}
 
 // Cannon's solver otherwise revisits every house, tree and road tile
 // three times per tick. Only the bodies in this step's equations can
@@ -109,7 +124,11 @@ export class SceneryBroadphase extends NaiveBroadphase{
    // every mover with the union of all their neighborhoods would test
    // most of the city on each tick. Order only the overlapping pairs.
    const moving=[],hi=[],lo=[]
-   const seen=new Uint32Array(world.bodies.length)
+   // A fixed body keeps its index in the complete scene even while
+   // SceneryWorld is integrating only the much smaller mobile set.
+   const size=this.mobile?this.fixed.size+this.mobile.size:world.bodies.length
+   if(!this.seen||this.seen.length<size)this.seen=new Uint32Array(size+64)
+   const seen=this.seen.fill(0)
    for(const a of this.mobile||world.bodies){
      if(!this.mobile&&this.fixed.has(a))continue
      for(const b of moving){

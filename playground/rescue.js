@@ -6,6 +6,7 @@ import {sound} from './audio.js'
 const clinic=new Vec3(0,.84,-7.3)
 const dot=(p,q)=>(q.x-p.pos.x)*Math.sin(p.face)+(q.z-p.pos.z)*Math.cos(p.face)
 export function rescue({root,world,site,town,cars,law,group,box}){
+ const people=town.citizens||town.people
  const patients=new Map(),rest=new Map(),beacon=group(root,clinic.x,.105,clinic.z)
  let time=0,next=48
  const red=0xff3756,white=0xfff9df
@@ -13,7 +14,26 @@ export function rescue({root,world,site,town,cars,law,group,box}){
  ring.rotation.x=-Math.PI/2;beacon.add(ring)
  box(beacon,red,0,0,0,.53,.04,2.04)
  box(beacon,red,0,0,0,2.04,.04,.53)
- const marks=town.people.map(()=>{
+ const centers=[{point:clinic,beacon,name:'Rescue'}]
+ for(const door of town.streets?.clinics||[]){
+   const point=new Vec3(door.x,door.y+.84,door.z+2.35)
+   const marker=beacon.clone()
+   marker.position.set(point.x,door.y+.105,point.z);root.add(marker)
+   centers.push({point,beacon:marker,name:door.name,door})
+ }
+ function open({door,point}){
+   const h=site.height(point.x,point.z)
+   return (!door||door.entry.hp)&&Number.isFinite(h)&&Math.abs(point.y-.84-h)<.28
+ }
+ function nearest(v){
+   let best=centers[0],distance=Infinity
+   for(const center of centers){
+     const d=v.distanceTo(center.point)
+     if(d<distance&&open(center)){best=center;distance=d}
+   }
+   return best
+ }
+ const marks=people.map(()=>{
    const g=group(root)
    box(g,white,0,0,0,.88,.88,.12,.06)
    box(g,red,0,0,0,.19,.64,.17)
@@ -23,8 +43,8 @@ export function rescue({root,world,site,town,cars,law,group,box}){
  })
  function state(w){
    if(patients.has(w))return patients.get(w)
-   const {x,z}=w.g.position
-   const s={pos:new Vec3(x,.84,z),angle:w.g.rotation.y,t:0,mark:marks[w.i]}
+   const {x,y,z}=w.g.position
+   const s={pos:new Vec3(x,y+.79,z),origin:w.g.position.clone(),angle:w.g.rotation.y,t:0,mark:marks[w.i]}
    patients.set(w,s);w.custody=true
    w.sign.visible=w.bag.visible=w.tool.visible=false
    return s
@@ -38,13 +58,14 @@ export function rescue({root,world,site,town,cars,law,group,box}){
    detach(w)
    if(s.b?.world)world.removeBody(s.b)
    s.mark.visible=false;w.injured=w.custody=false
-   w.g.rotation.set(0,s.angle,0);w.g.position.set(s.pos.x,.05,s.pos.z)
+   w.g.rotation.set(0,s.angle,0);w.g.position.set(s.pos.x,(site.height(s.pos.x,s.pos.z)??0)+.05,s.pos.z)
    w.activity='Walking';w.wait=.55;w.fright=0
    patients.delete(w);rest.set(w,time+5)
  }
  function reset(){
    for(const [w,s] of patients)stand(w,s)
-   rest.clear();time=0;next=48;beacon.visible=false
+   rest.clear();time=0;next=48
+   for(const q of centers)q.beacon.visible=false
  }
  // A thrown resident has a temporary rounded body for terrain, moving
  // objects and walls. It does not enter the destructible scenery layer.
@@ -78,11 +99,11 @@ export function rescue({root,world,site,town,cars,law,group,box}){
  function start(players,announce){
    if([...patients.keys()].some(w=>w.injured))return
    const distance=w=>Math.min(...players.map(p=>w.g.position.distanceTo(p.pos)))
-   const w=town.people.filter(w=>w.g.visible&&!w.custody&&!(rest.get(w)>time)&&
-     w.g.position.distanceTo(clinic)>5&&site.at(w.g.position.x,w.g.position.z)?.hp)
+   const w=people.filter(w=>w.g.visible&&!w.custody&&!(rest.get(w)>time)&&
+     w.g.position.distanceTo(nearest(w.g.position).point)>5&&site.at(w.g.position.x,w.g.position.z)?.hp)
      .sort((a,b)=>distance(a)-distance(b))[0]
    if(!w||!hurt(w))return
-   announce?.(w.name+' needs help · Bring them to Rescue')
+   announce?.(w.name+' needs help · Bring them to '+nearest(w.g.position).name)
    next=time+120
    return w
  }
@@ -92,10 +113,10 @@ export function rescue({root,world,site,town,cars,law,group,box}){
  function find(p,aid){
    if(!available(p)||p.citizen)return
    let near,range=aid?2.16:1.67
-   for(const w of town.people){
+   for(const w of people){
      if(!w.g.visible||w.carriedBy||aid&&!w.injured||patients.get(w)?.b)continue
-     const {x,z}=w.g.position
-     const goal=patients.get(w)?.pos||new Vec3(x,.84,z)
+     const {x,y,z}=w.g.position
+     const goal=patients.get(w)?.pos||new Vec3(x,y+.79,z)
      const distance=p.pos.distanceTo(goal)
      if(distance>=range||!aid&&dot(p,goal)<distance*.19||!clearReach(p,goal))continue
      near=w;range=distance
@@ -125,7 +146,7 @@ export function rescue({root,world,site,town,cars,law,group,box}){
    const w=p.citizen
    if(w)return {label:'Set down '+w.name,use:()=>release(p)}
    const q=find(p,true)
-   if(q)return {label:'Carry '+q.name+' to Rescue',use:()=>take(p,q,true)}
+   if(q)return {label:'Carry '+q.name+' to '+nearest(p.pos).name,use:()=>take(p,q,true)}
  }
  function carry(w,s,p,dt,fx,announce){
    if(!p.core.world||!available(p)||p.pos.distanceTo(s.pos)>3)return release(p)
@@ -139,13 +160,16 @@ export function rescue({root,world,site,town,cars,law,group,box}){
    const grip=s.grip??={1:new T.Vector3(),[-1]:new T.Vector3()}
    p.gearHands=grip
    for(const k of [-1,1])grip[k].set(.29*k,s.lift?.26:-.34,d-.19)
-   const range=p.pos.distanceTo(clinic)
+   const center=nearest(p.pos),{point,name}=center,range=p.pos.distanceTo(point)
    const key=p.controller!==null?'X':p.arrows?'K':'T'
-   p.hint=w.injured?'Rescue · '+Math.ceil(range)+' m':s.lift?key+' · Throw or release grips':'Both grips to lift'
-   if(!w.injured||range>2.24||!site.at(clinic.x,clinic.z)?.hp||!clearReach(p,clinic))return
+   p.hint=w.injured?name+' · '+Math.ceil(range)+' m':s.lift?key+' · Throw or release grips':'Both grips to lift'
+   if(!w.injured||range>2.24||!open(center)||!clearReach(p,point))return
    if(s.offender!==p)w.remember?.(p,'rescue')
-   s.pos.copy(clinic);stand(w,s)
-   announce(w.name+' is safe at Rescue!');fx.burst(clinic,'score');sound('bell',.46,1.3,p.pan)
+   // Cross-district patients resume their old pavement route. Otherwise
+   // they would try to walk home straight through the sea or hillside.
+   s.pos.copy(Math.abs(point.y-.84-(w.y||0))>.35?s.origin:point)
+   stand(w,s)
+   announce(w.name+' is safe at '+name+'!');fx.burst(point,'score');sound('bell',.46,1.3,p.pan)
  }
  function update(players,dt,fx,announce,automatic=true){
    time+=dt
@@ -153,15 +177,15 @@ export function rescue({root,world,site,town,cars,law,group,box}){
    for(const p of players){
      const a=p.attack
      if(!a||a.spent||a.time<a.contact||p.citizen)continue
-     for(const w of town.people){
-       const goal=new Vec3(w.g.position.x,.84,w.g.position.z)
+     for(const w of people){
+       const goal=new Vec3(w.g.position.x,w.g.position.y+.79,w.g.position.z)
        if(p.pos.distanceTo(goal)>=a.range||dot(p,goal)<.45||!clearReach(p,goal)||!hurt(w,p))continue
        a.spent=true;fx.burst(goal,'hit',.68);sound('thump',.35,.96,p.pan);break
      }
    }
    for(const c of cars.fleet){
-     if(!c.driver||Math.abs(c.speed)<5.2||c.b.position.y>1.8)continue
-     for(const w of town.people)if(c.b.position.distanceTo(w.g.position)<c.w*.54+.77)hurt(w,c.driver)
+     if(!c.driver||Math.abs(c.speed)<5.2)continue
+     for(const w of people)if(c.b.position.distanceTo(w.g.position)<c.w*.54+.77)hurt(w,c.driver)
    }
    let help=false
    for(const [w,s] of patients){
@@ -180,7 +204,7 @@ export function rescue({root,world,site,town,cars,law,group,box}){
        }
      }else{
        if(s.t>60){stand(w,s);continue}
-       s.pos.y+=Math.min(1,dt*14)*(.43-s.pos.y)
+       s.pos.y+=Math.min(1,dt*14)*((site.height(s.pos.x,s.pos.z)??0)+.43-s.pos.y)
      }
      if(!w.custody)continue
      if(!w.carriedBy)w.activity=w.injured?'Needs help':'Landing'
@@ -195,16 +219,16 @@ export function rescue({root,world,site,town,cars,law,group,box}){
      s.mark.rotation.y=time*2
      help||=!!w.injured
    }
-   beacon.visible=help&&!!site.at(clinic.x,clinic.z)?.hp
+   for(const center of centers)center.beacon.visible=help&&open(center)
  }
  function radar(c){
-   if(!beacon.visible)return
+   if(!patients.size)return
    function cross(v,color){
      c.fillStyle=color;c.fillRect(v.x-2,v.z-.74,4,1.48);c.fillRect(v.x-.74,v.z-2,1.48,4)
    }
    for(const [w,s] of patients)if(w.injured&&!w.carriedBy)cross(s.pos,'#ff3344')
-   cross(clinic,'#ffffff')
+   for(const q of centers)if(q.beacon.visible)cross(q.point,'#ffffff')
  }
  reset()
- return {reset,start,update,interaction,hurt,grip,leave:release,radar,patients,beacon}
+ return {reset,start,update,interaction,hurt,grip,leave:release,radar,patients,beacon,centers}
 }

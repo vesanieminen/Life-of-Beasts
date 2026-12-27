@@ -1,3 +1,4 @@
+import {pier} from './ocean.js'
 import {eastFleet,truckBed,workBody} from './vehicle-work.js'
 import * as T from 'three'
 
@@ -13,6 +14,8 @@ const specs=[
  ['bike','Bicycle',13.7,15.3,0xd6319c,.72,.92,2.02,10,Math.PI/2],
  ['scooter','Pizza scooter',-12.15,-5.7,0x00b88d,.8,.93,2.23,16,0],
  ['boat','Speedboat',28.2,31.2,0xf45139,2.25,1.18,3.98,15,0],
+ ['boat','Speedboat',pier.x-4,pier.z+6.4,0xffa512,2.25,1.18,3.98,23,0,'ocean'],
+ ['boat','Speedboat',pier.x+4,pier.z+6.4,0x04b897,2.25,1.18,3.98,23,0,'ocean'],
  helicopter(37,15.3,gold,Math.PI),
  ['plane','Airplane',-37,24.5,0xe44238,2.25,1.24,4.38,19,Math.PI/2],
  ['coupe','Coupe',-13.1,17.2,0xec3371,2.1,1.08,3.8,18,Math.PI],
@@ -21,14 +24,19 @@ const specs=[
  ['airliner','Airliner',70,-29.3,0x1397cf,2.95,1.67,7.56,16,Math.PI],
  // One free two-seater in view of each countryside arrival. Park on the
  // shoulder facing along the route, leaving the full road and stop open.
- helicopter(-2.25,-223.75,0xe83944,-2.51,'alpine'),
- pickup(182,-116,0xff7832,-2.51,'pine'),
+ helicopter(-3.5,-217,0xe83944,-2.51,'alpine'),
+ pickup(166.5,-117,0xff7832,-2.51,'pine'),
  pickup(247.5,-25,0x169790,1.72,'orchard'),
  wagon(149.5,144.5,0xea497e,1.38,'dunes'),
  wagon(-40,141.25,0x24b787,-2.03,'marsh'),
  pickup(-179.5,164.5,0x1884ea,-2.5,'mesa'),
- wagon(-231.5,-7,0x9656de,2.2,'meadow'),
+ wagon(-236,-12,0x9656de,2.2,'meadow'),
  pickup(-200.9,-212,0xffbc22,Math.PI,'moor'),
+ // Local transport in the four city parks.
+ wagon(140,18,0x1d94c3,0,'city'),
+ pickup(-140,18,0xff784d,0,'city'),
+ wagon(12,-180,0x128764,0,'city'),
+ pickup(-32,106,0x916de2,0,'city'),
  ...eastFleet.map(spec=>[...spec,'east'])
 ]
 

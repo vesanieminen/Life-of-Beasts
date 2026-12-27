@@ -68,8 +68,8 @@ export function ruralScenery(district,landscape){
    const roof=roofs[+(variant(index,3.8)>.5)]
    const alpine=biome==='alpine',barn=biome==='orchard',pine=biome==='pine'
    const adobe=biome==='mesa'||biome==='dunes',marsh=biome==='marsh'
-   const w=7.6+Math.floor(variant(index,11.9)*5)*.4
-   const d=6.32+Math.floor(variant(index,17.1)*4)*.68
+   const w=10.4+Math.floor(variant(index,11.9)*5)*.36
+   const d=9.6+Math.floor(variant(index,17.1)*4)*.41
    const h=barn?4.49+variant(index,6.1)*.26:3.74+variant(index,6.1)*.84
    const f=z+d/2,b=z-d/2,l=w/2,door=barn?1.83:1.26
    const r=y+h,frame=adobe?trim:cream,base=pine||barn?'wood':'stone'
@@ -203,6 +203,38 @@ export function ruralScenery(district,landscape){
      post(ink,x+.84,y+1.27,room,.065,.63)
      spire(0xffdf83,x+.84,y+1.65,room,.41,.62)
    }
+   // A furnished bedroom behind a full-height partition. Keep both
+   // doorways on the same axis for a clear route to the back room.
+   const divider=z-.74,passage=1.36
+   for(const s of sides){
+     const u=x+s*(l+passage-.35)/2,panel=l-passage-.35
+     const partition=sections('partition',u,y+h/2,divider,panel,h,.2,4)
+     for(const {part,X,Y} of partition.cells){
+       if(Y.lo===-Infinity)site.support(part,site.at(X.center,divider))
+       else restOn(part,partition.cells.filter(q=>q.X===X&&q.Y.hi===Y.lo).map(q=>q.part))
+     }
+     block(frame,u,y+h/2,divider,panel,h,.2)
+     block(trim,u,y+.48,divider,panel,.96,.23)
+     block(wood,x+s*passage,y+1.6,divider,.18,3.2,.31)
+     block(roof,u,y+2,divider+.12,1.67,1.23,.1)
+     block(cream,u,y+2,divider+.19,1.45,1.02,.08)
+     ball(gold,u,y+2.17,divider+.26,.25,.25,.04)
+     block(0x35a48c,u,y+1.73,divider+.27,1.44,.45,.05)
+   }
+   const left=x-l+1.68,mid=b+1.91
+   fixture('bed',left,y+.46,mid,2.03,.92,2.36,'wood',4)
+   block(wood,left,y+.31,mid,2.1,.62,2.38)
+   block(cream,left,y+.71,mid,2.05,.32,2.33)
+   block(roof,left,y+.86,mid+.34,2.08,.22,1.57)
+   block(trim,left,y+1.15,mid-1.11,2.12,.91,.16)
+   ball(cream,left,y+.92,mid-.65,.81,.21,.33)
+   const shelf=x+l-1.55
+   fixture('cabinet',shelf,y+1.1,b+1.06,2.1,2.2,.93,'wood',4)
+   block(wood,shelf,y+1.1,b+1.06,2.1,2.2,.93)
+   for(const s of sides){
+     block(plaster,shelf+s*.51,y+1.14,b+1.54,.95,1.94,.07)
+     ball(gold,shelf+s*.13,y+1.16,b+1.64,.073)
+   }
    // The rear artwork consists of two silhouettes and a sun cut from the
    // same shapes as the roof. Each side vanishes with its own rear wall.
    for(const s of sides){
@@ -214,7 +246,7 @@ export function ruralScenery(district,landscape){
      if(s>0)ball(gold,x+1,y+2.76,b+.56,.19,.19,.036)
    }
 
-   const width=Math.min(l+.4,4.8),depth=d+.84
+   const width=l+.4,depth=d+.84
    const rise=adobe?0:(pine?3.11:alpine||barn?2.54:marsh?1.18:1.89)
    // The sloping surface can be longer than its horizontal cell. Split
    // along the actual pitch, keeping each shape on its owner's rigid body.

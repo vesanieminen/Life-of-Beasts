@@ -21,6 +21,10 @@ node coast-test.cjs
 node highlands-test.cjs
 node terrain-test.cjs
 node country-map-test.cjs
+node city-travel-test.cjs
+node city-buildings-test.cjs
+node street-life-test.cjs
+node maritime-test.cjs
 node outdoor-vehicle-test.cjs
 node downtown-test.cjs
 node port-test.cjs
@@ -129,7 +133,7 @@ Run `node local.cjs --jobs` from `playground` for the 20 layouts, shared rescue 
 
 Open the map from the HUD, Tab or D-pad up. Contracts are a separate selectable activity. Accepting one freezes the featured job. Completion, abandonment and a rebuild release all grips and cargo and restore the previous featured-job state. During normal play, one of three temporary incidents appears after 45–75 seconds. It keeps its location if accepted and expires after 55 seconds. A call alone never stops a featured job. `world-test.cjs` covers the board, on-foot work, incident lifecycle, city, doors, bus grips and traversal. `work-vehicle-test.cjs` covers the scooter, forklift, crane and fire engine. Browser tests stage some long trips and run the fixed simulation through the actual interactions.
 
-The fleet has 30 public vehicles and two marked private coupes sharing one physics world. Keep pilot and passenger inputs separate. Cargo uses `loadedBy` and retains its body identity during loading, unloading, destruction, reset and disconnect. Free aircraft fly at an assisted altitude. Service rings repair a stopped vehicle. Licenses allow recall while keeping public spawns available. Traffic, sliding doors and the ferry use kinematic bodies. Door trim and the camera blocker must follow the collider. The ground lookup indexes static tiles in placement order so broken ground at a seam resolves consistently.
+The fleet has 36 public vehicles and two marked private coupes sharing one physics world. Keep pilot and passenger inputs separate. Cargo uses `loadedBy` and retains its body identity during loading, unloading, destruction, reset and disconnect. Free aircraft fly at an assisted altitude. Service rings repair a stopped vehicle. Licenses allow recall while keeping public spawns available. Traffic, sliding doors and the ferry use kinematic bodies. Door trim and the camera blocker must follow the collider. The ground lookup indexes static tiles in placement order so broken ground at a seam resolves consistently.
 
 Each countryside stop has a two-seater on the road shoulder within 13 m. `vehicle-models.js` tags the regional vehicles by biome and the eight eastern job vehicles with `east`. Keep eastern assignments independent of coordinates. Park and recover vehicles at local ground height. Travel shows the nearest stopped public vehicle within 16 m when the menu opens. Run `node outdoor-vehicle-test.cjs`, `node country-map-test.cjs` and `node east-test.cjs` for boarding, driving, recovery, travel and job coverage.
 
@@ -266,7 +270,7 @@ combat.js selects one player or loose prop per strike. game.js emote selects the
 
 ### Phase 1 · Living city
 
-routines.js schedules 11 residents. response.js manages traffic emergencies and pursuits. dispatch.js schedules shuffled incidents starting after 38 seconds and defers automatic calls during jobs. crews.js shares safe placement checks with repairs.js, with a 36 second delay and 2.4 seconds per part. These timings leave room for players to repair things first.
+routines.js schedules 11 harbor residents, and street-life.js handles 34 more across Downtown and the four outer districts. response.js manages traffic emergencies and pursuits. dispatch.js schedules shuffled incidents starting after 38 seconds and defers automatic calls during jobs. crews.js shares safe placement checks with repairs.js, with a 36 second delay and 2.4 seconds per part. These timings leave room for players to repair things first.
 
 ### Phase 2 · Physical damage and gear
 
@@ -325,3 +329,17 @@ From Open World use Tab → World and tap a gold stop or choose Travel → Count
 `terrain.js` updates adjacent patches together on excavation. Shared saves store sparse depth changes in centimetres. Rebuild resets these changes together with scenery damage. `rural-scenery.js` associates foundations with their supporting patches. `verges.js` batches the grass. The spatial broadphase still sees the entire map. The solver limits per-body work to participants in the current constraints. Unmounting scenery preserves the ordered list of remaining bodies. Recheck this lifecycle when upgrading Cannon.
 
 Run `node terrain-test.cjs` to check land area, spacing, road grades, physics seams, slope jumps and excavation saves. `node country-map-test.cjs` covers the chart and individual and group arrivals. `node outdoor-vehicle-test.cjs` covers hills, air travel and water. Run `node views-test.cjs` for the original one- and four-camera scenarios and `npm test` for mode switching and full demolition.
+
+### City streets, rooms and sea routes
+
+Open World → Tab → Travel → City & Sea offers Market Heights, West End, College Green, South Beach and Bluewater Pier. The Harbor and Countryside tabs still offer 14 and eight stops. The five map views share positions with the landing checks in travel.js. Use Nearby to see building names. A stop places a party only if every arrival has clear ground.
+
+The reference for central city area is the 88 × 62 m waterfront. The four additional road grids occupy 51,104 m² on the terrain, bringing the city total to 56,560 m². city-plan.js supplies their streets, plots, park types and travel locations. countryside.js grades the roads, terrain.js paints the surface, and city-streets.js provides public fixtures. The 110 remaining rural plots each have two rooms. Old location-based damage can be lost when a building moves. Profile IDs and purchase records are unchanged.
+
+city-buildings.js constructs the 22 larger buildings, their supporting parts, glazing, upper floors, stair colliders and transactions. city-interiors.js supplies furniture and stock. Keep street-facing entrances and the stair landings clear. Each player’s unpaid basket belongs to one supermarket and clears on exit. Paid food extends the movement timer in venues.js. The Shops circuit and destructible tills gate sales.
+
+street-life.js routes residents over sidewalks, crossings and entrances. Use town.citizens for People, friendship and rescue. The first 11 IDs in town.people retain their original harbor assignments. street-signals.js controls lights and pedestrian phases. street-traffic.js adds commuter drivers and queues. Time progresses with active play, even in distant districts. Freezing the sky in Settings does not stop shifts. The eight-minute day test advances the street simulation in 0.1 s increments. Fixed-tick scenarios cover collision, power and rescue separately.
+
+ocean.js wraps the outer 1,776 m square around (0, −32), retaining momentum and linked passengers and loads. The 800 m terrain grid stays in place. Ships in ocean-fleet.js sail offshore, pause for boarding and resume after the crew leaves. maritime.js manages encounters, boarding, radar and payouts. sea-challenges.js keeps a timer per ship. dolphin-run.js keeps an optional course per boat. The Dock action returns each speedboat to its own mooring.
+
+SceneryWorld in breakables.js limits Cannon integration to mobile bodies while the indexed fixed bodies remain available to queries and collision detection. Keep body ordering stable and queue removals outside internalStep. Check both npm test and node views-test.cjs after changing physics or rendering. Device frame times require hardware testing.

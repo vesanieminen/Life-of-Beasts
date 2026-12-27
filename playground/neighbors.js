@@ -17,10 +17,10 @@ const events={
 }
 const key=slot=>'bay-neighbors-v1-'+(slot+1)
 const hex=n=>'#'+n.toString(16).padStart(6,'0')
-function load(slot){
+function load(slot,people){
  let rows
  try{rows=JSON.parse(localStorage.getItem(key(slot)))}catch{}
- return names.map((_,i)=>{
+ return people.map((_,i)=>{
    const row=rows?.[i]
    if(!Number.isInteger(row?.score)||Math.abs(row.score)>5||!Object.hasOwn(events,row.event))
      return {score:0,event:''}
@@ -32,6 +32,7 @@ function relation(row){
 }
 const pos=w=>w.g.position
 function location(w){
+ if(w.district)return w.location||w.district
  if(w.activity==='At home')return w.home
  const {x,z}=pos(w)
  if(w.activity==='Shopping')return x<0?'Market':'Bay Threads'
@@ -51,8 +52,8 @@ function reachable(p,w){
  return clearReach(p,eye)
 }
 export function neighbors({town,group,box,root}){
- const {people}=town
- const memories=Array.from({length:4},(_,slot)=>load(slot))
+ const people=town.citizens||town.people
+ const memories=Array.from({length:4},(_,slot)=>load(slot,people))
  const notes=[],hello=[],favors=[],lastAttack=new WeakMap()
  let now=0
  function record(slot,w,event){
@@ -68,9 +69,10 @@ export function neighbors({town,group,box,root}){
    }
    try{localStorage.setItem(key(p.slot),JSON.stringify(memories[p.slot]))}catch{}
  }
- for(const [family,home,members] of households)for(const i of members){
-   const w=people[i]
-   w.name=names[i];w.family=family;w.home=home;w.household=members
+ for(const [family,home,members] of households)for(const i of members)
+   Object.assign(people[i],{name:names[i],family,home,household:members})
+ for(const w of people){
+   const i=w.i
    w.relation=p=>relation(memories[p?.slot]?.[i]||{score:0})
    w.remember=(p,event)=>remember(p,w,event)
    const marker=w.letter=group(root)
@@ -98,13 +100,13 @@ export function neighbors({town,group,box,root}){
    })
  }
  function interaction(p,fx,announce){
-   if(p.disabled||p.citizen||p.holder||p.captive||p.haul||p.weapon||p.pos.y<.2||p.pos.y>2.42)return
+   if(p.disabled||p.citizen||p.holder||p.captive||p.haul||p.weapon)return
    const {slot}=p
    let who,near=2.16
    for(const w of people){
      if(!w.g.visible||w.custody||w.injured)continue
      const v=pos(w),d=Math.hypot(p.pos.x-v.x,p.pos.z-v.z)
-     if(d<near&&reachable(p,w)){near=d;who=w}
+     if(Math.abs(p.pos.y-v.y-.95)<.81&&d<near&&reachable(p,w)){near=d;who=w}
    }
    if(!who)return
    const w=who,note=notes[slot]
@@ -161,7 +163,7 @@ export function neighbors({town,group,box,root}){
      if(!a?.spent||lastAttack.get(p)===a)continue
      lastAttack.set(p,a)
      for(const w of people){
-       if(!w.g.visible||w.custody||w.injured||w.fright||Math.abs(p.pos.y-1)>1.3)continue
+       if(!w.g.visible||w.custody||w.injured||w.fright||Math.abs(p.pos.y-pos(w).y-1)>1.3)continue
        const x=pos(w).x-p.pos.x,z=pos(w).z-p.pos.z,d=Math.hypot(x,z)
        if(d<1.88||d>3.32||x*Math.sin(p.face)+z*Math.cos(p.face)<d*.64||!reachable(p,w))continue
        w.fright=1.08;w.fleeX=x/d;w.fleeZ=z/d

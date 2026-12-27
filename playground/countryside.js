@@ -1,3 +1,4 @@
+import {cityPlan,edge} from './city-plan.js'
 import {CatmullRomCurve3,Vector3} from 'three'
 
 // The same two-metre lattice drives the slopes, suspension, shore, planting
@@ -25,23 +26,35 @@ function sector(x,z){
  const t=Math.atan2(x,-32-z)*4/Math.PI+.12*sin(x*.047+z*.029)+.055*cos(z*.107)
  return (round(t)+8)%8
 }
-function routes(){
+function routes(city){
  // Leave straight sections at the bridge decks and harbor causeways.
  const paths=[]
  function road(loop,...pairs){
    const curve=new CatmullRomCurve3(pairs.map(([x,z])=>new Vector3(x,0,z)),loop)
    paths.push(curve.getPoints(Math.ceil(curve.getLength()/2.5)).map(({x,z})=>({x,z})))
  }
- road(true,[4,-202],[85,-211],[143,-171],[184,-90],[170,0],[182,58],[127,110],[40,132],[-11,136],[-38,136],[-98,136],[-121,136],[-165,94],[-159,46],[-188,0],[-192,-64],[-154,-149],[-94,-184])
+ // The inner loop follows city avenues through all four districts.
+ road(false,[-172,-72],[-178,-108],[-154,-149],[-116,-162])
+ road(false,[124,-162],[143,-171],[169,-132],[172,-104],[172,-72])
+ road(false,[172,72],[136,115],[120,124])
+ road(false,[40,124],[25,135],[-11,136],[-38,136],[-98,136],[-121,136],[-165,94],[-172,72])
+ for(const {xs,zs} of city.districts){
+   for(const z of zs)road(false,...xs.map(x=>[x,z]))
+   for(const x of xs)road(false,...zs.map(z=>[x,z]))
+ }
  road(true,[40,-310],[112,-289],[162,-260],[221,-211],[244,-148],[297,-94],[284,-22],[297,29],[239,113],[220,162],[149,194],[101,237],[31,241],[-16,246],[-39,246],[-97,246],[-116,246],[-174,209],[-188,158],[-260,90],[-251,26],[-281,-28],[-262,-118],[-211,-186],[-196,-239],[-107,-266],[-52,-314])
- road(false,[112,0],[133,0],[170,0],[212,-26],[255,-30],[284,-22])
- road(false,[-112,0],[-136,0],[-188,0],[-216,-17],[-250,-7],[-281,-28])
- road(false,[4,-128],[4,-151],[4,-202],[-12,-238],[22,-271],[40,-310])
- road(false,[40,64],[40,88],[40,132],[15,164],[15,209],[31,241])
+ road(false,[112,0],[132,0])
+ road(false,[212,-36],[230,-35],[255,-30],[284,-22])
+ road(false,[-112,0],[-132,0])
+ road(false,[-212,0],[-232,-7],[-250,-7],[-281,-28])
+ road(false,[4,-128],[4,-162])
+ road(false,[4,-198],[4,-215],[-12,-238],[22,-271],[40,-310])
+ road(false,[40,64],[40,88])
+ road(false,[40,124],[40,132],[15,164],[15,209],[31,241])
  road(false,[143,-171],[161,-213],[207,-196],[221,-211])
  road(false,[-154,-149],[-171,-194],[-211,-186])
- road(false,[-165,94],[-204,100],[-209,134],[-188,158])
- road(false,[127,110],[144,149],[193,139],[220,162])
+ road(false,[-172,72],[-193,95],[-204,100],[-209,134],[-188,158])
+ road(false,[120,124],[144,149],[193,139],[220,162])
  return paths
 }
 
@@ -157,25 +170,28 @@ function tint(x,z,y,d){
  return channel(16)<<16|channel(8)<<8|channel(0)
 }
 
-function settlements(values,dist){
+function settlements(values,dist,city){
  const lots=[],plants=[],stops=[]
  let seed=8127
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const high=(x,z)=>values[index(x,z)]
+ const arrivals=[[4,-213,.34],[176,-110,-.16],[239,-29,-1.34],[144,152,-1.27],
+   [-36,136,1.52],[-180,172,.52],[-243,-10,-1.16],[-200,-206,-.5]]
  // Select generous clearings close to a route. Level the foundation,
  // then blend the apron into the existing hill beyond the walls.
  for(let k=0;k<8;k++){
    const [biome,name,detail]=regions[k]
    let n=0
-   for(let t=0;t<24000&&n<16;t++){
+   for(let t=0;t<26000&&n<18;t++){
      const x=round(random()*350-175)*2,z=round(random()*350-175)*2-32
      const i=index(x,z),d=dist[i],y=values[i]
-     if(d<18||d>(t<1400?36:52)||y<.96||sector(x,z)!==k||inner(x,z))continue
+     if(d<16||d>(t<1400?36:72)||y<.96||sector(x,z)!==k||inner(x,z))continue
+     if(city.districts.some(q=>edge(q,x,z)<15)||arrivals.some(([u,v])=>hypot(u-x,v-z)<22))continue
      if(lots.some(q=>hypot(q.x-x,q.z-z)<(t<3000?38:32)))continue
      let valid=true
      for(let a=-12;a<=12;a+=4)for(let b=-12;b<=12;b+=4){
        const h=high(x+a,z+b)
-       if(h<0||abs(h-y)>(t<3000?4.7:6.5)||dist[index(x+a,z+b)]<4)valid=false
+       if(h<-.35||abs(h-y)>(t<3000?5.4:8.6)||dist[index(x+a,z+b)]<3.8)valid=false
      }
      if(!valid)continue
      for(let a=-16;a<=16;a+=2)for(let b=-16;b<=16;b+=2){
@@ -186,17 +202,14 @@ function settlements(values,dist){
      lots.push(lot);n++
    }
    // Face the open road and local skyline, with room for four players.
-   const [x,z,yaw]=[
-     [4,-213,.34],[176,-110,-.16],[239,-29,-1.34],[144,152,-1.27],
-     [-36,136,1.52],[-180,172,.52],[-243,-10,-1.16],[-200,-206,-.5]
-   ][k]
+   const [x,z,yaw]=arrivals[k]
    stops.push({name,detail,x,z,yaw,biome})
  }
  const occupied=new Map()
  for(let n=0;n<16000&&plants.length<1750;n++){
    const x=random()*764-382,z=random()*764-414
    const i=index(round(x/2)*2,round(z/2)*2)
-   if(inner(x,z)||dist[i]<7||values[i]<.85||stops.some(p=>hypot(x-p.x,z-p.z)<8))continue
+   if(inner(x,z)||city.districts.some(q=>edge(q,x,z)<3)||dist[i]<7||values[i]<.85||stops.some(p=>hypot(x-p.x,z-p.z)<16))continue
    const k=sector(x,z)
    const growth=sin(.058*x-.027*z)*cos(.071*z)+sin(.123*z+.056*x)*.55
    if(growth+random()*1.7<(k===1?-.15:k===3||k===5?1.54:.79))continue
@@ -224,7 +237,7 @@ function sample(data,x,z){
  return data[k]*(1-b)+data[k+side]*(b-a)+data[k+side+1]*a
 }
 export function countryside(){
- const roads=routes(),paths=trace(roads),{dist}=paths
+ const city=cityPlan(),roads=routes(city),paths=trace(roads),{dist}=paths
  const values=new Float32Array(side*side),colors=new Uint32Array(values.length)
  for(let z=bounds.top;z<=bounds.bottom;z+=cell)for(let x=bounds.left;x<=bounds.right;x+=cell){
    const i=index(x,z)
@@ -245,7 +258,41 @@ export function countryside(){
      }
    }
  }
- const places=settlements(values,dist)
+ // Grade whole blocks. Approach roads rise continuously from the original
+ // causeways. Preserve the tidal channel and the raised bridge approaches.
+ for(const district of city.districts){
+   for(let z=bounds.top;z<=bounds.bottom;z+=cell)for(let x=bounds.left;x<=bounds.right;x+=cell){
+     const d=edge(district,x,z)
+     if(d>22||inner(x,z))continue
+     const i=index(x,z),lip=max(abs(x)-112,abs(z+32)-96)
+     let t=smooth((d-1)/21)
+     if(lip<26&&d>0)t=max(t,smooth(1-lip/(d+lip-1)))
+     // The south and east sidewalks almost meet. Keep the second
+     // embankment from pushing the first under its own intersection.
+     if(d>0)for(const other of city.districts){
+       if(other!==district)t=max(t,1-smooth(edge(other,x,z)/min(16,d+1)))
+     }
+     if(z>=124&&abs(x+68)<22)t=max(t,smooth((z-124)/7))
+     values[i]=mix(district.y,values[i],t)
+   }
+ }
+ // Give every causeway an uninterrupted lane-width ascent, including
+ // the cuts through the embankment at the edge of each city grid.
+ for(const [a,b,u,v,length,y] of [[112,0,1,0,14,4.4],[-112,0,-1,0,14,3.8],[4,-128,0,-1,28,7.2],[40,64,0,1,14,2.6]]){
+   for(let j=0;j<=length;j+=2)for(let k=-10;k<=10;k+=2){
+     const t=j/length,i=index(a+j*u+k*v,b+j*v-k*u)
+     const grade=y*mix(t,smooth(t),length>16?.55:.18)
+     values[i]=mix(grade,values[i],smooth((abs(k)-4)/6))
+   }
+ }
+ // Level a small helicopter apron above the mountain road. It needs to
+ // accept landings again after a crash, including the rotated skid corners.
+ const pad=values[index(-4,-218)]
+ for(let x=-22;x<=14;x+=2)for(let z=-236;z<=-206;z+=2){
+   const i=index(x,z)
+   values[i]=mix(pad,values[i],smooth((max(abs(x+4),abs(z+218))-4)/14))
+ }
+ const places=settlements(values,dist,city)
  for(let z=bounds.top;z<=bounds.bottom;z+=cell)for(let x=bounds.left;x<=bounds.right;x+=cell){
    const i=index(x,z)
    colors[i]=tint(x,z,values[i],dist[i])
@@ -256,5 +303,5 @@ export function countryside(){
    return y<-.98?undefined:y
  }
  const color=(x,z)=>height(x,z)===undefined?undefined:colors[index(round(x/2)*2,round(z/2)*2)]
- return {...places,...paths,values,colors,roads,height,color,surface,roadDistance:(x,z)=>sample(dist,x,z)}
+ return {...places,...paths,city,values,colors,roads,height,color,surface,roadDistance:(x,z)=>sample(dist,x,z)}
 }

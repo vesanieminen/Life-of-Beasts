@@ -35,12 +35,13 @@ require('./browser-scenarios.cjs')(`
      assertWorld(map[pixel]===255,'foam map rebuild')
      const coast=(x,z)=>map[(z-uv.y)*uv.z+x-uv.x]
      assertWorld(coast(40,-310)===255&&!coast(382,-310),'rural foam coverage')
-     const bank=bay.site.at(-58,120)
-     assertWorld(bank?.floor.terrain&&coast(-59,120)===255,'shore before crater')
-     bank.dig({x:-58,z:120},20)
-     assertWorld(!coast(-59,120),'eroded coast')
+     // The new South Beach embankment moves this bank two metres west.
+     const bank=bay.site.at(-60,120)
+     assertWorld(bank?.floor.terrain&&coast(-61,120)===255,'shore before crater')
+     bank.dig({x:-60,z:120},20)
+     assertWorld(!coast(-61,120),'eroded coast')
      bay.site.countryside.reset()
-     assertWorld(coast(-59,120)===255,'coast restored')
+     assertWorld(coast(-61,120)===255,'coast restored')
      camera.position.x=-73;sky.center(camera)
      assertWorld(Math.abs(sea.position.x+73)<=1.25&&sea.position.x%2.5===0,'water aligned per viewport')
      tick();sky.update(bay,'night','rain',players)

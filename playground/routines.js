@@ -8,9 +8,9 @@ const westRoute=x=>[[x,-26],[x,-24.76],[-30.9,-24.76],[-30.9,-11.2],west,market]
 const eastRoute=x=>[[x,-26],[x,-24.76],[25,-24.76],[25,-17.4],[29.1,-16],east,[1.6,-4.47],[1.6,4.35],[1.6,13.6],tailor]
 const toBeach=[[17,14.4],[22,14.4]]
 const routes=[
- ['Surf club',[[40,10.5],[40,13.45],[26,13.45],tailor,[22.8,14.6],[18,12.67]]],
- ['Harbor',[[40,10.5],[40,13.45],[36.3,13.45],[36.3,4.34],[29,4.34],[29,13.42],tailor,...toBeach,[23,26]]],
- ['Market',[[-18,11.55],[-18,13.48],[-2,13.48],crossSouth,crossNorth,market,[-18,-4.4],[-18,-8.25]]],
+ ['Surf club',[[40,11.1],[40,13.45],[26,13.45],tailor,[22.8,14.6],[18,12.67]]],
+ ['Harbor',[[40,11.1],[40,13.45],[36.3,13.45],[36.3,4.34],[29,4.34],[29,13.42],tailor,...toBeach,[23,26]]],
+ ['Market',[[-19.4,11.55],[-19.4,13.48],[-2,13.48],crossSouth,crossNorth,market,[-18,-4.4],[-18,-8.25]]],
  ['Garage',[[24,-26],[24,-24.76],[25,-24.76],[25,-17.4],[29.1,-16],east,[2,-4.45],[2,4.35],[2,13.6],tailor,[2.8,14.2],[2.8,4.35],[2.8,-4.45],[18,-4.45],[18,-8.98]]],
  ['Harbor',[...westRoute(-24),[-3,-4.47],crossNorth,crossSouth,[-2,14.4],[-21,14.4],[-21,25]]],
  ['Rescue',[...westRoute(-24),[-17,-4.49],[-1.3,-4.49],[-1.3,-9.6]]],
@@ -18,13 +18,13 @@ const routes=[
  ['Rescue',[...westRoute(0),[-14,-4.26],[1.24,-4.26],[1.24,-9.86]]],
  ['Surf club',[...eastRoute(0),[14.9,14.44],[16.4,12.9]]],
  ['Harbor',[...eastRoute(24),[16,14.13],[25,14.13],[24.6,22.72]]],
- ['Garage',[[-18,11.55],[-18,13.48],[-2,13.48],crossSouth,crossNorth,market,[-3,-4.56],[16.4,-4.35],[16.4,-7.77]]]
+ ['Garage',[[-19.4,11.55],[-19.4,13.48],[-2,13.48],crossSouth,crossNorth,market,[-3,-4.56],[16.4,-4.35],[16.4,-7.77]]]
 ]
 const duties={Garage:'Repairing',Market:'Sorting fruit',Rescue:'On duty',Harbor:'Loading', 'Surf club':'Waxing board'}
 const blue=0x203758,gold=0xffc833,white=0xfff7dc,red=0xf95a44
 
 // A small, shared set of sign textures. Only nearby players see the cues.
-function labels(){
+export function labels(){
  const materials=new Map()
  return title=>{
    if(!materials.has(title)){
@@ -108,7 +108,7 @@ export function routines({people,walker,doors,group,box,egg,bake,site,traffic}){
      Object.assign(w,{fright:0,next:start,wait:w.i*.145,phase:0,activity:'Walking',opened:false,met:false,wave:0})
    }
  }
- function update(players,dt,time,light){
+ function update(players,dt,time,signals){
    const hour=(12+time/20)%24
    for(const w of people){
      const {g,points,legs,arms,i,door,tool,bag,sign}=w,v=g.position
@@ -151,9 +151,10 @@ export function routines({people,walker,doors,group,box,egg,bake,site,traffic}){
        if(d<.07)w.next+=Math.sign(goal-w.next)
        else{
          const dx=(x-v.x)/d,dz=(z-v.z)/d
-         const crossing=Math.abs(v.x)<3.2&&Math.abs(v.z)>4&&v.z*z<0
+         const crossing=Math.abs(v.x)<3.2&&Math.abs(v.z)>4&&v.z*z<0?signals.harbor:
+           Math.abs(v.x-25)<1.9&&(v.z< -24.21&&z> -18||v.z> -17.9&&z< -24)?signals.north:null
          const reach=Math.min(d,1)
-         const blocked=threshold&&door.offset<1.55||crossing&&light!==0||
+         const blocked=threshold&&door.offset<1.55||crossing&&!crossing.walk||
            traffic.some(car=>inLane(car,v.x+dx*reach,v.z+dz*reach))
          g.rotation.y=Math.atan2(dx,dz)
          if(!blocked&&site.at(v.x+dx*Math.min(d,.48),v.z+dz*Math.min(d,.48))?.hp){

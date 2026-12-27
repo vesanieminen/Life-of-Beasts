@@ -28,15 +28,16 @@ require('./browser-scenarios.cjs')(`
    },
    buoyancy(){
      const b=items.find(o=>o.b.piece.kind==='cooler').b
-     a.place(b,42,1,39);b.velocity.set(2,-4,0)
+     // The south causeway occupies 36.5..43.5. Use open water east of it.
+     a.place(b,45,1,39);b.velocity.set(2,-4,0)
      run(89)
      let min=0,max=-10
      for(let i=0;i<206;i++){
        tick()
        min=Math.min(min,b.position.y);max=Math.max(max,b.position.y)
      }
-     check(min> -1.6&&max<-.42&&max-min>.16&&b.position.x>42,'buoyant cooler '+[min,max,b.position])
-     a.spawn({x:38,z:39,h:-2.1,yaw:0});run(10);keys.add('KeyD');run(40);keys.clear()
+     check(min> -1.6&&max<-.42&&max-min>.16&&b.position.x>45,'buoyant cooler '+[min,max,b.position])
+     a.spawn({x:45,z:39,h:-2.1,yaw:0});run(10);keys.add('KeyD');run(40);keys.clear()
      seaLife.pose(4)
      check(a.swim&&seaLife.wake.count>=2&&a.pos.y<-.5,'swimmer wake '+seaLife.wake.count)
      check(surface.children.every(g=>!g.visible),'wave surface active')

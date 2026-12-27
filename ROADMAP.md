@@ -160,3 +160,11 @@ Keep the existing browser build, local play for one to four players and the orig
 - [x] **M6 · Terrain and settlement scale.** Expanded playable ground to about 15.3 times the former area. Eight regions surround Tumble Bay with continuous slopes, 114 enterable buildings spaced at least 32 m apart center to center, four causeways, two winding road loops and a tidal channel with two river crossings. Added regional travel and map views, slope-aware movement and vehicles, localized excavation and shared saves.
 
 - [x] **M5 · Regional vehicles.** Park an accessible two-seater at each of the eight countryside travel stops. Show the closest parked vehicle and its distance on the Travel menu and preserve dedicated eastern job vehicles.
+
+## Tumble Bay city and ocean expansion
+
+- [x] **M6 · City scale and travel.** Retain the waterfront, connect four street grids, reach 10.37 times the original central area and add City and Ocean charts. Provide four district stops and Bluewater Pier for one seat or the whole party.
+- [x] **M6 · Usable interiors.** Build 22 furnished buildings with ten walkable second floors. Enlarge the older shops and cottages. Give the 110 countryside houses separate bedrooms. Add parks, public vehicles and two full supermarkets with eight groceries, individual baskets and working tills.
+- [x] **M6 · City life.** Add 34 residents, shifts, errands, household visits, 23 commuter vehicles, 16 signal-controlled intersections, signed crossings, outages and two more clinic rescue destinations.
+- [x] **M5 / M6 · Open ocean.** Expand the water area about tenfold, cross all four seams with riders and freight, find six traveling ships, board for cooperative challenges and race a dolphin. Support two offshore speedboats and dock returns.
+- [ ] **Device checks.** Measure frame times and memory in four-way split screen with players in separate districts and offshore. Check boarding and staircase cameras with physical controllers.

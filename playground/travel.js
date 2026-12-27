@@ -16,6 +16,8 @@ const places=[
  ['Container port','Ships & cargo crane',62,-95,0]
 ]
 const emblems={
+ city:'<path fill="#ffb750" d="M3 28V12h9v16M20 28V9h9v19Z"/><path fill="#89cceb" d="M11 28V4h10v24Z"/><path d="M1 28h30M14 9h4m-4 5h4m-4 5h4m-4 5h4M6 17h2m-2 5h2m16-9h2m-2 5h2m-2 5h2"/>',
+ ocean:'<path fill="#fc7866" d="m2 16 14-4 14 4-6 10H8Z"/><path fill="white" d="M7 15V8h18v7l-9-3Z"/><path d="M12 8V4h8v4M16 12v13M2 28q4-3 7 0 4 3 7 0 4-3 7 0 4 3 7 0"/>',
  alpine:'<path fill="#82b3d3" d="M2 25 13 5l7 10 3-4 7 14Z"/><path fill="white" d="m8 14 5-9 7 10-6-2-2 3Z"/>',
  pine:'<path fill="#ba773c" d="M13 21h6v8h-6Z"/><path fill="#20ae82" d="M16 3 6 16h4l-6 8h24l-6-8h4Z"/>',
  orchard:'<path fill="#fa664e" d="M16 12C3 5 0 24 13 29l3-1 3 1c13-5 10-24-3-17Z"/><path fill="#7dcb4c" d="M16 11Q16 1 27 4q-1 7-11 7Zm0 1-4-9"/>',
@@ -70,6 +72,7 @@ export function travelMenu(getBay,getPlayers,show){
    show('Travel','Harbor map')
    const choice=[...panel.querySelectorAll('[data-stop]')].find(b=>b.dataset.stop===e.detail.name)
    if(!choice)return
+   if(choice.parentNode.hidden)$(choice.parentNode.id==='countryStops'?'countryTab':'cityTab').click()
    choice.classList.add('marked')
    choice.focus({preventScroll:true});choice.scrollIntoView({block:'nearest'})
  })
@@ -136,18 +139,17 @@ export function travelMenu(getBay,getPlayers,show){
    }
    const harbor=stops('harborStops',places.map(([name,detail,x,z,yaw])=>({name,detail,x,z,yaw})))
    const extra=bay.landscape.stops,country=stops('countryStops',extra)
-   tabs.hidden=!extra.length
-   function select(outside){
-     country.hidden=!outside;harbor.hidden=outside
-     $('countryTab').setAttribute('aria-pressed',String(outside))
-     $('harborTab').setAttribute('aria-pressed',String(!outside))
+   const city=stops('cityStops',[...bay.landscape.city.stops,bay.maritime.stop])
+   const pages=[[$('cityTab'),city],[$('countryTab'),country],[$('harborTab'),harbor]]
+   function select(active){
+     for(const [button,page] of pages){
+       page.hidden=page!==active
+       button.setAttribute('aria-pressed',String(page===active))
+     }
      label()
    }
-   $('countryTab').textContent='Countryside · '+extra.length
-   $('harborTab').textContent='Harbor · '+places.length
-   $('countryTab').onclick=()=>select(true)
-   $('harborTab').onclick=()=>select(false)
-   panel.replaceChildren(who,info,harbor,country)
-   select(extra.length>0)
+   for(const [button,page] of pages)button.onclick=()=>select(page)
+   panel.replaceChildren(who,info,city,country,harbor)
+   select(city)
  }
 }

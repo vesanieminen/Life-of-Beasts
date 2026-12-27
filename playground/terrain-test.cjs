@@ -14,17 +14,19 @@ require('./browser-scenarios.cjs')(`
    acreage(){
      const links=20*7*2+16*7+36*7+40*8*2
      const old=site.land.reduce((n,p)=>n+p.floor.w*p.floor.d,0)-links
-     let dry=0,peak=0,flat=0
+     let dry=0,peak=0,flat=0,city=0
      for(let x=-399.5;x<400;x++)for(let z=-431.5;z<368;z++){
        const y=land.height(x,z)
        if(y==null||site.at(x,z)?.floor?.terrain!==true)continue
        dry++
        peak=Math.max(peak,y)
+       if(land.city.districts.some(d=>Math.abs(x-d.x)<d.w/2&&Math.abs(z-d.z)<d.d/2)){city++;continue}
        if(Math.hypot(land.surface(x+.5,z)-y,land.surface(x,z+.5)-y)<.003)flat++
      }
      const scale=(old+links+dry)/old
      check(scale>=10&&scale<=20,'land ratio '+scale)
-     check(peak>38&&flat<dry*.09,'elevation '+peak+' flat '+flat+' dry '+dry)
+     check(peak>38&&flat<(dry-city)*.09,'elevation '+peak+' flat '+flat+' dry '+dry)
+     check(city>=9*88*62,'tenfold city including the original waterfront '+city)
      check(new Set(land.lots.map(q=>q.biome)).size===8&&land.lots.length>100,'more rural buildings')
      for(const lot of land.lots){
        for(const q of land.lots)check(lot===q||Math.hypot(lot.x-q.x,lot.z-q.z)>=32,'spacing')

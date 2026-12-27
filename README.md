@@ -31,6 +31,33 @@ The harbor goes from noon through sunset, moonlight and sunrise in eight minutes
 
 Use **F** on the main keyboard, **N** on the arrow keyboard, **D-pad down** or tap the nearby prompt to interact. Open and close cottage doors, hop in a vehicle, work a crane or take a sofa handle. Pedestrians walk the sidewalks and wait to cross. Watch for moving buses and cars, especially near the traffic lights.
 
+### City streets
+
+Open **Tab → Travel → City & Sea**. Explore the street grid on **City** and see building names on **Nearby**. Each district has a public vehicle by its park.
+
+| Stop | Things to try |
+|---|---|
+| Market Heights | Shop at Fresh Basket, eat at Blue Plate, visit the clinic or meet by the fountain. |
+| West End | Bounce at the playground, try a helmet at Bay Hardware or go upstairs at Harbor School. |
+| College Green | Visit the garden and bookshop. Explore Sunrise Flats and Care Clinic via the stairs on the right. |
+| South Beach | Ride the ramps, shop for food or visit the apartments. |
+
+At either **Fresh Basket**, interact with a display to add apples, oranges, baguettes, cheese, milk, orange juice, oats or pasta to your basket. Interact again to put an item back. Pay at the front till before leaving. Each coin buys 15 seconds of a 15% movement boost. Each player has a separate basket and wallet. Leaving the shop cancels an unpaid basket. If the till breaks, repair it. For a blackout, check the Shops breaker west of Market and Mains by Garage.
+
+### Bluewater Pier and the open sea
+
+Choose **Tab → Travel → City & Sea → Bluewater Pier**. Take a speedboat and look for the gold ships on **Ocean**. Sailing across any chart edge brings you out on the opposite side with your passengers. Use **Dock** to go home. If both boats are gone, interact at the pier to call an available one back.
+
+Interact beside a ship from the water or your boat to board. Join a friend on deck for a shared timer. A win pays **35 coins per crew member**. Interact at the stern to leave early, or anywhere on deck after the round.
+
+| Ship | Challenge |
+|---|---|
+| Boxcar Belle | Interact with crates and match three pairs in 65 seconds. |
+| Flying Fish | Stand in the gold ring and cast when the moving target turns green. Net three fish in 34 seconds. |
+| Sunbeam | Run through eight mint lights in 28 seconds. |
+
+A jumping dolphin can appear while you’re speeding across open water. Steer through four mint rings in 16 seconds for **18 coins per rider**, or keep sailing.
+
 ### Travel and exploration
 
 Open **Tab → World** for the island chart. Select a gold marker to open Travel at that stop, or choose **Tab → Travel → Countryside**. Choose **All players** or an individual seat. Leave vehicles and cargo behind. If the landing is blocked, the group moves to a nearby clear space or stays put. Choose **Harbor** for the original 14 stops. **Nearby** shows the local roads, buildings and players.
@@ -81,7 +108,7 @@ Open **Open World → Tab → Contracts**. D-pad up or a tap on the objective op
 Open **Pause → My Bay** during play, or **Settings → My Bay** from the title. Choose the correct player slot before buying. The homes, furniture, garage and job levels save with each slot on this browser.
 
 - **Homes** sells Lemon Cove, Mint Lodge, Rose House and Honey Hill for 100–200 coins. Iris Villa costs 380 and Tide Manor costs 520. Each address can have a garden, an aquarium and a roof pad for direct roof access. Buy a palm, lamp, bed, arcade cabinet or stereo for each home. Two upper apartments at North Quay cost 85 and 115 coins. Everyone sees the furniture in the shared world. Use **Go home** to travel to the entrance. An open front door also gives access to My Bay.
-- **Garage** unlocks 13 vehicle types for 40–250 coins across two pages. Pick a licensed vehicle to choose paint, finish, power, brakes, handling and armor. Call a free vehicle to nearby clear ground. The boat returns to East Dock. You can still try all the public vehicles without buying them.
+- **Garage** unlocks 13 vehicle types for 40–250 coins across two pages. Pick a licensed vehicle to choose paint, finish, power, brakes, handling and armor. Call a free vehicle to nearby clear ground. Boats return to their home dock. You can still try all the public vehicles without buying them.
 - **Jobs** tracks each of the 22 types separately. Levels 2–5 start after 3, 7, 12 and 20 completions. Each promotion adds five coins per completion. Shared jobs use the least experienced participant's difficulty. Payouts follow individual levels.
 - **Shops** lets you buy businesses for income. Check the countdown, repair damaged trading premises and collect automatically each minute of active play.
 - **Rewards** unlocks Comet boots at five unique stars, the Star wand at ten and the Starbound outfit at fifteen. Reach level 3 in any job to unlock Dragon. Mix these pieces in Wardrobe. The Achievements page adds a Victory cap for three battle wins, a Golden wrench for five repairs, a Festival kite for completing twelve job types and a Jelly hood for all six hidden pearls.
@@ -96,14 +123,14 @@ Each countryside travel stop starts with a free two-seater parked within 13 m. O
 | Pickup | Fir Hollow, Cider Hill, Ochre Bluff, Heather Fell |
 | Wagon | Sunspit, Reedwater, Buttercup |
 
-The 30 public vehicles include four karts, four wagons, six pickups, a bicycle, a scooter, a fire engine, a forklift, a speedboat, three helicopters, two planes, a four-seat airliner, a bin truck, an ambulance, a bulldozer, a tow truck and a tractor. The wagons, pickups, fire engine, boat and aircraft have room for a friend. Interact beside a stopped vehicle to board. A passenger takes over if the driver leaves. Stop on a green wrench for repairs, including by East Dock for the boat.
+The 36 public vehicles include four karts, six wagons, eight pickups, a bicycle, a scooter, a fire engine, a forklift, three speedboats, three helicopters, two planes, a four-seat airliner, a bin truck, an ambulance, a bulldozer, a tow truck and a tractor. The wagons, pickups, fire engine, boat and aircraft have room for a friend. Interact beside a stopped vehicle to board. A passenger takes over if the driver leaves. Stop on a green wrench for repairs, including by East Dock for the boat.
 
 Use **T**, **K**, gamepad **X** or the touch action for the vehicle's tool.
 
 - **Pickup or forklift** — Reverse the pickup to a crate or parcel, or approach with the forks in front. Stop, load and press again to unload onto clear ground.
 - **Fire engine** — Rotate the camera to point the nozzle, then spray. Water also nudges loose cargo.
 - **Helicopter or plane** — Take off, steer at cruising height and land over open ground. The plane keeps flying forward. The helicopter can hover.
-- **Boat** — Cruise along the waterfront. Use Dock to return to East Dock.
+- **Boat** — Cruise along the waterfront. Use Dock to return to East Dock or Bluewater Pier, depending on the boat.
 
 ### Karts and taxi rides
 
@@ -360,7 +387,7 @@ Try a sunset walk from the garment racks in Bay Threads to the elevated apartmen
 
 ### Northern coast
 
-From the original islands drive north from Warehouse, North Gardens or Airport. The map has 14 harbor stops and eight countryside stops. To fly together, board the airliner on the airport apron before the pilot takes off. Up to three passengers can join. Use the vehicle action to take off and land. The next passenger takes over if the pilot leaves.
+From the original islands drive north from Warehouse, North Gardens or Airport. The map has 14 harbor stops, eight countryside stops, four city districts and Bluewater Pier. To fly together, board the airliner on the airport apron before the pilot takes off. Up to three passengers can join. Use the vehicle action to take off and land. The next passenger takes over if the pilot leaves.
 
 ### Construction, cargo and power
 
@@ -372,9 +399,9 @@ In Bay radio, **Electrical fire** cuts the power. Soak the wooden shutters befor
 
 ### Residents, buses and public services
 
-In **Harbor map → People**, choose a player and mark any of 11 residents. Talk again for a family letter, then follow the envelope. Their five families go home at night. Friendship and rivalry are remembered per slot in this browser, separately from portable backups.
+In **Harbor map → People**, choose a player and mark any of 45 residents. Talk again for a family letter, then follow the envelope. Residents follow shifts, shop, take breaks and go home. Traffic responds to red lights, pedestrian crossings and power cuts. The city clock advances during Open World play, including while you’re out at sea. Pausing or closing the game stops the clock. Friendship and rivalry are remembered per slot in this browser, separately from portable backups.
 
-Board either bus at a yellow B stop with Interact. Tap again during the ride to request or cancel the next stop. Use Bay radio → Resident rescue to call for help. Interact near the injured resident and carry them to the white cross outside Rescue. Both grips lift people too. Assaults attract police.
+Board either bus at a yellow B stop with Interact. Tap again during the ride to request or cancel the next stop. Use Bay radio → Resident rescue to call for help. Interact near the injured resident and carry them to Rescue or a Care Clinic in Market Heights or College Green. Both grips lift people too. Assaults attract police.
 
 Inside Market, buy groceries for 3 coins. Deliver them to Bay Diner in Surf Club for 12. A 4-coin lunch boosts movement for one minute. Hit the center light three times in a row on the arcade cabinet for 8 coins. Get 15 seconds of guard with a free checkup inside Rescue.
 

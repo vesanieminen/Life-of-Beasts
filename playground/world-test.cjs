@@ -103,11 +103,16 @@ require('./browser-scenarios.cjs')(`
    },
    puppyStops(){
      start()
+     // The incidents scenario can consume one or more stops from this
+     // shuffle. Cover a full bag even if the first draw is mid-rotation.
      const stops=new Set()
-     for(let i=0;i<4;i++){
+     let last
+     for(let i=0;i<7;i++){
        work.start('pet',players,true)
        const v=work.incident
-       stops.add(v.x+','+v.z)
+       const id=v.x+','+v.z
+       check(id!==last,'no repeat across refill')
+       last=id;stops.add(id)
        stand(a,v.x,v.z)
        check(interaction(a)?.label==='Join Lost pup'&&visit(a)&&work.active?.id==='pet','join at '+v.toArray())
        work.off()

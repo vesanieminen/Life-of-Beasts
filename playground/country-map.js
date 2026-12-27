@@ -1,3 +1,4 @@
+import {span} from './ocean.js'
 import {bounds,side,cell} from './countryside.js'
 const $=id=>document.getElementById(id)
 const ink='#173654',cream='#fff9e6',gold='#ffd051'
@@ -51,9 +52,9 @@ function dot(c,x,y,r,color,border=ink){
  c.lineWidth=r*.32;c.strokeStyle=border;c.stroke()
 }
 
-export function countryMap(landscape){
+export function countryMap(landscape,pier){
  let terrain
- const {stops}=landscape
+ const {city}=landscape,all=[...city.stops,...landscape.stops,pier]
  function base(c,focus,scale,mini){
    terrain??=terrainImage(landscape)
    c.drawImage(terrain,-400,-432,800,800)
@@ -74,7 +75,16 @@ export function countryMap(landscape){
      else continue
      c.fillRect(x-cell/2,z-cell/2,cell,cell)
    }
-   for(const lot of landscape.lots){
+   for(const d of city.districts){
+     if(Math.abs(d.x-focus.x)>range+d.w/2||Math.abs(d.z-focus.z)>range+d.d/2)continue
+     c.fillStyle='#ded1af';c.fillRect(d.x-d.w/2,d.z-d.d/2,d.w,d.d)
+     c.fillStyle='#596f89'
+     for(const x of d.xs)c.fillRect(x-4,d.z-d.d/2+3,8,d.d-6)
+     for(const z of d.zs)c.fillRect(d.x-d.w/2+3,z-4,d.w-6,8)
+   }
+   c.fillStyle='#6eb65f'
+   for(const park of city.parks)c.fillRect(park.x-13,park.z-11,26,22)
+   for(const lot of landscape.lots.concat(city.plots)){
      const {x,z,w,d,roofColor,roofs,walls}=lot
      if(!w||!d||Math.abs(x-focus.x)>range+w||Math.abs(z-focus.z)>range+d)continue
      const roof=roofs?.some(p=>p.hp)
@@ -83,7 +93,15 @@ export function countryMap(landscape){
      c.fillStyle=roof?hex(roofColor):'#d9b894';c.fillRect(x-w/2,z-d/2,w,d)
      if(scale>1){c.fillStyle=cream;c.fillRect(x-.79,z+d/2-.56,1.58,1.13)}
    }
-   if(mini)for(const p of stops){
+   if(!mini&&scale>1){
+     c.textAlign='center';c.font='900 4px Bay, sans-serif'
+     for(const q of city.plots){
+       if(!q.walls.some(p=>p.hp)||Math.abs(q.x-focus.x)>range||Math.abs(q.z-focus.z)>range)continue
+       c.strokeStyle=ink;c.lineWidth=1.1;c.fillStyle=cream
+       c.strokeText(q.name,q.x,q.z+1,29);c.fillText(q.name,q.x,q.z+1,29)
+     }
+   }
+   if(mini)for(const p of all){
      if(Math.hypot(p.x-focus.x,p.z-focus.z)>50)continue
      dot(c,p.x,p.z,2.52,gold)
      dot(c,p.x,p.z,.86,ink)
@@ -98,11 +116,15 @@ export function countryMap(landscape){
    const stopsOnScreen=[]
    let index=players.findIndex(p=>!inside(p.pos))
    let view=index<0?'harbor':'world'
+   if(index>=0&&city.districts.some(d=>Math.abs(players[index].pos.x-d.x)<d.w/2&&Math.abs(players[index].pos.z-d.z)<d.d/2))view='city'
+   if(players.some(p=>Math.max(Math.abs(p.pos.x),Math.abs(p.pos.z+32))>400||
+     Math.hypot(p.pos.x-pier.x,p.pos.z-pier.z)<18))view='ocean'
    if(index<0)index=0
    function redraw(){
-     const wide=view==='world',local=view==='harbor'
-     const scale=wide?.248:local?1.09:1.55
-     const player=players[index],focus=local?harbor:wide?whole:player.pos
+     const ocean=view==='ocean',metro=view==='city',local=view==='harbor',wide=!local&&view!=='near'
+     const stops=ocean?[pier]:metro?city.stops:wide?landscape.stops:all
+     const scale=ocean?(h-7)/span:metro?.487:wide?.248:local?1.09:1.55
+     const player=players[index],focus=local?harbor:metro?{x:0,z:-34}:wide?whole:player.pos
      const project=p=>({x:120+(p.x-focus.x)*scale,y:h/2+(p.z-focus.z)*scale})
      stopsOnScreen.length=0
      c.setTransform(unit,0,0,unit,0,(canvas.height-canvas.width)/2)
@@ -110,7 +132,7 @@ export function countryMap(landscape){
      controls.hidden=false
      canvas.dataset.view=view
      for(const b of controls.children)b.setAttribute('aria-pressed',String(b.value===view))
-     near.textContent=players.length===1?'Nearby':'Near P'+(player.slot+1)+' ▸'
+     near.textContent=players.length===1?'Nearby':'Near P'+(player.slot+1)+'▸'
      $('storeRoute').hidden=!local;$('key').hidden=wide;info.hidden=local
      if(local){canvas.onclick=null;return}
      c.setTransform(unit,0,0,unit,0,0)
@@ -125,7 +147,7 @@ export function countryMap(landscape){
        if(x<3||x>237||y<3||y>h-3)return
        const width=c.measureText(p.name).width/2+3
        const labelX=clamp(x,width+2,238-width)
-       const labelY=y<19||wide&&p.z>=-32?y+11:y-11
+       const labelY=y<19||y<h-17&&wide&&p.z>=-32?y+11:y-11
        if(i!==-1){
          dot(c,x,y,4.27,gold)
          dot(c,x,y,1.41,ink)
@@ -151,7 +173,7 @@ export function countryMap(landscape){
        const tag='P'+list.map(p=>p.slot+1).join('·'),w=c.measureText(tag).width/2+1
        // Keep seat tags clear of station names and pins as parties split up.
        const offset=w+list.length*2.7+4
-       const [tx,ty]=[[x,y+11],[x,y-11],[x-offset,y],[x+offset,y]].find(([u,v])=>
+       const [tx,ty]=[[x,y+11],[x,y-11],[x-offset,y],[x+offset,y],[x,y-22],[x,y+22]].find(([u,v])=>
          u>w&&u<240-w&&v>6&&v<h-6&&!stopsOnScreen.some(p=>
            u+w>p.left&&u-w<p.right&&Math.abs(v-p.labelY)<10||
            Math.abs(u-p.x)<w+5&&Math.abs(v-p.y)<9))||[clamp(x,w,240-w),y>h-16?y-11:y+11]
@@ -159,9 +181,10 @@ export function countryMap(landscape){
      }
      if(wide){
        label('N ↑',15,12,cream)
-       c.fillStyle=cream;c.fillRect(8,h-10,scale*100,1.35)
-       label('100 m',8+scale*50,h-16,cream)
-       info.textContent='Tap a stop to travel or Tumble Bay to zoom in.'
+       const metres=ocean?250:metro?50:100
+       c.fillStyle=cream;c.fillRect(8,h-10,scale*metres,1.35)
+       label(metres+' m',8+scale*metres/2,h-16,cream)
+       info.textContent=ocean?'Board a gold ship or sail across the map edge.':'Tap a stop to travel or Tumble Bay to zoom in.'
      }else{
        const closest=stops.concat({name:'Promenade',x:0,z:22})
          .map(p=>({p,d:Math.hypot(p.x-focus.x,p.z-focus.z)})).sort((a,b)=>a.d-b.d)[0]

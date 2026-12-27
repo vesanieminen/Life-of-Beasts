@@ -6,7 +6,12 @@ import {bounds,cell,side,inner,index,countryside,bridgeY,riverX,crossings,span} 
 // Normals span the whole island, including the edges between physics
 // patches. Road markings are shaded on the actual surface. There is no
 // layer of road panels to snag wheels or flicker through on a bend.
-function groundMaterial(){
+function groundMaterial(city){
+ // Compute curbs, sidewalk seams and paint directly on the heightfield.
+ // They follow craters and never add wheel-catching collision seams.
+ const blocks=city.districts.map(({x,z,w,d,xs,zs})=>
+   'if(all(lessThan(abs(p-vec2('+x+','+z+')),vec2('+w/2+','+d/2+'))))origin=vec2('+xs[0]+','+zs[0]+');'
+ ).join('\n')
  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.94})
  material.onBeforeCompile=shader=>{
    shader.vertexShader='attribute vec4 lane; varying vec4 road; varying vec2 ground;\n'+shader.vertexShader
@@ -28,6 +33,26 @@ function groundMaterial(){
        vec3 paving=mix(vec3(.115,.161,.226)*(1.+grain*.024),vec3(.99,.677,.142),stripe);
        paving=mix(paving,vec3(.99,.945,.748),sides);
        diffuseColor.rgb=mix(diffuseColor.rgb,paving,1.-smoothstep(3.53-aa,3.54+aa,edge));
+       vec2 origin=vec2(1000.);
+       ${blocks}
+       float pixel=clamp(length(fwidth(p))*.38,.015,.32);
+       if(origin.x<500.){
+         vec2 cell=abs(mod(p-origin+vec2(20.,18.),vec2(40.,36.))-vec2(20.,18.));
+         float curb=min(cell.x,cell.y),corner=max(cell.x,cell.y);
+         float dash=abs(fract((cell.x<cell.y?p.y:p.x)*.25)-.5);
+         float mark=(1.-smoothstep(.07,.1+pixel,curb))*(1.-smoothstep(.20,.25,dash))*step(7.,corner);
+         float line=(1.-smoothstep(.04,.08+pixel,abs(curb-3.66)))*step(6.6,corner);
+         vec2 slab=abs(fract(p*.5)-.5);
+         float join=smoothstep(.472-pixel*.35,.498,max(slab.x,slab.y));
+         vec3 walk=vec3(.69,.65,.56)*(1.-.14*join+.014*grain);
+         vec3 asphalt=mix(vec3(.095,.132,.178)*(1.+grain*.025),vec3(.98,.62,.045),mark);
+         asphalt=mix(asphalt,vec3(.93,.92,.79),line);
+         float bend=max(0.,6.-corner);
+         float lip=curb-.18*bend*bend;
+         walk=mix(walk,vec3(.95,.90,.78),1.-smoothstep(.1,.14+pixel,abs(lip-4.1)));
+         vec3 city=mix(asphalt,walk,smoothstep(3.99-pixel,4.+pixel,lip));
+         diffuseColor.rgb=mix(city,vec3(.28,.58,.158)*(1.+mottling*.06),smoothstep(6.91,7.+pixel,curb));
+       }
      `)
  }
  return material
@@ -49,7 +74,7 @@ class Patch extends Heightfield{
 }
 const size=32
 export function terrain({world,site,root,normal}){
- const land=countryside(),material=groundMaterial(),patches=new Map()
+ const land=countryside(),material=groundMaterial(land.city),patches=new Map()
  const {values,dist,colors,arc,rx,rz}=land
  const plant=verges(land)
  const key=(x,z)=>Math.floor((x-bounds.left)/size)*1024+Math.floor(z/size)

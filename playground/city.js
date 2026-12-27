@@ -1,10 +1,10 @@
+import {streetLife} from './street-life.js'
 import {routines} from './routines.js'
 import {responses,occupant} from './response.js'
 import * as T from 'three'
 import {Body,Vec3} from 'cannon-es'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {sound} from './audio.js'
-import {clearReach} from './combat.js'
 
 const navy=0x203758,white=0xfff9df,blue=0x4abadd,gold=0xffc326,red=0xe74736
 const colors=[0xff672d,0x019580,0x9273ec,0xff6497,0x228bdb,0x6da332]
@@ -26,22 +26,8 @@ function bake(g){
  g.clear().add(model)
 }
 
-export function city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wreck}){
- const signals=[],traffic=[],people=[]
- // Two crossings on the promenade and a stop on the loop road.
- for(const [x,z] of [[-4.1,-3.9],[4.1,3.9],[-30.5,-17.4],[30.5,-17.4]]){
-   const g=group(root,x,0,z)
-   const part=site.add('signal',body(0,x,1.66,z,.38,3.32,.38),g,'metal',4)
-   site.support(part)
-   cyl(g,navy,0,1.26,0,.097,2.52)
-   box(g,navy,0,2.82,0,.6,1.45,.59,.09)
-   const lights=[0xf83444,0xffb52b,0x38ff9e].map((c,i)=>{
-     const light=egg(g,c,0,3.26-i*.44,0,.207,.207,.34)
-     light.material=new T.MeshBasicMaterial({color:c})
-     return light
-   })
-   signals.push({part,lights})
- }
+export function city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wreck,districts=[],power,block,paint}){
+ const traffic=[],people=[]
  const wheelShape=new T.CylinderGeometry(.405,.405,.21,12)
  function shuttle(x,z,yaw,bus,color,role){
    const g=group(root),len=bus?5:3.27
@@ -70,6 +56,22 @@ export function city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wre
      box(g,navy,0,y+2.133,2.445,1.3,.34,.08)
      for(let k=-2;k<=2;k++)box(g,white,.193*k,y+2.133,2.494,.102,.127,.03)
    }
+   if(role==='commuter'){
+     // Fleet liveries read differently even from a block away.
+     if(color===gold||color===0xffb524){
+       box(g,navy,0,y+1.98,0,1.09,.24,.31)
+       for(let s=-2;s<=2;s++)box(g,white,s*.18,y+1.98,.17,.1,.15,.035)
+       for(const s of [-1,1])for(let i=-4;i<=4;i++)box(g,navy,s*.962,y+1.01,i*.25,.06,.147,.13)
+     }else if(color===0xfffded||color===0x039596){
+       box(g,color,0,y+1.38,-1.01,1.81,1.07,1.23)
+       for(const s of [-1,1])box(g,red,s*.923,y+1.44,-1.04,.052,.23,.88)
+       box(g,navy,0,y+1.39,-1.64,.045,.93,.033)
+     }else if(color===0x9062db){
+       for(const s of [-1,1])box(g,navy,0,y+1.938,s*.64,1.82,.094,.13)
+       box(g,gold,0,y+2.123,0,1.27,.33,1.68,.083)
+       for(const s of [-1,1])box(g,navy,s*.372,y+2.123,0,.088,.36,1.69)
+     }
+   }
    const dress=occupant({g,bus,y,role,color,group,box,cyl,egg,bake})
    bake(g)
    const actor={part,b,g,bus,x,z,yaw,len,role,rate:bus?4.7:6.25,wait:0,...dress()}
@@ -83,7 +85,11 @@ export function city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wre
  const dispatch=responses({root,site,world,cars,shuttle,traffic,group,box,egg,wreck})
  // Same toy proportions and simple face as the player, with a shorter
  // silhouette, small shoes, hats and a visible walk cycle.
- function walker(points,i){
+ const simple=new T.SphereGeometry(1,12,8)
+ function walker(points,i,list=people){
+   function egg(p,c,x,y,z,a,b=a,d=a){
+     const m=mesh(p,simple,c,x,y,z);m.scale.set(a,b,d);return m
+   }
    const g=group(root),coat=group(g),color=colors[i%colors.length]
    const skin=[0xffb840,0xffcf75,0xf7a654][i%3]
    egg(coat,color,0,.72,0,.323,.383,.27)
@@ -102,12 +108,14 @@ export function city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wre
      egg(arm,skin,0,-.17,0,.088,.224,.098)
      legs.push(leg);arms.push(arm)
    }
-   people.push({g,legs,arms,points,i,color,skin})
+   list.push({g,legs,arms,points,i,color,skin})
  }
  const residents=routines({people,walker,doors,group,box,egg,bake,site,traffic:dispatch.all})
+ const streets=streetLife({root,site,districts,power,wreck,body,group,box,cyl,egg,bake,block,paint,walker,shuttle,cars})
+ const citizens=[...people,...streets.locals]
  let time=0,light=2
  function reset(){
-   time=0;dispatch.reset()
+   time=0;light=2;dispatch.reset();streets.reset()
    for(const d of doors){
      d.open=false;d.offset=0;d.b.velocity.setZero();d.b.position.x=d.x
      d.b.aabbNeedsUpdate=true;d.part.g.position.x=d.x
@@ -161,11 +169,13 @@ export function city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wre
    if(dz>0)v.x=-31.4
    const distance=car.len*.5+.58
    const x=v.x+dx*distance,z=v.z+dz*distance
-   const stop=dx>0&&x> -3.8&&x< -2.6&&light!==2
+   const gate=dx>0?streets.signals.harbor:streets.signals.north
+   const stop=dx&&dx*(x-gate.x)> -3.8&&dx*(x-gate.x)< -2.6&&gate.live&&gate.xLight!==2
+   const walker=people.some(w=>w.g.visible&&Math.abs(w.g.position.x-x)<1.17&&Math.abs(w.g.position.z-z)<1.28)
    const gap=!site.at(x,z)?.hp
    const blocked=traffic.some(other=>other!==car&&other.part.hp&&Math.hypot(x-other.b.position.x,z-other.b.position.z)<other.len*.5+.63)
    const obstacle=cars.fleet.some(({b})=>b.world&&Math.hypot(x-b.position.x,z-b.position.z)<1.15)
-   const target=stop||gap||blocked||obstacle||car.stranded||car.transitStop?0:rate
+   const target=stop||gap||blocked||walker||obstacle||car.stranded||car.transitStop?0:rate
    car.speed+=T.MathUtils.clamp(target-car.speed,-dt*22,dt*4.3)
    b.velocity.set(dx*car.speed,0,dz*car.speed)
    b.quaternion.setFromAxisAngle(new Vec3(0,1,0),dx?right*dx:dz<0?Math.PI:0)
@@ -173,8 +183,8 @@ export function city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wre
  }
  function before(dt){
    time+=dt
-   const phase=time%20
-   light=phase<10?2:phase<11?1:0
+   streets.before(dt,time)
+   light=streets.signals.harbor.xLight
    for(const d of doors)slide(d,dt)
    for(const car of traffic)drive(car,dt)
    dispatch.before(dt)
@@ -184,7 +194,7 @@ export function city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wre
      d.part.g.position.x=d.b.position.x
      d.bounds.min.x=d.b.position.x-1;d.bounds.max.x=d.b.position.x+1
    }
-   for(const {lights} of signals)lights.forEach((m,i)=>m.material.color.setHex(i===light?[0xff4444,0xffca26,0x54ff90][i]:0x374155))
+   streets.update(players,dt,time,fx)
    dispatch.update(players,dt,fx)
    for(const car of dispatch.all){
      const {g,b,part}=car
@@ -200,7 +210,7 @@ export function city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wre
        p.bumpWait=.55;fx.burst(p.pos,'hit');sound('thump',.54,.87,p.pan)
      }
    }
-   residents.update(players,dt,time,light)
+   residents.update(players,dt,time,streets.signals)
  }
- return {before,update,reset,door,use,doors,traffic,people,dispatch:dispatch.start,radar:dispatch.radar,get response(){return dispatch.current},get light(){return light}}
+ return {before,update,reset,door,use,doors,traffic,people,citizens,streets,dispatch:dispatch.start,radar:dispatch.radar,get response(){return dispatch.current},get light(){return light}}
 }

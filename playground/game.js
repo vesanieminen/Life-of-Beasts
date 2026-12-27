@@ -15,7 +15,7 @@ import {makeTitle} from './title.js'
 import {createBay} from './bay.js'
 import {createWeapons} from './weapons.js'
 import {partyGames} from './party.js'
-import {breakables,SceneryBroadphase,ScenerySolver} from './breakables.js'
+import {breakables,SceneryBroadphase,ScenerySolver,SceneryWorld} from './breakables.js'
 import {demolition} from './demolition.js'
 import {skyRoute,fadeClouds} from './clouds.js'
 import {stepWithProps,contactFeedback,arenaContacts} from './impact.js'
@@ -66,7 +66,7 @@ function mesh(p,g,c,x,y,z){if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial
 function box(p,c,x,y,z,w,h,d,r=0){let m=mesh(p,r?new RoundedBoxGeometry(w,h,d,2,r):cube,c,x,y,z);if(!r)m.scale.set(w,h,d);return m}
 function egg(p,c,x,y,z,a,b=a,d=a){let m=mesh(p,sphere,c,x,y,z);m.scale.set(a,b,d);return m}
 function cyl(p,c,x,y,z,r,h,t=r){return mesh(p,new T.CylinderGeometry(t,r,h,32),c,x,y,z)}
-const world=new C.World({gravity:new C.Vec3(0,-16,0),broadphase:new SceneryBroadphase(),solver:new ScenerySolver()})
+const world=new SceneryWorld({gravity:new C.Vec3(0,-16,0),broadphase:new SceneryBroadphase(),solver:new ScenerySolver()})
 // Only a few bodies touch each tick. Avoid clearing the dense array of all
 // possible panel pairs at 90 Hz, and keep contacts stable across removals.
 world.collisionMatrix=new C.ObjectCollisionMatrix()
@@ -266,6 +266,7 @@ for(let side of [-1,1])for(let arm of [true,false]){
      spawn()
    },
    detach(){
+     bay?.maritime.leave(player)
      bay?.rescue.leave(player)
      clearTools(player)
      doll.set(false)
@@ -316,6 +317,7 @@ function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelo
 
  function spawn(start){
  follow.reset()
+ bay?.maritime.leave(player)
  bay?.rescue.leave(player)
  gait.reset()
  faceTime=hookView=0
@@ -1058,6 +1060,7 @@ function join(id=null,arrows=false){
 }
 join()
 function leave(p){
+ bay?.maritime.leave(p)
  bay?.law.leave(p)
  bay?.transit.leave(p);bay?.west.leave(p);bay?.haul.release(p);p.swim=null
  bay?.work.leave(p)
@@ -1152,7 +1155,7 @@ const menu=makeMenu({announce,getBay:()=>bay,getPlayers:()=>players,career,rende
  if(mode==='match')startMatch()
  else{
    freePlay(mode==='world'?-1:0)
-   if(bay)announce('Map → Travel · Explore 8 countryside regions')
+   if(bay)announce('Map → Travel · City districts & Bluewater Pier')
  }
 }})
 window.addEventListener('resize',menu.redraw)
@@ -1163,6 +1166,8 @@ $('cupNext').onclick=$('reset').onclick=reset
 // Only the player who pressed the button may use their nearest action.
 function interaction(p){
  if(!p||!bay||menu.open())return
+ const sea=bay.maritime.interaction(p,fxPool,announce)
+ if(sea)return {...sea,kind:'work'}
  // At Market the bus queue overlaps the fish stall. Allow the worker
  // to deliver a catch or finish a contract before offering a ride.
  const duty=bay.shifts.interaction(p,fxPool,announce)||
@@ -1356,6 +1361,7 @@ function tick(){
  resolve(players,step,activeProps,propHit,wreck.strike)
  const impacts=contactFeedback(world,players,activeProps,step,sound,wreck)
  stepWithProps(world,step,activeProps,players)
+ bay?.maritime.wrap(players,activeProps)
  impacts()
  players.forEach(p=>p.finish())
  const place=players[0].place
