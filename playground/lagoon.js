@@ -181,5 +181,5 @@ export function lagoon({root,site,group,box,egg}){
    if(pos.y> -1.42)trail(core)
    p.hint=s.depth< -1.5?'Air '+Math.ceil(s.breath)+'s · Jump to surface':'Swim · Hold Tumble to dive · Jump ashore'
  }
- return {pose,draw,reflect,center,enter,paddle,reefs,step,reset,mount,float,level,trail,wake}
+ return {pose,draw,reflect,center,enter,offshore,paddle,reefs,step,reset,mount,float,level,trail,wake}
 }

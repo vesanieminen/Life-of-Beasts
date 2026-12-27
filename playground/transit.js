@@ -130,6 +130,7 @@ export function transit({root,town,site,world,group,body,box,cyl,law}){
    const next=stop?nextStop(stop.at+.81):nextStop(progress(k.b.position))
    p.hint=bus.doors?stop.name+' · '+Math.ceil(bus.left)+' s':
      bus.blocked>3?'Traffic delay':(seat.request?'Getting off at ':'Next · ')+(next?.name||'No service')
+   if(!bus.doors)p.hint+=' · Jump to exit'
  }
  function eligible(p,s){
    return !!p.core.world&&!p.disabled&&!p.captive&&!p.holder&&!p.citizen&&!p.fishing&&!p.haul&&!p.moving&&!p.attack&&!p.limbs.some(l=>l.item)&&
@@ -171,7 +172,7 @@ export function transit({root,town,site,world,group,body,box,cyl,law}){
        b.position.vadd(shiftToCurb,b.position)
        b.aabbNeedsUpdate=true
      }
-     leave(p)
+     leave(p);p.stepOff()
      sound('pop',.3,.96,p.pan)
      return true
    }
@@ -268,5 +269,5 @@ export function transit({root,town,site,world,group,body,box,cyl,law}){
    c.restore()
  }
  reset()
- return {stops,buses,riders,waiting,interaction,update,leave,reset,radar,list}
+ return {stops,buses,riders,waiting,interaction,update,leave,alight,reset,radar,list}
 }

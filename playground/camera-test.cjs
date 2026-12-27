@@ -5,6 +5,34 @@ require('./browser-scenarios.cjs')(`
  const stepN=n=>{while(n-->0)tick()}
  const a=players[0]
  window.gameScenarios={
+   framing(){
+     function distance(){
+       a.view()
+       const {x,y,z}=a.pos
+       return camera.position.distanceTo(new T.Vector3(x,y+(match ? .09 : .41),z))
+     }
+     function expect(d,label){
+       const actual=distance()
+       check(Math.abs(actual-d)<.0001,label+' camera distance '+actual)
+     }
+     a.spawn({x:0,z:22,h:0,yaw:0});expect(9,'Promenade')
+     a.toggleView();a.view()
+     check(camera.position.distanceTo(a.sight().eye)<.0001,'first person at eye height')
+     a.toggleView();expect(9,'back to chase')
+     a.wheel(-200);expect(8,'wheel zoom')
+     a.spawn({x:145,z:0,h:50,yaw:0});expect(11.6,'countryside')
+     freePlay()
+     a.spawn({x:0,z:5,h:0,yaw:0});expect(8,'pier')
+     a.spawn({x:-5,z:-10,h:0,yaw:0})
+     check(distance()<2.1&&camera.position.z< -8,'pier ledge blocks camera')
+     const b=join(null,true)
+     for(const [id,d] of [[3,12],[arenas.maps.findIndex(m=>m.xl),16]]){
+       $('rules').value='smash';$('level').value=id;$('cpu').value=0
+       startMatch()
+       a.spawn({x:0,z:0,h:0,yaw:0});expect(d,'battle '+id)
+     }
+     freePlay(-1);leave(b)
+   },
    bounds(){
      const p={hp:1}
      const add=(x,z)=>({part:p,box:new T.Box3(new T.Vector3(x-2,0,z-2),new T.Vector3(x+2,6,z+2))})

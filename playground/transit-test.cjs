@@ -29,6 +29,14 @@ require('./browser-scenarios.cjs')(`
      check(visit(b)&&!b.attraction&&!transit.riders.size&&b.pos.distanceTo(a.pos)>1,'alight')
      leave(b)
    },
+   jumpOff(){
+     reset();stand(a,0);approach(central);advance(74)
+     check(visit(a)&&transit.riders.has(a),'board for early exit')
+     bus.left=.04;advance(48)
+     check(!bus.doors&&a.attraction,'between stops')
+     a.action('Space');advance(1)
+     check(!a.attraction&&a.core.collisionFilterMask&&!transit.riders.has(a)&&a.pos.distanceTo(k.b.position)<5,'jump off between stops')
+   },
    stops(){
      reset()
      for(const stop of transit.stops){

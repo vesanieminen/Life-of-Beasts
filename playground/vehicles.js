@@ -39,7 +39,7 @@ export function batch(g){
 
 export function vehicles(options){
  const {root,site,world,group,body,box,cyl,egg,seaLife}=options
- const {clear,parking,cruise,drop}=vehicleGround(options)
+ const {exitPoint,parking,cruise,drop}=vehicleGround(options)
  function kart(x,z,paint){
    const b=body(32,x,.53,z,1.88,.94,2.48),g=group(root,x,.53,z)
    b.fixedRotation=true;b.updateMassProperties()
@@ -78,8 +78,10 @@ export function vehicles(options){
    return {b,g,x,z,paint,part,shell,wheels,lamp,kind:'kart',name:'Kart',
      w:1.88,d:2.48,h:.94,heading:Math.PI,maxSpeed:14,seats:[{x:0,y:.68,z:-.18}]}
  }
- const fleet=[kart(-2.3,17,0xf84934),kart(6.7,17,0x04aec7),
-   kart(-29,12.4,0xa266ff),kart(29,12.4,gold),...workVehicles(options,batch)]
+ // Keep the first taxi by the parcel. The other karts face open routes
+ // from the Funfair, Gem Ridge and Downtown travel stops.
+ const fleet=[kart(-2.3,17,0xf84934),kart(-65.6,12.4,0x04aec7),
+   kart(-65,-65,0xa266ff),kart(61,-69.7,gold),...workVehicles(options,batch)]
  // Keep a compact passenger queue. On a driver handoff the next
  // passenger moves into the cockpit without leaving the vehicle.
  for(const car of fleet){
@@ -109,7 +111,7 @@ export function vehicles(options){
    const {b,g,shell,lamp}=car
    springs.reset(car);resetHandling(car)
    if(car.trunk){racks.spill(car);car.trunk.open=false;car.trunk.g.rotation.x=0}
-   Object.assign(car,{yaw,speed:0,settle:0,exit:null,blocked:0,wait:0,bump:0,ground:false,
+   Object.assign(car,{yaw,speed:0,settle:0,blocked:0,wait:0,bump:0,ground:false,
      flight:null,rolling:false,rollout:null,approach:null,airborne:false,landing:false,flightBase:y,service:0,spin:0,aim:yaw,jet:0,raised:false,request:false})
    tools.unlink(car)
    car.working=car.flashing=false;car.cycle=car.press=0
@@ -155,7 +157,7 @@ export function vehicles(options){
    for(const car of fleet){
      const {b,driver}=car
      if(car.towedBy||car.reserved)continue
-     if(driver&&(car.passengers.length>=car.seats.length-1||car.exit))continue
+     if(driver&&car.passengers.length>=car.seats.length-1)continue
      if(!supported(car)||car.airborne||!b.world||b.velocity.length()>2.2)continue
      const target=b.position.clone()
      if(car.water)target.y=.54
@@ -167,7 +169,7 @@ export function vehicles(options){
    return result
  }
  function prompt(p){
-   if(p.car)return p.car.exit===p?'Cancel exit':'Exit '+p.car.name.toLowerCase()
+   if(p.car)return (p.car.airborne?'Bail out of ':'Exit ')+p.car.name.toLowerCase()
    const car=nearest(p)
    if(!car||car.private&&!car.stolen&&!car.driver)return ''
    if(car.driver)return car.jetliner?'Board airliner · '+(car.passengers.length+1)+'/4':'Ride along'
@@ -196,22 +198,7 @@ export function vehicles(options){
    align(p,v.x,v.y,v.z)
  }
  function use(p,steal=false){
-   if(p.car){
-     const car=p.car
-     if(car.exit===p){car.exit=null;return true}
-     if(car.rolling){
-       if(p!==car.driver)return true
-       car.rolling=false;car.flight=null
-     }
-     if(car.airborne){
-       if(p===car.driver){land(car);if(car.landing)car.exit=p}
-       return true
-     }
-     if(car.driver!==p&&car.b.velocity.length()>1.5)return true
-     car.exit=p
-     if(car.b.velocity.length()<1.5)exit(car)
-     return true
-   }
+   if(p.car){exit(p);return true}
    const car=nearest(p)
    if(!car||car.private&&!car.stolen&&!car.driver&&!steal)return false
    return board(p,car)
@@ -219,7 +206,10 @@ export function vehicles(options){
  function board(p,car){
    unlink(p);p.releaseProps();p.guard=0
    if(car.driver)car.passengers.push(p)
-   else {car.driver=p;customize(car,p)}
+   else {
+     car.driver=p;customize(car,p)
+     if(car.rotor)car.climbHeld=false
+   }
    p.car=car;car.settle=0;car.b.material=tires;car.b.wakeUp()
    p.seatFilters=[p.core,...p.limbs.map(l=>l.b)].map(b=>[b,b.collisionFilterMask])
    for(const [b] of p.seatFilters)b.collisionFilterMask=0
@@ -230,7 +220,7 @@ export function vehicles(options){
  // A boat tied alongside a ship has no ground tile. Reach it from a
  // ladder or from the water without relaxing the land vehicle checks.
  function boardBoat(p,car){
-   if(!car?.water||!car.b.world||car.reserved||p.car||car.exit||car.towedBy||car.b.velocity.length()>3||
+   if(!car?.water||!car.b.world||car.reserved||p.car||car.towedBy||car.b.velocity.length()>3||
      car.driver&&car.passengers.length>=car.seats.length-1)return false
    p.swim=null
    return board(p,car)
@@ -238,7 +228,6 @@ export function vehicles(options){
  function release(p){
    const car=p.car
    if(!car)return
-   if(car.exit===p)car.exit=null
    for(const [b,mask] of p.seatFilters)b.collisionFilterMask=mask
    p.seatFilters=p.car=null;p.hint=''
    const index=car.passengers.indexOf(p)
@@ -287,25 +276,26 @@ export function vehicles(options){
    }
    return 'Move to open ground'
  }
- function exit(car){
-   if(!car.ground||car.airborne||car.rollout)return
-   const {exit:p,b,yaw}=car
-   const side=car.w/2+.86,end=car.d/2+.9
-   const spots=car.jetliner?[[side,2],[-side,2],[0,-end],[0,end]]:[[side,0],[-side,0],[0,-end],[0,end]]
-   if(car.water)spots.push([2.57,0],[-2.57,0],[0,-3.48],[0,3.48])
-   for(const [a,d] of spots){
-     const x=b.position.x+a*Math.cos(yaw)+d*Math.sin(yaw)
-     const z=b.position.z-a*Math.sin(yaw)+d*Math.cos(yaw)
-     const spot=clear(x,z,.55,.55,2.3,car)
-     if(!spot||Math.abs(spot.high-b.position.y)>1.94||!clearReach(p,new Vec3(x,spot.high+.9,z),b))continue
-     b.velocity.setZero();car.blocked=0;align(p,x,spot.high+.92,z);release(p)
-     sound('pop',.23,.95,p.pan)
-     return
+ function exit(p){
+   const car=p.car,{b}=car
+   const point=exitPoint(car,p)
+   if(!point){p.spawn();return}
+   // Leave the other occupants' flight, controls and momentum alone.
+   // Unpiloted aircraft follow the usual empty-craft recovery path.
+   if(car.driver===p&&!car.passenger&&!car.airborne&&b.velocity.length()<1.5)b.velocity.setZero()
+   align(p,point.x,point.y,point.z)
+   for(const [body] of p.seatFilters){
+     body.quaternion.setFromEuler(0,car.yaw,0)
+     body.velocity.y=car.water?0:Math.min(0,b.velocity.y)
    }
-   car.exit=null;car.blocked=1.6
+   release(p)
+   p.stepOff()
+   sound('pop',.23,.95,p.pan)
  }
- function land(car){
-   approachRunway(car,parking)
+ function toggleLanding(car){
+   if(car.landing){
+     car.landing=false;car.flight.auto=true;car.flight.throttle=.92
+   }else approachRunway(car,parking)
  }
  function touchdown(car,fx,wreck){
    const {b,driver:p,flight:f}=car
@@ -323,12 +313,18 @@ export function vehicles(options){
    const car=p.car
    p.gait.advance(0,dt,true,0)
    if(car.driver!==p){
-     p.hint=car.airborne?'Passenger · In flight':Math.abs(car.speed)>1.5?'Passenger · Stop to exit':'Passenger'
+     p.hint=car.airborne?'Passenger · In flight':'Passenger'
      return
    }
    car.blocked=Math.max(0,car.blocked-dt)
    car.aim=aim??car.yaw
    if(action)car.request=true
+   if(car.rotor){
+     // A fresh rise input starts Fly. Holding it controls altitude only,
+     // even if the pilot requests a landing before letting go.
+     if(power>0&&!car.climbHeld&&!car.airborne)car.request=true
+     car.climbHeld=power>0
+   }
    if(car.rolling&&jump){car.rolling=false;car.flight=null}
    if(car.airborne||car.rolling)fly(car,x,z,power,jump,dt,cruise)
    else if(car.rollout){
@@ -346,10 +342,9 @@ export function vehicles(options){
    const use=p.controller!==null?'X':p.arrows?'K':touch?'Tap':'T'
    car.actionName=car.job?.label?.(car)||tools.tool(car)||(car.forks?car.load?'Drop':'Lift':car.kind==='pickup'?car.load?'Unload':'Load':
      car.air?car.rolling?'Abort':car.landing?'Go around':car.airborne?'Land':'Fly':car.water?'Dock':car.turret?'Spray':'')
-   const blocked=car.airborne?'Find clear land':car.water?'Approach shore or dock':'Move to clear ground to exit'
-   const label=car.landing?'Landing · '+use+' Go around':car.exit?'Parking…':car.actionName?use+' '+car.actionName:key+' Brake'
+   const label=car.actionName?use+' '+car.actionName:key+' Brake'
    const status=car.missing?' · Wheel off!':car.drift>.43?' · Drift':car.part.hp<car.part.max?' · '+Math.round(car.part.hp/car.part.max*100)+'%':''
-   p.hint=car.blocked?blocked:(speed<-.25?'R · ':'')+Math.round(Math.abs(speed)*3.6)+' km/h · '+label+status
+   p.hint=car.blocked?'Find clear land':(speed<-.25?'R · ':'')+Math.round(Math.abs(speed)*3.6)+' km/h · '+label+status
    if((car.airborne||car.rolling)&&!car.blocked){
      const {flight:f,b}=car,alt=Math.max(0,Math.round(b.position.y-(site.height(b.position.x,b.position.z)||0)-car.h/2))
      p.hint=(f.stall?'STALL · add power · ':'')+alt+' m · '+(car.rotor?'':Math.round(f.throttle*100)+'% · ')+p.hint
@@ -394,8 +389,7 @@ export function vehicles(options){
      else if(air){
        if(car.rolling){car.rolling=false;car.flight=null;car.brake=.94}
        else if(!car.airborne){car.rollout=null;launch(car);sound('whip',.38,.68,p.pan)}
-       else if(car.landing){car.landing=false;car.exit=null;car.flight.auto=true;car.flight.throttle=.92}
-       else land(car)
+       else toggleLanding(car)
      }else if(car.forks||car.kind==='pickup')announce(freight.hoist(car,players))
      else if(car.turret){car.jet=2.25;sound('swish',.56,.74,p.pan)}
      else if(water)dockBoat(car,announce)
@@ -414,7 +408,7 @@ export function vehicles(options){
        return
      }
      if(car.landing&&!parking(car,car.landX,car.landZ,car.yaw)){
-       car.landing=false;car.exit=null;car.blocked=2
+       car.landing=false;car.blocked=2
        if(car.flight){car.flight.auto=true;car.flight.throttle=.92}
      }
      if(car.airborne&&car.ground&&car.flight&&(car.flight.sink<-.1||car.landing&&y<car.landY+car.h/2+.24)){
@@ -506,7 +500,6 @@ export function vehicles(options){
      if(p){
        mount(p)
        car.passengers.forEach(mount)
-       if(car.exit&&b.velocity.length()<1.5)exit(car)
      }else{
        car.speed=b.velocity.x*Math.sin(car.yaw)+b.velocity.z*Math.cos(car.yaw)
        car.lamp.visible=false;car.shell.position.y=-car.missing*.059;car.shell.rotation.set(0,0,0)
@@ -563,5 +556,5 @@ export function vehicles(options){
    }
    shops.radar(c);cab.radar(c)
  }
- return {cab,fleet,tires,normal,damage,boardBoat,dockBoat,luggage:racks.luggage,paint,tune,recall,supported,nearest,returnPrivate,untow:tools.unlink,prompt,use,reset,release,drive,update,seat,radar}
+ return {cab,fleet,tires,normal,damage,toggleLanding,boardBoat,dockBoat,luggage:racks.luggage,paint,tune,recall,supported,nearest,returnPrivate,untow:tools.unlink,prompt,use,reset,release,drive,update,seat,radar}
 }

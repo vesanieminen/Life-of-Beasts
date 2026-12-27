@@ -71,7 +71,7 @@ export function propel(car,x,z,jump,dt,handbrake=false,surface=1){
  const throttle=Math.abs(z)<.045?0:clamp(-z,-1,1)
  // A single brake tap also stops a tuned car at maximum speed.
  car.brake=jump?Math.max(.54,Math.abs(before)/(car.braking*car.grip*car.surfaceGrip)+.044):Math.max(0,car.brake-dt)
- car.stopping=!!(car.brake||car.exit||car.landing)
+ car.stopping=!!(car.brake||car.landing)
  const rate=steering(car,before,x,dt)
  car.speed=before
  if(car.ground){

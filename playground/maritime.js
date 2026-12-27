@@ -97,7 +97,7 @@ export function maritime(ctx){
    if(s.crew.has(p)||!open(s))return
    const boat=p.car
    if(boat){
-     boat.exit=null;boat.request=false;boat.speed=0
+     boat.request=false;boat.speed=0
      boat.b.velocity.setZero();boat.inService=true
    }
    s.b.velocity.setZero()

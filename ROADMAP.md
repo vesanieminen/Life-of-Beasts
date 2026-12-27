@@ -200,3 +200,11 @@ Track the physical layout in the [city plan](CITY_PLAN.md) and the driving model
 - [x] **M4 · Giant vs three.** Keep both arms anchored between physics ticks and repeated render frames while moving or attacking.
 - [x] **M4 · Tug of war.** Keep the original rhythm game and add rapid taps, ordered sequences, one or two stick rotations, and aim plus confirmation. Allow mixed or fixed challenges with individual prompts.
 - [ ] **Device checks.** Compare dash and stick response on physical pads, keyboard rollover on two shared layouts and simultaneous thumb circles on a phone. Check the tug difficulty and bowling feel with four people.
+
+## Vehicle access and camera after b5febcb
+
+- [x] **M5 · Vehicle exits.** Make Interact release a driver or passenger while moving, offshore or airborne. Keep assisted landing, ship boarding and bus stop requests accessible.
+- [x] **M5 · Helicopter controls.** Use RT alone for takeoff and climb. Support the same input on keyboard and touch, hover on release and prevent an unintended relaunch after landing.
+- [x] **M6 · Harbor parking.** Spread seven vehicles across nearby districts, keep the first taxi and work vehicles accessible and list nearby public rides in Harbor travel. See [the parking table](CITY_PLAN.md#harbor-parking).
+- [x] **M4 · Camera.** Start third-person views one metre farther back. Retain manual zoom, wall clearance, speed pullback and first-person aim.
+- [ ] **Device checks.** Try RT takeoff and pilot handoff on physical controllers and the additional boat and flight job actions on a phone. Compare the new framing on a four-way split screen.

@@ -149,18 +149,24 @@ Each countryside travel stop starts with a free two-seater parked within 13 m. O
 | Pickup | Fir Hollow, Cider Hill, Ochre Bluff, Heather Fell |
 | Wagon | Sunspit, Reedwater, Buttercup |
 
+Open **Tab → Travel → Harbor** for nearby public vehicles and their distance from each stop. The bicycle starts at Zip tower and the wagon at Twin Rivers. The [city plan](CITY_PLAN.md) lists the eight harbor parking locations.
+
 The 37 public vehicles include four karts, seven wagons, eight pickups, a bicycle, a scooter, a fire engine, a forklift, three speedboats, three helicopters, two planes, a four-seat airliner, a bin truck, an ambulance, a bulldozer, a tow truck and a tractor. The wagons, pickups, fire engine, boat and aircraft have room for a friend. Interact beside a stopped vehicle to board. A passenger takes over if the driver leaves. Stop on a green wrench for repairs, including by East Dock for the boat.
+
+**Getting out.** Press **F**, **N** for the arrow player, **D-pad down** or the on-screen exit prompt. Drivers and passengers can leave immediately at any speed or altitude. You step onto clear ground, jump into the water or bail out in flight. You can use an equipped parachute after you jump. A remaining passenger takes over.
 
 Use **T**, **K**, gamepad **X** or the touch action for the vehicle's tool.
 
 - **Pickup or forklift** — Reverse the pickup to a crate or parcel, or approach with the forks in front. Stop, load and press again to unload onto clear ground.
 - **Fire engine** — Rotate the camera to point the nozzle, then spray. Water also nudges loose cargo.
 - **Aircraft** — Use Fly to start. Choose Land over an open approach and press again to go around.
-- **Boat** — Cruise along the waterfront. Use Dock to return to East Dock or Bluewater Pier, depending on the boat.
+- **Boat** — Cruise along the waterfront. Use Dock to return to East Dock or Bluewater Pier, depending on the boat. Beside a large ship, Interact transfers you to its deck. Press Dash to leave the boat without boarding. Swim close to a slow boat to climb back in.
 
 ### Flying
 
-Line up the airplane or airliner on clear ground before using **Fly**. The aircraft accelerates on its wheels, then lifts its nose as it gains airspeed. Let it climb out or take over with pitch input. Bank to turn. A steep bank costs lift. If **STALL** appears, add power and let the nose fall until speed recovers. Use **Land** with clear ground ahead for the descent, flare and rollout. During air mail or a rescue, Interact requests a landing and exit while the vehicle action controls the job.
+**Helicopter.** Hold **RT** alone to lift off and climb. The keyboard equivalents are **E** and **L**. On touch, hold **+**. Release to hover or hold **LT** to descend. **Fly** still starts an assisted climb.
+
+Line up the airplane or airliner on clear ground before using **Fly**. The aircraft accelerates on its wheels, then lifts its nose as it gains airspeed. Let it climb out or take over with pitch input. Bank to turn. A steep bank costs lift. If **STALL** appears, add power and let the nose fall until speed recovers. Use **Land** with clear ground ahead for the descent, flare and rollout. During Air mail or Sky shepherd, use **Dash** to land or go around. The action button still drops parcels or operates the winch. Interact always bails out.
 
 | Flight control | P1 | Arrow player | Gamepad | Touch |
 |---|---|---|---|---|
@@ -178,10 +184,10 @@ In Open World and kart races, **hold either grip while steering at speed** to sl
 
 ### Karts and taxi rides
 
-Two karts are parked ahead of you on the promenade. Two more are on the loop road. Each has one seat. Put down anything you’re carrying and stand beside a parked kart. Use **F**, **N** for the arrow player, **D-pad down** or tap **Drive kart**.
+Find the red kart at Promenade, blue at Funfair, purple at Gem Ridge and gold at Downtown. Each has one seat. Put down anything you’re carrying and stand beside a parked kart. Use **F**, **N** for the arrow player, **D-pad down** or tap **Drive kart**.
 
 - Move forward to accelerate, backward to reverse and sideways to steer. The right stick or mouse rotates your camera. Press the jump button to brake, or tap **Brake** on touch.
-- Use the interaction again to park and step out. If a wall blocks the doors, move to clear ground. A speeding kart can knock someone down or break through scenery. A wrecked or submerged kart returns after six seconds if its parking spot is clear.
+- Interact again to step out. The game checks the other doors first and puts you on the roof if all sides are blocked. A speeding kart can knock someone down or break through scenery. A wrecked or submerged kart returns after six seconds if its parking spot is clear.
 - For a fare, drive the red kart straight ahead to the duck at the yellow checker ring. Brake inside the ring. Find the mint stop on the map and stop there to earn **at least 20 coins for the driver**. Exiting ends the fare. Six stops rotate and damaged stops move. One passenger is available at a time, even while the others are playing a shared job.
 
 ### Bay Threads clothing store
@@ -215,7 +221,7 @@ Press **Tab**, use **D-pad up** or tap **Jobs** to open the harbor map and job b
 
 For the first optional delivery, walk straight toward the gold parcel. Hold both grips to pick it up, keep walking to the turquoise ring in front of Rescue and release both grips. A settled delivery pays each player 25 coins. The parcel is ready there for the next stop. After the first trip, destinations shuffle among the promenade, Rescue, Market, Surf Club, both docks, the Garage, the lighthouse and West Beach. Every second trip is an express delivery. At level 1, finish within 20 seconds of picking up the parcel for 10 extra coins. You still earn the base 25 coins if you arrive late. Players can drop and hand off the parcel. Water returns it to its pickup point. Pause and choose **Return parcel to pickup** to recover a misplaced parcel once everyone has let go.
 
-The small map keeps north up. The white arrow shows your camera heading. Drag the scene or use the right stick to look around. The arrow-key player uses comma and period. Stars and job progress are shared for the session. Resetting with R, switching modes or reloading starts a fresh session and keeps saved wallets and clothing.
+The third-person camera starts one metre farther back. Use the mouse wheel to zoom and the first-person toggle to switch to eye level. The small map keeps north up. The white arrow shows your camera heading. Drag the scene or use the right stick to look around. The arrow-key player uses comma and period. Stars and job progress are shared for the session. Resetting with R, switching modes or reloading starts a fresh session and keeps saved wallets and clothing.
 
 ### Smash, recycle and rebuild
 
@@ -452,7 +458,7 @@ Open **Harbor map → Gear** to choose a tool for each player. Use empty hands a
 
 ### Heists and jail
 
-On the map choose **Heists**. At the bank west of Market, interact with the alarm and stop the dial on green twice. The blue lookout radio adds 20 seconds. Grab the green bag for West Dock. On the truck, hold a grip, use the action to cut the lock, then take the gold to the hideout. The action key is **F**, **N**, **D-pad down** or the on-screen prompt. Each job pays 95 coins per free player. An assisted truck getaway adds 15. To steal a marked private coupe use its Steal prompt, then park and exit on the red pad for 35 coins. Get out of sight or outrun the light for seven seconds per star. In jail, follow the pad sequence and unlock the gate, break through, wait out the sentence or ask a teammate to pull the outside lever.
+On the map choose **Heists**. At the bank west of Market, interact with the alarm and stop the dial on green twice. The blue lookout radio adds 20 seconds. Grab the green bag for West Dock. On the truck, hold a grip, use the action to cut the lock, then take the gold to the hideout. The action key is **F**, **N**, **D-pad down** or the on-screen prompt. Each job pays 95 coins per free player. An assisted truck getaway adds 15. To steal a marked private coupe at North Gardens or Container port, use its Steal prompt, then park and exit on the red pad for 35 coins. Get out of sight or outrun the light for seven seconds per star. In jail, follow the pad sequence and unlock the gate, break through, wait out the sentence or ask a teammate to pull the outside lever.
 
 ### Homes, businesses and professions
 
@@ -482,7 +488,7 @@ In Bay radio, **Electrical fire** cuts the power. Soak the wooden shutters befor
 
 In **Harbor map → People**, choose a player and mark any of 45 residents. Talk again for a family letter, then follow the envelope. Residents follow shifts, shop, take breaks and go home. Traffic responds to red lights, pedestrian crossings and power cuts. The city clock advances during Open World play, including while you’re out at sea. Pausing or closing the game stops the clock. Friendship and rivalry are remembered per slot in this browser, separately from portable backups.
 
-Board either bus at a yellow B stop with Interact. Tap again during the ride to request or cancel the next stop. Use Bay radio → Resident rescue to call for help. Interact near the injured resident and carry them to Rescue or a Care Clinic in Market Heights or College Green. Both grips lift people too. Assaults attract police.
+Board either bus at a yellow B stop with Interact. Tap again during the ride to request or cancel the next stop. Use Jump to get off a bus or train between stops. Use Bay radio → Resident rescue to call for help. Interact near the injured resident and carry them to Rescue or a Care Clinic in Market Heights or College Green. Both grips lift people too. Assaults attract police.
 
 Inside Market, buy groceries for 3 coins. Deliver them to Bay Diner in Surf Club for 12. A 4-coin lunch boosts movement for one minute. Hit the center light three times in a row on the arcade cabinet for 8 coins. Get 15 seconds of guard with a free checkup inside Rescue.
 

@@ -22,6 +22,36 @@ require('./browser-scenarios.cjs')(`
    return k
  }
  window.gameScenarios={
+   harbor(){
+     keys.clear();reset();advance(70)
+     const fleet=cars.fleet,used=new Set(),crew=[join(null,true),join(2),join(3)]
+     const harbor=()=>{
+       menu.show('Harbor map');$('openTravel').click();$('harborTab').click()
+       return $('harborStops')
+     }
+     for(const [name,kind] of [['Promenade','kart'],['Funfair','kart'],['Gem Ridge','kart'],['Downtown','kart'],
+       ['Zip tower','bike'],['Twin Rivers','wagon'],['North Gardens','coupe'],['Container port','coupe']]){
+       const button=harbor().querySelector('[data-stop="'+name+'"]')
+       button.click();advance(15)
+       const k=fleet.find(k=>k.kind===kind&&Math.hypot(p.pos.x-k.x,p.pos.z-k.z)<15)
+       check(!paused&&k&&!used.has(k),'distinct parked '+kind+' at '+name)
+       used.add(k)
+       check(players.every(q=>!q.swim&&q.pos.distanceTo(p.pos)<7&&q.pos.distanceTo(k.b.position)>1.4),
+         'four clear arrivals at '+name)
+       const note=button.querySelector('.ride')
+       check(k.private?!note:note?.textContent.startsWith(k.name+' · '),'public ride listing at '+name)
+       check(k.ground&&Math.hypot(k.b.position.x-k.x,k.b.position.z-k.z)<.1,'clear parking at '+name)
+       stand(k.x+2.01,k.z);advance(18)
+       check(visit(p)&&k.driver===p,'enter '+kind+' at '+name+' '+interaction(p)?.label)
+       keys.add('KeyW');advance(40);keys.clear()
+       check(Math.hypot(k.b.position.x-k.x,k.b.position.z-k.z)>1,'depart '+name)
+       reset();advance(42)
+     }
+     const bike=fleet.find(k=>k.kind==='bike')
+     bike.b.position.x-=25
+     check(!harbor().querySelector('[data-stop="Zip tower"] .ride'),'departed bike still listed')
+     menu.show('');crew.forEach(leave);reset()
+   },
    stops(){
      keys.clear();reset()
      const partner=join(null,true),land=site.countryside

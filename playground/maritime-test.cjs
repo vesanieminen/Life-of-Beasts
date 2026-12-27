@@ -62,6 +62,34 @@ require('./browser-scenarios.cjs')(`
      check(visit(p)&&s.stage==='spent','dive overboard');run(10)
      check(p.swim&&!s.crew.size&&!p.car,'swimmer cleanup')
    },
+   swimExit(){
+     fresh()
+     const partner=join(null,true)
+     embark();embark(partner,.6)
+     boat.b.position.set(380,-.38,514)
+     boat.b.velocity.set(0,0,14);boat.b.aabbNeedsUpdate=true
+     run(2)
+     check(visit(partner)&&!partner.car&&partner.core.collisionFilterMask,'passenger overboard')
+     check(boat.driver===p&&boat.b.velocity.z>10,'passenger must not stop driver')
+     check(visit(p)&&!p.car&&!boat.driver,'driver leaves at speed away from shore')
+     run(8)
+     check(p.swim&&partner.swim&&p.pos.distanceTo(partner.pos)>1.4,'swimmers clear hull and each other '+p.pos+' '+partner.pos)
+     check(p.pos.distanceTo(boat.b.position)<5,'driver stays at sea')
+     leave(partner)
+     fresh();embark()
+     boat.b.position.set(380,-.38,514);boat.b.aabbNeedsUpdate=true
+     run(4);visit(p);run(7)
+     check(p.swim&&visit(p)&&p.car===boat,'swim back into the same boat')
+   },
+   jumpByShip(){
+     fresh();embark()
+     const s=sea.ships[0]
+     boat.b.position.copy(s.b.pointToWorldFrame(V(8,-.38,-5)))
+     boat.b.velocity.setZero();boat.b.aabbNeedsUpdate=true;run(3)
+     check(interaction(p)?.label==='Board '+s.name,'ship transfer available')
+     p.action('Dash');run(3)
+     check(!p.car&&p.swim&&!s.crew.has(p),'exit next to ship without boarding')
+   },
    pierDamage(){
      fresh()
      const x=1,z=355,tile=site.at(x,z)

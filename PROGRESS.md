@@ -511,3 +511,23 @@ Rebuilt the standalone game for GitHub and the private preview. The public Site 
 ## Public Sites release of 1270a29
 
 Published GitHub revision 1270a293138ba2c73be62fa08980c458de7b1369 using the committed standalone build. Both public routes matched the bundled HTML with a cache-busting query. Sites confirmed version appgprj_6b2fc99b312481918955cddbfb53f2b3~appgver_857aefb7b5548191aac9a0cb009f3b79. No gameplay tests were run for this deployment.
+
+## Vehicle exits, helicopter takeoff, parking and camera after b5febcb
+
+**Request.** Let players leave vehicles anywhere, spread vehicles out from the city center, pull the player camera back a little and make the helicopter lift off on RT alone.
+
+**Work and tuning choices**
+
+- Interact releases a driver or passenger immediately, including during takeoff, rollout, flight and offshore travel. Check the doors, corners and nearby dock before using the water or an airborne exit. A boxed-in rider can climb onto the chassis. If even the roof is sealed, use the normal recovery spawn. Clear old ground contact and allow 0.28 seconds of impact grace. A passenger takes control when the driver leaves.
+- Preserve direct ship boarding on Interact. Dash gives boat riders a way to jump into the water beside a ship. During Air mail and Sky shepherd, Dash handles approaches and go-arounds so the aircraft action still operates the job equipment. Bus passengers can Jump out immediately or request the next stop.
+- Use the existing rise input for helicopter takeoff, including RT, E, L and touch +. Release to hover. Require a fresh press after a landing to avoid relaunching with the trigger held.
+- Move seven vehicles from the original waterfront to seven outlying stops. Keep six central vehicles and two at the docks for early rides, jobs and launches. The fleet still has 37 public vehicles and two private coupes. Travel shows the nearest available public ride within 16 m when opened.
+- Increase default third-person distance by one metre across modes, retaining collision checks, speed pullback, manual zoom and first person. Update the city plan, motion notes, handoff, roadmap, controls and in-game help.
+
+**Verification**
+
+- Passed `npm test` and `npm run build` in playground.
+- Passed vehicle-test (11 scenarios including sealed and open roofs), flight-test (8), maritime-test (11), transit-test (4), east-test (12), outdoor-vehicle-test (5), work-vehicle-test (3), vehicle-upgrades-test (2), vehicle-damage-test (4), city-rail-test (4), camera-test (4), first-person-test (7), dash-test (4), city-travel-test (4), driving-input-test and fps-input-test in Chromium.
+- The private preview matched TumbleBay.html byte for byte. The standalone build passed all 28 travel listings, city and ocean maps, Harvest Hall and two-player travel to Bluewater Pier with no external asset requests. All 14 Harbor stops and six public ride labels were present and reachable at both 360 × 720 and 1280 × 720.
+
+**Limits and release.** Rebuilt the standalone game for GitHub and the private preview. The public Site remains on 1270a29. Input checks used simulated controllers and touch. Next, try pilot transfer and RT on physical pads, check the ship and job actions on a phone and assess four-player framing on a hardware GPU.

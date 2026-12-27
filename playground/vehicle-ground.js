@@ -1,4 +1,5 @@
-import {AABB} from 'cannon-es'
+import {AABB,Vec3} from 'cannon-es'
+import {clearReach} from './combat.js'
 
 // A supported center is not enough for a parked vehicle or its cargo.
 // Sample the corners and edges as well. Limit the cross-slope on landing,
@@ -13,7 +14,7 @@ function footprint(site,x,z,w,d){
  return {low,high}
 }
 
-export function vehicleGround({site,world}){
+export function vehicleGround({site,world,seaLife}){
  const area=new AABB()
  function clear(x,z,w,d,h,car,water=false){
    const land=water?{low:-1,high:0}:footprint(site,x,z,w,d)
@@ -26,6 +27,50 @@ export function vehicleGround({site,world}){
      return
    }
    return land
+ }
+ // Getting out is never conditional on parking. Prefer a reachable step
+ // onto the pavement or pier, then a clear space next to the moving hull.
+ function exitPoint(car,p){
+   const {b,yaw}=car,v=b.position,c=Math.cos(yaw),s=Math.sin(yaw)
+   const side=car.w/2+.86,end=car.d/2+.9
+   const door=car.jetliner?2:0
+   const spots=[[side,door],[-side,door],[0,-end],[0,end]]
+   if(car.water)spots.push([2.57,0],[-2.57,0],[0,-3.48],[0,3.48])
+   for(const a of [side,-side])for(const d of [-end,end])spots.push([a,d])
+   const points=spots.map(([a,d])=>new Vec3(v.x+a*c+d*s,0,v.z-a*s+d*c))
+   if(!car.airborne)for(const point of points){
+     const land=clear(point.x,point.z,.55,.55,2.3,car)
+     if(!land||Math.abs(land.high-v.y)>1.94)continue
+     point.y=land.high+.92
+     if(clearReach(p,point,b))return point
+   }
+   function room(point){
+     const {x,y,z}=point
+     area.lowerBound.set(x-.53,y-.87,z-.53)
+     area.upperBound.set(x+.53,y+1.23,z+.53)
+     for(const q of world.broadphase.aabbQuery(world,area)){
+       if(q===b||!q.collisionFilterMask||q.terrain)continue
+       return false
+     }
+     return clearReach(p,point,b)
+   }
+   for(const point of points){
+     const {x,z}=point
+     if(car.water){
+       if(!seaLife.offshore(x,z))continue
+       point.y=seaLife.level(x,z)
+     }else{
+       // Bail out at cabin height, even above a road or a rooftop.
+       point.y=Math.max(p.pos.y,v.y+.5)
+       if((site.height(x,z)??-Infinity)>point.y-.87)continue
+     }
+     if(room(point))return point
+   }
+   // A narrow alley can block every door. Climb onto the chassis
+   // before falling back to the game's recovery spawn in a sealed wreck.
+   if(b.aabbNeedsUpdate)b.updateAABB()
+   const roof=new Vec3(v.x,Math.max(b.aabb.upperBound.y+.98,p.pos.y+.32),v.z)
+   if(room(roof))return roof
  }
  // The load itself is already masked by the truck or trunk. Reject a
  // steep bank or a wall under the cargo before releasing the constraint.
@@ -52,5 +97,5 @@ export function vehicleGround({site,world}){
    }
    return y+(car.jetliner?18:car.prop?13.5:10)
  }
- return {clear,parking,cruise,drop}
+ return {exitPoint,parking,cruise,drop}
 }

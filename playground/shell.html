@@ -814,8 +814,8 @@ body:has(aside:not([hidden])) canvas:not(.fitting,#storePreview,#townMap){pointe
 #cityStops button[data-stop="Bluewater Pier"]{background:#c1f3f5;box-shadow:0 3px #66c4cb}
 @media(max-width:480px){#travelTabs button,#chartViews button{font-size:12px;padding:3px}#chartViews button{font-size:11px}}
 #countryStops button{background:#def6df;box-shadow:0 3px #96c5a5;min-height:63px}
-:is(#countryStops,#cityStops) .ride{color:#11684f;display:flex;align-items:center;justify-content:center;gap:4px}
-:is(#countryStops,#cityStops) .ride:before{content:'';background:#06966c;width:6px;height:6px;border-radius:50%}
+#travel .ride{color:#11684f;display:flex;align-items:center;justify-content:center;gap:4px}
+#travel .ride:before{content:'';background:#06966c;width:6px;height:6px;border-radius:50%}
 :is(#countryStops,#cityStops) button strong{display:flex;align-items:center;justify-content:center;gap:6px}
 :is(#countryStops,#cityStops) svg{width:25px;height:25px;flex-shrink:0;fill:none;stroke:#173654;stroke-width:1.8}
 article:has(#travel:not([hidden])){width:min(528px,96vw);padding:16px 21px 20px}
@@ -998,7 +998,7 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
    <button id="bankJob"><span>Harbor Bank</span><b>95 coins</b><small>Cut the alarm and stop the dial on green twice. A lookout buys 20 seconds. Carry the cash to West Dock.</small></button>
    <button id="truckJob"><span>Armored truck</span><b>95 coins</b><small>Hold a grip on the truck, cut the lock and take the gold. Team up with a getaway driver for a bonus.</small></button>
    <button id="stopHeist">Abandon heist</button>
-   <p>For a quick score, look for a private coupe near the promenade. Steal it and park at the chop shop.</p>
+   <p>For a quick score, look for a private coupe at North Gardens or Container port. Steal it and park at the chop shop.</p>
    <p>Break line of sight or outrun the searchlight. If caught, try the jail terminals or have a friend spring you.</p>
  </div>
  <div id="kit" hidden>
@@ -1090,20 +1090,20 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
   <br><br>In Jobs, open Professions. Completing five jobs in a profession automatically equips its gear in the open world.
   <br><br>All 22 jobs have five levels. Promotions add 5 coins each. Jobs get harder as the group levels up. Earn Dragon at level 3 in any job. Find 5, 10 and 15 different stars for Comet boots, a Star wand and Starbound.
   <h3>Driving &amp; taxis</h3>
-  Find a kart near the starting parcel or on the loop road. Stand beside it and use F, N for the arrow player, D-pad down or tap Drive kart. Move forward to accelerate, back to reverse and sideways to steer. Tap Jump to brake, or use Brake on a touchscreen. Use the same interaction again to park and step out.
+  Find the red kart by the starting parcel or travel to Funfair, Gem Ridge or Downtown for another kart. Stand beside it and use F, N for the arrow player, D-pad down or tap Drive kart. Move forward to accelerate, back to reverse and sideways to steer. Tap Jump to brake, or use Brake on a touchscreen. Interact again to get out immediately, even at speed. A passenger takes the wheel if the driver leaves.
   <br><br>Stop at the yellow checker ring for a duck passenger. Follow the mint stop on the map and brake inside it. The driver earns at least 20 coins. Leaving the kart ends the fare. Wrecked karts return after six seconds if their parking spot is clear.
   <br><br>Interact beside a stopped pickup, wagon, fire engine, boat or aircraft to ride with a friend. Stop at a green wrench to repair damage. Use T, K for the arrow player, X on a controller or the touch action to operate special equipment.
-  <br><br>Back a pickup toward a crate or parcel, or face a crate with the forklift. Stop and use the action to load or unload. Aim the fire hose with the camera. Dock the boat to return to East Dock.
+  <br><br>Back a pickup toward a crate or parcel, or face a crate with the forklift. Stop and use the action to load or unload. Aim the fire hose with the camera. Use Dock to return to the boat’s home pier. Interact at sea to swim, or beside a ship to board. Use Dash to leave the boat without boarding.
   <h3>Flying</h3>
   Use Fly on a clear runway. Planes build speed, lift off and climb. Push forward to climb and back to dive. Steer left or right to bank. Lower power with Q, raise it with E. Use J / L on the second keyboard, LT / RT on a pad or − / + on touch. If you stall, add power and let the nose fall.
-  <br><br>Line up with clear ground ahead and use Land. Press again to go around. For helicopters, use the same power controls to descend and climb. Use the stick to fly forward, reverse and turn. During a delivery or rescue, use Interact to land.
+  <br><br>Line up with clear ground ahead and use Land. Press again to go around. For a helicopter, hold RT, E, L on the arrow keyboard or + on touch to lift off and climb. Release to hover. Use LT, Q, J or − to descend. The stick controls forward flight, reverse and turns. Interact to bail out at any altitude. During air mail or rescue, use Dash to land or go around while the action button operates the equipment.
   <h3>Trophies</h3>
   Visit the medal button on the title screen or Trophies in the pause menu. Track medals, jobs, stars and six hidden pearls per player. Check the clues and look for achievement prizes in My Bay → Rewards. Restarting a session brings stars back to the world and keeps your collection.
   <h3>Careers and train rescue</h3>
   In Harbor map → Careers, select the leader, choose a role and start a shift. Follow the mint marker and use Interact with empty hands. Wait until the marker turns green for timed tasks. For two-sided work, alternate east and west. Park in delivery circles or fly through the aerial hoops. Use Travel on the map for distant starts.
   <br><br>Try Train rescue near Container port. Sound the alarm, stop the fire, save the guard and repair the track. Go solo or share tasks. Each worker earns credit for the roles they perform. End shift returns you to normal jobs.
   <h3>Meet the neighbors</h3>
-  Open People on the Harbor map to mark a neighbor. Greet them and visit again for family letters. At a yellow bus stop, use Interact to board when a bus arrives. Interact again to request a stop.
+  Open People on the Harbor map to mark a neighbor. Greet them and visit again for family letters. At a yellow bus stop, use Interact to board when a bus arrives. Interact again to request a stop or press Jump to get off immediately.
   <br><br>Try a Resident rescue on Bay radio. Interact to pick up the injured person and carry them to the white cross outside Rescue. Both grips lift a resident too. Harming people attracts police.
   <br><br>Visit the counters inside Market for groceries, Surf Club for lunch and Rescue for a free checkup. Hit Interact when the center light flashes at the Surf Club arcade.
   <h3>Bay Threads</h3>

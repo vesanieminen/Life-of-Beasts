@@ -103,7 +103,7 @@ export function taxi({root,site,group,box,cyl,egg}){
    duck.position.y=(ride?.59:.16)+Math.sin(time*5)*(ride?.018:.06)
    for(const car of fleet){
      const p=car.driver
-     if(car.kind!=='kart'||!p||car.exit||car.blocked||ride&&ride!==car)continue
+     if(car.kind!=='kart'||!p||car.blocked||ride&&ride!==car)continue
      const {x,z,name}=ride?to:from
      const d=Math.hypot(car.b.position.x-x,car.b.position.z-z)
      if(ride)p.hint='Taxi → '+name+' · '+Math.ceil(d)+' m'

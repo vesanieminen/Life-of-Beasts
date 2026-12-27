@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id)
 const places=[
- ['Promenade','Parcel pickup & karts',0,22,0],
+ ['Promenade','Parcel pickup & taxi fares',0,22,0],
  ['Warehouse','Freight lift & team crates',-77,-6,0],
  ['Zip tower','Climb the ladder',-57,-16,0],
  ['Funfair','Coaster & bumper cars',-74,8,Math.PI],
@@ -31,7 +31,7 @@ const emblems={
 function nearbyRide(place,fleet){
  let best=16,label=''
  for(const k of fleet){
-   if(!k.b.world||k.driver||k.private||k.airborne||k.towedBy||k.b.velocity.length()>2)continue
+   if(!k.b.world||k.driver||k.private||k.airborne||k.towedBy||k.reserved||k.inService||k.b.velocity.length()>2)continue
    const v=k.b.position,d=Math.hypot(v.x-place.x,v.z-place.z)
    if(d<best){best=d;label=k.name+' · '+Math.round(d)+' m'}
  }
@@ -43,12 +43,10 @@ function stopButton(place,fleet){
  if(icon)title.innerHTML='<svg aria-hidden="true" viewBox="0 0 32 32">'+icon+'</svg>'
  title.append(place.name);detail.textContent=place.detail
  b.dataset.stop=place.name;b.append(title,detail)
- if(place.biome){
-   const ride=nearbyRide(place,fleet)
-   if(ride){
-     const note=document.createElement('small')
-     note.className='ride';note.textContent=ride;b.append(note)
-   }
+ const ride=nearbyRide(place,fleet)
+ if(ride){
+   const note=document.createElement('small')
+   note.className='ride';note.textContent=ride;b.append(note)
  }
  return b
 }

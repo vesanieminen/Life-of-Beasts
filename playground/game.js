@@ -270,6 +270,11 @@ for(let side of [-1,1])for(let arm of [true,false]){
    },
    get face(){return face},turnWith(holder,angle){face+=angle;doll.turn(holder.pos,angle)},get disabled(){return !!player.climbing||!!player.motion||!!player.ride||!!player.swim||!!player.attraction||!!player.car||limp>0||rising>0||!!hang},
    releaseProps(){limbs.forEach(drop);hang=null;lock=true},
+   stepOff(){
+     // A seated rider may still have the last pre-boarding ground contact.
+     grounded=aboard=false;grace=jumpBuffer=0
+     player.carWait=.28
+   },
    fall(seconds){rising=0;limp=Math.max(limp,seconds);hang=null},
    syncPad(buttons){pad=buttons},
    setPad(buttons,sticks){
@@ -277,7 +282,7 @@ for(let side of [-1,1])for(let arm of [true,false]){
        if(buttons[i]&&!pad[i])player.request=name
      if(!paused&&buttons[3]&&!pad[3])player.action('Dash')
      if(!paused&&buttons[11]&&!pad[11])player.toggleView()
-     if(!paused&&player.firstPerson&&player.weapon&&buttons[7]&&!pad[7])player.action('KeyT')
+     if(!paused&&!player.car&&player.firstPerson&&player.weapon&&buttons[7]&&!pad[7])player.action('KeyT')
      if(!paused){if(buttons[0]&&!pad[0])jump=true;if(buttons[2]&&!pad[2]){
        if((bay&&player.tool)||match?.local?.action||player.car||player.haul||player.weapon||player.citizen||player.captive||limbs.some(l=>l.item))player.action('KeyT')
        else player.request='kick'
@@ -287,6 +292,9 @@ for(let side of [-1,1])for(let arm of [true,false]){
    cancelUse(){toss=false;match?.local?.cancelShot?.(player)},
    clear(){player.cancelUse();player.dashTime=0;dashQueued=player.fire=jump=false;windUp(player,0,step,false);jumpBuffer=0;pad=[];axes=[]},
    action(k){
+     // Near a ship Interact transfers directly to its deck. Keep a
+     // separate way to jump into the water without starting a ship game.
+     if(k==='Dash'&&player.car?.water)return bay.cars.use(player)
      if(k==='Dash')dashQueued=true
      else if(bindings[k])player.request=bindings[k]
      else if(k==='Space')jump=true
@@ -339,7 +347,7 @@ for(let side of [-1,1])for(let arm of [true,false]){
    get hang(){return hang},get limp(){return limp}
  }
 const follow=followCamera()
-let yaw=0,outsidePitch=.34,pitch=.34,zoom=7,face=Math.PI,phase=0,limp=0,hang=null,lock=false
+let yaw=0,outsidePitch=.34,pitch=.34,zoom=8,face=Math.PI,phase=0,limp=0,hang=null,lock=false
 let jump=false,toss=false,pad=[],axes=[],hookView=0
 const gait=createGait({scene,hero,spine,chest,neck,head,limbs,group,egg})
 costumes.attach({head,chest,limbs})
@@ -384,7 +392,9 @@ function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelo
  const country=bay&&(Math.abs(x)>112||Math.abs(z+32)>96)
  outsidePitch=match?.65:country?.205:bay?.39:.34
  pitch=player.firstPerson?.04:outsidePitch
- zoom=match?(arenas.current.xl?15:match.mode==='hill'||match.mode==='lava'?14:11):country?10.6:bay?8:7
+ // Start a metre farther back. Vehicle pullback and obstruction checks
+ // still use the player's chosen distance, including manual wheel zoom.
+ zoom=match?(arenas.current.xl?16:match.mode==='hill'||match.mode==='lava'?15:12):country?11.6:bay?9:8
  hang=null;lock=false
  aboard=false
 }
@@ -491,7 +501,8 @@ function prepare(){
    const dx=x*Math.cos(yaw)+z*Math.sin(yaw),dz=z*Math.cos(yaw)-x*Math.sin(yaw)
    if(player.attraction){
      const seat=player.attraction
-     if(seat.mode!=='bus')bay.west.drive(player,seat.localInput?x:dx,seat.localInput?z:dz,jump,step)
+     if(seat.mode==='bus'){if(jump)bay.transit.alight(player,announce,true)}
+     else bay.west.drive(player,seat.localInput?x:dx,seat.localInput?z:dz,jump,step)
      face=seat.yaw
      if(player.firstPerson&&!follow.manual){
        const delta=face+Math.PI-yaw
@@ -507,6 +518,9 @@ function prepare(){
    return
  }
  if(player.car){
+   // The aircraft action operates the parcel or harness on these jobs.
+   // Dash is free while seated, so pilots still have assisted landing.
+   if(dashPressed&&jobPilot(player))bay.cars.toggleLanding(player.car)
    bay.cars.drive(player,x,z,jump,step,input.mode==='touch',toss||player.fire,yaw+Math.PI,handbrake,
      +(!!(down('KeyE')||pad[7]||input.held.has('PowerUp')))-+(!!(down('KeyQ')||pad[6]||input.held.has('PowerDown'))))
    jump=toss=player.fire=extraJump=false;player.request=null
@@ -1265,11 +1279,17 @@ window.addEventListener('pagehide',()=>bay?.history.write())
 document.addEventListener('visibilitychange',()=>{if(document.hidden)bay?.history.write()})
 $('cupNext').onclick=$('reset').onclick=reset
 
+function jobPilot(p){
+ return !!(p.car?.airborne&&p.car.driver===p&&p.car.job)
+}
 // Only the player who pressed the button may use their nearest action.
 function interaction(p){
  if(!p||!bay||menu.open())return
  const sea=bay.maritime.interaction(p,fxPool,announce)
  if(sea)return {...sea,kind:'work'}
+ // A transfer onto a ship also leaves the boat. Everywhere else the
+ // occupied seat takes priority over shops, work and roadside prompts.
+ if(p.car)return {label:bay.cars.prompt(p),kind:'kart'}
  // At Market the bus queue overlaps the fish stall. Allow the worker
  // to deliver a catch or finish a contract before offering a ride.
  const duty=bay.shifts.interaction(p,fxPool,announce)||
@@ -1599,9 +1619,11 @@ function frame(now){
  for(const b of powerButtons)b.hidden=!driving||!first.car.air||first.car.driver!==first
  driftButton.hidden=!driftable&&match?.mode!=='kart'
  const dashButton=$('dashButton')
- dashButton.hidden=driving||!!first.swim||!!first.attraction||!!match?.local?.manual
- dashButton.disabled=first.dashCooldown>0
- const dashText=dashButton.disabled?first.dashCooldown.toFixed(1)+'s':'Dash'
+ const extra=jobPilot(first)?first.car.landing?'Go around':'Land':
+   first.car?.water&&bay.maritime.interaction(first,fxPool,announce)?'Exit boat':''
+ dashButton.hidden=driving&&!extra||!!first.swim||!!first.attraction||!!match?.local?.manual
+ dashButton.disabled=!extra&&first.dashCooldown>0
+ const dashText=extra||(dashButton.disabled?first.dashCooldown.toFixed(1)+'s':'Dash')
  if(dashButton.textContent!==dashText)dashButton.textContent=dashText
  document.body.classList.toggle('driving',driving)
  if(jumpButton.textContent!==brake)jumpButton.textContent=brake
@@ -1718,16 +1740,17 @@ function frame(now){
      '<i>W A S D</i> Move <i>Shift</i> Toggle run <i>Space</i> Jump <i>Q</i><i>E</i> Grab <i>Tab</i> Map &amp; jobs'
    if(driving){
      const drift=driftable?'<i>'+(input.mode==='pad'?'LT':keyboard.label('KeyQ'))+'</i> Drift ':''
-     hud=input.mode==='pad'?'<i>LS</i> Drive '+drift+'<i>A</i> Brake <i>↓</i> Park &amp; exit':
+     hud=input.mode==='pad'?'<i>LS</i> Drive '+drift+'<i>A</i> Brake <i>↓</i> Exit':
        input.mode==='touch'?'Stick to drive · Tap Brake to stop':
-       '<i>W A S D</i> Drive '+drift+'<i>Space</i> Brake <i>'+keyboard.label('KeyF')+'</i> Park &amp; exit'
+       '<i>W A S D</i> Drive '+drift+'<i>Space</i> Brake <i>'+keyboard.label('KeyF')+'</i> Exit'
    }
    if(first.car?.air&&first.car.driver===first){
      const heli=first.car.rotor,stick=input.mode==='pad'?'LS':input.mode==='touch'?'Stick':
        ['KeyW','KeyS','KeyA','KeyD'].map(k=>keyboard.label(k)).join(' ')
      const power=input.mode==='pad'?'LT / RT':input.mode==='touch'?'− / +':keyboard.label('KeyQ')+' / '+keyboard.label('KeyE')
-     hud='<i>'+stick+'</i> '+(heli?'Forward · Turn':'Climb / dive · Bank')+' <i>'+power+'</i> '+(heli?'Altitude':'Throttle')
+     hud='<i>'+stick+'</i> '+(heli?'Forward · Turn':'Climb / dive · Bank')+' <i>'+power+'</i> '+(heli?first.car.airborne?'Altitude':'Lower / Take off':'Throttle')
    }
+   if(extra&&input.mode!=='touch')hud+=' <i>'+(input.mode==='pad'?'Y':keyboard.label('Digit1'))+'</i> '+extra
    if(n>1)hud='Shared jobs  ·  Tab / D-pad ↑ for map'
  }
  const running=players[0].running

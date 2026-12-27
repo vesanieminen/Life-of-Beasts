@@ -33,7 +33,7 @@ export function approachRunway(car,parking){
    car.approach={d,roll,y,elapsed:0,duration:Math.max(.7,(y-spot.high-car.h/2)/6.7,d/Math.max(11,car.speed))}
    return true
  }
- car.blocked=2;car.exit=null
+ car.blocked=2
  return false
 }
 

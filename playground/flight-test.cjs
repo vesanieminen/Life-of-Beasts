@@ -13,6 +13,42 @@ require('./browser-scenarios.cjs')(`
    return k
  }
  window.gameScenarios={
+   helicopterTrigger(){
+     reset()
+     const k=cars.fleet.find(k=>k.rotor)
+     p.spawn({x:k.x+2.03,z:k.z,h:0});run(24)
+     const pads=primary.pads,pad={connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false}))}
+     primary.pads=()=>[pad]
+     let now=0
+     function press(index,held,ticks){
+       pad.buttons[index].pressed=held
+       poll(now+=16);run(ticks)
+     }
+     press(13,true,2);press(13,false,2)
+     check(p.controller===0&&k.driver===p&&!k.airborne,'board grounded helicopter with gamepad')
+     const floor=k.b.position.y
+     press(6,true,18);press(6,false,2)
+     check(!k.airborne,'lower trigger alone cannot start flight')
+     press(7,true,100)
+     check(k.airborne&&!k.landing&&!k.flight.auto&&k.b.position.y>floor+6,'right trigger alone lifts and climbs')
+     press(7,false,120)
+     const hover=k.b.position.y
+     run(55)
+     check(k.airborne&&Math.abs(k.b.position.y-hover)<.15,'hover on release')
+     press(6,true,40);press(6,false,2)
+     check(k.b.position.y<hover-1.6,'lower trigger still descends')
+     const {toy}=weapons.rack[0]
+     p.weapon={toy,ammo:toy.ammo};p.toggleView()
+     press(7,true,6)
+     check(!k.landing&&p.weapon.ammo===toy.ammo,'first-person collective never fires or requests landing')
+     p.toggleView();p.weapon=null
+     press(2,true,1);press(2,false,250)
+     check(!k.airborne&&k.ground&&k.driver===p,'X lands without a held trigger relaunching')
+     press(7,false,2);press(7,true,38)
+     check(k.airborne&&k.b.position.y>floor+1,'fresh trigger relaunches')
+     press(7,false,1)
+     primary.pads=pads;poll(now+16)
+   },
    rotation(){
      for(const kind of ['plane','airliner']){
        const k=start(kind),v=k.b.position
@@ -59,10 +95,32 @@ require('./browser-scenarios.cjs')(`
        check(visit(q)&&q.car===k,'crew boards')
      }
      p.action('KeyT');run(32);visit(passenger)
-     check(k.rolling&&passenger.car===k,'passenger cannot abort takeoff')
+     check(k.rolling&&!passenger.car&&passenger.core.collisionFilterMask,'passenger jumps out without aborting takeoff')
      run(80)
      check(k.airborne&&k.driver===p,'pilot still in control')
      leave(passenger)
+   },
+   bailOut(){
+     const partner=join(null,true)
+     reset()
+     const k=cars.fleet.find(k=>k.rotor)
+     for(const q of [p,partner]){
+       q.spawn({x:k.x+2.03,z:k.z,h:0});run(19)
+       check(visit(q)&&q.car===k,'crew boards helicopter')
+     }
+     p.action('KeyT');run(91)
+     k.b.position.set(340,22,510);k.b.aabbNeedsUpdate=true;run(3)
+     check(k.airborne&&visit(p)&&!p.car&&p.pos.y>18,'jump at altitude over water')
+     check(k.driver===partner&&!k.landing&&partner.car===k,'pilot handoff without auto-landing')
+     run(6)
+     check(!k.landing&&k.airborne&&visit(partner)&&!partner.car,'last pilot jumps immediately')
+     for(const q of [p,partner])check(q.core.collisionFilterMask&&q.limbs.every(l=>l.b.collisionFilterMask),'restore full rig')
+     run(196)
+     check(p.swim&&partner.swim&&!k.airborne,'both pilots fall into sea while empty aircraft recovers')
+     leave(partner)
+     const plane=start('plane')
+     run(156)
+     check(plane.airborne&&visit(p)&&!p.car&&p.pos.y>6,'bail from moving airplane')
    },
    cockpit(){
      const k=start('plane')

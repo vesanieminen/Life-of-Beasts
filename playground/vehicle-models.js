@@ -11,16 +11,16 @@ const specs=[
  pickup(25,-8.5,0x1283c8,Math.PI),
  ['fire','Fire engine',-7.6,-7.7,red,2.4,1.14,4.36,13,0],
  ['forklift','Forklift',-30,29.8,gold,1.66,1.04,2.12,8,0],
- ['bike','Bicycle',13.7,15.3,0xd6319c,.72,.92,2.02,10,Math.PI/2],
+ ['bike','Bicycle',-61.8,-17.5,0xd6319c,.72,.92,2.02,10,0], // Zip tower
  ['scooter','Pizza scooter',-12.15,-5.7,0x00b88d,.8,.93,2.23,16,0],
  ['boat','Speedboat',28.2,31.2,0xf45139,2.25,1.18,3.98,15,0],
  ['boat','Speedboat',pier.x-4,pier.z+6.4,0xffa512,2.25,1.18,3.98,23,0,'ocean'],
  ['boat','Speedboat',pier.x+4,pier.z+6.4,0x04b897,2.25,1.18,3.98,23,0,'ocean'],
  helicopter(37,15.3,gold,Math.PI),
  ['plane','Airplane',-37,24.5,0xe44238,2.25,1.24,4.38,19,Math.PI/2],
- ['coupe','Coupe',-13.1,17.2,0xec3371,2.1,1.08,3.8,18,Math.PI],
- ['coupe','Coupe',23.8,17.1,0x8061ed,2.1,1.08,3.8,18,Math.PI],
- wagon(10.4,17.3,0xfb7d3b,Math.PI),
+ ['coupe','Coupe',-33.4,-36.8,0xec3371,2.1,1.08,3.8,18,Math.PI], // North Gardens
+ ['coupe','Coupe',54.7,-96,0x8061ed,2.1,1.08,3.8,18,Math.PI], // Container port
+ wagon(-19,-76.5,0xfb7d3b,Math.PI), // Twin Rivers orchard
  ['airliner','Airliner',70,-29.3,0x1397cf,2.95,1.67,7.56,16,Math.PI],
  // One free two-seater in view of each countryside arrival. Park on the
  // shoulder facing along the route, leaving the full road and stop open.

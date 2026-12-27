@@ -56,7 +56,11 @@ Sunset Court uses elapsed simulation time between Shoot press and release. Dista
 
 Use the shared 90 Hz step. On the ground the aircraft can taxi. Fly starts a runway roll for fixed wings. The small plane rotates at 8.1 m/s and the airliner at 9.4 m/s. Assisted pitch trims out after the initial climb or yields to manual pitch. Forward thrust, quadratic drag and pitch change airspeed. Speed relative to rotation speed controls available lift. Banking redirects lift into the turn, and a slow plane drops its nose. Roll and pitch are eased out near the runway to keep the belly collider clear. The cockpit, pilot and passengers follow the same orientation.
 
-Land searches for a supported footprint ahead and rechecks during descent. It flares and rolls forward. Interact requests a landing and exit. Helicopters use a separate hover controller with terrain lookahead, vertical power and a stationary landing. These are assisted arcade flight controls. Check the roll, climb, bank, dive, stall, recovery, cancellation and pilot transfer when changing flight.js or vehicles.js.
+Land searches for a supported footprint ahead and rechecks during descent. It flares and rolls forward. The flight action requests an approach or a go-around. During Air mail or Sky shepherd the Dash binding does that while the action operates the job equipment. Helicopters use a separate hover controller with terrain lookahead, vertical power and a stationary landing. A fresh positive collective input on the ground starts the rotorcraft. Holding it climbs and releasing it holds altitude. A held input during touchdown cannot launch a second time.
+
+Interact immediately releases the occupied seat, including during takeoff, landing and flight. Prefer a reachable step onto the road or dock. Otherwise check the space beside the vehicle or over its chassis. A rider stepping out retains horizontal motion, sheds upward lift and regains normal collision filters. Clear the last on-foot ground contact and allow 0.28 seconds of protection from vehicle impacts. The next passenger takes over and an empty airborne vehicle uses its existing recovery path.
+
+These are assisted arcade flight controls. Check the roll, climb, bank, dive, stall, recovery, cancellation and pilot transfer when changing flight.js or vehicles.js.
 
 ## Rider motion and aiming
 

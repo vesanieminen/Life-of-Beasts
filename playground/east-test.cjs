@@ -106,6 +106,16 @@ require('./browser-scenarios.cjs')(`
      check(s.drop&&work.active,'no parachute')
      advance(133);paid(65)
    },
+   landing(){
+     const k=begin('animals').car
+     board(k);use(95)
+     check(k.airborne&&k.actionName==='Winch','mission uses aircraft action')
+     pilot.action('Dash');advance(2)
+     check(k.landing&&pilot.car===k,'landing without leaving the job aircraft')
+     pilot.action('Dash');advance(2)
+     check(!k.landing&&pilot.car===k,'go around')
+     check(visit(pilot)&&!pilot.car,'exit without waiting for landing during rescue')
+   },
    animals(){
      const s=begin('animals'),k=s.car
      board(k);use(95);stage(k,s.sheep.x,s.sheep.z,10);use(97)

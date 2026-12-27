@@ -22,6 +22,23 @@ The original 88 × 62 m waterfront and four road grids occupied 56,560 m². Orch
 - The site replaces four country cottages. Keep the 106 remaining addresses stable when changing vegetation or road grades. The other residences include 17 harbor and garden houses, two upper studios and 12 flats in six apartment buildings. Hosts need a continuous path between their work area and kitchen table. Leave purchased furniture positions, bedroom access and stair landings clear.
 - City & Sea has six travel stops. The harbor and countryside add 14 and eight respectively. Support both individual travel and a four-player arrival at every stop.
 
+## Harbor parking
+
+Keep the red taxi kart by the first parcel. Seven vehicles have moved out of the original waterfront, leaving six on the central block and two working the docks. Preserve the pickup by its load, the fire engine by Rescue, the scooter by Market, the two aircraft by their launch areas and the forklift and speedboat at their docks. The eastern work fleet and the commuter routes remain separate.
+
+| Travel stop | Parked vehicle | X, Z |
+|---|---|---|
+| Promenade | Red kart | −2.3, 17 |
+| Funfair | Blue kart | −65.6, 12.4 |
+| Gem Ridge | Purple kart | −65, −65 |
+| Downtown | Gold kart | 61, −69.7 |
+| Zip tower | Bicycle | −61.8, −17.5 |
+| Twin Rivers | Wagon | −19, −76.5 |
+| North Gardens | Private pink coupe | −33.4, −36.8 |
+| Container port | Private purple coupe | 54.7, −96 |
+
+These are starting positions. Travel lists the nearest available public vehicle within 16 m when opened. Keep space around each parking spot for boarding, pulling away and arriving as a group. Preserve the marked private coupes for the theft activity.
+
 ## Summit Road and City Line
 
 The bridge in [ridge-bridge.js](playground/ridge-bridge.js) extends the road at (−91, −98) west to X = −98, turns north, then crosses east at Z = −120. Its final straight at X = −76 drops from 10.4 m to 7.2 m at the College Green street. Keep its six-metre deck and the sight line to the beacon clear. The caves remain accessible underneath.

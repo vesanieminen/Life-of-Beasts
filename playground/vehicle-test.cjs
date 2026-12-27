@@ -143,6 +143,23 @@ const source=`
      check(cars.recall(a,'bike').includes('nearby')&&bike.b.position.distanceTo(a.pos)<8.1,'licensed call')
    },
 
+   boxedIn(){
+     for(const sealed of [false,true]){
+       board()
+       const walls=[]
+       for(const side of [-1,1]){
+         walls.push(body(0,car.x+side*1.52,1.5,car.z,.2,3,5))
+         walls.push(body(0,car.x,1.5,car.z+side*1.83,5,3,.2))
+       }
+       if(sealed)walls.push(body(0,car.x,2.38,car.z,4,.2,4))
+       press('KeyF');advance(2)
+       check(!a.car&&!car.driver&&masks(a,false),'stuck in boxed-in kart')
+       const distance=Math.hypot(a.pos.x-car.x,a.pos.z-car.z)
+       if(sealed)check(distance>2.6,'trapped under ceiling '+a.pos)
+       else check(distance<.5&&a.pos.y>car.b.aabb.upperBound.y+.75,'failed to climb onto kart '+a.pos)
+       walls.forEach(w=>world.removeBody(w))
+     }
+   },
    drive(){
      ready()
      const wall=body(0,car.x,1,car.z+1.39,3,2,.1)
@@ -154,10 +171,8 @@ const source=`
      board()
      const walls=[[1.8,0],[-1.8,0],[0,2.1],[0,-2.1]].map(([x,z])=>body(0,car.x+x,1,car.z+z,.54,2,.54))
      press('KeyF');advance(2)
-     check(a.car===car&&car.blocked&&masks(a,true),'exit through blocked sides')
-     world.removeBody(walls.shift())
-     press('KeyF');advance(2)
-     check(!a.car&&a.pos.x>car.x+1.5&&masks(a,false),'exit via clear side')
+     check(!a.car&&masks(a,false)&&a.pos.distanceTo(car.b.position)<3.7,'exit with all four doors blocked')
+     check(walls.every(w=>a.pos.distanceTo(w.position)>.75),'exit inside a wall')
      walls.forEach(w=>world.removeBody(w))
      board()
      const arm=a.limbs.find(l=>l.arm),leg=a.limbs.find(l=>!l.arm)
@@ -174,7 +189,9 @@ const source=`
      check(Math.abs(car.speed)<.5,'stop '+car.speed)
      advance(12);keys.add('KeyS');advance(45);keys.clear()
      check(car.speed< -4,'reverse '+car.speed)
-     press('KeyF');advance(34)
+     press('KeyF')
+     check(!a.car&&!car.driver&&masks(a,false),'instant exit while reversing')
+     advance(34)
      check(!a.car&&!car.driver&&masks(a,false)&&a.pos.y>.7,'safe exit '+a.pos+' '+a.hint+' '+masks(a,false))
      advance(27);a.pose()
      check(leg.boot.position.y< -.6&&arm.hand.position.y<a.pos.y-.14,'restored gait')
