@@ -224,6 +224,10 @@ function profile(slot,legacy){
    return wear(next)
  }
  return {owns,wear,quote,buy,snapshot,replace,purchase,level,bonus,training,equipped,tuned,
+   spend(price){
+     if(!Number.isSafeInteger(price)||price<1||price>coins)return false
+     coins-=price;save();return true
+   },
    ownsBusiness:id=>details.businesses.includes(id),
    tune(vehicle,id){
      const item=parts.get(id)

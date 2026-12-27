@@ -357,3 +357,11 @@ Choose **Harbor map → Gear → Construction kit**. Press Interact with empty h
 Carry chairs, stools, casks, coolers or baskets. Try the drawers in the villas and Garage. Loose cargo can float on the waves. To carry cargo by road, approach a stopped wagon or private coupe from behind. Interact to open, then again to load a nearby object. Reopen to unload. Hard impacts can tear the lid off.
 
 In Bay radio, **Electrical fire** cuts the power. Soak the wooden shutters before fire crosses between cottages. Restore Mains east of Garage or use Backup at the port. The Shops switch by Market and Lifts switch downtown control individual circuits.
+
+### Residents, buses and public services
+
+In **Harbor map → People**, choose a player and mark any of 11 residents. Talk again for a family letter, then follow the envelope. Their five families go home at night. Friendship and rivalry are remembered per slot in this browser, separately from portable backups.
+
+Board either bus at a yellow B stop with Interact. Tap again during the ride to request or cancel the next stop. Use Bay radio → Resident rescue to call for help. Interact near the injured resident and carry them to the white cross outside Rescue. Both grips lift people too. Assaults attract police.
+
+Inside Market, buy groceries for 3 coins. Deliver them to Bay Diner in Surf Club for 12. A 4-coin lunch boosts movement for one minute. Hit the center light three times in a row on the arcade cabinet for 8 coins. Get 15 seconds of guard with a free checkup inside Rescue.

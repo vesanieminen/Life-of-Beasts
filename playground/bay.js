@@ -1,3 +1,7 @@
+import {venues as facilities} from './venues.js'
+import {neighbors as community} from './neighbors.js'
+import {rescue as lifesaving} from './rescue.js'
+import {transit as transport} from './transit.js'
 import {utilities} from './power.js'
 import {construction} from './construction.js'
 import {sundries} from './sundries.js'
@@ -540,7 +544,8 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
  owner=null
  const docks=port(district)
  const power=utilities({...district,trouble})
- const north=[mountain,metro,docks,farms,power]
+ const venues=facilities({...district,power})
+ const north=[mountain,metro,docks,farms,power,venues]
  owner=null
  // Small moored sailboats and offshore hills.
  for(let i=0;i<15;i++){
@@ -616,6 +621,10 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
  const town=city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wreck})
  const work=contracts({root,world,site,cargo,group,body,box,egg,cyl,mesh,cars,jobs,east:eastSide,profiles,wreck})
  const law=lawEnforcement({...district,cars,town})
+ const local={...district,town,cars,blocks,law}
+ const neighbors=community(local)
+ const rescue=lifesaving({...local,neighbors})
+ const transit=transport(local)
  const heistOptions={...district,cars,town,award,law,getProps}
  const branchStart=site.pieces.length
  const bank=bankHeist(heistOptions),truck=truckHeist(heistOptions)
@@ -637,7 +646,7 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
  const bodies=world.bodies.slice(start)
  function mount(on){
    seaLife.mount(surface,on)
-   if(!on)build.reset()
+   if(!on){build.reset();rescue.reset();transit.reset();neighbors.reset()}
    world.broadphase.setHarbor(on?bodies:[])
    if(!on){resetCrime();structures.reset();rest.clear();work.off();cars.reset();westSide.clear();haul.clear();trouble.reset()}
    root.visible=on
@@ -676,7 +685,7 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
      from=stops[0];to=stops[1]
      draw=rotation(stops,to)
    }
-   seaLife.reset();build.reset()
+   seaLife.reset();build.reset();rescue.reset();transit.reset();neighbors.reset()
    for(const district of north)district.reset?.()
    resetCrime();structures.reset();crews.reset();events.reset();rest.clear();cars.reset();repair.reset();homes.sync();town.reset();work.reset();eastSide.reset?.();westSide.reset();haul.clear();trouble.reset()
    jobs.reset(keep)
@@ -695,6 +704,9 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
    homes.update?.(players,fx,announce)
    trouble.update(players,dt,fx,cars,town,work)
    town.update(players,dt,fx)
+   transit.update(players,dt,fx,announce)
+   neighbors.update(players,dt,fx,announce)
+   rescue.update(players,dt,fx,announce,events.auto)
    history.update(dt)
    trade.update(players,dt,announce)
    law.update(dt,players,fx,announce)
@@ -745,7 +757,10 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
    }
  }
  function pose(players){
-   build.pose(players)
+   const watch=town.people[venues.pin]?.g
+   venues.marker.visible=!!watch?.visible
+   if(watch)venues.marker.position.copy(watch.position).y+=3.14+.15*Math.sin(time*5)
+   build.pose(players);transit.pose?.(players);rescue.pose?.(players)
    for(const district of north)district.pose?.(players)
    work.pose();homes.pose?.(time);seaLife.pose(time);westSide.pose(time)
    repair.pose(players,time)
@@ -814,7 +829,15 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
    for(const district of north)district.radar?.(c,large)
    eastSide.radar?.(c,large);westSide.radar(c,large)
    homes.radar(dot,c)
-   cars.radar(c);events.radar(c);trade.radar(c)
+   rescue.radar?.(c,large)
+   const watch=town.people[venues.pin]?.g
+   if(watch?.visible){
+     const x=watch.position.x-focus.x,z=watch.position.z-focus.z
+     const r=large?1:Math.min(1,43/(Math.hypot(x,z)||1))
+     const v={x:focus.x+x*r,z:focus.z+z*r}
+     dot(v,3.8,'#143653');dot(v,2.7,'#ffec34')
+   }
+   transit.radar?.(c,large);cars.radar(c);events.radar(c);trade.radar(c)
    law.radar(c);bank.radar(c);truck.radar(c)
    recycle.radar(dot)
    if(item.world)dot(item.position,2.05,'#ffb314')
@@ -857,7 +880,7 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
    if(part.floor)jobs.damage()
    if(part.floor&&part===site.at(goal.position.x,goal.position.z))goalDirty=true
  }
- return {north,power,build,sundries:small,highlands:mountain,downtown:metro,port:docks,valley:farms,site,town,homes,history,trade,work,law,bank,truck,get caper(){return caper()},structures,crews,events,rest,east:eastSide,west:westSide,haul,seaLife,trouble,buildings,lights,get time(){return time},shop,cars,repair,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
+ return {north,power,venues,transit,neighbors,rescue,build,sundries:small,highlands:mountain,downtown:metro,port:docks,valley:farms,site,town,homes,history,trade,work,law,bank,truck,get caper(){return caper()},structures,crews,events,rest,east:eastSide,west:westSide,haul,seaLife,trouble,buildings,lights,get time(){return time},shop,cars,repair,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
    resume(players){
      const count=history.read()
      if(!count)return

@@ -9,14 +9,14 @@ const eastRoute=x=>[[x,-26],[x,-24.76],[25,-24.76],[25,-17.4],[29.1,-16],east,[1
 const toBeach=[[17,14.4],[22,14.4]]
 const routes=[
  ['Surf club',[[40,10.5],[40,13.45],[26,13.45],tailor,[22.8,14.6],[18,12.67]]],
- ['Harbor',[[40,-1.5],[40,1.8],[36.3,1.8],[36.3,4.34],[29,4.34],[29,13.42],tailor,...toBeach,[23,26]]],
- ['Market',[[-40,-13.5],[-40,-11.2],[-29.1,-11.2],west,market,[-18,-4.4],[-18,-8.25]]],
- ['Garage',[[40,-13.5],[40,-12.3],[29.1,-12.3],east,[2,-4.45],[2,4.35],[2,13.6],tailor,[2.8,14.2],[2.8,4.35],[2.8,-4.45],[18,-4.45],[18,-8.98]]],
- ['Harbor',[...westRoute(-36),[-3,-4.47],crossNorth,crossSouth,[-2,14.4],[-21,14.4],[-21,25]]],
+ ['Harbor',[[40,10.5],[40,13.45],[36.3,13.45],[36.3,4.34],[29,4.34],[29,13.42],tailor,...toBeach,[23,26]]],
+ ['Market',[[-18,11.55],[-18,13.48],[-2,13.48],crossSouth,crossNorth,market,[-18,-4.4],[-18,-8.25]]],
+ ['Garage',[[24,-26],[24,-24.76],[25,-24.76],[25,-17.4],[29.1,-16],east,[2,-4.45],[2,4.35],[2,13.6],tailor,[2.8,14.2],[2.8,4.35],[2.8,-4.45],[18,-4.45],[18,-8.98]]],
+ ['Harbor',[...westRoute(-24),[-3,-4.47],crossNorth,crossSouth,[-2,14.4],[-21,14.4],[-21,25]]],
  ['Rescue',[...westRoute(-24),[-17,-4.49],[-1.3,-4.49],[-1.3,-9.6]]],
- ['Market',[...westRoute(-12),[-15,-4.5],[-14.6,-5.1]]],
+ ['Market',[...westRoute(0),[-15,-4.5],[-14.6,-5.1]]],
  ['Rescue',[...westRoute(0),[-14,-4.26],[1.24,-4.26],[1.24,-9.86]]],
- ['Surf club',[...eastRoute(12),[14.9,14.44],[16.4,12.9]]],
+ ['Surf club',[...eastRoute(0),[14.9,14.44],[16.4,12.9]]],
  ['Harbor',[...eastRoute(24),[16,14.13],[25,14.13],[24.6,22.72]]],
  ['Garage',[[-18,11.55],[-18,13.48],[-2,13.48],crossSouth,crossNorth,market,[-3,-4.56],[16.4,-4.35],[16.4,-7.77]]]
 ]
@@ -59,7 +59,10 @@ export function routines({people,walker,doors,group,box,egg,bake,site,traffic}){
    const [x,z]=points[0],door=doors.find(d=>d.x===x&&Math.abs(d.z-z)<.1)
    // Distinct browsing spots keep neighbors from stacking at a counter.
    points[0]=[x,z+.91]
-   points.unshift([x,z-1.17])
+   // Roommates arrive via the same door and take separate places at home.
+   const seats=routes.filter(([,r])=>r[0][0]===x&&r[0][1]===z)
+   const spot=seats.findIndex(([,r])=>r===path)-(seats.length-1)/2
+   points.unshift([x+spot*1.36,z-2.61])
    const shop=points.findIndex(p=>p===market||p===tailor)
    points[shop]=points[shop]===market?[-21.74+stalls++*1.25,-5.04]:[6.9+shoppers++*1.09,12.76]
    walker(points,i)
@@ -87,7 +90,13 @@ export function routines({people,walker,doors,group,box,egg,bake,site,traffic}){
    bake(tool)
    const sign=new T.Sprite(label(duties[job]))
    sign.scale.set(1.86,.52,1);sign.position.y=2.13;w.g.add(sign)
-   Object.assign(w,{job,door,shop,bag,tool,sign})
+   const book=group(w.g)
+   for(const s of [-1,1]){
+     box(book,i%2?red:blue,.144*s,0,0,.29,.26,.055).rotation.y=-s*.32
+     box(book,white,.144*s,.01,-.035,.25,.23,.036).rotation.y=-s*.32
+   }
+   bake(book)
+   Object.assign(w,{job,door,shop,bag,tool,sign,book,spot})
  }
  function reset(){
    for(const w of people){
@@ -95,7 +104,7 @@ export function routines({people,walker,doors,group,box,egg,bake,site,traffic}){
      const start=w.points.length-2
      const [x,z]=w.points[start]
      w.g.position.set(x,0,z);w.g.visible=true
-     w.sign.visible=w.bag.visible=w.tool.visible=false
+     w.sign.visible=w.book.visible=w.bag.visible=w.tool.visible=false
      Object.assign(w,{fright:0,next:start,wait:w.i*.145,phase:0,activity:'Walking',opened:false,met:false,wave:0})
    }
  }
@@ -103,6 +112,11 @@ export function routines({people,walker,doors,group,box,egg,bake,site,traffic}){
    const hour=(12+time/20)%24
    for(const w of people){
      const {g,points,legs,arms,i,door,tool,bag,sign}=w,v=g.position
+     w.book.visible=false
+     if(w.custody||w.injured||w.carriedBy){
+       sign.visible=tool.visible=bag.visible=false
+       continue
+     }
      const morning=6.1+(i%4)*.43,evening=18.45+(i%5)*.49
      const shopping=i===2||i===8?11.8:15.1+(i%4)*.4
      const home=hour<morning||hour>=evening
@@ -113,7 +127,8 @@ export function routines({people,walker,doors,group,box,egg,bake,site,traffic}){
      const at=w.next===goal&&d<.07
      let moving=false
      const nearby=players.find(p=>Math.abs(p.pos.y-1)<2&&Math.hypot(v.x-p.pos.x,v.z-p.pos.z)<1.8)
-     if(!w.met&&nearby)w.wave=1.2
+     const attitude=nearby&&w.relation?.(nearby)
+     if(!w.met&&nearby)w.wave=attitude==='Friend'?1.65:1.2
      w.met=!!nearby
      w.wave=Math.max(0,w.wave-dt)
      const greeting=w.wave&&nearby
@@ -148,10 +163,10 @@ export function routines({people,walker,doors,group,box,egg,bake,site,traffic}){
        }
      }
      w.activity=w.fright?'Help!':home?at?'At home':'Going home':buying?at?'Shopping':'To shop':at?duties[w.job]:'To work'
-     const sleeping=home&&at&&!w.fright
-     g.visible=!sleeping&&!!site.at(v.x,v.z)?.hp
+     const inside=home&&at&&!w.fright
+     g.visible=!!site.at(v.x,v.z)?.hp
      if(!g.visible)continue
-     const wave=greeting&&!w.fright
+     const wave=greeting&&!w.fright&&attitude!=='Rival'
      const swing=w.fright?Math.sin(w.phase)*.83:moving?Math.sin(w.phase)*.5:0
      const beat=Math.sin(time*3.7+i)
      v.y=.05+Math.abs(swing)*.08
@@ -175,8 +190,27 @@ export function routines({people,walker,doors,group,box,egg,bake,site,traffic}){
        tool.rotation.x=hammer?.82+beat*.79:.15*beat
        g.rotation.y+=Math.sin(time*1.95+i)*(w.job==='Harbor'?.69:.16)
      }
+     if(inside){
+       bag.visible=false
+       if(!greeting){
+         g.rotation.y=-w.spot*.75+.1*beat
+         w.book.visible=true
+         w.book.position.set(0,.82+.025*beat,.379)
+         w.book.rotation.x=.52-.08*beat
+         arms[0].rotation.x=arms[1].rotation.x=-1.24-.08*beat
+       }
+     }
+     if(greeting&&attitude==='Rival'){
+       arms[0].rotation.x=arms[1].rotation.x=-1.32
+       arms[0].rotation.z=.62;arms[1].rotation.z=-.62
+       g.rotation.y+=.36*beat
+     }
      sign.visible=players.some(p=>Math.hypot(v.x-p.pos.x,v.z-p.pos.z)<7)
-     if(sign.visible)sign.material=label(w.activity)
+     if(sign.visible){
+       const cue=w.fright?'Help!':greeting?attitude==='Rival'?'Back off':attitude==='Friend'?'Hi, friend!':'Hello!':w.activity
+       sign.material=label(w.name?w.name+' · '+cue:cue)
+       sign.scale.x=2.49
+     }
    }
  }
  return {reset,update}

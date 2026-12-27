@@ -346,6 +346,19 @@ article:has(#atlas:not([hidden])){width:min(870px,95vw);padding:20px 24px}
 #requests #radio:hover{background:#ffde77}
 #airTime{padding:10px;border-radius:13px;background:#133e5e;color:white;font-size:16px}
 #cityRadio p{font-size:15px;line-height:1.35}
+#requests .neighbors button{margin:0;height:32px;padding:0 12px;font-size:15px;background:#a5e5ff;box-shadow:0 3px #68b7db}
+#requests .neighbors button:hover{background:#ffcf47}
+.directoryPick{display:grid;grid-template-columns:1fr 1.8fr;gap:8px}
+.directoryPick select{width:100%;min-width:0;font:inherit;border:0;border-radius:12px;padding:8px;background:#d9ecf7;color:#163959}
+.person{margin:14px 0;display:flex;align-items:center;gap:14px;border-radius:21px;padding:12px;background:#173758;color:white}
+#portrait{width:76px;flex-shrink:0}
+#resident{font-size:clamp(18px,4vw,25px)}
+#relation{display:block;color:#ffda4c;font-size:16px}
+#directory dl{display:grid;grid-template-columns:20% 1fr;gap:8px;font-size:15px}
+#directory dt{color:#056e73}
+#directory dd{margin:0;text-align:right}
+#lastMet{padding:10px 12px;background:#fff0c2;border-radius:14px;font-size:15px}
+#directory button,#directory:not([hidden])~#panelBack,#injury{margin-top:12px;height:40px;padding:0;font-size:16px}
 #callTypes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #cityRadio button{margin:0;font-size:15px;background:#dce7ff;box-shadow:0 3px #a4b8db}
 #cityRadio #autoCalls{margin-top:14px;background:#ffda6f;box-shadow:0 3px #daa453}
@@ -733,8 +746,18 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
     <svg viewBox="0 0 32 32" aria-hidden="true"><path fill-rule="evenodd" d="M9 3H23L30 16L23 29H9L2 16Z M21 16A5 5 0 1 1 11 16A5 5 0 1 1 21 16Z"/></svg>
     <div><strong id="recyclePay">Recycling · 30 coins</strong><div id="scrapTip"></div></div><span id="scrapCount"></span>
    </div>
+   <div class="row neighbors"><button id="peopleOpen">People</button><button id="openCareers" hidden>Careers</button></div>
    <div class="row"><button id="radio"><b>Bay radio</b><span id="radioStatus"></span></button><button id="gearOpen">Gear</button><button id="showHeists">Heists</button></div>
   </div>
+ </div>
+ <div id="directory" hidden>
+   <div class="directoryPick"><select id="viewer" aria-label="Player"></select><select id="personName" aria-label="Neighbor"></select></div>
+   <div class="person">
+    <svg id="portrait" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="#ffffec"/><path d="M17 85Q16 61 50 61T83 85Q50 112 17 85" fill="var(--coat)"/><circle cx="50" cy="42" r="28" fill="var(--skin)"/><g fill="#13243a"><circle cx="39" cy="40" r="3.4"/><circle cx="61" cy="40" r="3.4"/></g><path d="M43 52 Q50 57 57 52" stroke="#13243a" stroke-width="3" stroke-linecap="round" fill="none"/></svg>
+    <div><strong id="resident"></strong><small id="relation"></small></div>
+   </div>
+   <dl><dt>Home</dt><dd id="lives"></dd><dt>Work</dt><dd id="works"></dd><dt>Now</dt><dd id="liveWhere"></dd></dl>
+   <div id="lastMet"></div><button id="follow">Mark on map</button>
  </div>
  <div id="heists" hidden>
    <p id="heistInfo"></p>
@@ -750,11 +773,12 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
    <p><b>Grapple</b> · Aim the camera at a ledge. Tap to hook on, then tap again to release.</p>
    <p><b>Parachute</b> · Open in midair, steer and tap again to fold.</p>
    <p><b>Winch</b> · Face loose cargo or a parked car within 15 m. Tap to latch, again to reel and once more to cut.</p>
+   <p><b>Construction kit</b> · Interact to cycle parts. Throw to place a green preview or undo a piece.</p>
    <button id="useGear">Resume play</button>
  </div>
  <div id="cityRadio" hidden>
    <div id="airTime"></div><p id="airNote"></p>
-   <div id="callTypes"></div>
+   <div id="callTypes"></div><button id="injury">Resident rescue</button>
    <button id="autoCalls"></button>
  </div>
  <div id="travel" hidden></div>
@@ -818,6 +842,10 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
   <br><br>Back a pickup toward a crate or parcel, or face a crate with the forklift. Stop and use the action to load or unload. Aim the fire hose with the camera. Aircraft climb automatically after takeoff. Land over open ground. Dock the boat to return to East Dock.
   <h3>Trophies</h3>
   Visit the medal button on the title screen or Trophies in the pause menu. Track medals, jobs, stars and six hidden pearls per player. Check the clues and look for achievement prizes in My Bay → Rewards. Restarting a session brings stars back to the world and keeps your collection.
+  <h3>Meet the neighbors</h3>
+  Open People on the Harbor map to mark a neighbor. Greet them and visit again for family letters. At a yellow bus stop, use Interact to board when a bus arrives. Interact again to request a stop.
+  <br><br>Try a Resident rescue on Bay radio. Interact to pick up the injured person and carry them to the white cross outside Rescue. Both grips lift a resident too. Harming people attracts police.
+  <br><br>Visit the counters inside Market for groceries, Surf Club for lunch and Rescue for a free checkup. Hit Interact when the center light flashes at the Surf Club arcade.
   <h3>Bay Threads</h3>
   Everyone playing when a shared job finishes earns the full reward. Follow the purple shirt on the map, just east of the starting parcel. Stand on the shop mat or walk inside. Press F, N for the arrow player, D-pad down or tap Shop. Change racks with left and right. Try on pieces for free, then choose Buy &amp; wear. You only pay for missing pieces. If the entrance or counter breaks, pause and rebuild the area.
   <br><br>Coins, purchases and outfits save separately for P1–P4 in this browser when local storage is available. Each slot keeps its wallet across sessions and resets. Use Settings → Player saves to export a backup or review a file before replacing a slot.

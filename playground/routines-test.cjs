@@ -28,7 +28,7 @@ require('./browser-scenarios.cjs')(`
      advance(52)
      check(people.some(w=>w.activity==='Going home'&&w.bag.visible),'commuting '+describe())
      advance(90)
-     check(people.every(w=>w.activity==='At home'&&!w.g.visible&&!w.door.open),'sleeping '+describe())
+     check(people.every(w=>w.activity==='At home'&&w.g.visible&&w.book.visible&&w.g.position.z<w.door.z-2&&!w.door.open),'at home '+describe())
      advance(138)
      check(people.some(w=>w.activity==='To work'&&w.g.visible),'morning '+describe())
      advance(69)

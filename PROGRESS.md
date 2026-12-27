@@ -303,3 +303,9 @@ Passed coast-test.cjs, highlands-test.cjs scenarios, downtown-test.cjs scenarios
 Expansion phase 2 adds construction.js for temporary structures, sundries.js for 10 loose props and three sliding drawers, and wave height, wakes and buoyancy in lagoon.js. vehicle-springs.js samples support independently under each wheel. vehicle-trunks.js and vehicle-damage.js handle transport and lid loss. power.js models main and backup supplies, two cutouts and fire between adjacent buildings. Power cuts prevent new lift calls while allowing a trip in progress to finish. The electrical fire is optional on Bay radio.
 
 Passed construction-test.cjs, sundries-test.cjs, power-test.cjs, dispatch-test.cjs, ledger-test.cjs, trunk-test.cjs, vehicle-test.cjs drive passenger freight, vehicle-upgrades-test.cjs handling, islands-test.cjs swim, district-render-test.cjs, highlands-test.cjs and local.cjs --demolition. Moved a breaker clear of the public pickup. The complete demolition check then passed with 10,026 active harbor pieces. Browser checkpoint only. Next up are residents and public services.
+
+### Residents, buses and public services
+
+Expansion phase 3 adds household routines and memory in neighbors.js and routines.js, the directory in people.js, physical carries and hospital returns in rescue.js, two buses on a five-stop route in transit.js and interactive counters in venues.js. Relationships are local to the browser and slot. The temporary grocery order, lunch boost and active calls clear on rebuild. Service prices and timers are tuning choices.
+
+Passed neighbors-test.cjs, routines-test.cjs, world-test.cjs town, rescue-test.cjs, transit-test.cjs, traffic-test.cjs, venues-test.cjs and local.cjs --demolition (10,036 pieces in the harbor). Verified the packaged People panel and marker toggle at 320×568, 844×390 and 980×627. Moved the arcade clear of a shelf and fixed narrow screens. Browser checkpoint only. Careers are next.

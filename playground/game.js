@@ -222,7 +222,7 @@ for(let side of [-1,1])for(let arm of [true,false]){
  }
  const player={profile:profiles[slot],spawnX:[0,1.8,-1.8,3.6][slot],color:'#'+red.toString(16).padStart(6,'0'),pan:0,slot,pos:core.position,limbs,core,scene,gait:null,controller:null,arrows:false,
    running:false,
-   get canSpin(){return player.captive?.carriers.size===1||limbs.some(l=>l.item)},
+   get canSpin(){return !!player.citizen||player.captive?.carriers.size===1||limbs.some(l=>l.item)},
    toggleRun(){player.running=!player.running},
    launchFx(power){
      fxPool.burst(pos,'wind',1+power)
@@ -236,7 +236,7 @@ for(let side of [-1,1])for(let arm of [true,false]){
      if(!paused)for(const [i,name] of [[4,'left'],[5,'right'],[1,'shove']])
        if(buttons[i]&&!pad[i])player.request=name
      if(!paused){if(buttons[0]&&!pad[0])jump=true;if(buttons[2]&&!pad[2]){
-       if((bay&&player.tool)||match?.local?.action||player.car||player.haul||player.weapon||player.captive||limbs.some(l=>l.item))player.action('KeyT')
+       if((bay&&player.tool)||match?.local?.action||player.car||player.haul||player.weapon||player.citizen||player.captive||limbs.some(l=>l.item))player.action('KeyT')
        else player.request='kick'
      }}
      pad=buttons;axes=sticks
@@ -257,6 +257,7 @@ for(let side of [-1,1])for(let arm of [true,false]){
      spawn()
    },
    detach(){
+     bay?.rescue.leave(player)
      clearTools(player)
      doll.set(false)
      scene.visible=false
@@ -304,11 +305,12 @@ function drop(l){
 function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelocity.setZero();b.quaternion.set(0,0,0,1);b.aabbNeedsUpdate=true}
 
  function spawn(start){
+ bay?.rescue.leave(player)
  gait.reset()
  hookView=0
  clearTools(player)
  moves.reset()
- bay?.west.leave(player);bay?.haul.release(player);player.swim=null
+ bay?.transit.leave(player);bay?.west.leave(player);bay?.haul.release(player);player.swim=null
  bay?.work.leave(player)
  bay?.cars.release(player)
  doll.set(false)
@@ -406,7 +408,7 @@ function prepare(){
    const dx=x*Math.cos(yaw)+z*Math.sin(yaw),dz=z*Math.cos(yaw)-x*Math.sin(yaw)
    if(player.attraction){
      const seat=player.attraction
-     bay.west.drive(player,dx,dz,jump,step)
+     if(seat.mode!=='bus')bay.west.drive(player,dx,dz,jump,step)
      face=seat.yaw
    }else{
      if(dx||dz)face=Math.atan2(dx,dz)
@@ -437,12 +439,15 @@ function prepare(){
  if(!lift&&!left&&!right)lock=false
  if(toss&&(player.captive||limbs.some(l=>l.item)))sound('swish',.57,.82,player.pan)
  if(left||right)player.guard=0
- const holding=moves.hold(left,right,jump,speed>.14,grounded)
+ const holding=!player.citizen&&moves.hold(left,right,jump,speed>.14,grounded)
  if(holding){left=right=false;jumpBuffer=0}
  const slam=player.captive&&lift&&(down('KeyG')||pad[13])
- if(grapple(player,fighters(),left,right,toss,jump,slam)){
+ if(!player.citizen&&grapple(player,fighters(),left,right,toss,jump,slam)){
    left=right=false
    if(player.holder){jump=false;jumpBuffer=0}
+ }else if(bay&&(player.citizen||((left||right)&&!lock&&!activeProps.some(o=>o.b.position.distanceTo(pos)<1.76)))&&
+   bay.rescue.grip(player,left,right,toss)){
+   left=right=toss=false;player.request=null
  }
  const tumble=!slam&&(down('KeyG')||pad[13])
  if(moves.tumble(tumble,grounded,dx,dz))limp=.63
@@ -504,7 +509,9 @@ function prepare(){
  if(!limp&&!rising){
  core.quaternion.setFromAxisAngle(V(0,1,0),face)
  let rate=(player.running?(bay&&player.profile.equipped('boots')?7.7:7):4.2)*1.08/Math.max(1,speed)
+ if(bay?.venues.data[slot].food>0)rate*=1.15
  if(keyboardSpin)rate=0
+ else if(player.citizen)rate*=.77
  else if(player.haul)rate*=.49
  else if(player.captive)rate*=lift?.59:.77
  const massHeld=limbs.reduce((m,l)=>Math.max(m,l.item?.mass||0),0)
@@ -779,7 +786,7 @@ const gear=makeGear({scene,world,fx:fxPool,announce})
 const winch=makeWinch({scene,world,announce})
 function clearTools(p){gear.clear(p);winch.clear(p)}
 function toolReady(p){
- return bay&&p.tool&&!p.disabled&&!p.holder&&!p.haul&&!p.moving&&!p.fishing&&!p.weapon&&!p.captive&&!p.limbs.some(l=>l.item)
+ return bay&&p.tool&&!p.citizen&&!p.disabled&&!p.holder&&!p.haul&&!p.moving&&!p.fishing&&!p.weapon&&!p.captive&&!p.limbs.some(l=>l.item)
 }
 function toolLabel(p){return p.tool==='builder'?bay.build.label(p):p.tool==='winch'?winch.label(p):gear.label(p,p.tool)}
 const drops=crateDrops(scene,world,props,wreck.prepareCrate)
@@ -1009,7 +1016,7 @@ function join(id=null,arrows=false){
 join()
 function leave(p){
  bay?.law.leave(p)
- bay?.west.leave(p);bay?.haul.release(p);p.swim=null
+ bay?.transit.leave(p);bay?.west.leave(p);bay?.haul.release(p);p.swim=null
  bay?.work.leave(p)
  if(p.car&&players.length===1)p.spawn()
  else bay?.cars.release(p)
@@ -1103,6 +1110,10 @@ $('reset').onclick=reset
 // Only the player who pressed the button may use their nearest action.
 function interaction(p){
  if(!p||!bay||menu.open())return
+ const ride=bay.transit.interaction(p,fxPool,announce)
+ if(ride)return {...ride,kind:'work'}
+ const aid=bay.rescue.interaction(p,fxPool,announce)
+ if(aid)return {...aid,kind:'work'}
  if(!p.car&&!p.disabled){
    const lid=bay.cars.luggage(p,players,announce)
    if(lid)return {...lid,kind:'work'}
@@ -1135,6 +1146,8 @@ function interaction(p){
  const repair=bay.repair.prompt(p)
  if(repair&&(!near||bay.recycle.stock))return {label:repair,kind:'repair'}
  if(near)return {label:'Rebuild to shop',kind:'rebuild'}
+ const social=bay.neighbors.interaction(p,fxPool,announce)
+ if(social)return {...social,kind:'work'}
 }
 function visit(p){
  const action=interaction(p)

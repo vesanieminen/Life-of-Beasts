@@ -139,6 +139,10 @@ export function eventMenu({getBay,getPlayers,show,announce,weather}){
    }
    $('callTypes').append(b)
  }
+ $('injury').onclick=()=>{
+   if(getBay().rescue.start(getPlayers(),announce))show('')
+   else $('airNote').textContent='Help the resident marked with a red cross first.'
+ }
  toggle.onclick=()=>{getBay().events.toggle();refresh(true)}
  $('radio').onclick=()=>show('Bay radio','Harbor map')
  return refresh

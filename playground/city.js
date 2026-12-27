@@ -102,7 +102,7 @@ export function city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wre
      egg(arm,skin,0,-.17,0,.088,.224,.098)
      legs.push(leg);arms.push(arm)
    }
-   people.push({g,legs,arms,points,i})
+   people.push({g,legs,arms,points,i,color,skin})
  }
  const residents=routines({people,walker,doors,group,box,egg,bake,site,traffic:dispatch.all})
  let time=0,light=2
@@ -165,7 +165,7 @@ export function city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wre
    const gap=!site.at(x,z)?.hp
    const blocked=traffic.some(other=>other!==car&&other.part.hp&&Math.hypot(x-other.b.position.x,z-other.b.position.z)<other.len*.5+.63)
    const obstacle=cars.fleet.some(({b})=>b.world&&Math.hypot(x-b.position.x,z-b.position.z)<1.15)
-   const target=stop||gap||blocked||obstacle||car.stranded?0:rate
+   const target=stop||gap||blocked||obstacle||car.stranded||car.transitStop?0:rate
    car.speed+=T.MathUtils.clamp(target-car.speed,-dt*22,dt*4.3)
    b.velocity.set(dx*car.speed,0,dz*car.speed)
    b.quaternion.setFromAxisAngle(new Vec3(0,1,0),dx?right*dx:dz<0?Math.PI:0)

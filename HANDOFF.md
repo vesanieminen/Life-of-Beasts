@@ -25,6 +25,10 @@ node construction-test.cjs
 node power-test.cjs
 node trunk-test.cjs
 node sundries-test.cjs
+node neighbors-test.cjs
+node rescue-test.cjs
+node transit-test.cjs
+node venues-test.cjs
 node islands-test.cjs
 node east-test.cjs
 node wrestling-test.cjs
@@ -274,3 +278,7 @@ Expansion phase 1 connects Gem Ridge, Twin Rivers, Downtown and Container port t
 ### Construction, cargo and power
 
 Expansion phase 2 adds construction.js for temporary structures, sundries.js for 10 loose props and three sliding drawers, and wave height, wakes and buoyancy in lagoon.js. vehicle-springs.js samples support independently under each wheel. vehicle-trunks.js and vehicle-damage.js handle transport and lid loss. power.js models main and backup supplies, two cutouts and fire between adjacent buildings. Power cuts prevent new lift calls while allowing a trip in progress to finish. The electrical fire is optional on Bay radio.
+
+### Residents, buses and public services
+
+Expansion phase 3 adds household routines and memory in neighbors.js and routines.js, the directory in people.js, physical carries and hospital returns in rescue.js, two buses on a five-stop route in transit.js and interactive counters in venues.js. Relationships are local to the browser and slot. The temporary grocery order, lunch boost and active calls clear on rebuild. Service prices and timers are tuning choices.
