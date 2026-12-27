@@ -21,6 +21,10 @@ node coast-test.cjs
 node highlands-test.cjs
 node downtown-test.cjs
 node port-test.cjs
+node construction-test.cjs
+node power-test.cjs
+node trunk-test.cjs
+node sundries-test.cjs
 node islands-test.cjs
 node east-test.cjs
 node wrestling-test.cjs
@@ -88,7 +92,7 @@ Run `node local.cjs --looks` for face geometry, default and selected clothing, s
 
 ### Free play destruction and jobs
 
-Use `node local.cjs --demolition` from `playground` to check kicks, a rocket and blast cover, entry through a cottage door, roof collapse, safe respawns, ferry loss, parcel recovery, hoop and weapon supports, shared recycling and full teardown followed by repair. The check runs in `npm test`. All 143 pier pieces and 9,777 active harbor pieces currently break. The test verifies ownership on every solid and counts bodies after a rebuild so future additions can change those totals.
+Use `node local.cjs --demolition` from `playground` to check kicks, a rocket and blast cover, entry through a cottage door, roof collapse, safe respawns, ferry loss, parcel recovery, hoop and weapon supports, shared recycling and full teardown followed by repair. The check runs in `npm test`. All 143 pier pieces and 10,026 active harbor pieces currently break. The test verifies ownership on every solid and counts bodies after a rebuild so future additions can change those totals.
 
 Each area keeps its own `breakables` registry. Add floor panels with `site.floor`, attach fixtures with `site.support` and register loose props with `site.cargo`. Tumble Bay ground tiles have a maximum side of 2 metres. Building sections have a maximum side of 2.4 metres. Each upper wall panel can rest on the row below and its immediate neighbors. Each roof section lists the building walls in `supports` so the final wall brings down the remaining roof. Pieces such as a chimney use the roof section under their center. The simulation uses Cannon’s sparse contact matrices to avoid clearing millions of possible static pairs per tick. In the bay each static instance belongs to a piece. Its visibility setter swaps the instance matrix for a zero scale on damage and restores the original on repair. Keep painted surfaces split at panel boundaries. Keep the five geometry batches shared across the neighborhood. Build details while their parent is the active owner. The shop displays share their front walls, but sofas have their own destructible bodies. The camera checks higher angles if there is less than 4.3 meters behind the player. `SceneryBroadphase` omits static pairs and preserves Cannon's iteration order for pairs involving moving bodies.
 
@@ -106,9 +110,9 @@ Run `node local.cjs --jobs` from `playground` for the 20 layouts, shared rescue 
 
 Open the map from the HUD, Tab or D-pad up. Contracts are a separate selectable activity. Accepting one freezes the featured job. Completion, abandonment and a rebuild release all grips and cargo and restore the previous featured-job state. During normal play, one of three temporary incidents appears after 45–75 seconds. It keeps its location if accepted and expires after 55 seconds. A call alone never stops a featured job. `world-test.cjs` covers the board, on-foot work, incident lifecycle, city, doors, bus grips and traversal. `work-vehicle-test.cjs` covers the scooter, forklift, crane and fire engine. Browser tests stage some long trips and run the fixed simulation through the actual interactions.
 
-The fleet has 22 public vehicles and two marked private coupes sharing one physics world. Keep pilot and passenger inputs separate. Cargo uses `loadedBy` and retains its body identity during loading, unloading, destruction, reset and disconnect. Free aircraft fly at an assisted altitude. Service rings repair a stopped vehicle. Licenses allow recall while keeping public spawns available. Traffic, sliding doors and the ferry use kinematic bodies. Door trim and the camera blocker must follow the collider. The ground lookup indexes static tiles in placement order so broken ground at a seam resolves consistently.
+The fleet has 24 public vehicles and two marked private coupes sharing one physics world. Keep pilot and passenger inputs separate. Cargo uses `loadedBy` and retains its body identity during loading, unloading, destruction, reset and disconnect. Free aircraft fly at an assisted altitude. Service rings repair a stopped vehicle. Licenses allow recall while keeping public spawns available. Traffic, sliding doors and the ferry use kinematic bodies. Door trim and the camera blocker must follow the collider. The ground lookup indexes static tiles in placement order so broken ground at a seam resolves consistently.
 
-Profiles extend the existing four keys with `career` and `details` data. Version 3 adds appearance, a slot name, paint, pearls and house upgrades. Version 4 adds businesses and vehicle upgrades. Versions 1 and 2 receive defaults during import. Earlier saves preserve total completions and assign each previously seen job one run because per-job counts are unavailable. Keep stable catalog IDs for 22 job types, eight homes, 40 furnishing slots, 24 home upgrades, four businesses, 13 vehicle unlocks and milestone wearables. Shared jobs use the lowest participating rank for difficulty. Each player earns a five-coin bonus per level above one. The initial harbor has 9,777 active pieces and 64 optional fixtures. Inactive furniture must stay hidden, undamaged and outside the physics world until purchased. `career-test.cjs` covers purchase, recovery, recall, migration and rewards.
+Profiles extend the existing four keys with `career` and `details` data. Version 3 adds appearance, a slot name, paint, pearls and house upgrades. Version 4 adds businesses and vehicle upgrades. Versions 1 and 2 receive defaults during import. Earlier saves preserve total completions and assign each previously seen job one run because per-job counts are unavailable. Keep stable catalog IDs for 22 job types, eight homes, 40 furnishing slots, 24 home upgrades, four businesses, 13 vehicle unlocks and milestone wearables. Shared jobs use the lowest participating rank for difficulty. Each player earns a five-coin bonus per level above one. The initial harbor has 10,026 active pieces and 64 optional fixtures. Inactive furniture must stay hidden, undamaged and outside the physics world until purchased. `career-test.cjs` covers purchase, recovery, recall, migration and rewards.
 
 ### Island simulation and dedicated games
 
@@ -266,3 +270,7 @@ pad-menu.js provides the name keyboard and directional repeat. Hold a direction 
 ### Northern coast
 
 Expansion phase 1 connects Gem Ridge, Twin Rivers, Downtown and Container port to the original islands. highlands.js builds two sloping roads over three cave entrances. valley.js adds working mill controls, orchard and forest. downtown.js keeps the sewers dry below the surface and operates the two tower lifts. port.js runs the loading crane and its safety stop. The fleet uses an ordered passenger list. The four-seat airliner cruises at 18 m. Travel and scenery share the existing world.
+
+### Construction, cargo and power
+
+Expansion phase 2 adds construction.js for temporary structures, sundries.js for 10 loose props and three sliding drawers, and wave height, wakes and buoyancy in lagoon.js. vehicle-springs.js samples support independently under each wheel. vehicle-trunks.js and vehicle-damage.js handle transport and lid loss. power.js models main and backup supplies, two cutouts and fire between adjacent buildings. Power cuts prevent new lift calls while allowing a trip in progress to finish. The electrical fire is optional on Bay radio.

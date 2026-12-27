@@ -66,7 +66,7 @@ export function makeMenu({announce,getBay,getPlayers,career,renderer,wardrobe,tr
      $('toolList').replaceChildren(...getPlayers().map(p=>{
        const label=document.createElement('label'),pick=document.createElement('select')
        label.textContent=p.profile.label
-       for(const [id,title] of [['','Empty hands'],['grapple','Grappling hook'],['parachute','Parachute'],['winch','Rope winch']])
+       for(const [id,title] of [['','Empty hands'],['grapple','Grappling hook'],['parachute','Parachute'],['winch','Rope winch'],['builder','Construction kit']])
          pick.add(new Option(title,id))
        pick.value=p.tool||''
        pick.onchange=()=>p.tool=pick.value

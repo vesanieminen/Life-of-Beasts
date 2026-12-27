@@ -3,11 +3,11 @@ import {rotation} from './harbor-jobs.js'
 import {sound} from './audio.js'
 
 const headlines={robbery:'Market robbery',crash:'Traffic collision',fire:'Fire at Market',
- collapse:'Cottage collapse',storm:'Harbor squall'}
+ collapse:'Cottage collapse',storm:'Harbor squall',fault:'Electrical fire'}
 const types=Object.keys(headlines)
 const $=id=>document.getElementById(id)
-export function cityEvents({root,town,site,work,trouble,wreck,crews}){
- const draw=rotation(types)
+export function cityEvents({root,town,site,work,trouble,wreck,crews,power}){
+ const draw=rotation(types.filter(kind=>kind!=='fault'))
  let event=null,wait=38,auto=true,warning=0
  const stormBolt=new T.Line(new T.BufferGeometry().setFromPoints([
    [0,0,0],[-1.2,4,0],[.58,4.2,0],[-2,9,0],[.8,8.7,0],[-1,20,0]
@@ -25,7 +25,11 @@ export function cityEvents({root,town,site,work,trouble,wreck,crews}){
  function start(kind,players,announce,weather){
    if(event||town.response&&!town.response.done||!headlines[kind])return false
    let target={x:-18,y:.5,z:-5},detail='Follow the flashing lights',subject
-   if(kind==='fire'){
+   if(kind==='fault'){
+     subject=power.fault()
+     if(!subject)return false
+     target=subject.g.position;detail='Soak the shutters · Mains by Garage'
+   }else if(kind==='fire'){
      subject=stalls.find(p=>p.hp&&!trouble.fires.has(p))
      if(!subject)return false
      target=subject.g.position
@@ -45,7 +49,7 @@ export function cityEvents({root,town,site,work,trouble,wreck,crews}){
      if(!car)return false
      target=car.b.position.clone();detail='Leave a lane for the ambulance'
    }
-   const response=kind==='storm'?null:town.dispatch(kind,target)
+   const response=kind==='storm'?null:town.dispatch(kind==='fault'?'fire':kind,target)
    if(kind!=='storm'&&!response)return false
    event={kind,age:0,target,subject,response,detail,flash:0,gust:0}
    announce(headlines[kind]+' · '+detail)
@@ -86,7 +90,7 @@ export function cityEvents({root,town,site,work,trouble,wreck,crews}){
        for(const part of subject.panels)wreck.hit(part.bodies[0],part.max,part.g.position)
        fx.burst(target,'hit',2)
      }
-   }else if(kind==='fire'&&response.status==='on scene'&&trouble.fires.has(subject)){
+   }else if((kind==='fire'||kind==='fault'&&e.age>3.5)&&response.status==='on scene'&&trouble.fires.has(subject)){
      fx.burst(target,'splash')
      trouble.extinguish(subject)
      e.detail='Engine on scene · Fire contained'

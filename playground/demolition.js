@@ -110,7 +110,8 @@ export function demolition(scene,world,fx){
      if(cargo)cargo.breakMark=part.mark
    }
    const mark=part.mark
-   mark.visible=true;damaged.add(part)
+   mark.visible=true
+   if(!part.built)damaged.add(part)
    if(floor)mark.position.set(0,floor.cloud?.13:.075,0)
    else{
      const local=g.worldToLocal(new T.Vector3(at.x,at.y,at.z))

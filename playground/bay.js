@@ -1,3 +1,6 @@
+import {utilities} from './power.js'
+import {construction} from './construction.js'
+import {sundries} from './sundries.js'
 import {highlands} from './highlands.js'
 import {downtown} from './downtown.js'
 import {port} from './port.js'
@@ -36,7 +39,7 @@ import {sound} from './audio.js'
 
 // One continuous neighborhood. Its colliders live in the same Cannon world
 // as the players. Batch the fixed scenery by geometry to keep four views cheap.
-export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,profiles,wreck,getProps}){
+export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props,award,profiles,wreck,getProps}){
  const root=group(scene),start=world.bodies.length
  // A matching T-shirt on the shop sign, minimaps and harbor chart.
  function shirtIcon(ctx,x,y,r){
@@ -56,7 +59,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
  const bulbs=new Set([0x58bee1,0x2a88ac,0x74d9ee,0x48a6cc,0x409eca,0x8be4f3,0x57cde4,0xffe379,0xffdf83])
  const lit=[]
  function lights(n){
-   for(const material of lit)material.emissiveIntensity=n
+   for(const material of lit)material.emissiveIntensity=power.live()?n:0
  }
  const dummy=new T.Object3D()
  const site=breakables(world,root,body)
@@ -536,7 +539,8 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
  const metro=downtown(district)
  owner=null
  const docks=port(district)
- const north=[mountain,metro,docks,farms]
+ const power=utilities({...district,trouble})
+ const north=[mountain,metro,docks,farms,power]
  owner=null
  // Small moored sailboats and offshore hills.
  for(let i=0;i<15;i++){
@@ -590,6 +594,9 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
    box(parcel,white,.24,.11,s*.534,.2,.04,.02)
  }
  const item=loose(parcel,body(1.3,0,.56,14,1,1,1),0,14)
+ const small=sundries({...district,scene})
+ north.push(small)
+ const build=construction({...district,scene,blocks})
  const jobs=harborJobs({root,site,cargo,group,mesh,box,cyl,egg,award})
  const goal=group(root)
  const ring=mesh(goal,new T.RingGeometry(1.75,2,56),0x00d7b4,0,.075,0)
@@ -605,7 +612,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
  const repair=repairs({root,site,recycle,world,group})
  const cars=vehicles({root,site,world,group,body,egg,cyl,box,cargo,profiles})
  const homes=estate.housing({root,world,site,profiles,body,group,box,cyl,egg,blocks,buildings})
- const trade=tradeLedger(site,profiles)
+ const trade=tradeLedger(site,profiles,power)
  const town=city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wreck})
  const work=contracts({root,world,site,cargo,group,body,box,egg,cyl,mesh,cars,jobs,east:eastSide,profiles,wreck})
  const law=lawEnforcement({...district,cars,town})
@@ -624,11 +631,13 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
  const structures=structuralSupport(district)
  const crews=constructionCrews({...district,repair,work,jobs,trouble})
  const history=worldSave(site,homes,crews,wreck)
- const events=cityEvents({...district,town,work,trouble,crews})
+ const events=cityEvents({...district,power,town,work,trouble,crews})
  renderDistricts(scene,root,scenery)
  const rest=restLoads(world,cargo,work.works.seat,westSide.park.bumpers)
  const bodies=world.bodies.slice(start)
  function mount(on){
+   seaLife.mount(surface,on)
+   if(!on)build.reset()
    world.broadphase.setHarbor(on?bodies:[])
    if(!on){resetCrime();structures.reset();rest.clear();work.off();cars.reset();westSide.clear();haul.clear();trouble.reset()}
    root.visible=on
@@ -667,6 +676,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
      from=stops[0];to=stops[1]
      draw=rotation(stops,to)
    }
+   seaLife.reset();build.reset()
    for(const district of north)district.reset?.()
    resetCrime();structures.reset();crews.reset();events.reset();rest.clear();cars.reset();repair.reset();homes.sync();town.reset();work.reset();eastSide.reset?.();westSide.reset();haul.clear();trouble.reset()
    jobs.reset(keep)
@@ -678,6 +688,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
  }
  function update(players,dt,fx,announce,weather){
    time+=dt
+   build.update(players,dt,fx,announce)
    for(const district of north)district.update?.(players,dt,fx,announce)
    eastSide.update?.(players,dt,fx,announce,wreck,cars)
    westSide.update(players,dt,fx,announce)
@@ -734,6 +745,7 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
    }
  }
  function pose(players){
+   build.pose(players)
    for(const district of north)district.pose?.(players)
    work.pose();homes.pose?.(time);seaLife.pose(time);westSide.pose(time)
    repair.pose(players,time)
@@ -840,11 +852,12 @@ export function createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,p
    return origin().name+'  →  '+destination().name
  }
  function broken(part,point){
+   if(part.built)return
    structures.broken(part);crews.broken(part,point);recycle.broken(part,point);eastSide.broken?.(part,point);trouble.broken(part,point)
    if(part.floor)jobs.damage()
    if(part.floor&&part===site.at(goal.position.x,goal.position.z))goalDirty=true
  }
- return {north,highlands:mountain,downtown:metro,port:docks,valley:farms,site,town,homes,history,trade,work,law,bank,truck,get caper(){return caper()},structures,crews,events,rest,east:eastSide,west:westSide,haul,seaLife,trouble,buildings,lights,get time(){return time},shop,cars,repair,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
+ return {north,power,build,sundries:small,highlands:mountain,downtown:metro,port:docks,valley:farms,site,town,homes,history,trade,work,law,bank,truck,get caper(){return caper()},structures,crews,events,rest,east:eastSide,west:westSide,haul,seaLife,trouble,buildings,lights,get time(){return time},shop,cars,repair,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
    resume(players){
      const count=history.read()
      if(!count)return

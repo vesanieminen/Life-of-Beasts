@@ -23,11 +23,11 @@ export function highlands({root,site,solid,block,tiltBlock,post,ball,sign,street
    const pole=solid('trail sign',x,y+1.12,z,.24,2.24,.24,'wood',3,base)
    post(wood,x,y+1.12,z,.14,2.24)
    block(wood,x,y+1.97,z,3.98,.93,.22)
-   sign(title,x,y+1.97,z+.13,3.84,c)
+   sign(title,x,y+1.97,z+.16,3.84,c)
    return pole
  }
  board('‹  SUMMIT ROAD',-75.8,0,-66,0x176955)
- board('CRYSTAL CAVES',-67.4,0,-78,0x473a93)
+ board('CRYSTAL CAVES',-67.4,0,-73.8,0x473a93)
 
  // Rock is built from independent, supported courses. Hollow galleries
  // branch inside the mountain, leaving the road overhead intact.

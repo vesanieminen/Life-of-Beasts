@@ -7,7 +7,7 @@ export const businesses=[
 
 // Use trading time, never the system clock. Players earn while present
 // in the harbor and a damaged business cannot pay until it reopens.
-export function tradeLedger(site,profiles){
+export function tradeLedger(site,profiles,power){
  const stores=new Map(),progress=new Map()
  for(const shop of businesses){
    const parts=site.pieces.filter(q=>{
@@ -20,7 +20,7 @@ export function tradeLedger(site,profiles){
  }
  function open(id){
    const {tile,roofs,counter}=stores.get(id)
-   return !!(tile.hp&&counter?.hp&&roofs.filter(p=>p.hp).length>=Math.ceil(roofs.length/2))
+   return !!((!power||power.trading())&&tile.hp&&counter?.hp&&roofs.filter(p=>p.hp).length>=Math.ceil(roofs.length/2))
  }
  function elapsed(p,id){return progress.get(p)?.get(id)||0}
  function update(players,dt,announce){
@@ -66,5 +66,5 @@ export function storefront(body,p,trade,selected,button){
  const cost=can?'Buy for '+choice.price:'Need '+(choice.price-p.coins)+' more'
  const sale=have?trade&&!trade.open(choice.id)?'Repairs needed':trade?'Next payment in '+Math.ceil(60-trade.elapsed(p,choice.id))+'s':'Owned':button('invest',cost,!can)
  body.innerHTML='<div class="bayChoices shops">'+cards+'</div><div class="shopIncome"><span>'+choice.name+' · '+choice.income+' coins/min</span>'+sale+'</div>'
- return 'Earn while playing in the bay. Repair the counter, floor and at least half the roof to reopen a shop.'
+ return 'Earn while playing in the bay. Check power and repair the counter, floor and at least half the roof.'
 }

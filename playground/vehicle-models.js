@@ -15,6 +15,8 @@ const specs=[
  ['plane','Airplane',-37,24.5,0xe44238,2.25,1.24,4.38,19,Math.PI/2],
  ['coupe','Coupe',-13.1,17.2,0xec3371,2.1,1.08,3.8,18,Math.PI],
  ['coupe','Coupe',23.8,17.1,0x8061ed,2.1,1.08,3.8,18,Math.PI],
+ ['wagon','Wagon',10.4,17.3,0xfb7d3b,2.1,1.08,3.8,14,Math.PI],
+ ['wagon','Wagon',76,-18,0x24b787,2.1,1.08,3.8,14,Math.PI],
  ['airliner','Airliner',70,-29.3,0x1397cf,2.95,1.67,7.56,16,Math.PI],
  ...eastFleet
 ]
@@ -189,20 +191,34 @@ export function workVehicles({root,site,group,body,box,cyl,egg},batch){
        for(let i=0;i<2;i++)box(tail,ink,0,0,0,.066,.829,.095).rotation.x=i*Math.PI/2
        batch(tail)
      }
-   }else if(kind==='coupe'){
-     car.private=true
+   }else if(kind==='coupe'||kind==='wagon'){
+     const sporty=car.private=kind==='coupe'
      strip(ink,0,-.17,0,2.059,.282,3.61,.12)
      strip(paint,0,.117,0,2.08,.472,3.781,.122)
      strip(paint,0,.423,1.18,2.008,.279,1.381,.139)
-     strip(paint,0,.465,-1.23,2.03,.389,1.309,.149)
+     const height=sporty?.826:1.123
+     strip(ink,0,.349,-1.245,1.76,.083,1.201,.036)
+     strip(paint,0,(height+.31)*.5,-.658,2.034,height-.27,.123,.056)
+     const lid=group(g,0,height,-.64)
+     car.trunk={g:lid,w:2.037,h:.176,d:1.251,open:false}
+     box(lid,paint,0,0,-.624,2.036,.154,1.247,.072)
+     box(lid,ink,0,-.165,-1.159,.41,.136,.101,.047)
+     box(lid,paint,0,-.192,-1.153,1.94,.298,.117,.049)
+     box(lid,cream,0,-.166,-1.218,.416,.082,.054,.021)
+     for(const s of [-1,1]){
+       strip(paint,s*.929,(height+.282)/2,-1.237,.191,height-.302,1.28,.071)
+       if(!sporty)strip(0x235778,s*1.019,.791,-1.227,.034,.421,1.042)
+       box(lid,cream,s*.181,.084,-.615,.156,.024,1.186)
+       if(sporty)box(lid,ink,s*.693,.154,-.963,.097,.302,.172)
+       else box(lid,ink,s*.778,.135,-.63,.085,.136,1.043,.036)
+     }
+     if(sporty)box(lid,ink,0,.317,-.973,2.16,.116,.359,.049)
+     batch(lid)
      strip(ink,0,.211,1.89,.883,.201,.06)
-     strip(ink,0,.926,-1.626,2.19,.079,.436,.034)
      for(const s of [-1,1]){
        for(const z of [-1.22,1.22])wheel(s*.971,z,.427,.261)
        seat(s*.481,.789,-.019,s>0)
-       strip(ink,s*.693,.76,-1.626,.098,.346,.224)
        strip(cream,s*.181,.569,1.18,.199,.026,1.241)
-       strip(cream,s*.181,.665,-1.224,.199,.025,1.126)
        strip(red,s*.655,.413,-1.869,.566,.142,.077)
        strip(cream,s*.67,.376,1.843,.503,.163,.096)
        strip(gold,s*1.04,-.093,-.159,.066,.059,1.476)

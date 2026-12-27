@@ -912,7 +912,7 @@ const fs=require('fs'),{chromium}=require('playwright')
    smash(item.piece);run(1);recallParcel();run(2)
    check(item.world&&activeProps.filter(o=>o.b===item).length===1,'manual parcel replacement')
    rebuild(true);run(2)
-   check(recycle.coins===30&&hull.world&&site.at(0,14).hp&&bay.cargo.length===14&&activeProps.length===bay.cargo.length,'harbor repair')
+   check(recycle.coins===30&&hull.world&&site.at(0,14).hp&&bay.cargo.length===24&&activeProps.length===bay.cargo.length,'harbor repair')
    reset();check(recycle.coins===0,'new session clears earnings')
    const counts=[],team=[join(1),join(2),join(3)]
    for(const id of [0,-1]){

@@ -1,3 +1,5 @@
+import {suspension} from './vehicle-springs.js'
+import {luggageRack} from './vehicle-trunks.js'
 import {equipVehicle} from './vehicle-upgrades.js'
 import {vehicleDamage} from './vehicle-damage.js'
 import {workTools} from './vehicle-work.js'
@@ -81,6 +83,7 @@ export function vehicles(options){
  }
  const damage=vehicleDamage(options,fleet,batch)
  const cab=taxi(options),freight=hauling(options),jet=hose(options),shops=garages(options)
+ const springs=suspension(world),racks=luggageRack(options,fleet,freight)
  let time=0
  // Each tiled road can yield several independent friction equations. Use
  // the controller for tire grip while driving and normal friction to park.
@@ -99,6 +102,8 @@ export function vehicles(options){
  }
  function park(car,x=car.x,z=car.z,yaw=car.heading){
    const {b,g,shell,lamp}=car
+   springs.reset(car)
+   if(car.trunk){racks.spill(car);car.trunk.open=false;car.trunk.g.rotation.x=0}
    Object.assign(car,{yaw,steer:0,speed:0,brake:0,exit:null,blocked:0,wait:0,bump:0,ground:false,
      airborne:false,landing:false,service:0,spin:0,aim:yaw,jet:0,raised:false,request:false})
    tools.unlink(car)
@@ -119,6 +124,7 @@ export function vehicles(options){
    for(const car of fleet){
      while(car.passenger)release(car.passenger)
      if(car.driver)release(car.driver)
+     if(car.trunk)racks.spill(car)
      freight.detach(car);damage.repair(car);park(car);customize(car,null)
    }
  }
@@ -300,8 +306,8 @@ export function vehicles(options){
      car.yaw-=(car.steer*(1-car.drag*.52)+(car.airborne?0:car.pull))*rate*car.turnRatio*dt
      b.quaternion.setFromAxisAngle(up,car.yaw);b.aabbNeedsUpdate=true
      const fx=Math.sin(car.yaw),fz=Math.cos(car.yaw)
-     const forward=v.x*fx+v.z*fz,slip=(v.x*fz-v.z*fx)*(1-dt*car.traction)
-     const limit=dt*(stopping?car.braking:throttle*forward<0?27:throttle?car.acceleration:car.airborne&&(car.prop||car.jetliner)?9:2.4)
+     const forward=v.x*fx+v.z*fz,slip=(v.x*fz-v.z*fx)*(1-dt*car.traction*car.grip)
+     const limit=dt*car.grip*(stopping?car.braking:throttle*forward<0?27:throttle?car.acceleration:car.airborne&&(car.prop||car.jetliner)?9:2.4)
      let target=stopping?0:throttle*(throttle<0?7:car.maxSpeed)
      if(car.airborne&&car.prop&&!stopping)target=clamp(14+throttle*7,8,21)*car.powerRatio
      if(car.airborne&&car.jetliner&&!stopping)target=(16+throttle*10)*car.powerRatio
@@ -314,8 +320,8 @@ export function vehicles(options){
    car.lamp.visible=!!stopping||throttle*speed<-.2
    const bank=car.airborne||car.kind==='bike'||car.kind==='scooter'?.28:.087
    shell.position.y=-car.missing*.059
-   shell.rotation.z+=(-car.pull+car.steer*clamp(speed/12,-1,1)*bank-shell.rotation.z)*dt*7
-   shell.rotation.x+=(clamp((speed-v.x*Math.sin(car.yaw)-v.z*Math.cos(car.yaw))*.17,-.05,.065)-shell.rotation.x)*dt*9
+   shell.rotation.z+=(car.roll-car.pull+car.steer*clamp(speed/12,-1,1)*bank-shell.rotation.z)*dt*7
+   shell.rotation.x+=(car.pitch+clamp((speed-v.x*Math.sin(car.yaw)-v.z*Math.cos(car.yaw))*.17,-.05,.065)-shell.rotation.x)*dt*9
    const key=p.controller!==null?'A':p.arrows?'Enter':touch?'Tap':'Space'
    const use=p.controller!==null?'X':p.arrows?'K':touch?'Tap':'T'
    car.actionName=car.job?.label?.(car)||tools.tool(car)||(car.forks?car.load?'Drop':'Lift':car.kind==='pickup'?car.load?'Unload':'Load':
@@ -418,6 +424,7 @@ export function vehicles(options){
  function lost(car,fx,announce){
    const {b,g,part}=car,v=b.position
    const riders=[...car.passengers,car.driver].filter(Boolean)
+   if(car.trunk)racks.spill(car)
    freight.detach(car);tools.unlink(car);damage.clear(car)
    if(!part.hp){
      for(const p of riders){
@@ -447,6 +454,8 @@ export function vehicles(options){
        continue
      }
      if(!part.hp||v.y< -1.05&&!car.water){lost(car,fx,announce);continue}
+     // A stationary car can be repaired while asleep, without a driver.
+     if(car.original&&part.hp===part.max)damage.repair(car)
      // Skip resting wheel contacts in the solver. A surviving support
      // suffices for an upright chassis, even if another panel is lost.
      if(b.sleepState===Body.SLEEPING){
@@ -455,7 +464,9 @@ export function vehicles(options){
      }
      car.bump=Math.max(0,car.bump-dt)
      contact(car,players,fx,wreck)
+     springs.update(car,dt)
      special(car,players,announce,dt,fx,wreck)
+     if(car.trunk)racks.update(car,dt)
      g.position.copy(v);g.rotation.y=car.yaw
      for(const {wheel,axle,front,r=.352} of car.wheels){
        wheel.rotation.x+=dt*car.speed/r
@@ -468,7 +479,7 @@ export function vehicles(options){
      }else{
        car.speed=b.velocity.x*Math.sin(car.yaw)+b.velocity.z*Math.cos(car.yaw)
        car.lamp.visible=false;car.shell.rotation.set(0,0,0)
-       if(!car.towedBy&&!car.tow&&!car.cycle&&!car.flashing&&car.support&&!car.water&&!car.airborne&&!car.load&&car.spin<.015&&b.velocity.lengthSquared()<.0001)b.sleep()
+       if(!car.towedBy&&!car.tow&&!car.cycle&&!car.flashing&&car.support&&!car.water&&!car.airborne&&!car.load&&!car.trunk?.g.rotation.x&&car.spin<.015&&b.velocity.lengthSquared()<.0001)b.sleep()
      }
      shops.service(car,dt,fx,announce)
      if(car.original&&part.hp===part.max)damage.repair(car)
@@ -514,12 +525,12 @@ export function vehicles(options){
      if(b.piece.kind!=='kart'){
        c.fillStyle='#192e52';c.fillRect(-2.51,-2.62,5.02,4.76)
        c.font='900 4.2px sans-serif';c.textAlign='center';c.fillStyle='#fffbcc'
-       const initials={airliner:'✈',coupe:'$',plane:'A',helicopter:'H',pickup:'P',fire:'F',forklift:'L',scooter:'S',bike:'B',boat:'⚓',tractor:'T',bulldozer:'D',ambulance:'+',garbage:'G',tow:'W'}
+       const initials={wagon:'W',airliner:'✈',coupe:'$',plane:'A',helicopter:'H',pickup:'P',fire:'F',forklift:'L',scooter:'S',bike:'B',boat:'⚓',tractor:'T',bulldozer:'D',ambulance:'+',garbage:'G',tow:'W'}
        c.fillText(initials[b.piece.kind],0,1.42)
      }
      c.restore()
    }
    shops.radar(c);cab.radar(c)
  }
- return {cab,fleet,tires,normal,damage,paint,tune,recall,nearest,returnPrivate,untow:tools.unlink,prompt,use,reset,release,drive,update,seat,radar}
+ return {cab,fleet,tires,normal,damage,luggage:racks.luggage,paint,tune,recall,nearest,returnPrivate,untow:tools.unlink,prompt,use,reset,release,drive,update,seat,radar}
 }

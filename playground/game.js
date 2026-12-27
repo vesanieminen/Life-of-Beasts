@@ -584,6 +584,7 @@ function prepare(){
  if(boost>.18)player.launchFx(boost)
  if(heavy||boost)o.angularVelocity.set(fz*3,1+player.spin*boost,-fx*3)}
  if(toolReady(player)){
+   if(player.tool==='builder'&&useTool)bay.build.use(player)
    gear.step(player,player.tool,!!useTool,grounded,dx,dz,yaw,pitch,step)
    if(player.tool==='winch')winch.step(player,useTool,yaw,bay.cars,activeProps,step)
    else winch.clear(player)
@@ -780,7 +781,7 @@ function clearTools(p){gear.clear(p);winch.clear(p)}
 function toolReady(p){
  return bay&&p.tool&&!p.disabled&&!p.holder&&!p.haul&&!p.moving&&!p.fishing&&!p.weapon&&!p.captive&&!p.limbs.some(l=>l.item)
 }
-function toolLabel(p){return p.tool==='winch'?winch.label(p):gear.label(p,p.tool)}
+function toolLabel(p){return p.tool==='builder'?bay.build.label(p):p.tool==='winch'?winch.label(p):gear.label(p,p.tool)}
 const drops=crateDrops(scene,world,props,wreck.prepareCrate)
 const party=partyGames({scene,world,group,egg,cyl,arenas,wreck,fx:fxPool,knockOut})
 const weapons=createWeapons({scene,world,group,box,cyl,egg,fx:fxPool,wreck,party})
@@ -819,7 +820,7 @@ function setMap(id){
    }
  }
  if(id===-1){
-   bay=neighborhood??=createBay({scene,world,body,group,box,egg,cyl,mesh,props,award,profiles,wreck,getProps:()=>activeProps})
+   bay=neighborhood??=createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props,award,profiles,wreck,getProps:()=>activeProps})
    bay.mount(true)
  }
  document.body.classList.toggle('bay',!!bay)
@@ -1102,12 +1103,18 @@ $('reset').onclick=reset
 // Only the player who pressed the button may use their nearest action.
 function interaction(p){
  if(!p||!bay||menu.open())return
+ if(!p.car&&!p.disabled){
+   const lid=bay.cars.luggage(p,players,announce)
+   if(lid)return {...lid,kind:'work'}
+ }
  for(const service of [bay.law,bay.bank,bay.truck]){
    const label=service.prompt(p)
    if(label)return {label,kind:'crime',service}
  }
  if(!p.disabled&&!p.car&&!p.holder&&!p.swim)for(const district of bay.north){
    const action=district.interaction?.(p,fxPool,announce)
+   if(action?.requiresPower&&!bay.power.powered())
+     return {label:'No power · Check breakers',kind:'work',use:()=>announce('Check the Lifts switch downtown and Mains by Garage')}
    if(action)return {...action,kind:'work'}
  }
  const attraction=bay.haul.prompt(p)||bay.west.prompt(p,fxPool,announce)
@@ -1121,6 +1128,10 @@ function interaction(p){
  const door=bay.town.door(p)
  if(door&&(!door.open||p.pos.z<door.z||!bay.homes.near(p)))return {label:door.open?'Close door':'Open door',kind:'door',door}
  if(!p.disabled&&bay.homes.near(p))return {label:'My Bay',kind:'home'}
+ if(toolReady(p)&&p.tool==='builder'){
+   const edit=bay.build.interaction(p)
+   if(edit)return {...edit,kind:'work'}
+ }
  const repair=bay.repair.prompt(p)
  if(repair&&(!near||bay.recycle.stock))return {label:repair,kind:'repair'}
  if(near)return {label:'Rebuild to shop',kind:'rebuild'}
@@ -1263,6 +1274,7 @@ function tick(){
  if(match)return matchTick()
  const site=bay?.site||dock
  site.replenish(step,activeProps,players[0].place,bay)
+ bay?.seaLife.step(step)
  bay?.rest.before(players)
  bay?.sail(step)
  const before=activeProps.map(o=>o.b.position.z)
@@ -1281,6 +1293,7 @@ function tick(){
  if(!bay&&rim.world&&(before[i]+6)*(p.z+6)<0&&Math.hypot(p.x,p.y-2.55)<1.03&&!players.some(actor=>actor.limbs.some(l=>l.item===b))){
  sound("bell",.18);sound("pop",.1,1.5);score++;timer=2;notice='Through the hoop!  +1'
  }
+ if(bay&&b!==bay.item&&bay.seaLife.float(b,fxPool))return
  if(p.y< -1.05&&b!==bay?.item){fxPool.burst(p,'splash',.68);sound('water',.53,1.18,Math.max(-.65,Math.min(.65,p.x/12)));const v=site.safe(x,z,b);place(b,v.x,.66,v.z)}
  })
  wreck.flush(activeProps,players,bay?.broken)

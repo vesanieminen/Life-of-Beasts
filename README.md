@@ -84,7 +84,7 @@ Open **Pause → My Bay** during play, or **Settings → My Bay** from the title
 
 ### Vehicles
 
-The 22 public vehicles include four karts, three pickups, a bicycle, a scooter, a fire engine, a forklift, a speedboat, two helicopters, two planes, a four-seat airliner, a bin truck, an ambulance, a bulldozer, a tow truck and a tractor. The pickups, fire engine, boat and aircraft have room for a friend. Interact beside a stopped vehicle to board. A passenger takes over if the driver leaves. Stop on a green wrench for repairs, including by East Dock for the boat.
+The 24 public vehicles include four karts, two wagons, three pickups, a bicycle, a scooter, a fire engine, a forklift, a speedboat, two helicopters, two planes, a four-seat airliner, a bin truck, an ambulance, a bulldozer, a tow truck and a tractor. The pickups, fire engine, boat and aircraft have room for a friend. Interact beside a stopped vehicle to board. A passenger takes over if the driver leaves. Stop on a green wrench for repairs, including by East Dock for the boat.
 
 Use **T**, **K**, gamepad **X** or the touch action for the vehicle's tool.
 
@@ -349,3 +349,11 @@ Try a sunset walk from the garment racks in Bay Threads to the elevated apartmen
 ### Northern coast
 
 From the original islands drive north from Warehouse, North Gardens or Airport. The map now has 14 travel stops. To fly together, board the airliner on the airport apron before the pilot takes off. Up to three passengers can join. Use the vehicle action to take off and land. The next passenger takes over if the pilot leaves.
+
+### Construction, cargo and power
+
+Choose **Harbor map → Gear → Construction kit**. Press Interact with empty hands to cycle Ramp, Deck, Wall, Pillar and Undo. Press Throw to place a green preview or undo the last piece. Each player gets 24 parts. Build across water by extending a supported deck. Player structures clear on rebuild or leaving the map.
+
+Carry chairs, stools, casks, coolers or baskets. Try the drawers in the villas and Garage. Loose cargo can float on the waves. To carry cargo by road, approach a stopped wagon or private coupe from behind. Interact to open, then again to load a nearby object. Reopen to unload. Hard impacts can tear the lid off.
+
+In Bay radio, **Electrical fire** cuts the power. Soak the wooden shutters before fire crosses between cottages. Restore Mains east of Garage or use Backup at the port. The Shops switch by Market and Lifts switch downtown control individual circuits.

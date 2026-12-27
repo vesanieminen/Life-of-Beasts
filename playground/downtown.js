@@ -192,7 +192,7 @@ export function downtown(ctx){
      if(!call&&!onboard)continue
      const dir=floor===0?1:floor===lift.floors.length-1?-1:p.pos.x<lift.x-.3?-1:1
      const target=call?floor:floor+dir
-     return {label:call?'Call lift':(dir>0?'Up · ':'Down · ')+lift.floors[target],use(){
+     return {requiresPower:true,label:call?'Call lift':(dir>0?'Up · ':'Down · ')+lift.floors[target],use(){
        lift.target=target;sound('bell',.3,.97,p.pan)
      }}
    }

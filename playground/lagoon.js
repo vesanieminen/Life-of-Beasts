@@ -3,13 +3,85 @@ import {sound} from './audio.js'
 
 // Only the current swimmer's viewport sees the submerged scenery.
 export function lagoon({root,site,group,box,egg}){
+ // The graphics and buoyancy share these wave trains. Evaluate the mesh
+ // on the GPU once per view, and sample the field only at moving bodies.
+ const waves=[[.125,.48,.21,1.8],[.073,-.33,.68,2.24],[.037,.85,-.44,2.67]]
+ const clock={value:0},trails=new Map(),foam=[]
+ let dt=1/90
+ const material=new T.MeshPhongMaterial({color:0x20bdd0,shininess:54,specular:0x98f3ff})
+ material.onBeforeCompile=shader=>{
+   shader.uniforms.tide=clock
+   const swell=waves.map(([a,x,z,w])=>' + '+a+' * sin('+x+' * p.x + '+z+' * p.y + '+w+' * tide)').join('')
+   shader.vertexShader='uniform float tide;float swell(vec2 p){return 0.0'+swell+';}\n'+shader.vertexShader
+     .replace('#include <beginnormal_vertex>',`vec2 water=position.xz;
+       float level=swell(water);
+       vec3 objectNormal=normalize(vec3(level-swell(water+vec2(.1,0.)),.10,level-swell(water+vec2(0.,.1))));`)
+     .replace('#include <begin_vertex>','vec3 transformed=position+vec3(0.,level,0.);')
+ }
+ const sea=new T.Mesh(new T.PlaneGeometry(300,300,188,188).rotateX(-Math.PI/2),material)
+ sea.position.y=-.98;sea.receiveShadow=true;root.add(sea)
+ const wake=new T.InstancedMesh(new T.RingGeometry(.868,1,18,1,0,Math.PI),
+   new T.MeshBasicMaterial({color:0xe2ffff,transparent:true,opacity:.72,side:T.DoubleSide,depthWrite:false}),64)
+ wake.count=0;wake.frustumCulled=false;root.add(wake)
+ const pen=new T.Object3D()
+ function mount(surface,on){
+   for(const g of surface.children)g.visible=!on
+ }
+ function level(x,z){
+   let y=-.98
+   for(const [a,k,l,w] of waves)y+=a*Math.sin(k*x+l*z+w*clock.value)
+   return y
+ }
+ function trail(b){
+   const {x,z}=b.position,v=b.velocity
+   if(Math.hypot(v.x,v.z)<.85||clock.value<(trails.get(b)||0))return
+   trails.set(b,clock.value+.119)
+   if(foam.length>=64)foam.shift()
+   foam.push({x,z,angle:Math.atan2(v.x,v.z),birth:clock.value})
+ }
+ function step(delta){
+   dt=delta;clock.value+=dt
+   while(foam.length&&clock.value-foam[0].birth>1.16)foam.shift()
+ }
+ function wakes(){
+   wake.count=foam.length
+   for(let i=0;i<foam.length;i++){
+     const {x,z,birth,angle}=foam[i],age=clock.value-birth,r=.27+.57*age
+     pen.position.set(x,level(x,z)+.081,z)
+     pen.rotation.set(-Math.PI/2,angle,0,'YXZ')
+     pen.scale.set(r,.46*r,1);pen.updateMatrix();wake.setMatrixAt(i,pen.matrix)
+   }
+   if(foam.length)wake.instanceMatrix.needsUpdate=true
+ }
+ function reset(){
+   trails.clear();foam.length=wake.count=clock.value=0
+ }
+ const offshore=(x,z)=>Math.abs(x)<102&&z<78&&z> -144&&!site.at(x,z)
+ function float(b,fx){
+   const {x,y,z}=b.position
+   if(y>0||y< -4||b.loadedBy||b.teamLoad||!b.piece?.cargo||!offshore(x,z))return false
+   const v=b.velocity,depth=level(x,z)+.12-y
+   if(depth<-.36)return false
+   if(v.y< -4.6){
+     fx.burst(b.position,'splash',.68);sound('water',.48,1.17)
+     v.y*=.31
+   }
+   // The spring balances gravity at the waterline. Drag is relative to
+   // the traveling swell so a thrown crate slows down and keeps bobbing.
+   v.y+=dt*(16+T.MathUtils.clamp(49*depth-9*v.y,-28,43))
+   v.x+=dt*(.24*Math.cos(z*.44+clock.value)-1.44*v.x)
+   v.z+=dt*(.28*Math.sin(x*.31+clock.value)-1.44*v.z)
+   b.angularVelocity.scale(Math.exp(-2.2*dt),b.angularVelocity)
+   trail(b)
+   return true
+ }
  const depths=group(root),fish=[],fog=new T.Fog(0x108294,3,26)
  depths.visible=false
  // A downward-facing surface keeps the sky out of the diver's camera.
  const underside=new T.Mesh(new T.PlaneGeometry(300,300),new T.MeshBasicMaterial({color:0x42c8d1}))
  underside.rotation.x=Math.PI/2;underside.position.y=-1
  depths.add(underside)
- box(depths,0xd3c58f,0,-6.79,0,254,1,206)
+ box(depths,0xd3c58f,0,-6.79,0,254,1,300)
  const reefs=[[-47,14],[38,39],[12,-58]]
  for(const [x,z] of reefs){
    const wreck=group(depths,x+2,-5.75,z-3)
@@ -33,6 +105,7 @@ export function lagoon({root,site,group,box,egg}){
    }
  }
  function pose(t){
+   wakes()
    for(const {g,x,z,j} of fish){
      const a=t*.54+j*.44,r=3+j%3
      g.position.set(x+Math.sin(a)*r,-3.6+Math.sin(t+j),z+Math.cos(a)*r)
@@ -41,14 +114,14 @@ export function lagoon({root,site,group,box,egg}){
  }
  function draw(scene,camera,renderer,surface){
    const oldFog=scene.fog,oldSky=scene.background
-   surface.visible=false;depths.visible=true
+   surface.visible=sea.visible=wake.visible=false;depths.visible=true
    scene.fog=fog;scene.background=fog.color
    renderer.render(scene,camera)
    scene.fog=oldFog;scene.background=oldSky
-   surface.visible=true;depths.visible=false
+   surface.visible=sea.visible=wake.visible=true;depths.visible=false
  }
  function enter(p){
-   if(site.at(p.pos.x,p.pos.z)||Math.abs(p.pos.x)>102||p.pos.z>78||p.pos.z< -144)return false
+   if(!offshore(p.pos.x,p.pos.z))return false
    p.swim={breath:18,t:0,depth:-.97}
    p.core.velocity.scale(.26,p.core.velocity)
    return true
@@ -73,13 +146,16 @@ export function lagoon({root,site,group,box,egg}){
    const f=(p.running?6:4.7)/Math.max(1,Math.hypot(x,z))
    v.x+=(x*f-v.x)*.18;v.z+=(z*f-v.z)*.18
    // Keep divers in open water, including at the lip of an intact dock.
-   const wall=(x,z)=>Math.abs(x)>101||Math.abs(z)>77||site.at(x,z)?.hp
+   const wall=(x,z)=>Math.abs(x)>101||z>77||z< -143||site.at(x,z)?.hp
    for(const axis of ['x','z']){
      const dx=axis==='x'?Math.sign(v.x)*.6:0,dz=axis==='z'?Math.sign(v.z)*.6:0
      if(wall(pos.x+dx,pos.z+dz))v[axis]=0
    }
-   v.y+=(T.MathUtils.clamp((s.depth-pos.y)*6,-4,5)-v.y)*.45+16*dt
+   const bob=T.MathUtils.clamp((s.depth+2.6)/1.5,0,1)
+   const target=s.depth+bob*(level(pos.x,pos.z)+.98)
+   v.y+=(T.MathUtils.clamp((target-pos.y)*6,-4,5)-v.y)*.45+16*dt
+   if(pos.y> -1.42)trail(core)
    p.hint=s.depth< -1.5?'Air '+Math.ceil(s.breath)+'s · Jump to surface':'Swim · Hold Tumble to dive · Jump ashore'
  }
- return {pose,draw,enter,paddle,reefs}
+ return {pose,draw,enter,paddle,reefs,step,reset,mount,float,level,wake}
 }

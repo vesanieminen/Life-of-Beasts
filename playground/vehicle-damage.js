@@ -61,13 +61,18 @@ export function vehicleDamage(options,fleet,batch){
    }
    for(const {g} of car.doors)g.visible=true
    for(const {axle} of car.wheels)axle.visible=true
+   if(car.trunk&&!car.trunk.g.visible){
+     car.trunk.g.visible=true;car.trunk.g.rotation.x=0;car.trunk.open=false
+   }
    car.drag=car.pull=car.missing=0
    car.shell.position.y=0
  }
  function eject(car,part,side){
    const wheel=!!part.axle,node=part.axle||part.g
    const r=part.r||.352,w=wheel?part.width||.327:part.w
-   const local=new Vec3(side*(car.w/2+w/2+.116),node.position.y+.18,node.position.z)
+   const hatch=part===car.trunk
+   const local=hatch?new Vec3(0,node.position.y+.251,-car.d/2-part.d*.5-.16):
+     new Vec3(side*(car.w/2+w/2+.116),node.position.y+.18,node.position.z)
    const b=new Body({mass:wheel?1.8:1.24,material:car.b.material,angularDamping:.29,linearDamping:.15})
    if(wheel){
      const turn=new Quaternion().setFromAxisAngle(Vec3.UNIT_Z,Math.PI/2)
@@ -81,12 +86,18 @@ export function vehicleDamage(options,fleet,batch){
      hit.abort()
    })
    b.quaternion.copy(car.b.quaternion)
-   car.b.vectorToWorldFrame(new Vec3(3.48*side,3.55,wheel?-1.26:.517),b.velocity)
+   car.b.vectorToWorldFrame(new Vec3(hatch?0:3.48*side,3.55,hatch?-3.2:wheel?-1.26:.517),b.velocity)
    b.velocity.addScaledVector(.72,car.b.velocity,b.velocity)
    car.b.vectorToWorldFrame(new Vec3(wheel?10:4,side*3.1,side*5),b.angularVelocity)
    const g=node.clone()
+   if(hatch){
+     // The hinge pivot on the car is at the front of the lid. Free
+     // debris spins around the center of mass instead.
+     g.children[0].position.z=part.d/2
+     car.trunk.spill()
+   }
    node.visible=false;root.add(g);g.position.copy(b.position);g.quaternion.copy(b.quaternion)
-   b.piece={kind:wheel?'wheel':'vehicle door',material:'metal',g,bodies:[b],hp:2,max:2,extras:[]}
+   b.piece={kind:wheel?'wheel':hatch?'trunk lid':'vehicle door',material:'metal',g,bodies:[b],hp:2,max:2,extras:[]}
    world.addBody(b);loose.push({car,b,g,time:6})
    if(loose.length>18)remove(0)
    sound('clang',.46,wheel?.67:.83,car.driver?.pan||0)
@@ -94,11 +105,13 @@ export function vehicleDamage(options,fleet,batch){
  function damage(car,at,amount){
    const {hp,max}=car.part
    if(!hp){clear(car);return}
+   car.b.wakeUp()
    const local=car.b.pointToLocalFrame(at)
    dent(car,local,amount)
    const side=local.x<0?-1:1,severity=1-hp/max
    const door=car.doors.find(d=>d.side===side&&d.g.visible)
-   if(door&&severity>=.3)eject(car,door,side)
+   if(car.trunk?.g.visible&&local.z< -car.d*.26&&severity>=.3)eject(car,car.trunk,side)
+   else if(door&&severity>=.3)eject(car,door,side)
    const count=severity>=.83?2:severity>=.54?1:0
    if(car.missing<count&&car.wheels.length){
      const closest=car.wheels.filter(w=>w.axle.visible).sort((a,b)=>
