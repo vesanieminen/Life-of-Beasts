@@ -12,6 +12,16 @@ const source=fs.readFileSync('game.js','utf8')+`
    draws.push({calls,triangles})
  }
  const avg=(a,k)=>a.reduce((n,r)=>n+r[k],0)
+ window.resolutionTrial=()=>{
+   const initial=renderer.getPixelRatio()
+   for(let i=0;i<120;i++)tuneResolution(true,50)
+   const reduced=renderer.getPixelRatio()
+   for(let i=0;i<720;i++)tuneResolution(true,16)
+   const recovered=renderer.getPixelRatio()
+   for(let i=0;i<120;i++)tuneResolution(true,50)
+   tuneResolution(false,0)
+   return [reduced/initial,recovered/initial,renderer.getPixelRatio()/initial]
+ }
  window.sample=n=>{
    while(players.length<n)join(null,players.length===1)
    const targets=[[0,21],[-16,4],[67,-60],[62,-95]]
@@ -54,6 +64,8 @@ const script=require('esbuild').buildSync({stdin:{contents:source,resolveDir:pro
      }
      if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+n+'.png'})
    }
+   const scales=await p.evaluate(()=>resolutionTrial())
+   assert(Math.abs(scales[0]-.7)<.001&&scales[1]>.99&&scales[2]===1,'adaptive split resolution '+scales)
    assert.deepEqual(errors,[])
  }finally{await b.close()}
 })()

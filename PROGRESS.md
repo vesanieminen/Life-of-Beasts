@@ -418,3 +418,8 @@ Published GitHub main revision e39f895b23ca1f78c3b163c5865a6a0c885f80d9 to the e
 ## Playable HTML preview
 
 Added /preview.html alongside the main Sites page. It serves the same standalone build from GitHub revision e39f895b23ca1f78c3b163c5865a6a0c885f80d9. Verified HTTP 200 and byte-for-byte equality with the packaged game. Sites confirmed version appgprj_6b2fc99b312481918955cddbfb53f2b3~appgver_ab6d3ef08b148191b1a24c58a2534cbb from source 204575c69e934ce6c5a1b8f16151d31bd068c955. Keep both HTML paths in sync on the next release.
+
+## Split-screen harbor performance
+
+Reduced distant detail in multiplayer, capped shared shadow refresh at about 15 Hz, capped harbor minimaps at 12.5 Hz and shared the citywide damaged-piece scan across local players. The lower refresh rates and LOD thresholds are tuning choices. Rebuilt TumbleBay.html. views-test.cjs reported 1,185 calls and 1,675,170 submitted triangles before this change versus 1,033 and 1,569,774 afterward at 960 × 600 in four separate districts. Scenery totals vary slightly with random props. district-render-test.cjs passed shadow, underwater, demolition and rebuild checks. repair-test.cjs passed target selection, occupied sites, spending and restoration. Next measure sustained frame pacing on a physical GPU with four active players.
+Added adaptive split-screen 3D resolution for sustained slow frames. It reduces fill cost in 10% steps down to 70% of each dimension and restores detail in 5% steps. HUD text keeps its original resolution.

@@ -187,3 +187,5 @@ Track the physical layout in the [city plan](CITY_PLAN.md) and the driving model
 - [x] **M4 · First person.** Give local players a camera toggle and aimed gunplay across existing modes, plus dedicated shooting games.
 
 - [ ] **Playtest.** Compare cockpit pitch and bank, braking distances and stall recovery with a physical controller. Check sight alignment on phone screens, station access in a four-player session and facade flicker on device GPUs.
+
+- [x] Reduced split-screen harbor draw submissions and repeated minimap, shadow and repair work. See the latest measurements in PROGRESS.md.

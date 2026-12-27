@@ -10,11 +10,11 @@ export function repairs({root,site,recycle,world,group}){
    if(!part.hp&&part.canSupport)return part.canSupport()
    return part.supports?part.supports.some(s=>s.hp):!part.base||part.base.hp
  }
- function nearest(p){
+ function nearest(p,pieces){
    if(p.car||p.disabled||p.holder||p.captive||p.out||p.pos.y<.2)return
    const fx=Math.sin(p.face),fz=Math.cos(p.face)
    let best,score=Infinity
-   for(const part of site.pieces){
+   for(const part of pieces){
      if(part.hp===part.max||!(part.base||part.supports||part.kind==='land'||part.kind==='dock'))continue
      const {x,y,z}=part.g.position,dx=x-p.pos.x,dz=z-p.pos.z,dy=y-p.pos.y
      if(dx*dx+dz*dz>9||Math.abs(dy)>4.5)continue
@@ -48,8 +48,8 @@ export function repairs({root,site,recycle,world,group}){
    const supported=supportedBy(part)
    return !!supported&&!!(part.hp||!occupied(part))
  }
- function inspect(p){
-   const target=nearest(p)
+ function inspect(p,pieces=site.pieces){
+   const target=nearest(p,pieces)
    if(!target)return
    const {part,supported}=target
    const name=part.kind==='land'?'ground':part.kind
@@ -99,8 +99,11 @@ export function repairs({root,site,recycle,world,group}){
  function pose(players,time){
    reset()
    const seen=new Set()
+   // Each view needs its own range and aim check. Share the intact-piece
+   // scan across players, and still recheck the full site on a repair input.
+   const candidates=players.length>1?site.pieces.filter(part=>part.hp!==part.max):site.pieces
    for(const p of players){
-     const t=inspect(p)
+     const t=inspect(p,candidates)
      labels.set(p,label(t))
      if(t&&!t.reason)claimed.add(t.part)
      if(!t||seen.has(t.part))continue

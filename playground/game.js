@@ -49,7 +49,27 @@ renderer.shadowMap.enabled=true
 const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info')
 const software=info&&/SwiftShader|llvmpipe|Software Renderer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
 renderer.shadowMap.type=T.PCFSoftShadowMap
-function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(software?Math.min(1,960/innerWidth):Math.min(matchMedia("(pointer:coarse)").matches?1.15:1.6,devicePixelRatio));renderer.setSize(innerWidth,innerHeight)}
+let renderScale=1,frameSamples=0,sampleTime=0
+function nativeRatio(){
+ return software?Math.min(1,960/innerWidth):Math.min(matchMedia("(pointer:coarse)").matches?1.15:1.6,devicePixelRatio)
+}
+function tuneResolution(shared,elapsed){
+ let next=renderScale
+ if(!shared){next=1;frameSamples=sampleTime=0}
+ else if(elapsed>0){
+   frameSamples++;sampleTime+=elapsed
+   if(frameSamples<8||sampleTime<1000)return
+   const mean=sampleTime/frameSamples
+   if(mean>28)next=Math.max(.7,renderScale-.1)
+   else if(mean<18)next=Math.min(1,renderScale+.05)
+   frameSamples=sampleTime=0
+ }
+ if(Math.abs(next-renderScale)>.001){
+   renderScale=next
+   renderer.setPixelRatio(nativeRatio()*renderScale)
+ }
+}
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(nativeRatio()*renderScale);renderer.setSize(innerWidth,innerHeight)}
 onresize=resize;resize()
 scene.background=new T.Color(0x82d6ff);scene.fog=new T.Fog(0xbdeeff,24,90)
 const ambient=new T.HemisphereLight(0xfffaff,0xffddb4,1.8)
@@ -1489,16 +1509,20 @@ function hint(p){
  const msg=p.car&&timer>0?notice:p.hint
  return p.controller===null&&(p.arrows||primary.mode!=='touch')?keyboard.hint(msg):msg
 }
+let shadowWorld=null,shadowTime=-Infinity
+const radarUpdates=new WeakMap()
 function frame(now){
  requestAnimationFrame(frame);poll(now)
  if(menu.atHome()){
+   tuneResolution(false,0)
    mixMotors([])
    const roster=players.map(p=>[p.slot,p.controller,p.arrows,p.profile.name].join('/')).join(',')
    if(lastRoster!==roster){menu.roster(players);lastRoster=roster}
    drawTitle??=makeTitle({mascot,props,group,box,egg,cyl,mesh})
    menu.draw(drawTitle);last=now;return
  }
- let dt=Math.min(.09,(now-last)/1000);last=now
+ const elapsed=now-last
+ let dt=Math.min(.09,elapsed/1000);last=now
  if(paused)return
  acc+=dt*(match?.local?match.speed||1:1)
  while(acc>=step){tick();acc-=step}
@@ -1528,10 +1552,13 @@ function frame(now){
  // All local views render the same pose. Traverse the world once per
  // frame instead of recomputing every district transform for every player.
  const shared=!!bay&&n>1
+ tuneResolution(shared,elapsed)
+ scene.userData.sceneryDetailScale=shared?(n===2?.8:.62):1
  if(shared){scene.updateMatrixWorld();scene.matrixWorldAutoUpdate=false}
  renderer.setScissorTest(true)
  renderer.shadowMap.autoUpdate=false
- renderer.shadowMap.needsUpdate=true
+ renderer.shadowMap.needsUpdate=!shared||shadowWorld!==bay||now-shadowTime>=66
+ if(renderer.shadowMap.needsUpdate){shadowTime=now;shadowWorld=shared?bay:null}
  for(const button of shopPrompts)button.hidden=true
  for(let i=0;i<4;i++){
    const badge=$('slot'+i),p=players[i]
@@ -1557,7 +1584,11 @@ function frame(now){
    else if(focus.swim&&focus.pos.y< -1.6)bay.seaLife.draw(scene,camera,renderer,surface)
    else renderer.render(scene,camera)
    if(eyes)focus.scene.visible=visible
-   if(!radars[i].hidden)overview(radars[i],focus,x,y,w,h)
+   const radar=radars[i],previous=radarUpdates.get(radar)
+   if(!radar.hidden&&(!shared||previous?.bay!==bay||previous.focus!==focus||previous.w!==w||previous.h!==h||now>=previous.next)){
+     overview(radar,focus,x,y,w,h)
+     radarUpdates.set(radar,{bay,focus,w,h,next:now+80})
+   }else if(radar.hidden)radarUpdates.delete(radar)
    match?.local?.drawShot?.(p,{x,y,w,h})
    const heat=bay?.law.label(p)
    if(heat){

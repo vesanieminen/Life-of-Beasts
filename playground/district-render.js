@@ -77,11 +77,11 @@ export function sceneryBatches(root,batches,lamps,lit){
      }
      return {matrices:matrices.subarray(0,n*16),colors:colors.subarray(0,n*3),count:n}
    }
-   groups.push((view,shadow,second,eye)=>{
+   groups.push((view,shadow,second,eye,detail)=>{
      for(const tile of tiles.values()){
        const included=view.intersectsBox(tile.box)||!!shadow?.intersectsBox(tile.box)
        const d=included?tile.box.distanceToPoint(eye):0
-       const level=!included?0:d>45?3:d>26?2:1
+       const level=!included?0:d>45*detail?3:d>26*detail?2:1
        if(level!==tile.level){tile.level=level;dirty=true}
      }
      if(dirty){
@@ -194,7 +194,9 @@ export function renderDistricts(scene,root,scenery){
      shadow=sun.shadow.getFrustum()
    }
    second=!second
-   for(const pack of scenery)pack(view,shadow,second,camera.position)
+   const detail=scene.userData.sceneryDetailScale||1
+   const area=detail*detail
+   for(const pack of scenery)pack(view,shadow,second,camera.position,detail)
    box.count=round.count=distant.count=pole.count=0
    for(const m of candidates){
      if(!m.visible||!m.material.fog)continue
@@ -205,14 +207,14 @@ export function renderDistricts(scene,root,scenery){
      sphere.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld)
      const d=sphere.center.distanceToSquared(camera.position),r=sphere.radius*sphere.radius
      if((view.intersectsSphere(sphere)||m.castShadow&&shadow?.intersectsSphere(sphere))&&
-        (d<19*19||d<r*34000)){
+        (d<19*19*area||d<r*34000*area)){
        const shape=shapes.get(m)
        if(!shape||!plain(m)){
          const lod=simplified.get(m.geometry)
-         if(lod&&d>24*24){changed.push([m,m.geometry]);m.geometry=lod}
+         if(lod&&d>24*24*area){changed.push([m,m.geometry]);m.geometry=lod}
          continue
        }
-       const far=d>Math.max(13*13,r*880)
+       const far=d>Math.max(13*13,r*880)*area
        if(shape.rounded&&!far)continue
        const draw=shape.pole?pole:shape.ball?(far?distant:round):box
        matrix.copy(m.matrixWorld)
