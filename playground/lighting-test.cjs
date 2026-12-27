@@ -27,12 +27,20 @@ require('./browser-scenarios.cjs')(`
      const surface=renderer.properties.get(sea.material).uniforms
      assertWorld(surface.night.value===1&&surface.cloud.value>.9,'reflected weather')
      const map=surface.shore.value.image.data,pier=bay.site.at(1,35)
-     const pixel=(35+156)*256+129
+     const uv=surface.shoreDomain.value,pixel=(35-uv.y)*uv.z+1-uv.x
      assertWorld(map[pixel]===255,'dock in foam map')
      wreck.hit(pier.bodies[0],pier.max,pier.g.position);tick()
      assertWorld(!pier.hp&&!map[pixel],'foam clears when dock breaks')
      bay.site.restore(pier)
      assertWorld(map[pixel]===255,'foam map rebuild')
+     const coast=(x,z)=>map[(z-uv.y)*uv.z+x-uv.x]
+     assertWorld(coast(40,-310)===255&&!coast(382,-310),'rural foam coverage')
+     const bank=bay.site.at(-58,120)
+     assertWorld(bank?.floor.terrain&&coast(-59,120)===255,'shore before crater')
+     bank.dig({x:-58,z:120},20)
+     assertWorld(!coast(-59,120),'eroded coast')
+     bay.site.countryside.reset()
+     assertWorld(coast(-59,120)===255,'coast restored')
      camera.position.x=-73;sky.center(camera)
      assertWorld(Math.abs(sea.position.x+73)<=1.25&&sea.position.x%2.5===0,'water aligned per viewport')
      tick();sky.update(bay,'night','rain',players)

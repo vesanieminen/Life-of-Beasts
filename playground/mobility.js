@@ -64,7 +64,7 @@ export function mobility(p,world,dt,noHeadroom){
  function vault(x,z){
    if(!p.running||p.attack||p.disabled||p.captive||p.holder||p.canSpin||p.stagger||p.moving||cooldown)return false
    const low=cast(x,z,-.48,1.52)
-   if(!low||low.vehicle||low.loadedBy||cast(x,z,.58,1.75)||noHeadroom())return false
+   if(!low||low.terrain||low.vehicle||low.loadedBy||cast(x,z,.58,1.75)||noHeadroom())return false
    begin('vault',.45,Math.atan2(x,z))
    v.y=7.6
    return true

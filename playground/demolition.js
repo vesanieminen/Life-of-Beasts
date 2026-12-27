@@ -125,6 +125,11 @@ export function demolition(scene,world,fx){
      pending.delete(part)
      const {g,cargo,bodies,material,floor}=part
      if(!part.hp||!bodies[0].world)continue
+     if(part.dig&&amount<part.max){
+       part.dig(at,amount)
+       fx.burst(at,'hit',.84);sound('thump',.49,.94,pan)
+       continue
+     }
      part.hp=Math.max(0,part.hp-amount)
      part.damage?.(at,amount)
      const broken=!part.hp

@@ -132,7 +132,8 @@ export function contracts(options){
  const drawEvent=rotation(['pet','rescue','crash'])
  const restaurant=rotation([[-24,-24.95],[20,15],[-14,14.4],[25,-5],[9,-5]])
  const emergency=rotation([[-10,-2],[25,1.7],[9,-19.2],[-25,-19]])
- const dogRoute=rotation([[8,-4.95],[-10,-5],[3.1,5.9],[-8,4.35]])
+ // Keep the entire wandering radius outside the Central bus queue.
+ const dogRoute=rotation([[9.6,-7.55],[-10,-5],[3.1,5.9],[-8,4.35]])
  const breakdown=rotation([[-13,1.37],[22,1.48],[-10,-22.3]])
  const fish=rotation(species)
  let active,crew=[],level,elapsed,state={},task='',target,offer,wait,wasActive

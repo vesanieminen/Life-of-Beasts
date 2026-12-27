@@ -1,5 +1,37 @@
 import * as T from 'three'
-import {Body,NaiveBroadphase} from 'cannon-es'
+import {Body,GSSolver,NaiveBroadphase} from 'cannon-es'
+
+// Cannon's solver otherwise revisits every house, tree and road tile
+// three times per tick. Only the bodies in this step's equations can
+// receive impulses. Preserve the original equation and contact order.
+export class ScenerySolver extends GSSolver{
+ solve(dt,world){
+   if(!world.broadphase.mobile)return super.solve(dt,world)
+   const active=new Set()
+   for(const e of this.equations){active.add(e.bi);active.add(e.bj)}
+   return super.solve(dt,{bodies:[...active]})
+ }
+}
+
+// Detach all scenery at a map change in one pass. Removing the bodies
+// individually in Cannon would renumber all the others after every tile.
+// Retain player order and notify the same removeBody listeners.
+export function unmountScenery(world,bodies){
+ const leaving=new Set(bodies)
+ let next=0
+ for(const b of world.bodies){
+   if(leaving.has(b))continue
+   b.index=next
+   world.bodies[next++]=b
+ }
+ world.bodies.length=next
+ world.collisionMatrix.setNumObjects(next)
+ for(const b of bodies)if(b.world===world){
+   b.world=null
+   delete world.idToBodyMap[b.id]
+   world.dispatchEvent({type:'removeBody',body:b})
+ }
+}
 
 // Static panels never collide with each other. Preserve Cannon's pair order
 // for everything that moves, without testing every pair of street tiles.
@@ -145,7 +177,12 @@ export function breakables(world,root,body){
    return part
  }
  function at(x,z){
-   return ground.get(Math.floor(x/4)*1024+Math.floor(z/4))?.find(({floor:{w,d,g}})=>Math.abs(g.position.x-x)<=w/2+.0001&&Math.abs(g.position.z-z)<=d/2+.0001)
+   return ground.get(Math.floor(x/4)*1024+Math.floor(z/4))?.find(({floor:{w,d,g}})=>Math.abs(g.position.x-x)<=w/2+.0001&&Math.abs(g.position.z-z)<=d/2+.0001)||site.countryside?.at(x,z)
+ }
+ function height(x,z){
+   const part=at(x,z)
+   if(!part?.hp)return
+   return part.floor.terrain?site.countryside.height(x,z):part.g.position.y
  }
  function support(part,base=at(part.g.position.x,part.g.position.z)){
    if(base){
@@ -175,14 +212,16 @@ export function breakables(world,root,body){
    }
  }
  function reset(){
+   site.countryside?.reset()
    for(const part of pieces)restore(part)
  }
  // Keep a player, cargo or delivery ring on real ground after a hole opens.
  function occupied(x,z){
+   const y=height(x,z)??0
    return pieces.some(q=>q.hp&&!q.floor&&!q.cargo&&q.bodies.some(b=>{
      if(b.aabbNeedsUpdate)b.updateAABB()
      const {lowerBound:l,upperBound:u}=b.aabb
-     return l.y<2.2&&u.y>.06&&l.x<x+.55&&u.x>x-.55&&l.z<z+.55&&u.z>z-.55
+     return l.y<y+2.2&&u.y>y+.06&&l.x<x+.55&&u.x>x-.55&&l.z<z+.55&&u.z>z-.55
    }))
  }
  // Only physical arrivals need space apart or can restore emergency ground.
@@ -231,5 +270,6 @@ export function breakables(world,root,body){
      }
    }
  }
- return {pieces,land,add,floor,at,support,cargo,cloud,restore,reset,safe,occupied,replenish}
+ const site={pieces,land,add,floor,at,height,support,cargo,cloud,restore,reset,safe,occupied,replenish}
+ return site
 }

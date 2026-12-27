@@ -21,6 +21,7 @@ export function worldSave(site,homes,crews,wreck){
    delay=0
    live.clear()
    for(const [id,p] of index)if(p.hp<p.max)live.set(id,p.hp)
+   for(const [q,depth] of site.countryside.edits)live.set('earth:'+q,depth)
    const next=JSON.stringify([...live])
    if(previous===next&&ok)return
    try{
@@ -41,6 +42,10 @@ export function worldSave(site,homes,crews,wreck){
    for(const pair of rows){
      if(!Array.isArray(pair)||pair.length!==2)continue
      const [id,hp]=pair,p=index.get(id)
+     if(typeof id==='string'&&id.startsWith('earth:')){
+       site.countryside.change(Number(id.slice(6)),hp)
+       continue
+     }
      if(!p||!Number.isInteger(hp)||hp<0||hp>=p.max||p.hp!==p.max)continue
      p.hp=hp;count++
      if(hp){wreck.markDamage(p);continue}
@@ -50,6 +55,7 @@ export function worldSave(site,homes,crews,wreck){
      // Never replay an explosion, reward, sound or mission trigger on load.
      crews.broken(p)
    }
+   site.countryside.update()
    previous='';delay=0
    return count
  }

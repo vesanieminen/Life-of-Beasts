@@ -1,9 +1,7 @@
 import {MathUtils} from 'three'
-import {Vec3} from 'cannon-es'
 import {sound} from './audio.js'
 
 const {clamp,smoothstep}=MathUtils
-const up=new Vec3(0,1,0)
 
 export function resetHandling(car){
  car.shift=car.pause=car.skid=car.airTime=car.fallSpeed=car.touchdown=0
@@ -46,7 +44,7 @@ function power(car,throttle,forward,dt){
  const reverse=car.water?6:Math.min(7,car.maxSpeed*.67)
  let target=throttle*(throttle<0?reverse:car.maxSpeed)
  if(cruise)target=(car.prop?clamp(14+throttle*7,8,21):16+throttle*10)*car.powerRatio
- if(brake||car.airborne&&car.b.position.y<3.6)target=0
+ if(brake||car.airborne&&car.b.position.y<car.flightBase+3.6)target=0
  const coast=cruise?9:car.water?2.45:2.87+Math.abs(forward)*.34
  const effort=car.stopping?car.braking:car.shift?car.braking*.84:throttle?car.acceleration:coast
  const limit=dt*effort*car.grip
@@ -65,7 +63,6 @@ export function propel(car,x,z,jump,dt){
  car.speed=before
  if(car.ground||car.airborne){
    car.yaw-=(car.steer*(1-car.drag*.52)+(car.airborne?0:car.pull))*rate*car.turnRatio*dt
-   b.quaternion.setFromAxisAngle(up,car.yaw);b.aabbNeedsUpdate=true
    const fx=Math.sin(car.yaw),fz=Math.cos(car.yaw)
    const forward=v.x*fx+v.z*fz
    const next=power(car,throttle,forward,dt)

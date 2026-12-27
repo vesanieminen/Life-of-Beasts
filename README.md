@@ -33,7 +33,11 @@ Use **F** on the main keyboard, **N** on the arrow keyboard, **D-pad down** or t
 
 ### Travel and exploration
 
-Follow the roads across the east and west bridges, or open **Tab → Travel**. The first button switches between moving everyone and a single player. Put down anything you are carrying and leave your ride first. A blocked landing sends the party to a nearby clear space or asks you to rebuild.
+Open **Tab → World** for the island chart. Select a gold marker to open Travel at that stop, or choose **Tab → Travel → Countryside**. Choose **All players** or an individual seat. Leave vehicles and cargo behind. If the landing is blocked, the group moves to a nearby clear space or stays put. Choose **Harbor** for the original 14 stops. **Nearby** shows the local roads, buildings and players.
+
+From Tumble Bay, take the roads west of Warehouse, east of Airport, north through the Twin Rivers pine woods or south from the southeast beach. The causeways lead to two winding road loops. Try the mountain pass at Cloudcap, the lakes at Fir Hollow, the barns at Cider Hill, the sand dunes at Sunspit, the river bridges at Reedwater, the red rock at Ochre Bluff, Buttercup’s pastures and the high moors of Heather Fell.
+
+Walk into the houses through their open fronts. Kicks and explosions hollow out the hillside and can undermine walls or trees. Ground damage stays in the shared browser save. Rebuild the area to fill the holes and restore the buildings.
 
 | Stop | Things to try |
 |---|---|
@@ -348,7 +352,7 @@ Try a sunset walk from the garment racks in Bay Threads to the elevated apartmen
 
 ### Northern coast
 
-From the original islands drive north from Warehouse, North Gardens or Airport. The map now has 14 travel stops. To fly together, board the airliner on the airport apron before the pilot takes off. Up to three passengers can join. Use the vehicle action to take off and land. The next passenger takes over if the pilot leaves.
+From the original islands drive north from Warehouse, North Gardens or Airport. The map has 14 harbor stops and eight countryside stops. To fly together, board the airliner on the airport apron before the pilot takes off. Up to three passengers can join. Use the vehicle action to take off and land. The next passenger takes over if the pilot leaves.
 
 ### Construction, cargo and power
 

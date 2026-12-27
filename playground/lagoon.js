@@ -1,3 +1,4 @@
+import {bounds,inner} from './countryside.js'
 import {seaSurface} from './sea-surface.js'
 import * as T from 'three'
 import {sound} from './audio.js'
@@ -39,12 +40,13 @@ export function lagoon({root,site,group,box,egg}){
    for(const [a,k,l,w] of waves)y+=a*Math.sin(k*x+l*z+w*clock.value)
    return y
  }
- function trail(b){
+ function trail(b,stern=0){
    const {x,z}=b.position,v=b.velocity
    if(Math.hypot(v.x,v.z)<.85||clock.value<(trails.get(b)||0))return
-   trails.set(b,clock.value+.119)
+   trails.set(b,clock.value+(stern?.069:.119))
    if(foam.length>=64)foam.shift()
-   foam.push({x,z,angle:Math.atan2(v.x,v.z),birth:clock.value})
+   const angle=Math.atan2(v.x,v.z)
+   foam.push({x:x-Math.sin(angle)*stern,z:z-Math.cos(angle)*stern,angle,stern,birth:clock.value})
  }
  function step(delta){
    dt=delta;clock.value+=dt
@@ -53,7 +55,7 @@ export function lagoon({root,site,group,box,egg}){
  function wakes(){
    wake.count=foam.length
    for(let i=0;i<foam.length;i++){
-     const {x,z,birth,angle}=foam[i],age=clock.value-birth,r=.27+.57*age
+     const {x,z,birth,angle,stern}=foam[i],age=clock.value-birth,r=.27+.57*age+stern*(.31+.27*age)
      pen.position.set(x,level(x,z)+.081,z)
      pen.rotation.set(-Math.PI/2,angle,0,'YXZ')
      pen.scale.set(r,.46*r,1);pen.updateMatrix();wake.setMatrixAt(i,pen.matrix)
@@ -63,7 +65,11 @@ export function lagoon({root,site,group,box,egg}){
  function reset(){
    trails.clear();foam.length=wake.count=clock.value=0
  }
- const offshore=(x,z)=>Math.abs(x)<102&&z<78&&z> -144&&!site.at(x,z)
+ const {left,right,top,bottom}=bounds
+ const inside=(x,z)=>x>left&&x<right&&z>top&&z<bottom
+ // A raised river bridge is a road surface for drivers and open water
+ // underneath for swimmers. Only the original bay has flat dock panels.
+ const offshore=(x,z)=>inside(x,z)&&(inner(x,z)?!site.at(x,z):site.countryside.height(x,z)==null)
  function float(b,fx){
    const {x,y,z}=b.position
    if(y>0||y< -4||b.loadedBy||b.teamLoad||!b.piece?.cargo||!offshore(x,z))return false
@@ -85,10 +91,11 @@ export function lagoon({root,site,group,box,egg}){
  const depths=group(root),fish=[],fog=new T.Fog(0x108294,3,26)
  depths.visible=false
  // A downward-facing surface keeps the sky out of the diver's camera.
- const underside=new T.Mesh(new T.PlaneGeometry(300,300),new T.MeshBasicMaterial({color:0x42c8d1}))
- underside.rotation.x=Math.PI/2;underside.position.y=-1
+ const width=right-left+320,depth=bottom-top+320,cx=(left+right)/2,cz=(top+bottom)/2
+ const underside=new T.Mesh(new T.PlaneGeometry(width,depth),new T.MeshBasicMaterial({color:0x42c8d1}))
+ underside.rotation.x=Math.PI/2;underside.position.set(cx,-1,cz)
  depths.add(underside)
- box(depths,0xd3c58f,0,-6.79,0,254,1,300)
+ box(depths,0xd3c58f,cx,-6.79,cz,width,1,depth)
  const reefs=[[-47,14],[38,39],[12,-58]]
  for(const [x,z] of reefs){
    const wreck=group(depths,x+2,-5.75,z-3)
@@ -153,7 +160,7 @@ export function lagoon({root,site,group,box,egg}){
    const f=(p.running?6:4.7)/Math.max(1,Math.hypot(x,z))
    v.x+=(x*f-v.x)*.18;v.z+=(z*f-v.z)*.18
    // Keep divers in open water, including at the lip of an intact dock.
-   const wall=(x,z)=>Math.abs(x)>101||z>77||z< -143||site.at(x,z)?.hp
+   const wall=(x,z)=>!inside(x,z)||(inner(x,z)?site.at(x,z)?.hp:site.countryside.height(x,z)!=null)
    for(const axis of ['x','z']){
      const dx=axis==='x'?Math.sign(v.x)*.6:0,dz=axis==='z'?Math.sign(v.z)*.6:0
      if(wall(pos.x+dx,pos.z+dz))v[axis]=0
@@ -164,5 +171,5 @@ export function lagoon({root,site,group,box,egg}){
    if(pos.y> -1.42)trail(core)
    p.hint=s.depth< -1.5?'Air '+Math.ceil(s.breath)+'s · Jump to surface':'Swim · Hold Tumble to dive · Jump ashore'
  }
- return {pose,draw,reflect,center,enter,paddle,reefs,step,reset,mount,float,level,wake}
+ return {pose,draw,reflect,center,enter,paddle,reefs,step,reset,mount,float,level,trail,wake}
 }

@@ -1,3 +1,7 @@
+import {countryMap} from './country-map.js'
+import {terrain} from './terrain.js'
+import {ruralScenery} from './rural-scenery.js'
+import {bridgeY,riverX,crossings,span} from './countryside.js'
 import {signAtlas} from './sign-atlas.js'
 import {coastalScenery} from './coastal-scenery.js'
 import {cameraClearance} from './follow-camera.js'
@@ -39,7 +43,7 @@ import {architecture} from './architecture.js'
 import {interiors} from './interiors.js'
 import {harborJobs,rotation,difficulty,payRange} from './harbor-jobs.js'
 import {recycling} from './recycling.js'
-import {breakables} from './breakables.js'
+import {breakables,unmountScenery} from './breakables.js'
 import {skyRoute} from './clouds.js'
 import * as T from 'three'
 import {Body,Box,Vec3} from 'cannon-es'
@@ -47,7 +51,7 @@ import {sound} from './audio.js'
 
 // One continuous neighborhood. Its colliders live in the same Cannon world
 // as the players. Batch the fixed scenery by geometry to keep four views cheap.
-export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props,award,profiles,wreck,getProps}){
+export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mesh,props,award,profiles,wreck,getProps}){
  const root=group(scene),start=world.bodies.length
  // A matching T-shirt on the shop sign, minimaps and harbor chart.
  function shirtIcon(ctx,x,y,r){
@@ -68,6 +72,7 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
  const lit=[]
  function lights(n,t=0,wind=0){
    planting.weather(t,wind)
+   landscape.wind(t,wind)
    for(const material of lit)material.emissiveIntensity=power.live()?n:0
  }
  const dummy=new T.Object3D()
@@ -110,18 +115,18 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
    if(h>.4)blocks.push({part:owner,box:new T.Box3().setFromCenterAndSize(new T.Vector3(x,y,z),new T.Vector3(w,h,d))})
    return owner
  }
- function floor(x,z,w,d,c){
+ function floor(x,z,w,d,c,y=0){
    regions.push({x,z,w,d,c})
    const cols=Math.ceil(w/2),rows=Math.ceil(d/2),dx=w/cols,dz=d/rows
    for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
      const a=x-w/2+dx*(i+.5),b=z-d/2+dz*(j+.5)
-     const g=group(root,a,0,b),wooden=c===wood
+     const g=group(root,a,y,b),wooden=c===wood
      // Static collision groups remain addressable for repairs, while
      // their visible surfaces are already drawn in the district batches.
      g.updateMatrix();g.matrixAutoUpdate=false
-     owner=site.floor(wooden?'dock':'land',body(0,a,-.62,b,dx,1.24,dz),g,dx,dz,c,wooden?'wood':'stone',wooden?4:6)
+     owner=site.floor(wooden?'dock':'land',body(0,a,y-.62,b,dx,1.24,dz),g,dx,dz,c,wooden?'wood':'stone',wooden?4:6)
      land.push({x:a,z:b,w:dx,d:dz,c,part:owner})
-     block(c,a,-.62,b,dx,1.24,dz)
+     block(c,a,y-.62,b,dx,1.24,dz)
    }
    owner=null
  }
@@ -504,14 +509,15 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
    }
  }
  const setOwner=p=>{owner=p}
- const district={tiltBlock:(...args)=>add(cube,...args),root,world,site,cargo,group,body,box,egg,cyl,mesh,profiles,block,solid,ball,post,tree,paint:setOwner,setOwner,sign,streets,buildings,wreck}
+ const district={add,normal,tiltBlock:(...args)=>add(cube,...args),root,world,site,cargo,group,body,box,egg,cyl,mesh,profiles,block,solid,ball,post,tree,paint:setOwner,setOwner,sign,streets,buildings,wreck}
  floor(31,-48,16,16,0x94d580)
  floor(31,-37,4,6,wood)
  const eastSide=east(district)
  owner=null
  const westSide=west(district)
  owner=null
- const seaLife=lagoon(district)
+ const landscape=terrain(district)
+ const seaLife=district.seaLife=lagoon(district)
  owner=null
  const trouble=incidents(district)
  owner=null
@@ -545,19 +551,40 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
  const venues=facilities({...district,power})
  const north=[mountain,metro,docks,farms,power,venues]
  owner=null
- // Small moored sailboats and offshore hills.
+ // Four level approaches carry the old streets out onto the hilly ring.
+ // The decks sit above the tidal channel, keeping a route out to sea.
+ function connector(x,z,w,d,y=0){
+   const east=w>d
+   floor(x,z,w,d,road,y);streets.push([x,z,w,d])
+   for(const s of [-1,1]){
+     block(cream,x+(east?0:s*(w/2-.28)),y+.019,z+(east?s*(d/2-.28):0),east?w:.13,.025,east?.13:d)
+   }
+   for(let i=2;i<(east?w:d);i+=4)
+     block(gold,x+(east?i-w/2:0),y+.022,z+(east?0:i-d/2),east?1.82:.14,.026,east?.14:1.82)
+ }
+ for(const s of [-1,1])connector(s*102,0,20,7)
+ connector(4,-120,7,16)
+ connector(40,46,7,36)
+ for(const z of crossings){
+   connector(riverX,z,span,8,bridgeY)
+   for(const s of [-1,1])for(let i=1;i<span;i+=2){
+     const x=riverX+i-span/2,a=z+s*3.8
+     solid('river rail',x,bridgeY+.5,a,2,1,.25)
+     post(ink,x,bridgeY+.5,a,.113,1)
+     block(cream,x,bridgeY+.95,a,2,.19,.26)
+     block(red,x,bridgeY+.55,a,2,.14,.18)
+     if(i===5||i===35)post(ink,x,-.36,a,.47,5)
+   }
+   owner=null
+ }
+ // Leave both lanes clear at the new causeways.
  for(let i=0;i<15;i++){
-   const x=i<8?(i%2?1:-1)*104:(i-11)*12,z=i<8?-30+i*9:47+3*(i%3)
+   const x=i<8?(i%2?1:-1)*104:(i-11)*12-(i===14?5:0),z=i<8?-30+i*9-(i===3?5:0):47+3*(i%3)
    solid('sailboat',x,1.46,z,3.6,4.65,.85,'wood',4,false)
    planting.sailboat(x,z,i)
  }
- for(let i=0;i<28;i++){
-   const a=i*Math.PI/14,x=114*Math.cos(a),z=(i>14?168:88)*Math.sin(a)
-   solid('islet',x,(2+i%9)/2,z,11,4+i%9,12,'stone',6,false)
-   ball(0x40b18d,x,-2,z,7,5+i%9,8)
-   ball(0x8bda79,x,1+i%9*.6,z,6,3+i%9*.39,6)
-   if(i%3===0)planting.palm(x,3.74+i%9*.99,z,1.15)
- }
+ owner=null
+ ruralScenery(district,landscape)
  owner=null
  const scenery=sceneryBatches(root,batches,lamps,lit)
  planting.finish()
@@ -614,7 +641,7 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
    return Math.abs(x)>39?2.45+i%2:4.9+i%3
  },40)
  const repair=repairs({root,site,recycle,world,group})
- const cars=vehicles({root,site,world,group,body,egg,cyl,box,cargo,profiles})
+ const cars=vehicles({root,site,world,group,body,egg,cyl,box,cargo,profiles,seaLife})
  const homes=estate.housing({root,world,site,profiles,body,group,box,cyl,egg,blocks,buildings})
  const trade=tradeLedger(site,profiles,power)
  const town=city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wreck})
@@ -651,12 +678,11 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
    world.broadphase.setHarbor(on?bodies:[])
    if(!on){resetCrime();structures.reset();rest.clear();work.off();cars.reset();westSide.clear();haul.clear();trouble.reset()}
    root.visible=on
-   for(const b of bodies){
-     if(on&&!b.world)world.addBody(b)
-     if(!on&&b.world)world.removeBody(b)
-   }
+   if(!on)unmountScenery(world,bodies)
+   else for(const b of bodies)if(!b.world)world.addBody(b)
  }
- mount(false)
+ // createBay is called only on entry. The new bodies are already
+ // present, so the first mount can index them without removing them all.
  let deliveries=0,collected=0,time=0,held=false,picked=false
  let goalDirty=false,from,to,draw,elapsed=0,expressCoins=0,preferJob=false
  const origin=()=>from,destination=()=>to
@@ -790,23 +816,36 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
  function onJob(){return !held&&!recyclingTrip()&&jobs.active&&!!jobs.target}
  function recyclingTrip(){return !held&&recycle.ready&&!(preferJob&&jobs.active)}
  function target(){return shifts.target||caper()?.target||work.target|| (held?goal.position:recyclingTrip()?recycle.zone.position:onJob()?jobs.target:!item.world?origin():item.position)}
- const cameraDistance=cameraClearance(blocks)
- function radar(c,large=false,focus={x:0,z:0}){
+ const avoidWalls=cameraClearance(blocks)
+ function cameraDistance(aim,dir,dist){
+   dist=avoidWalls(aim,dir,dist)
+   // Sample only the short chase-camera arm. Pitching down behind a
+   // ridge must not put a camera below the ground or hide its player.
+   for(let t=.5;t<=dist+.49;t+=.5){
+     const h=landscape.height(aim.x+dir.x*t,aim.z+dir.z*t)
+     if(h!==undefined&&aim.y+dir.y*t<h+.22)return Math.max(.66,t-.5)
+   }
+   return dist
+ }
+ const chart=countryMap(landscape)
+ function radar(c,large=false,focus={x:0,z:large?-37:0},scale=large?1.09:2.35){
    c.fillStyle='#208eb0';c.fillRect(0,0,240,240)
    c.translate(120,120)
-   if(large){c.scale(1.09,1.09);c.translate(0,37)}
-   else{c.scale(2.35,2.35);c.translate(-focus.x,-focus.z)}
+   c.scale(scale,scale);c.translate(-focus.x,-focus.z)
+   chart.base(c,focus,scale,!large)
+   c.textBaseline='alphabetic'
    // Paint continuous coastlines first to avoid seams on the small map.
    for(const {x,z,w,d,c:color} of regions){
      c.fillStyle='#'+color.toString(16).padStart(6,'0');c.fillRect(x-w/2,z-d/2,w,d)
    }
-   for(const {x,z,w,d,c:color,part} of buildings)if(part.hp){
+   for(const {x,z,w,d,c:color,part,rural} of buildings)if(!rural&&part.hp){
      c.fillStyle='#'+color.toString(16).padStart(6,'0');c.fillRect(x-w/2,z-d/2,w,d)
    }
    c.fillStyle='#809ba3'
    for(const [x,z,w,d] of streets)c.fillRect(x-w/2,z-d/2,w,d)
    c.fillStyle='#208eb0'
    for(const {x,z,w,d,part} of land)if(!part.hp)c.fillRect(x-w/2,z-d/2,w,d)
+   if(scale<1)return
    c.fillStyle='#ffdd75'
    for(const {x,z,part} of pads)if(part.hp)c.fillRect(x-1.6,z-1.6,3.2,3.2)
    c.fillStyle='#fffef4';if(boat.hp)c.fillRect(hull.position.x-3,hull.position.z-2.5,6,5)
@@ -848,28 +887,30 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
    dot(t,3.9,'#213558');dot(t,2.85,shifts.active?'#00ffda':caper()?'#ff5362':work.active?'#00ffda':held?'#00ffda':recyclingTrip()?'#a8ff37':onJob()?'#ff82b7':'#ffb314')
  }
  function map(canvas,players){
-   const c=canvas.getContext('2d')
-   c.setTransform(canvas.width/240,0,0,canvas.width/240,0,(canvas.height-canvas.width)/2)
-   radar(c,true)
-   const destinationPoint=goal.position
-   c.beginPath();c.arc(destinationPoint.x,destinationPoint.z,2.45,0,Math.PI*2)
-   c.lineWidth=.93;c.strokeStyle='#00ffda';c.stroke()
-   c.font='bold 5.2px sans-serif';c.textAlign='center';c.lineJoin='round'
-   function label(text,x,z){
-     c.lineWidth=1.74;c.strokeStyle='#143354';c.fillStyle='white'
-     c.strokeText(text,x,z);c.fillText(text,x,z)
-   }
-   for(const [text,x,z] of [['Gem Ridge',-72,-106],['Orchard',-25,-106],['Pine Woods',5,-95],['Mill',29,-101],['Downtown',63,-80],['Port',63,-111],['Flats',-50,-59],['Jail',32,-62],['Bank',-28,-12],['Airport',73,-41],['Works',76,-8],['Farm',76,40],['Warehouse',-73,-32],['Funfair',-70,33],['North Gardens',-20,-66],['Lighthouse',11,-56],['Garage',23,-17],['Market',-18,-17],
-     ['Rescue',0,-23],['Surf Club',26,5],['Shop',16,20],['Promenade',-20,25],['East Dock',32,51],
-     ['West Beach',-35,12],['Crane',-42,41],['Fish',0,36],['West Dock',-31,51],['Ferry',1,49],['N ↑',-88,-56]]){
-     if(text!=='Ferry'||boat.hp)label(text,x,z)
-   }
-   if(recycle.zone.visible)label('Recycle',recycle.zone.position.x,recycle.zone.position.z+4.4)
-   for(const p of players){
-     c.fillStyle=p.color;c.strokeStyle='white';c.lineWidth=.42
-     c.beginPath();c.arc(p.pos.x,p.pos.z,1.66,0,Math.PI*2);c.fill();c.stroke()
-     label('P'+(p.slot+1),p.pos.x,p.pos.z-2.65)
-   }
+   chart.show(canvas,players,(c,focus,scale,wide)=>{
+     radar(c,true,focus,scale)
+     if(wide)return
+     const destinationPoint=goal.position
+     c.beginPath();c.arc(destinationPoint.x,destinationPoint.z,2.45,0,Math.PI*2)
+     c.lineWidth=.93;c.strokeStyle='#00ffda';c.stroke()
+     c.font='bold 5.2px sans-serif';c.textAlign='center';c.lineJoin='round'
+     function label(text,x,z){
+       c.lineWidth=1.74;c.strokeStyle='#143354';c.fillStyle='white'
+       c.strokeText(text,x,z);c.fillText(text,x,z)
+     }
+     for(const [text,x,z] of [['Gem Ridge',-72,-106],['Orchard',-25,-106],['Pine Woods',5,-95],['Mill',29,-101],['Downtown',63,-80],['Port',63,-111],['Flats',-50,-59],['Jail',32,-62],['Bank',-28,-12],['Airport',73,-41],['Works',76,-8],['Farm',76,40],['Warehouse',-73,-32],['Funfair',-70,33],['North Gardens',-20,-66],['Lighthouse',11,-56],['Garage',23,-17],['Market',-18,-17],
+       ['Rescue',0,-23],['Surf Club',26,5],['Shop',16,20],['Promenade',-20,25],['East Dock',32,51],
+       ['West Beach',-35,12],['Crane',-42,41],['Fish',0,36],['West Dock',-31,51],['Ferry',1,49],['N ↑',-88,-56]]){
+       if(text!=='Ferry'||boat.hp)label(text,x,z)
+     }
+     if(recycle.zone.visible)label('Recycle',recycle.zone.position.x,recycle.zone.position.z+4.4)
+     if(scale>1.1)return
+     for(const p of players){
+       c.fillStyle=p.color;c.strokeStyle='white';c.lineWidth=.42
+       c.beginPath();c.arc(p.pos.x,p.pos.z,1.66,0,Math.PI*2);c.fill();c.stroke()
+       label('P'+(p.slot+1),p.pos.x,p.pos.z-2.65)
+     }
+   })
    if(shifts.active)return shifts.task
    return origin().name+'  →  '+destination().name
  }
@@ -879,7 +920,7 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
    if(part.floor)jobs.damage()
    if(part.floor&&part===site.at(goal.position.x,goal.position.z))goalDirty=true
  }
- return {shifts,north,power,venues,transit,neighbors,rescue,build,sundries:small,highlands:mountain,downtown:metro,port:docks,valley:farms,site,town,homes,history,trade,work,law,bank,truck,get caper(){return caper()},structures,crews,events,rest,east:eastSide,west:westSide,haul,seaLife,trouble,buildings,lights,get time(){return time},shop,cars,repair,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
+ return {landscape,shifts,north,power,venues,transit,neighbors,rescue,build,sundries:small,highlands:mountain,downtown:metro,port:docks,valley:farms,site,town,homes,history,trade,work,law,bank,truck,get caper(){return caper()},structures,crews,events,rest,east:eastSide,west:westSide,haul,seaLife,trouble,buildings,lights,get time(){return time},shop,cars,repair,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
    resume(players){
      const count=history.read()
      if(!count)return

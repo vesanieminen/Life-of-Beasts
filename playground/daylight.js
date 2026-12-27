@@ -111,9 +111,9 @@ export function daylight(scene,sun,ambient){
    }
    rain.geometry.setAttribute('position',new T.Float32BufferAttribute(lines,3))
  }
- let ocean
+ let ocean,landscape,visibility=90
  function update(bay,mode,weather,players=[]){
-   ocean=bay?.seaLife
+   ocean=bay?.seaLife;landscape=bay?.landscape
    if(!bay){
      if(!sky.visible)return
      sky.visible=stars.visible=rain.visible=false
@@ -138,7 +138,7 @@ export function daylight(scene,sun,ambient){
    sky.visible=true
    tint(uniforms.topColor.value,0).lerp(colors[15],cloud*.67)
    tint(scene.fog.color,3).lerp(colors[16],cloud*(.7-.58*night))
-   scene.fog.far=90-20*cloud
+   visibility=scene.fog.far=90-20*cloud
    tint(sun.color,6);sun.intensity=(2.1-.29*dusk-.86*night)*(1-.41*cloud)
    tint(ambient.color,9);tint(ambient.groundColor,12);ambient.intensity=1.8-.42*dusk-.17*night
    if(storm){sky.material.uniforms.topColor.value.lerp(colors[2],.54);sun.intensity+=storm.flash*.92}
@@ -158,6 +158,18 @@ export function daylight(scene,sun,ambient){
  update(null)
  return {update,center(camera){
    ocean?.center(camera)
+   if(landscape){
+     const {x,y,z}=camera.position
+     const outside=Math.max(Math.abs(x)-86,Math.abs(z+32)-74)
+     // Let the horizon open up over the fields without increasing
+     // downtown draw distance for another split-screen camera.
+     scene.fog.far=visibility+T.MathUtils.smoothstep(outside,0,70)*(visibility-45)
+     // Reuse the fixed rain lattice in each viewport, recentering in
+     // broad cells that overlap beyond the visible weather range.
+     const a=Math.round(x/112)*112,b=Math.round((z+32)/112)*112
+     rain.position.set(a,Math.max(0,Math.floor((y-8)/10)*10),b)
+     rain.updateMatrixWorld()
+   }
    if(stars.visible){stars.position.copy(camera.position);stars.updateMatrixWorld()}
    rain.visible=rain.material.opacity>0&&sky.visible&&camera.position.y> -1.3}}
 }

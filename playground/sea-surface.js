@@ -1,3 +1,4 @@
+import {bounds,inner} from './countryside.js'
 import * as T from 'three'
 
 // One small tile, shared by the overcast sky and reflected cloud banks.
@@ -29,26 +30,41 @@ export function cloudMap(){
 // Each intact metre of ground contributes one texel. Damage and repairs
 // update only their cells. The filtered edge becomes foam in the sea shader.
 function shoreline(site){
- const pixels=new Uint8Array(256*256)
- const map=new T.DataTexture(pixels,256,256,T.RedFormat)
+ const left=bounds.left-2,top=bounds.top-2,width=bounds.right-left+2,depth=bounds.bottom-top+2
+ const pixels=new Uint8Array(width*depth)
+ const map=new T.DataTexture(pixels,width,depth,T.RedFormat)
+ // Bake the rural coast once. A crater only affects the four two-metre
+ // cells sharing a modified vertex. Leave a border of open sea.
+ const land=site.countryside
+ function sample(x,z,w,d){
+   let changed=false
+   for(let j=z;j<z+d;j++)for(let i=x;i<x+w;i++){
+     if(inner(i+.5,j+.5))continue
+     const idx=(j-top)*width+(i-left),value=land.height(i+.5,j+.5)==null?0:255
+     if(pixels[idx]!==value){pixels[idx]=value;changed=true}
+   }
+   if(changed)map.needsUpdate=true
+ }
+ sample(bounds.left,bounds.top,width-4,depth-4)
+ land.shore=(x,z)=>sample(x-2,z-2,4,4)
  map.magFilter=map.minFilter=T.LinearFilter
- const shores=site.land.concat(site.pieces.filter(p=>p.kind==='sailboat'))
+ const shores=site.land.filter(part=>part.g.position.y<1).concat(site.pieces.filter(p=>p.kind==='sailboat'))
  for(const part of shores){
    const {w,d,g}=part.floor||{w:5,d:2,g:part.g}
    const {x,z}=g.position
-   const a=Math.round(x-w/2)+128,b=Math.round(x+w/2)+128
-   const c=Math.round(z-d/2)+156,e=Math.round(z+d/2)+156
+   const a=Math.round(x-w/2)-left,b=Math.round(x+w/2)-left
+   const c=Math.round(z-d/2)-top,e=Math.round(z+d/2)-top
    let visible
    const edge={set visible(on){
      if(on===visible)return
      visible=on
-     for(let j=c;j<e;j++)pixels.fill(on?255:0,256*j+a,256*j+b)
+     for(let j=c;j<e;j++)pixels.fill(on?255:0,width*j+a,width*j+b)
      map.needsUpdate=true
    }}
    edge.visible=!!part.hp
    part.extras.push(edge)
  }
- return map
+ return {shore:{value:map},shoreDomain:{value:new T.Vector4(left,top,width,depth)}}
 }
 
 export function seaSurface(site,clock,waves){
@@ -61,7 +77,7 @@ export function seaSurface(site,clock,waves){
  let coast
  material.onBeforeCompile=shader=>{
    coast??=shoreline(site)
-   Object.assign(shader.uniforms,sky,{tide:clock,shore:{value:coast}})
+   Object.assign(shader.uniforms,sky,coast,{tide:clock})
    // Analytic derivatives replace three finite-difference wave samples.
    const terms=waves.map(([a,x,z,w])=>`{
      vec2 k=vec2(${x},${z});
@@ -82,6 +98,7 @@ export function seaSurface(site,clock,waves){
      uniform vec3 topColor,horizon,disk;
      uniform float cloud,night,tide,drift;
      uniform sampler2D bank,shore;
+     uniform vec4 shoreDomain;
      varying vec3 ocean;
    `+shader.fragmentShader.replace('#include <opaque_fragment>',`
      vec3 eye=normalize(cameraPosition-ocean);
@@ -100,7 +117,7 @@ export function seaSurface(site,clock,waves){
      outgoingLight*=vec3(.82,.93,1.)*(1.-.33*night-.13*cloud);
      outgoingLight=mix(outgoingLight,reflected,.13+.65*fresnel*fresnel);
      outgoingLight+=gleam*(1.-cloud)*(.75*glint+.23*crest);
-     vec2 edgeUV=(p+vec2(128.,156.))/256.;
+     vec2 edgeUV=(p-shoreDomain.xy)/shoreDomain.zw;
      float beach=texture2D(shore,edgeUV).r;
      float suds=smoothstep(.04,.18,beach+.38*(ripple-.51)+.31*(ocean.y+.98));
      float bubbles=smoothstep(.025,.4,beach)*suds;

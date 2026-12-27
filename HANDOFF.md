@@ -19,6 +19,9 @@ node menu-test.cjs
 node world-test.cjs
 node coast-test.cjs
 node highlands-test.cjs
+node terrain-test.cjs
+node country-map-test.cjs
+node outdoor-vehicle-test.cjs
 node downtown-test.cjs
 node port-test.cjs
 node construction-test.cjs
@@ -307,3 +310,13 @@ Expansion phase 5 registers ten venues through courts.js and three game modules.
 Expansion phase 6 updates movement, supported grips, blinking and balance, driving and follow-camera.js. The manual camera window is 1.35 seconds. split-hud.js keeps status per view. coastal-scenery.js and sea-surface.js add vegetation, weather and sky, sun and moon reflections without a second scene render. The shared rendering changes cache scenery by cell, simplify distant shapes, batch destructible signs in sign-atlas.js and reduce sea triangles per view from 70,688 to 23,328. Camera blockers and short physics queries use spatial indexes. Construction remains dynamic. Active contract actions take priority over the adjacent Market bus queue. Recent suspension support lets a stopped ambulance unload and a taxi accept a rider.
 
 Run `node views-test.cjs` for one camera on the Promenade and four across the Promenade, Market, Downtown and Container port. Using Chromium with software WebGL at 960 × 600, compared with 2dd9fab, one frame went from 269 calls and 490,966 triangles to 238 and 403,822. Four views together went from 1,100 calls and 1,990,756 triangles to 1,031 and 1,622,140. These are submitted geometry counts in a fixed browser scenario. Random props can vary slightly. Physical controllers and device frame rates remain manual gates.
+
+### Countryside, regional travel and terrain
+
+From Open World use Tab → World and tap a gold stop or choose Travel → Countryside. The 14 original destinations live on the Harbor tab. The four road exits cross the old perimeter at (−112, 0), (112, 0), (4, −128) and (40, 64). Reedwater's two elevated bridges carry the loop roads over the river at z = 136 and 246. Test the pickup on the north grade, the helicopter out of Cloudcap and the boat in the south channel.
+
+`countryside.js` generates an 800 m square grid including water. It uses a fixed local seed for clearings and vegetation. Keep its placement deterministic because world saves identify structures by original positions. Use `site.height(x,z)` for dry ground or a bridge and `landscape.surface(x,z)` for the underlying terrain including the riverbed. The original harbor keeps its panel floors and bespoke structures. It occupies the central opening. For the new land, Cannon and Three share two-metre samples with matching triangle diagonals and continuous vertex normals across patch edges. Avoid using the center or AABB of a hillside as the ground location. Construction, tires and fast travel need actual surface samples.
+
+`terrain.js` updates adjacent patches together on excavation. Shared saves store sparse depth changes in centimetres. Rebuild resets these changes together with scenery damage. `rural-scenery.js` associates foundations with their supporting patches. `verges.js` batches the grass. The spatial broadphase still sees the entire map. The solver limits per-body work to participants in the current constraints. Unmounting scenery preserves the ordered list of remaining bodies. Recheck this lifecycle when upgrading Cannon.
+
+Run `node terrain-test.cjs` to check land area, spacing, road grades, physics seams, slope jumps and excavation saves. `node country-map-test.cjs` covers the chart and individual and group arrivals. `node outdoor-vehicle-test.cjs` covers hills, air travel and water. Run `node views-test.cjs` for the original one- and four-camera scenarios and `npm test` for mode switching and full demolition.

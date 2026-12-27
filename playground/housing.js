@@ -340,7 +340,7 @@ export function housing({root,world,site,blocks=[],buildings=[],profiles=[],body
      const x=h.x+offset
      if(!(h.apartment?slabAt(roof?'roof':'balcony',x,z):site.at(x,z))?.hp)continue
      const clear=world.bodies.every(q=>{
-       if(q===p.core||p.limbs.some(l=>l.b===q))return true
+       if(q.terrain||q===p.core||p.limbs.some(l=>l.b===q))return true
        if(q.aabbNeedsUpdate)q.updateAABB()
        const {lowerBound:l,upperBound:u}=q.aabb
        return u.y<y+.1||l.y>y+2.65||l.x>x+.65||l.z>z+.65||u.x<x-.65||u.z<z-.65

@@ -1,11 +1,11 @@
-import {Ray} from 'cannon-es'
+import {Ray,Vec3} from 'cannon-es'
 import {MathUtils} from 'three'
 
 // The rigid belly remains a bump stop. Supporting impulses come from a
 // separate spring + damper at each tire, sampled against nearby deck,
 // road, roof and ramp shapes. A tire over a hole contributes no lift.
 const clamp=MathUtils.clamp
-export function suspension(world){
+export function suspension(world,site){
  const ray=new Ray()
  ray.mode=Ray.CLOSEST;ray.skipBackfaces=true
  function reset(car){
@@ -14,6 +14,33 @@ export function suspension(world){
      w.rest??=w.axle.position.y
      w.axle.position.y=w.rest;w.travel=w.force=0
    }
+ }
+ // Follow the grade over a whole wheelbase. The spring below handles
+ // individual bumps, while the rigid belly stays tangent to the hillside.
+ function orient(car,dt=1){
+   const {b,yaw}=car,{x,y,z}=b.position
+   let dx=0,dz=0
+   if(!car.airborne&&!car.water&&site.at(x,z)?.floor?.terrain){
+     const center=site.height(x,z)
+     if(Math.abs(y-center-car.h/2)<1.4){
+       const r=Math.min(1.7,car.d*.36)
+       const h=(a,b)=>site.height(a,b)??center
+       dx=clamp((h(x+r,z)-h(x-r,z))/(2*r),-.7,.7)
+       dz=clamp((h(x,z+r)-h(x,z-r))/(2*r),-.7,.7)
+     }
+   }
+   const k=Math.min(1,dt*34)
+   car.gradeX=(car.gradeX||0)*(1-k)+dx*k
+   car.gradeZ=(car.gradeZ||0)*(1-k)+dz*k
+   if(Math.abs(car.gradeX)+Math.abs(car.gradeZ)<.0001){
+     b.quaternion.setFromAxisAngle(Vec3.UNIT_Y,yaw)
+   }else{
+     const s=Math.sin(yaw),c=Math.cos(yaw)
+     const pitch=-Math.atan(car.gradeX*s+car.gradeZ*c)
+     const roll=Math.atan((car.gradeX*c-car.gradeZ*s)*Math.cos(pitch))
+     b.quaternion.setFromEuler(pitch,yaw,roll,'YXZ')
+   }
+   b.aabbNeedsUpdate=true
  }
  function update(car,dt){
    const {wheels,b}=car
@@ -25,25 +52,32 @@ export function suspension(world){
    const grid=world.broadphase.grid
    let lift=0,pitch=0,roll=0,contact=0
    const ride=.224,half=car.h/2
+   const vertical=b.velocity.y-car.gradeX*b.velocity.x-car.gradeZ*b.velocity.z
    for(const w of wheels){
      const {axle}=w,{x,z}=axle.position
      w.force=0
      if(!axle.visible)continue
      ray.from.set(x,.16,z)
      b.pointToWorldFrame(ray.from,ray.from)
-     ray.to.copy(ray.from);ray.to.y=b.position.y-half-ride
+     const belly=ray.from.y-.16-half
+     ray.to.copy(ray.from);ray.to.y=belly-ride
      const cell=Math.floor(ray.from.x/4)*1024+Math.floor(ray.from.z/4)
      ray.updateDirection();ray.result.reset()
      for(const surface of grid?.get(cell)||[]){
-       if(surface.world===world&&surface.collisionFilterMask)ray.intersectBody(surface)
+       if(!surface.terrain&&surface.world===world&&surface.collisionFilterMask)ray.intersectBody(surface)
      }
-     const ground=ray.result.hasHit&&ray.result.hitNormalWorld.y>.51
-     const travel=ground?clamp(ray.result.hitPointWorld.y+half-b.position.y,-ride,.16):-ride
+     let height=ray.result.hasHit&&ray.result.hitNormalWorld.y>.51?ray.result.hitPointWorld.y:-Infinity
+     // A heightfield would perform many triangle tests per wheel. Read
+     // the same triangle directly from the shared two-metre lattice.
+     const y=site.countryside.height(ray.from.x,ray.from.z)
+     if(y!=null&&y<=ray.from.y)height=Math.max(height,y)
+     const ground=height>=ray.to.y
+     const travel=ground?clamp(height-belly,-ride,.16):-ride
      // Critical damping would lock the chassis to the road. Keep some
      // rebound on landing, limiting shock from the edge of a curb.
      if(ground){
        const load=car.load?.mass||0
-       const spring=128*(ride+travel)-15*b.velocity.y
+       const spring=128*(ride+travel)-15*vertical
        w.force=clamp(spring,0,66)*b.mass/wheels.length
        lift+=w.force/(b.mass+load);contact++
      }
@@ -63,5 +97,5 @@ export function suspension(world){
    car.pitch+=(clamp(pitch/car.d,-.14,.14)-car.pitch)*response
    car.roll+=(clamp(roll/car.w,-.17,.17)-car.roll)*response
  }
- return {reset,update}
+ return {reset,orient,update}
 }

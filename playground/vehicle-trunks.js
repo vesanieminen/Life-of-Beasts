@@ -4,7 +4,7 @@ import {sound} from './audio.js'
 
 const point=(k,x,z,y=.42)=>k.b.pointToWorldFrame(new Vec3(x,y,z))
 const noun=b=>b.piece.kind
-export function luggageRack({world,cargo,site},fleet,freight){
+export function luggageRack({world,cargo},fleet,freight,drop){
  const cars=fleet.filter(k=>k.trunk)
  const ray=new RaycastResult()
  function detach(k){
@@ -57,14 +57,7 @@ export function luggageRack({world,cargo,site},fleet,freight){
    const b=k.load,start=point(k,0,-1.94)
    for(const x of [0,.99,-.99]){
      const v=point(k,x,-2.712,.035)
-     if(!site.at(v.x,v.z)?.hp)continue
-     if(world.raycastClosest(start,v,{collisionFilterMask:1},ray))continue
-     if(world.bodies.some(q=>{
-       if(q===k.b||q===b||!q.collisionFilterMask||q.piece?.floor) return false
-       if(q.aabbNeedsUpdate)q.updateAABB()
-       const {lowerBound:l,upperBound:u}=q.aabb
-       return l.x<v.x+.56&&u.x>v.x-.56&&l.z<v.z+.56&&u.z>v.z-.56&&l.y<v.y+.55&&u.y>v.y-.53
-     }))continue
+     if(!drop(k,v,.56)||world.raycastClosest(start,v,{collisionFilterMask:1},ray))continue
      detach(k);b.position.copy(v);b.quaternion.set(0,0,0,1);b.aabbNeedsUpdate=true
      b.velocity.setZero();b.angularVelocity.setZero();toggle(k,false)
      sound('crate',.42,.84,p.pan)

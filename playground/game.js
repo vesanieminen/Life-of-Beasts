@@ -15,7 +15,7 @@ import {makeTitle} from './title.js'
 import {createBay} from './bay.js'
 import {createWeapons} from './weapons.js'
 import {partyGames} from './party.js'
-import {breakables,SceneryBroadphase} from './breakables.js'
+import {breakables,SceneryBroadphase,ScenerySolver} from './breakables.js'
 import {demolition} from './demolition.js'
 import {skyRoute,fadeClouds} from './clouds.js'
 import {stepWithProps,contactFeedback,arenaContacts} from './impact.js'
@@ -66,7 +66,7 @@ function mesh(p,g,c,x,y,z){if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial
 function box(p,c,x,y,z,w,h,d,r=0){let m=mesh(p,r?new RoundedBoxGeometry(w,h,d,2,r):cube,c,x,y,z);if(!r)m.scale.set(w,h,d);return m}
 function egg(p,c,x,y,z,a,b=a,d=a){let m=mesh(p,sphere,c,x,y,z);m.scale.set(a,b,d);return m}
 function cyl(p,c,x,y,z,r,h,t=r){return mesh(p,new T.CylinderGeometry(t,r,h,32),c,x,y,z)}
-const world=new C.World({gravity:new C.Vec3(0,-16,0),broadphase:new SceneryBroadphase()})
+const world=new C.World({gravity:new C.Vec3(0,-16,0),broadphase:new SceneryBroadphase(),solver:new ScenerySolver()})
 // Only a few bodies touch each tick. Avoid clearing the dense array of all
 // possible panel pairs at 90 Hz, and keep contacts stable across removals.
 world.collisionMatrix=new C.ObjectCollisionMatrix()
@@ -326,7 +326,7 @@ function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelo
  doll.set(false)
  unlink(player);player.blockGrip=false;player.guard=player.grabWait=player.protection=player.liftGrace=player.labelTime=0
  const {x,z}=start||(bay?.site||dock).safe(player.spawnX,bay?22:5,core)
- const height=start?start.h+.21:0
+ const height=start?(start.h??bay?.site.height(x,z)??0)+.21:0
  player.clear();player.weapon=player.spent=null;player.cooldown=0;player.bumpWait=player.carWait=0;player.crushed=false;grounded=false;extraJump=false;flip=0;player.doubleLanding=false;jumpBuffer=carryView=splashTime=0;waterEntry=null
  // Every player starts looking inward, including outer roofs and islands.
  yaw=start?.yaw??(start?Math.atan2(x,z):0);face=yaw+Math.PI
@@ -337,7 +337,9 @@ function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelo
  }
  place(core,x,.89+height,z);core.quaternion.setFromAxisAngle(V(0,1,0),face)
  pinned=false;limp=rising=0;core.fixedRotation=true;core.updateMassProperties();grace=0
- pitch=match?.65:bay?.39:.34;zoom=match?(arenas.current.xl?15:match.mode==='hill'||match.mode==='lava'?14:11):bay?8:7
+ const country=bay&&(Math.abs(x)>112||Math.abs(z+32)>96)
+ pitch=match?.65:country?.205:bay?.39:.34
+ zoom=match?(arenas.current.xl?15:match.mode==='hill'||match.mode==='lava'?14:11):country?10.6:bay?8:7
  hang=null;lock=false
  aboard=false
 }
@@ -639,12 +641,19 @@ function finish(){
  if(player.car||player.attraction||player.swim)return
  // Layer 1 is the environment and loose cargo. Each actor has its own bit.
  grounded=aboard=false
- let support
+ let support,climbSpeed=0
  for(const c of world.contacts){
    const below=c.ni.y<-.6&&(c.bi===core||doll.touches(c.bi))?c.bj:
      c.ni.y>.6&&(c.bj===core||doll.touches(c.bj))?c.bi:null
    if(!below)continue
-   if(below.collisionFilterGroup===1){grounded=true;support=below;if(below===bay?.hull)aboard=true;continue}
+   if(below.collisionFilterGroup===1){
+     grounded=true;support=below
+     if(below===bay?.hull)aboard=true
+     // Running up a grade gives an upright body vertical speed even
+     // with both feet planted. Measure lift relative to that grade.
+     climbSpeed=below.terrain?-(vel.x*c.ni.x+vel.z*c.ni.z)/c.ni.y:0
+     continue
+   }
    if(player.holder||player.captive||limp||rising)continue
    const other=fighters().find(q=>q.core.collisionFilterGroup===below.collisionFilterGroup)
    if(!other||pos.y-other.pos.y<.45)continue
@@ -657,8 +666,10 @@ function finish(){
    grace=0
  }
  moves.footing(support)
+ const settled=grounded&&vel.y-climbSpeed<1
+ if(climbSpeed)fall-=climbSpeed
  moves.land(grounded,fall,extraJump||player.doubleLanding)
- if(grounded&&vel.y<1){flip=0;extraJump=false}
+ if(settled){flip=0;extraJump=false}
  const old=phase
  const deckTravel=aboard?bay.hull.velocity.x*step:0
  phase=gait.advance(Math.hypot(pos.x-px-deckTravel,pos.z-pz),step,grounded&&!limp&&!rising,fall,face,rising)
@@ -682,10 +693,10 @@ function finish(){
  if(grip!==previousGrip)sound('pop',.085,grip?1:.64,pan)
  if(grip&&player.lift&&!previousLift)sound('swish',.3,.67,pan)
  previousGrip=grip;previousLift=grip&&player.lift
- grace=grounded&&vel.y<1?.128:grace-step
+ grace=settled?.128:grace-step
  if(grounded&&!limp&&!rising&&fall< -9.2&&!player.doubleLanding)limp=Math.min(1.2,.36+(-fall-9.2)*.14)
 
- if(grounded&&vel.y<1)player.doubleLanding=false
+ if(settled)player.doubleLanding=false
  carryView+=((player.captive&&player.lift?1:player.holder?.lift?-1:0)-carryView)*.115
  if(pos.y<-.55&&!waterEntry&&!bay?.downtown.underground(pos.x,pos.z,pos.y)&&(!bay||vel.y<=0)){
    fxPool.burst(pos,'splash');sound('water',.84,.9,pan)
@@ -854,7 +865,7 @@ function setMap(id){
    }
  }
  if(id===-1){
-   bay=neighborhood??=createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props,award,profiles,wreck,getProps:()=>activeProps})
+   bay=neighborhood??=createBay({scene,surface,world,normal,body,group,box,egg,cyl,mesh,props,award,profiles,wreck,getProps:()=>activeProps})
    bay.mount(true)
  }
  document.body.classList.toggle('bay',!!bay)
@@ -1137,7 +1148,10 @@ const menu=makeMenu({announce,getBay:()=>bay,getPlayers:()=>players,career,rende
  $('toggleJob').textContent=jobs.active?'Pause jobs':'Resume jobs'
 },enter(mode){
  if(mode==='match')startMatch()
- else freePlay(mode==='world'?-1:0)
+ else{
+   freePlay(mode==='world'?-1:0)
+   if(bay)announce('Map → Travel · Explore 8 countryside regions')
+ }
 }})
 window.addEventListener('resize',menu.redraw)
 window.addEventListener('pagehide',()=>bay?.history.write())

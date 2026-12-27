@@ -15,7 +15,7 @@ const paint=[0xf15540,0x2a97e8,0xaa68ef,0x38b462]
 const ready=p=>p.tool==='builder'&&!p.disabled&&!p.captive&&!p.holder&&!p.weapon&&!p.haul&&!p.moving&&!p.fishing&&!p.limbs.some(l=>l.item)
 const snap=v=>step*Math.round(v/step)
 
-export function construction({root,world,body,group,box,blocks,wreck}){
+export function construction({root,world,body,group,box,blocks,wreck,site}){
  const placed=[],kit=[],cube=new T.BoxGeometry(),edges=new T.EdgesGeometry(cube)
  let clock=0,tell=()=>{},sparks
  // Keep transient structures out of the street index and world save.
@@ -58,7 +58,7 @@ export function construction({root,world,body,group,box,blocks,wreck}){
  // reserve their swept volume so the builder can't wedge a body inside.
  function occupied({x,y,z,half}){
    for(const b of world.bodies){
-     if(!b.collisionFilterMask)continue
+     if(!b.collisionFilterMask||b.terrain)continue
      const {lowerBound:l,upperBound:u}=bounds(b)
      if(l.x>=x+half.x||u.x<=x-half.x||l.z>=z+half.z||u.z<=z-half.z||
        l.y>=y+half.y||u.y<=y-half.y)continue
@@ -93,6 +93,17 @@ export function construction({root,world,body,group,box,blocks,wreck}){
    if(below?.type===Body.STATIC&&below.piece?.hp&&(!flat||Math.abs(ray.hitPointWorld.y-floor)<.055)){
      if(!flat||!origin){support=below.piece;base=ray.hitPointWorld.y}
    }else if(!flat)return {error:'Build a foundation first'}
+   if(support.floor?.terrain&&!origin){
+     // A heightfield patch can include an entire ridge. Check the
+     // actual footprint, not its bounding box, and level the base.
+     let high=base,low=base
+     for(const i of [-1,0,1])for(const j of [-1,0,1]){
+       const v=site.height(x+i*(dx?d:w)*.5,z+j*(dx?w:d)*.5)
+       if(v!=null){low=Math.min(low,v);high=Math.max(high,v)}
+     }
+     if(high-low>.38)return {error:'Choose a gentler slope'}
+     base=high
+   }
    if(!flat&&base>floor+.24&&!support.built)return {error:'Choose an open spot'}
    if(flat&&!origin)base+=.17
    const top=base+(flat?angle?rise:0:h)

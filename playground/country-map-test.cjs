@@ -1,0 +1,85 @@
+require('./browser-scenarios.cjs')(`
+ $('explore').click();tick()
+ const assertMap=(ok,msg)=>{if(!ok)throw Error(msg)}
+ const {site,landscape:{stops}}=bay,chartCanvas=$('townMap')
+ const chart=()=>menu.show('Harbor map')
+ const travel=()=>{chart();$('openTravel').click()}
+ const visitStop=s=>[...$('countryStops').children].find(b=>b.dataset.stop===s.name).click()
+ function touchStop(s){
+   const b=chartCanvas.getBoundingClientRect()
+   const clientX=b.left+(.5+s.x*.248/240)*b.width,clientY=b.top+(.5+(s.z+32)*.248/209)*b.height
+   const target=document.elementFromPoint(clientX,clientY)
+   assertMap(target===chartCanvas,'map marker can receive taps')
+   target.dispatchEvent(new MouseEvent('click',{clientX,clientY,bubbles:true}))
+ }
+ function four(){
+   const crew=[join(null,true),join(2),join(3)]
+   assertMap(players.length===4,'four-player setup')
+   return ()=>crew.forEach(leave)
+ }
+ window.gameScenarios={
+   charts(){
+     reset();chart()
+     assertMap(chartCanvas.dataset.view==='harbor'&&!$('key').hidden,'harbor detail at spawn')
+     const harbor=chartCanvas.toDataURL()
+     $('chartWorld').click()
+     assertMap(chartCanvas.dataset.view==='world'&&$('key').hidden&&chartCanvas.toDataURL()!==harbor,'world chart')
+     touchStop({x:0,z:-37})
+     assertMap(chartCanvas.dataset.view==='harbor','harbor drilldown')
+     assertMap(stops.length===8,'eight countryside stops')
+     for(const stop of stops){
+       $('chartWorld').click();touchStop(stop)
+       assertMap(!$('travel').hidden&&$('countryStops').querySelector('.marked')?.dataset.stop===stop.name,'tap '+stop.name)
+       assertMap($('countryStops').children.length===8&&$('harborStops').hidden,'countryside tab')
+       $('harborTab').click()
+       assertMap($('countryStops').hidden&&!$('harborStops').hidden&&$('harborStops').children.length===14,'legacy stops')
+       chart()
+     }
+     menu.show('')
+   },
+   group(){
+     reset()
+     const leaveTeam=four()
+     for(const stop of stops){
+       travel()
+       assertMap($('traveler').getAttribute('aria-pressed')==='true','default to all')
+       visitStop(stop)
+       assertMap(!paused,'blocked '+stop.name+' '+$('travelNote').textContent)
+       for(let i=0;i<18;i++)tick()
+       for(const p of players){
+         const {x,y,z}=p.pos,h=site.height(x,z)
+         assertMap(Number.isFinite(h)&&y-h>.65&&y-h<1.6&&!p.swim&&Math.hypot(x-stop.x,z-stop.z)<8,
+           'landing '+stop.name+' P'+(p.slot+1)+' at '+p.pos+' terrain '+h)
+         assertMap(players.every(q=>q===p||p.pos.distanceTo(q.pos)>1.3),'spacing '+stop.name)
+       }
+     }
+     chart()
+     assertMap(chartCanvas.dataset.view==='world','world overview when abroad')
+     for(let i=1;i<=4;i++){
+       $('chartNear').click()
+       assertMap(chartCanvas.dataset.view==='near'&&$('chartNear').textContent.includes('P'+i)&&$('chartNote').textContent.includes(stops.at(-1).name),'near P'+i)
+     }
+     $('openTravel').click();$('harborTab').click();$('harborStops').firstElementChild.click()
+     assertMap(!paused&&players.every(p=>Math.hypot(p.pos.x,p.pos.z-22)<8),'back to harbor')
+     leaveTeam()
+   },
+   individual(){
+     reset()
+     const leaveTeam=four()
+     for(const p of players){
+       const orig=players.map(q=>q.pos.clone()),stop=stops[p.slot]
+       travel();$('travelP'+(p.slot+1)).click();visitStop(stop)
+       assertMap(!paused&&Math.hypot(p.pos.x-stop.x,p.pos.z-stop.z)<8,'single P'+(p.slot+1))
+       assertMap(players.every((q,i)=>p===q||q.pos.almostEquals(orig[i])),'only selected player moves')
+     }
+     const occupied=site.occupied,orig=players.map(q=>q.pos.clone())
+     let slots=3
+     site.occupied=()=>--slots<0
+     travel();$('travelP4').click();$('traveler').click();visitStop(stops[6])
+     site.occupied=occupied
+     assertMap(paused&&$('travelNote').textContent.includes('blocked')&&players.every((q,i)=>q.pos.almostEquals(orig[i])),'no partial travel if fourth blocked')
+     visitStop(stops[6]);assertMap(!paused,'retry after failure')
+     leaveTeam()
+   }
+ }
+`)

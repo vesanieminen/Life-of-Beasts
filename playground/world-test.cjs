@@ -101,6 +101,19 @@ require('./browser-scenarios.cjs')(`
      work.off()
      check(!a.moving&&!movers.size&&seat.collisionFilterMask===-1,'cancel cleanup')
    },
+   puppyStops(){
+     start()
+     const stops=new Set()
+     for(let i=0;i<4;i++){
+       work.start('pet',players,true)
+       const v=work.incident
+       stops.add(v.x+','+v.z)
+       stand(a,v.x,v.z)
+       check(interaction(a)?.label==='Join Lost pup'&&visit(a)&&work.active?.id==='pet','join at '+v.toArray())
+       work.off()
+     }
+     check(stops.size===4,'every pup location')
+   },
    pet(){
      start()
      const payout=a.profile.coins+30+a.profile.bonus('pet')

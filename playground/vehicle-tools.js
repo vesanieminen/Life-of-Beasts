@@ -6,7 +6,7 @@ const point=(car,x,y,z)=>car.b.pointToWorldFrame(new Vec3(x,y,z))
 
 // Cargo retains its original identity in the shared physics world, so damage,
 // deliveries and rebuilds still refer to the same parcel or crate.
-export function hauling({world,cargo}){
+export function hauling({world,cargo},drop){
  function detach(car){
    const b=car.load
    if(!b)return
@@ -28,14 +28,7 @@ export function hauling({world,cargo}){
    if(load){
      // Test the whole drop area, including players who can walk up under
      // raised forks. Never teleport a load across a wall.
-     const {x,y,z}=target
-     const occupied=world.bodies.some(b=>{
-       if(b===car.b||b===load||b.piece?.floor||b.collisionFilterMask===0)return false
-       if(b.aabbNeedsUpdate)b.updateAABB()
-       const {lowerBound:l,upperBound:u}=b.aabb
-       return l.x<x+.54&&u.x>x-.54&&l.z<z+.54&&u.z>z-.54&&l.y<y+.6&&u.y>.06
-     })
-     if(occupied||blocked(car,load,target))return 'Clear the drop area'
+     if(!drop(car,target,.54)||blocked(car,load,target))return 'Clear the drop area'
      detach(car)
      load.position.copy(target);load.quaternion.set(0,0,0,1);load.aabbNeedsUpdate=true
      load.velocity.setZero();load.angularVelocity.setZero()
