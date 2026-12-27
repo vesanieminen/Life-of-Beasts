@@ -414,3 +414,7 @@ Rebuilt TumbleBay.html for main and the private preview. No public Sites release
 ## Public Sites release of e39f895
 
 Published GitHub main revision e39f895b23ca1f78c3b163c5865a6a0c885f80d9 to the existing public Tumble Bay site. The rebuilt HTML matched the tracked build byte for byte. Release did not require a separate gameplay test run at the owner's request. Sites confirmed version appgprj_6b2fc99b312481918955cddbfb53f2b3~appgver_0853a8d39dc8819189b72b6d6f46af76 succeeded from Site source 205653873aa070025ecd87f6f9788456867c4905. The physical playtest items above remain open.
+
+## Playable HTML preview
+
+Added /preview.html alongside the main Sites page. It serves the same standalone build from GitHub revision e39f895b23ca1f78c3b163c5865a6a0c885f80d9. Verified HTTP 200 and byte-for-byte equality with the packaged game. Sites confirmed version appgprj_6b2fc99b312481918955cddbfb53f2b3~appgver_ab6d3ef08b148191b1a24c58a2534cbb from source 204575c69e934ce6c5a1b8f16151d31bd068c955. Keep both HTML paths in sync on the next release.

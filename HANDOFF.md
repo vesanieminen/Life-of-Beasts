@@ -213,7 +213,7 @@ Normal control drives an upright core with hand and foot proxies. During limp si
 
 1. Pull main, review local changes, run the commands above. Check the [manual gates](ROADMAP.md) with physical devices where available.
 2. Review git diff and git status. Commit sources, notices, docs, tests and regenerated HTML. Push main and verify the remote SHA.
-3. Sites has its own source repository. A GitHub push alone does not publish. Update the existing Tumble Bay Site project `appgprj_6b2fc99b312481918955cddbfb53f2b3` through the Sites integration. Fetch current source and access mode, preserve its hosting manifest and audience. Mirror source and docs, copy the exact TumbleBay.html to dist/index.html and publish that commit. Keep credentials outside Git. Check deployment status and the live link.
+3. Sites has its own source repository. A GitHub push alone does not publish. Update the existing Tumble Bay Site project `appgprj_6b2fc99b312481918955cddbfb53f2b3` through the Sites integration. Fetch current source and access mode, preserve its hosting manifest and audience. Mirror source and docs, copy the exact TumbleBay.html to both dist/index.html and dist/preview.html, then publish that commit. The direct HTML preview is at /preview.html. Keep credentials outside Git. Check deployment status and the live link.
 4. For rollback, revert the game change in Git, rebuild and publish the verified previous build. Keep GitHub and Sites aligned.
 
 ## Known limits
