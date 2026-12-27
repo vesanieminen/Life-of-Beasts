@@ -139,3 +139,14 @@ Try all five featured jobs on one device. Compare balances after joining mid-ses
 - [x] **Phase 5 · Sixteen local games.** Doubled the local picker to 16 games with downhill cart racing, vehicle derby, King of the hill, Floor is lava, Tug of war, Dodgeball, Giant vs three and co-op Zombie survival.
 
 - [x] **Phase 6 · Character, scenery and controller polish.** Added planted idle feet, turning and jumping poses, smoother ragdoll transitions, themed interiors, moving sunlight, weather effects, more efficient four-player rendering and controller navigation including an on-screen keyboard.
+
+## Open-world expansion after 50373b3
+
+Keep the existing browser build, local play for one to four players and the original city. Verify each phase in the game before starting the next. Record checks in PROGRESS.md and sync the standalone build with its source at each checkpoint.
+
+- [x] **1. Expand the world.** Connect winding mountain roads, cliffs and caves, farmland, forests and rivers, downtown skyscrapers with working elevators, an airport with flyable passenger planes, a container port with ships and cranes, and hidden tunnels and sewers. Make buildings enterable. Check walking, driving, flight, travel and recovery with four players.
+- [ ] **2. Physical interactions.** Operate doors, drawers, switches and machinery. Pick up furniture and everyday objects. Add suspension, working trunks, detachable parts, swimming with waves and buoyancy, fire spreading between buildings, electrical circuits with outages, and player-built structures. Check damage, release, ownership and rebuild.
+- [ ] **3. Residents.** Give NPCs reactions, memories, friendships, rivalries, families and populated homes. Let players grab, rescue and carry them. Make public transport usable and add working restaurants, hospitals, supermarkets and entertainment venues. Check a full day and a rescue.
+- [ ] **4. Careers and adventures.** Give firefighters, police officers, paramedics, pilots, construction workers, farmers, mechanics, fishermen, criminals and delivery drivers distinct equipment, progression and increasingly demanding missions. Connect roles in multi-stage emergencies such as a train derailment. Test solo and cooperative completion, failure and saves.
+- [ ] **5. Local competitions.** Add train robbery, sumo, monster truck racing, capture the chicken, explosive hot potato, destruction competitions, pirate ship battles, prison escape, avalanche survival and randomized physics challenges. Add tournaments with cumulative scores and configurable rules. Check each venue, player counts, scoring and rematches.
+- [ ] **6. Presentation and performance.** Improve character expression, grabbing, climbing, balance, vehicle handling, scenery, vegetation, water, reflections, weather, cameras and the split-screen HUD. Profile one and four views, optimize and run browser regression tests. Track physical hardware testing separately.

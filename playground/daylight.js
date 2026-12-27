@@ -92,8 +92,8 @@ export function daylight(scene,sun,ambient){
  }
  function makeRain(roofs){
    const lines=[]
-   for(let i=1;i<=18000;i++){
-     const x=frac(i*.75487766)*208-104,z=frac(i*.569840296)*156-78
+   for(let i=1;i<=26000;i++){
+     const x=frac(i*.75487766)*208-104,z=frac(i*.569840296)*222-144
      if(roofs.some(b=>Math.abs(x-b.x)<b.w/2+.63&&Math.abs(z-b.z)<b.d/2+.2))continue
      const y=frac(i*.4357529)*20
      lines.push(x,y,z,x,y,z)

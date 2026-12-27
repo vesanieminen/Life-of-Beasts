@@ -42,6 +42,10 @@ Follow the roads across the east and west bridges, or open **Tab → Travel**. T
 | Funfair and Sky wheel | Interact at a free gondola, bumper car or coaster seat. The coaster pauses at the station. Drive the bumpers into each other and use Jump to exit. There is a brake switch at the wheel. |
 | Airport, Construction and Farm | Try the flight line, swinging wrecking ball and fields. The east contracts use the vehicles parked here. |
 | North Gardens | Visit two larger homes, the orchard and hedge garden. Look for pearls and check **Trophies** for clues. |
+| Gem Ridge | Climb two switchbacks. Ring the three stones in the crystal caves to light the summit beacon. |
+| Twin Rivers | Cross the orchard and pine woods on foot or swim the river channels. Start and stop the windmill at the brake below the sails. |
+| Downtown | Board the lifts in Skyline and Prism. Stand to the left on an intermediate floor to go down. Try the manholes and look for the salvage chest. |
+| Container port | Walk the gangways to both ships. Use the crane console on the western quay to transfer freight. Keep the landing clear. |
 
 In open water, steer to swim. Hold Fall (**G**, **M**, gamepad **D-pad down** or the touch button) to dive. Release to hold depth. Jump once to surface and again to leap onto land. Air lasts up to 18 seconds underwater, then the swimmer rises. Each view handles the waterline separately. Holes in broken ground still trigger rescue. Practice Pier and Battle Mode keep their own water rules.
 
@@ -80,7 +84,7 @@ Open **Pause → My Bay** during play, or **Settings → My Bay** from the title
 
 ### Vehicles
 
-The 21 public vehicles include four karts, three pickups, a bicycle, a scooter, a fire engine, a forklift, a speedboat, two helicopters, two planes, a bin truck, an ambulance, a bulldozer, a tow truck and a tractor. The pickups, fire engine, boat and aircraft have room for a friend. Interact beside a stopped vehicle to board. A passenger takes over if the driver leaves. Stop on a green wrench for repairs, including by East Dock for the boat.
+The 22 public vehicles include four karts, three pickups, a bicycle, a scooter, a fire engine, a forklift, a speedboat, two helicopters, two planes, a four-seat airliner, a bin truck, an ambulance, a bulldozer, a tow truck and a tractor. The pickups, fire engine, boat and aircraft have room for a friend. Interact beside a stopped vehicle to board. A passenger takes over if the driver leaves. Stop on a green wrench for repairs, including by East Dock for the boat.
 
 Use **T**, **K**, gamepad **X** or the touch action for the vehicle's tool.
 
@@ -341,3 +345,7 @@ From **Battle Mode → Local games**, choose any of 16 games. The action button 
 ### Character, scenery and controller polish
 
 Try a sunset walk from the garment racks in Bay Threads to the elevated apartments at North Quay. Look for each shop’s own displays and each apartment’s wall art. Change **Settings → Harbor light** to night and **Harbor weather** to rain to see the lights in a downpour. The shadow map follows the group. When players are more than 42 meters apart along either map axis, it follows player one.
+
+### Northern coast
+
+From the original islands drive north from Warehouse, North Gardens or Airport. The map now has 14 travel stops. To fly together, board the airliner on the airport apron before the pilot takes off. Up to three passengers can join. Use the vehicle action to take off and land. The next passenger takes over if the pilot leaves.

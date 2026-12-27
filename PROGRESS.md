@@ -287,3 +287,13 @@ The four-view rendering comparison went from 1,191,206 to 975,828 triangles and 
 Verification passed in Chromium with WebGL 2. `npm test` covered 100 directional recoveries, all 18 arenas, four local slots, 20 job layouts, 143 pier pieces and 5,614 active harbor pieces. Standalone suites passed for gait, interiors, lighting, district rendering, pad menus, menus, devices, audio, world, islands, dispatch, east, wrestling, work vehicles, vehicles, repair, reload, trophies, shop, battle options and keys. The revised fire chain also passed four consecutive runs. The private preview and packaged HTML checks covered touch kart entry and exit, CPU teams, rain, moonlight, profile and settings reload, travel, the farm contract, split-screen survival and offline two-player practice without external assets.
 
 The release target is GitHub main and the private browser preview. Public Sites remains unchanged. Saves are local to the browser and origin. Only individual player records travel with an exported backup. The next check is four physical controllers, real touch hardware and sustained frame times in a storm, a pursuit and a four-player survival round.
+
+## Open-world expansion after 50373b3
+
+The owner requested all six parts of the new plan. Added the complete sequence to ROADMAP.md, keeping local browser play, ordered verification and GitHub checkpoints. The starting revision matches GitHub main. The public Sites release is separate.
+
+### Northern coast
+
+Expansion phase 1 connects Gem Ridge, Twin Rivers, Downtown and Container port to the original islands. highlands.js builds two sloping roads over three cave entrances. valley.js adds working mill controls, orchard and forest. downtown.js keeps the sewers dry below the surface and operates the two tower lifts. port.js runs the loading crane and its safety stop. The fleet uses an ordered passenger list. The four-seat airliner cruises at 18 m. Travel and scenery share the existing world.
+
+Passed coast-test.cjs, highlands-test.cjs scenarios, downtown-test.cjs scenarios, port-test.cjs, world-test.cjs town, islands-test.cjs travel, vehicle-test.cjs passenger flight and local.cjs --demolition with 9,777 active harbor pieces. Inspected WebGL views of all four regions. The packaged map showed all 14 stops and completed travel to the port. Browser checkpoint only. Next up are physical interactions.

@@ -15,6 +15,7 @@ const specs=[
  ['plane','Airplane',-37,24.5,0xe44238,2.25,1.24,4.38,19,Math.PI/2],
  ['coupe','Coupe',-13.1,17.2,0xec3371,2.1,1.08,3.8,18,Math.PI],
  ['coupe','Coupe',23.8,17.1,0x8061ed,2.1,1.08,3.8,18,Math.PI],
+ ['airliner','Airliner',70,-29.3,0x1397cf,2.95,1.67,7.56,16,Math.PI],
  ...eastFleet
 ]
 
@@ -33,7 +34,7 @@ export function workVehicles({root,site,group,body,box,cyl,egg},batch){
  }
  function make([kind,name,x,z,paint,w,h,d,maxSpeed,heading]){
    const bike=kind==='bike',scooter=kind==='scooter',two=bike||scooter
-   const air=kind==='helicopter'||kind==='plane',water=kind==='boat'
+   const air=kind==='helicopter'||kind==='plane'||kind==='airliner',water=kind==='boat'
    const b=body(two?11:air?27:40,x,water?-.38:h/2+.06,z,w,h,d)
    b.fixedRotation=true;b.updateMassProperties()
    const g=group(root,x,b.position.y,z),shell=group(g)
@@ -115,6 +116,35 @@ export function workVehicles({root,site,group,body,box,cyl,egg},batch){
      egg(shell,cream,0,.364,1.146,.995,.246,.848)
      seat(.495,.762,-.358,true);seat(-.495,.762,-.358)
      headlights(.53,1.746,.428)
+   }else if(kind==='airliner'){
+     // Open cabin keeps all four riders visible. A pair of swept
+     // turbofans and a split tail frame the chase camera.
+     car.jetliner=true
+     egg(shell,paint,0,.13,0,1.425,.84,3.98)
+     egg(shell,cream,0,.314,.03,1.45,.743,3.97)
+     strip(ink,0,.968,.45,2.435,.202,3.24,.099)
+     egg(shell,0x15426a,0,.895,2.438,1.026,.536,.81)
+     strip(cream,0,.984,2.996,.072,.75,.112).rotation.x=.26
+     for(const s of [1,-1]){
+       seat(s*.584,1.406,1.228,s>0)
+       seat(s*.584,1.406,-.222)
+       for(let j=0;j<4;j++){
+         const z=-1.342+j*.785
+         egg(shell,ink,s*(1.448-.062*z*z),.418,z,.071,.165,.196)
+       }
+       strip(paint,s*2.59,.188,-.414,4.12,.224,1.211,.108).rotation.y=s*.218
+       strip(red,s*4.538,.458,-.843,.132,.642,1.2,.063).rotation.z=-s*.18
+       egg(shell,s>0?0x2def8d:red,s*4.58,.806,-.38,.096)
+       for(const [color,z,r,len] of [[cream,.125,.437,1.409],[paint,.684,.456,.291],[ink,.85,.39,.083],[gold,.907,.116,.106]]){
+         cyl(shell,color,s*2.682,-.224,z,r,len).rotation.x=Math.PI/2
+       }
+       strip(paint,s*1.181,.612,-3.129,2.202,.202,.943,.1).rotation.y=s*.17
+       strip(paint,s*1.979,1.124,-3.295,.159,1.178,.872,.072).rotation.x=-.32
+       strip(cream,s*1.979,1.389,-3.382,.173,.158,.915).rotation.x=-.32
+       wheel(.986*s,-.69,.325,.302)
+       wheel(.258*s,2.373,.27,.189)
+     }
+     headlights(.657,3.568,.34)
    }else if(air){
      const plane=kind==='plane'
      egg(shell,paint,0,.222,.263,1.113,.585,1.544)

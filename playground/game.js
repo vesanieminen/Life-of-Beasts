@@ -655,7 +655,7 @@ function finish(){
 
  if(grounded&&vel.y<1)player.doubleLanding=false
  carryView+=((player.captive&&player.lift?1:player.holder?.lift?-1:0)-carryView)*.115
- if(pos.y<-.55&&!waterEntry&&(!bay||vel.y<=0)){
+ if(pos.y<-.55&&!waterEntry&&!bay?.downtown.underground(pos.x,pos.z,pos.y)&&(!bay||vel.y<=0)){
    fxPool.burst(pos,'splash');sound('water',.84,.9,pan)
    if(bay?.seaLife.enter(player)){
      unlink(player);player.releaseProps();bay.haul.release(player);bay.work.leave(player);moves.reset()
@@ -723,7 +723,8 @@ function pose(){
 function view(){
  if(match?.local?.view)return match.local.view(player,camera,yaw,pitch,zoom)
  pitch=Math.min(1.18,Math.max(.02,pitch))
- let aim=new T.Vector3(pos.x,Math.max(.6,pos.y+.41),pos.z)
+ const below=bay?.downtown.underground(pos.x,pos.z,pos.y)
+ let aim=new T.Vector3(pos.x,below?pos.y+.41:Math.max(.6,pos.y+.41),pos.z)
  if(player.swim&&pos.y< -1.6){
    aim.y=pos.y+.13
    const d=Math.min(5.2,zoom)
@@ -745,7 +746,8 @@ function view(){
    // Lift the camera if a facade is too close behind the player. Aim ahead
    // slightly from above so the player can still see where they are going.
    const available=bay.cameraDistance(aim,dir,dist)
-   if(available<4.3){
+   if(below)dist=Math.min(available,dist,2.4)
+   else if(available<4.3){
      const wanted=Math.min(dist,4.3+Math.min(2.6,4.3-available))
      let best=available
      const above=new T.Vector3()
@@ -1103,6 +1105,10 @@ function interaction(p){
  for(const service of [bay.law,bay.bank,bay.truck]){
    const label=service.prompt(p)
    if(label)return {label,kind:'crime',service}
+ }
+ if(!p.disabled&&!p.car&&!p.holder&&!p.swim)for(const district of bay.north){
+   const action=district.interaction?.(p,fxPool,announce)
+   if(action)return {...action,kind:'work'}
  }
  const attraction=bay.haul.prompt(p)||bay.west.prompt(p,fxPool,announce)
  if(attraction)return {...attraction,kind:'work'}

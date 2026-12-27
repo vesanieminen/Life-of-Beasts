@@ -73,6 +73,12 @@ export function vehicles(options){
  }
  const fleet=[kart(-2.3,17,0xf84934),kart(6.7,17,0x04aec7),
    kart(-29,12.4,0xa266ff),kart(29,12.4,gold),...workVehicles(options,batch)]
+ // Keep a compact passenger queue. On a driver handoff the next
+ // passenger moves into the cockpit without leaving the vehicle.
+ for(const car of fleet){
+   car.passengers=[]
+   Object.defineProperty(car,'passenger',{get(){return this.passengers[0]}})
+ }
  const damage=vehicleDamage(options,fleet,batch)
  const cab=taxi(options),freight=hauling(options),jet=hose(options),shops=garages(options)
  let time=0
@@ -111,7 +117,7 @@ export function vehicles(options){
  function reset(){
    time=0;cab.reset();shops.update()
    for(const car of fleet){
-     if(car.passenger)release(car.passenger)
+     while(car.passenger)release(car.passenger)
      if(car.driver)release(car.driver)
      freight.detach(car);damage.repair(car);park(car);customize(car,null)
    }
@@ -124,7 +130,7 @@ export function vehicles(options){
    for(const car of fleet){
      const {b,driver,ground}=car
      if(car.towedBy||car.reserved)continue
-     if(driver&&(car.seats.length<2||car.passenger||car.exit))continue
+     if(driver&&(car.passengers.length>=car.seats.length-1||car.exit))continue
      if(!ground||car.airborne||!b.world||b.velocity.length()>2.2)continue
      const target=b.position.clone()
      if(car.water)target.y=.54
@@ -139,7 +145,7 @@ export function vehicles(options){
    if(p.car)return p.car.exit===p?'Cancel exit':'Exit '+p.car.name.toLowerCase()
    const car=nearest(p)
    if(!car||car.private&&!car.stolen&&!car.driver)return ''
-   if(car.driver)return 'Ride along'
+   if(car.driver)return car.jetliner?'Board airliner · '+(car.passengers.length+1)+'/4':'Ride along'
    return (car.air?'Pilot ':car.kind==='bike'?'Ride ':'Drive ')+car.name.toLowerCase()
  }
 
@@ -160,7 +166,7 @@ export function vehicles(options){
    }
  }
  function mount(p){
-   const {b,driver,seats}=p.car,s=seats[driver===p?0:1]
+   const {b,seats,passengers}=p.car,s=seats[passengers.indexOf(p)+1]
    const v=b.pointToWorldFrame(new Vec3(s.x,s.y,s.z))
    align(p,v.x,v.y,v.z)
  }
@@ -172,7 +178,7 @@ export function vehicles(options){
        if(p===car.driver){land(car);if(car.landing)car.exit=p}
        return true
      }
-     if(car.passenger===p&&car.b.velocity.length()>1.5)return true
+     if(car.driver!==p&&car.b.velocity.length()>1.5)return true
      car.exit=p
      if(car.b.velocity.length()<1.5)exit(car)
      return true
@@ -180,7 +186,7 @@ export function vehicles(options){
    const car=nearest(p)
    if(!car||car.private&&!car.stolen&&!car.driver&&!steal)return false
    unlink(p);p.releaseProps();p.guard=0
-   if(car.driver)car.passenger=p
+   if(car.driver)car.passengers.push(p)
    else {car.driver=p;customize(car,p)}
    p.car=car;car.b.material=tires;car.b.wakeUp()
    p.seatFilters=[p.core,...p.limbs.map(l=>l.b)].map(b=>[b,b.collisionFilterMask])
@@ -195,11 +201,16 @@ export function vehicles(options){
    if(car.exit===p)car.exit=null
    for(const [b,mask] of p.seatFilters)b.collisionFilterMask=mask
    p.seatFilters=p.car=null;p.hint=''
-   if(car.passenger===p){car.passenger=null;return}
+   const index=car.passengers.indexOf(p)
+   if(index>=0){
+     car.passengers.splice(index,1)
+     car.passengers.forEach(mount)
+     return
+   }
    cab.cancel(car)
    if(car.turret)jet.stop(car)
-   car.driver=car.passenger;car.passenger=null;car.brake=0;car.steer=0;car.request=false
-   if(car.driver){mount(car.driver);customize(car,car.driver)}
+   car.driver=car.passengers.shift();car.brake=0;car.steer=0;car.request=false
+   if(car.driver){mount(car.driver);car.passengers.forEach(mount);customize(car,car.driver)}
    else car.b.material=normal
  }
 
@@ -245,7 +256,7 @@ export function vehicles(options){
    if(!car.ground||car.airborne)return
    const {exit:p,b,yaw}=car
    const side=car.w/2+.86,end=car.d/2+.9
-   const spots=[[side,0],[-side,0],[0,-end],[0,end]]
+   const spots=car.jetliner?[[side,2],[-side,2],[0,-end],[0,end]]:[[side,0],[-side,0],[0,-end],[0,end]]
    if(car.water)spots.push([2.57,0],[-2.57,0],[0,-3.48],[0,3.48])
    for(const [a,d] of spots){
      const x=b.position.x+a*Math.cos(yaw)+d*Math.sin(yaw)
@@ -285,14 +296,15 @@ export function vehicles(options){
      // Steering unwinds in reverse. Preserve a little lateral motion on a
      // turn, and let Cannon handle the normal force, gravity and obstacles.
      const turn=car.water?1.86:car.kind==='bike'?3:2.36
-     const rate=car.airborne?car.landing?0:car.prop?1.22:2.26:clamp(speed*.61,-turn,turn)
+     const rate=car.airborne?car.landing?0:car.jetliner?.93:car.prop?1.22:2.26:clamp(speed*.61,-turn,turn)
      car.yaw-=(car.steer*(1-car.drag*.52)+(car.airborne?0:car.pull))*rate*car.turnRatio*dt
      b.quaternion.setFromAxisAngle(up,car.yaw);b.aabbNeedsUpdate=true
      const fx=Math.sin(car.yaw),fz=Math.cos(car.yaw)
      const forward=v.x*fx+v.z*fz,slip=(v.x*fz-v.z*fx)*(1-dt*car.traction)
-     const limit=dt*(stopping?car.braking:throttle*forward<0?27:throttle?car.acceleration:car.airborne&&car.prop?9:2.4)
+     const limit=dt*(stopping?car.braking:throttle*forward<0?27:throttle?car.acceleration:car.airborne&&(car.prop||car.jetliner)?9:2.4)
      let target=stopping?0:throttle*(throttle<0?7:car.maxSpeed)
      if(car.airborne&&car.prop&&!stopping)target=clamp(14+throttle*7,8,21)*car.powerRatio
+     if(car.airborne&&car.jetliner&&!stopping)target=(16+throttle*10)*car.powerRatio
      if(car.airborne&&b.position.y<3.6&&!car.landing)target=0
      target*=1-car.drag
      const next=forward+clamp(target-forward,-limit,limit)
@@ -385,7 +397,7 @@ export function vehicles(options){
          car.landing=false;car.exit=null;car.blocked=2
        }
        if(car.landing){b.velocity.x*=.79;b.velocity.z*=.79}
-       const target=car.landing?car.h/2-.175:car.prop?13.5:10
+       const target=car.landing?car.h/2-.175:car.jetliner?18:car.prop?13.5:10
        b.velocity.y=clamp((target-y)*2.1,-5.7,7.8)+16*dt
      }
      car.spin+=((p?car.airborne?1:.36:0)-car.spin)*dt*3.6
@@ -398,14 +410,14 @@ export function vehicles(options){
      if(!p){b.velocity.x*=.948;b.velocity.z*=.948}
    }
    if(car.airborne||water){
-     for(const a of ['x','z'])if(Math.abs(b.position[a])>98&&b.velocity[a]*b.position[a]>0){
+     for(const a of ['x','z'])if((a==='x'?Math.abs(b.position.x)>104:b.position.z< -144||b.position.z>78)&&b.velocity[a]*b.position[a]>0){
        b.velocity[a]=-Math.sign(b.position[a])*1.9
      }
    }
  }
  function lost(car,fx,announce){
    const {b,g,part}=car,v=b.position
-   const riders=[car.passenger,car.driver].filter(Boolean)
+   const riders=[...car.passengers,car.driver].filter(Boolean)
    freight.detach(car);tools.unlink(car);damage.clear(car)
    if(!part.hp){
      for(const p of riders){
@@ -451,7 +463,7 @@ export function vehicles(options){
      }
      if(p){
        mount(p)
-       if(car.passenger)mount(car.passenger)
+       car.passengers.forEach(mount)
        if(car.exit&&b.velocity.length()<1.5)exit(car)
      }else{
        car.speed=b.velocity.x*Math.sin(car.yaw)+b.velocity.z*Math.cos(car.yaw)
@@ -466,7 +478,7 @@ export function vehicles(options){
  // The torso and costume stay on the normal rig. Bend the knees forward and
  // pose the hands in world space like the existing grip animation.
  function seat(p){
-   const passenger=p.car.passenger===p,bike=p.car.kind==='bike'
+   const passenger=p.car.driver!==p,bike=p.car.kind==='bike'
    const point=(x,y,z)=>new T.Vector3(x,y,z).applyQuaternion(p.core.quaternion).add(p.pos)
    const segment=(mesh,a,b)=>{
      mesh.position.lerpVectors(a,b,.5)
@@ -502,7 +514,7 @@ export function vehicles(options){
      if(b.piece.kind!=='kart'){
        c.fillStyle='#192e52';c.fillRect(-2.51,-2.62,5.02,4.76)
        c.font='900 4.2px sans-serif';c.textAlign='center';c.fillStyle='#fffbcc'
-       const initials={coupe:'$',plane:'A',helicopter:'H',pickup:'P',fire:'F',forklift:'L',scooter:'S',bike:'B',boat:'⚓',tractor:'T',bulldozer:'D',ambulance:'+',garbage:'G',tow:'W'}
+       const initials={airliner:'✈',coupe:'$',plane:'A',helicopter:'H',pickup:'P',fire:'F',forklift:'L',scooter:'S',bike:'B',boat:'⚓',tractor:'T',bulldozer:'D',ambulance:'+',garbage:'G',tow:'W'}
        c.fillText(initials[b.piece.kind],0,1.42)
      }
      c.restore()

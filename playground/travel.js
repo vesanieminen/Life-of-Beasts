@@ -9,7 +9,11 @@ const places=[
  ['Construction','Heavy machinery',64,0,-1.2],
  ['Farm','Barn & fields',69,19,-3.02],
  ['North Gardens','Villa & manor',-20,-39,0],
- ['Lighthouse','Dive off the north shore',12,-53,0]
+ ['Lighthouse','Dive off the north shore',12,-53,0],
+ ['Gem Ridge','Switchbacks & crystal caves',-72,-65,0],
+ ['Twin Rivers','Orchard & windmill',-18,-83,0],
+ ['Downtown','Towers & elevators',68,-60,0],
+ ['Container port','Ships & cargo crane',62,-95,0]
 ]
 export function travelMenu(getBay,getPlayers,show){
  const panel=$('travel')

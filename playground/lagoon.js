@@ -48,7 +48,7 @@ export function lagoon({root,site,group,box,egg}){
    surface.visible=true;depths.visible=false
  }
  function enter(p){
-   if(site.at(p.pos.x,p.pos.z)||Math.abs(p.pos.x)>102||Math.abs(p.pos.z)>78)return false
+   if(site.at(p.pos.x,p.pos.z)||Math.abs(p.pos.x)>102||p.pos.z>78||p.pos.z< -144)return false
    p.swim={breath:18,t:0,depth:-.97}
    p.core.velocity.scale(.26,p.core.velocity)
    return true

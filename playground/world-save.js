@@ -36,7 +36,7 @@ export function worldSave(site,homes,crews,wreck){
      const raw=localStorage.getItem(key)
      rows=raw&&raw.length<1000000?JSON.parse(raw):[]
    }catch{ok=false;rows=[...live]}
-   if(!Array.isArray(rows)||rows.length>12000)return 0
+   if(!Array.isArray(rows)||rows.length>20000)return 0
    let count=0
    for(const pair of rows){
      if(!Array.isArray(pair)||pair.length!==2)continue
