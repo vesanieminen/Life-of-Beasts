@@ -507,3 +507,7 @@ Ran the same seeded `views-test.cjs --profile` harness on both versions in Chrom
 SwiftShader rendered every frame on the cloud CPU. A separate 960 × 600 trial advanced the game by 17 ms per frame and blocked for a pixel readback after each render. A short four-frame trial went from 1,039 to 1,139 ms solo and from 1,826 to 1,873 ms with four views. Reversing the run order, warming up for four frames and holding W for twelve frames went from 1,054 to 915 ms solo and from 1,901 to 1,861 ms with four views. This software renderer was slow and variable. The CPU and geometry savings are measurable, but hardware frame rates remain unverified.
 
 Rebuilt the standalone game for GitHub and the private preview. The public Site remains on d39f40b. Next, measure hardware-accelerated Chrome frame times on a walk and a drive through town, then repeat with four players in different districts and during a building collapse.
+
+## Public Sites release of 1270a29
+
+Published GitHub revision 1270a293138ba2c73be62fa08980c458de7b1369 using the committed standalone build. Both public routes matched the bundled HTML with a cache-busting query. Sites confirmed version appgprj_6b2fc99b312481918955cddbfb53f2b3~appgver_857aefb7b5548191aac9a0cb009f3b79. No gameplay tests were run for this deployment.
