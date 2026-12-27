@@ -3,7 +3,7 @@
 Use these IDs in commits and future tickets. Everything unchecked is proposed work. Update this file when work ships. [Setup and architecture](HANDOFF.md) · [Controls](README.md) · [Reference analysis](FieldNotes.md)
 
 ## Playable baseline
-- [x] **M4 Toy face and local wardrobe.** Plain defaults, two dot eyes and one line for five expressions. Seven costumes and five independently selectable categories, rotating preview and per-slot browser saves for P1–P4. The outfits follow walking and ragdoll poses in every mode.
+- [x] **M4 Toy face and local wardrobe.** Plain defaults, two dot eyes and one line for five expressions. Seven costumes and five independently selectable categories, rotating preview and per-slot browser saves for P1–P4. The outfits follow walking and ragdoll poses in every mode. Joined humans now share the wardrobe with independent selectors and previews. Player markers follow skin color.
 - [x] Isolated cargo lift from player vertical motion and added early sideways separation on head landings.
 - [x] Loose object strikes, contextual facial expressions and player slide-off on landing.
 - [x] **P04a** Automatic two-hand lift, protected release, forced drop, quicker attacks, same-target combos, uppercut, high kick and power push.
@@ -71,7 +71,7 @@ Use these IDs in commits and future tickets. Everything unchecked is proposed wo
 - [x] **M6 Street life.** Walking residents, traffic lights, cars, buses, thirteen working cottage doors, interiors, a construction wharf and rotating emergency calls.
 - [x] **M7 Contracts.** Fish and sell a catch, move a sofa with a second player, operate a fire engine, deliver pizza by scooter, build with a crane, find a lost pup or help at a breakdown.
 - [x] **M8 My Bay.** Four houses, four furnishings per address, eight vehicle licenses, job promotions, difficulty and pay scaling, collectible equipment and two rare outfits. Backups preserve job levels and purchases.
-- [x] **Battle Mode.** CPU opponents with three skill levels, 2v2 pairings, match modifiers, new weapons and extra hazards.
+- [x] **Battle Mode.** CPU opponents with three skill levels, 2v2 pairings, match modifiers, new weapons and extra hazards. Bots check for safe landings and drop targets over water.
 
 ## Connected districts and local games
 
@@ -153,7 +153,7 @@ Keep the existing browser build, local play for one to four players and the orig
 
 ## Local basketball
 
-- [x] **M4 · Timed shooting.** Hold Shoot and release inside a distance-dependent target. Early and late releases change ball flight. Players can collect rebounds. CPU shooters use the same timing and flight rules.
+- [x] **M4 · Timed shooting.** Hold Shoot and time the release by distance with no visible power meter. Feedback appears after release. Early and late releases change ball flight. Players can collect rebounds. CPU shooters use the same timing and flight rules.
 
 ## Countryside expansion after 7739558
 
@@ -175,7 +175,7 @@ Track the physical layout in the [city plan](CITY_PLAN.md) and the driving model
 
 - [x] **M6 · Orchard Plaza.** Opened Harvest Hall east of Market Heights. The city has 23 large buildings, three supermarkets and 28 travel destinations across all regions. The new store has 32 products, four checkout lanes, shoppers, clerks, a café area and parking.
 - [x] **M6 · Households.** Furnished 137 homes including 106 countryside cottages. Added hosts, hobby conversations, evening reading, return greetings, milk and cookies for local visitors and indoor camera framing.
-- [x] **M6 · Playgrounds.** Built paired swings and four-seat roundabouts in West End, South Beach and Orchard Plaza. Riders can pump, spin together and jump off with momentum.
+- [x] **M6 · Playgrounds.** Built paired swings and four-seat roundabouts in West End, South Beach and Orchard Plaza. Hold forward or back for repeated 360° loops on the seats or warehouse rope swing. Riders can spin together on the roundabout and jump off with momentum.
 - [x] **M5 / M4 · Driving.** Shared tire response between road vehicles and racing karts. Added progressive steering, yaw response, surface grip, handbrake slides and motor feedback. Retained jobs, tuning and multiplayer controls.
 - [ ] **Hardware playtest.** Compare grip and countersteering with physical triggers and touch. Check camera clearance in tight rooms and playground legibility in four-way split screen.
 
@@ -189,3 +189,5 @@ Track the physical layout in the [city plan](CITY_PLAN.md) and the driving model
 - [ ] **Playtest.** Compare cockpit pitch and bank, braking distances and stall recovery with a physical controller. Check sight alignment on phone screens, station access in a four-player session and facade flicker on device GPUs.
 
 - [x] Reduced split-screen harbor draw submissions and repeated minimap, shadow and repair work. See the latest measurements in PROGRESS.md.
+- [x] **M9 · Open World performance.** Reduce unused physics checks, scale solo resolution under sustained load, limit shadow and radar refresh and simplify distant geometry in Chromium.
+- [ ] **Device checks.** Compare Chrome frame times on a hardware GPU in solo and four-way Open World. Try concurrent wardrobe changes with four physical controllers, including a disconnect, and playtest unaided basketball timing.

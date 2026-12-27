@@ -2,11 +2,10 @@ import {tuning} from './vehicle-upgrades.js'
 import {businesses,storefront} from './businesses.js'
 import {costumes} from './costumes.js'
 import {jobNames,professions,trainingGoal} from './progress.js'
-import {cottages,vehicles,furniture,milestones,rewards,upgrades,colors as swatches,finishes,feats} from './catalog.js'
+import {cottages,vehicles,furniture,milestones,rewards,upgrades,colors as swatches,finishes,feats,skinColor} from './catalog.js'
 import {doorstep} from './housing.js'
 
 const $=id=>document.getElementById(id)
-const colors=['#ec3933','#008ec9','#8841de','#27904a']
 const hex=c=>'#'+c.toString(16).padStart(6,'0')
 const allRewards=[...rewards,...feats]
 const art={
@@ -76,7 +75,7 @@ export function makeCareer({profiles,getBay,getPlayers,applyLook}){
  const panel=document.createElement('div')
  panel.id='career';panel.hidden=true;$('panelBack').before(panel)
  panel.innerHTML=`
- <div id="careerSeats" role="group" aria-label="Player">${profiles.map((_,i)=>'<button style="--seat:'+colors[i]+'">P'+(i+1)+'</button>').join('')}</div>
+ <div id="careerSeats" role="group" aria-label="Player">${profiles.map((_,i)=>'<button>P'+(i+1)+'</button>').join('')}</div>
  <div id="careerWallet"></div>
  <div id="careerTabs">${['Homes','Garage','Jobs','Rewards','Shops'].map(t=>'<button>'+t+'</button>').join('')}</div>
  <div id="careerBody"></div><div id="careerNote" role="status"></div>`
@@ -206,6 +205,7 @@ export function makeCareer({profiles,getBay,getPlayers,applyLook}){
    const focus=body.contains(document.activeElement)?document.activeElement.dataset.choice:null
    const p=profiles[slot]
    seats.forEach((b,i)=>{
+     b.style.setProperty('--seat',skinColor(i,profiles[i]))
      b.setAttribute('aria-pressed',String(i===slot))
      b.title=profiles[i].label
      const name=document.createElement('span')

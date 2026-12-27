@@ -42,6 +42,17 @@ export const colors=[
  ['Coral',0xff6744],['Peach',0xffae85],['Bubblegum',0xff78b1],['Sky',0x68a6ff],['Mint',0x50e4a6],
  ['Cream',0xffefd4],['Cocoa',0xb87348],['Plum',0x9752ab]
 ]
+// The first four named swatches are the original P1–P4 body colors.
+// Use the same selection for 3D materials, the map and menu indicators.
+const skinIndex=(slot,profile)=>profile?.color||slot%4+1
+const swatches=colors.map(([,hex])=>hex&&'#'+hex.toString(16).padStart(6,'0'))
+export const skinTone=(slot,profile)=>colors[skinIndex(slot,profile)][1]
+export const skinColor=(slot,profile)=>swatches[skinIndex(slot,profile)]
+export function inkOn(color){
+ const rgb=parseInt(color.slice(1),16)
+ const brightness=.299*(rgb>>16)+.587*(rgb>>8&255)+.114*(rgb&255)
+ return brightness<120?'#fff':'#102744'
+}
 export const shapes=[
  // Name, face width and height, chest width and height, arm and leg girth.
  ['Classic',1,1,1,1,1],['Bean',.93,1.08,.88,1.12,.86],['Plump',1.09,.94,1.24,1,1.19],

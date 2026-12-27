@@ -2,12 +2,12 @@ import * as T from 'three'
 
 // One batch per shape and lighting mode. Store a full, immutable copy of
 // each piece's transform so rebuilding a wall or changing views is lossless.
-function batch(root,geometry,capacity,material=new T.MeshStandardMaterial()){
+function batch(root,geometry,capacity,material=new T.MeshStandardMaterial(),casts=true){
  const mesh=new T.InstancedMesh(geometry,material,capacity)
  mesh.setColorAt(0,new T.Color())
  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
  mesh.instanceColor.setUsage(T.DynamicDrawUsage)
- mesh.castShadow=mesh.receiveShadow=true
+ mesh.castShadow=casts;mesh.receiveShadow=true
  mesh.frustumCulled=false // the list itself is culled below, per camera
  mesh.count=0;mesh.visible=false
  // Three's shadow pass marks the caster updated for the next render
@@ -15,7 +15,7 @@ function batch(root,geometry,capacity,material=new T.MeshStandardMaterial()){
  // the next player's viewport never reuses a stale GPU upload.
  const twin=new T.InstancedMesh(geometry,material,0)
  twin.instanceMatrix=mesh.instanceMatrix;twin.instanceColor=mesh.instanceColor
- twin.castShadow=twin.receiveShadow=true;twin.frustumCulled=twin.visible=false
+ twin.castShadow=casts;twin.receiveShadow=true;twin.frustumCulled=twin.visible=false
  root.add(mesh,twin)
  mesh.select=second=>{
    twin.count=mesh.count
@@ -44,9 +44,11 @@ export function sceneryBatches(root,batches,lamps,lit){
    const mesh=batch(root,geo,list.length,material)
    // Outside the immediate neighborhood, silhouettes need fewer segments.
    // Keep the original close-up geometry and every object's damage owner.
-   const coarse=geo.type==='SphereGeometry'?new T.SphereGeometry(1,7,5):
-     geo.type==='CylinderGeometry'?new T.CylinderGeometry(1,1,1,7):null
-   const distant=coarse?batch(root,coarse,list.length,material):mesh
+   const coarse=geo.type==='SphereGeometry'?new T.SphereGeometry(1,6,4):
+     geo.type==='CylinderGeometry'?new T.CylinderGeometry(1,1,1,6):geo
+   // Batches bypass Three's frustum culling. Keep scenery outside the
+   // light volume out of the depth pass even when it fills the view.
+   const distant=batch(root,coarse,list.length,material,false)
    const tiles=new Map()
    geo.computeBoundingBox()
    let dirty=true
@@ -58,9 +60,10 @@ export function sceneryBatches(root,batches,lamps,lit){
      scratch.copy(geo.boundingBox).applyMatrix4(matrix)
      tile.box.union(scratch)
      const span=Math.max(scratch.max.x-scratch.min.x,scratch.max.y-scratch.min.y,scratch.max.z-scratch.min.z)
-     const item={matrix,color,visible:true,tiny:span<.24}
+     const maxLevel=span<.22?1:span<.48?2:span<.8?3:4
+     const item={matrix,color,visible:true,maxLevel}
      tile.items.push(item)
-     if(item.tiny)tile.detail=true
+     tile.detail=Math.min(tile.detail??4,maxLevel)
      part.extras.push({set visible(on){
        if(on!==item.visible){item.visible=on;tile.cache=null;dirty=true}
      }})
@@ -71,25 +74,27 @@ export function sceneryBatches(root,batches,lamps,lit){
    function pack(tile){
      const matrices=new Float32Array(tile.items.length*16),colors=new Float32Array(tile.items.length*3)
      let n=0
-     for(const item of tile.items)if(item.visible&&!(item.tiny&&tile.level===3)){
+     for(const item of tile.items)if(item.visible&&item.maxLevel>=tile.level){
        item.matrix.toArray(matrices,n*16)
        item.color.toArray(colors,n*3);n++
      }
      return {matrices:matrices.subarray(0,n*16),colors:colors.subarray(0,n*3),count:n}
    }
-   groups.push((view,shadow,second,eye,detail)=>{
+   groups.push((view,shadow,second,eye,detail,light)=>{
      for(const tile of tiles.values()){
-       const included=view.intersectsBox(tile.box)||!!shadow?.intersectsBox(tile.box)
-       const d=included?tile.box.distanceToPoint(eye):0
-       const level=!included?0:d>45*detail?3:d>26*detail?2:1
+       // Reuse the last light volume between shadow refreshes so a
+       // stationary view never alternates between two detail levels.
+       const caster=light?.intersectsBox(tile.box)
+       const included=shadow&&caster||view.intersectsBox(tile.box)
+       const d=included&&!caster?tile.box.distanceToPoint(eye):0
+       const level=!included?0:d>66*detail?4:d>44*detail?3:d>24*detail?2:1
        if(level!==tile.level){tile.level=level;dirty=true}
      }
      if(dirty){
        mesh.count=distant.count=0
        for(const tile of tiles.values())if(tile.level){
-         const far=tile.detail&&tile.level===3
          if(!tile.cache)tile.cache=[]
-         const k=far?1:0
+         const k=tile.level>tile.detail?tile.level:0
          const data=tile.cache[k]??=pack(tile)
          const draw=tile.level>1?distant:mesh
          draw.instanceMatrix.array.set(data.matrices,draw.count*16)
@@ -97,11 +102,11 @@ export function sceneryBatches(root,batches,lamps,lit){
          draw.count+=data.count
        }
        upload(mesh)
-       if(distant!==mesh)upload(distant)
+       upload(distant)
        dirty=false
      }
      mesh.select(second)
-     if(distant!==mesh)distant.select(second)
+     distant.select(second)
    })
  }
  return groups
@@ -196,7 +201,8 @@ export function renderDistricts(scene,root,scenery){
    second=!second
    const detail=scene.userData.sceneryDetailScale||1
    const area=detail*detail
-   for(const pack of scenery)pack(view,shadow,second,camera.position,detail)
+   const light=map.enabled&&sun?.shadow.map?sun.shadow.getFrustum():shadow
+   for(const pack of scenery)pack(view,shadow,second,camera.position,detail,light)
    box.count=round.count=distant.count=pole.count=0
    for(const m of candidates){
      if(!m.visible||!m.material.fog)continue

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {swingStep,swingLaunch} from './swing-motion.js'
 import {Vec3} from 'cannon-es'
 import {sound} from './audio.js'
 
@@ -111,9 +112,9 @@ export function freight(o){
  block(gold,-60.5,6.67,2,5.5,.27,.34)
  const rope=box(swingPart.g,cream,2.5,.5,0,.09,5.1,.09)
  const handle=box(swingPart.g,red,2.5,-1.81,0,1.27,.14,.14)
- const swing={pose:'up',part:swingPart,hint:'Pump forward and back · Jump to launch',point:new Vec3(-60.5,.86,2),yaw:0,
-   start(){this.angle=0;this.speed=1.5;this.pump=0},
-   control(x,z){this.pump=z},out(){return {x:0,y:6+Math.abs(this.speed),z:this.speed*5}}}
+ const swing={mode:'swing',localInput:true,pose:'up',part:swingPart,hint:'Hold forward or back to loop · Jump to launch',point:new Vec3(-60.5,.86,2),yaw:0,
+   start(){if(Math.abs(this.speed)<.1)this.speed=1.5},
+   control(x,z){this.push=z},out(){return swingLaunch(this,5.8)}}
  interact(swingPart,swing.point,2,'Grab swing',p=>board(p,swing),()=>!swing.player)
  let phase=0
  function reset(){
@@ -121,7 +122,7 @@ export function freight(o){
    for(const [part,y] of [[gate,2.27],[lift,.09]]){
      part.b.position.y=part.g.position.y=y;part.b.velocity.setZero();part.b.aabbNeedsUpdate=true
    }
-   swing.angle=swing.speed=0
+   swing.angle=swing.speed=swing.push=0
  }
  reset()
  function before(dt){
@@ -151,12 +152,11 @@ export function freight(o){
      zip.point.set(-57,8.95-6.64*u,-19+u*30)
      zip.done=u===1
    }
-   swing.speed+=(-3.15*Math.sin(swing.angle)+(swing.player?swing.pump*2.8:0)-swing.speed*(swing.player?.23:1.55))*dt
-   swing.angle+=swing.speed*dt
-   if(Math.abs(swing.angle)>1.16){swing.angle=Math.sign(swing.angle)*1.16;swing.speed*=-.62}
+   swingStep(swing,5.1,dt)
    const dy=Math.cos(swing.angle),dz=Math.sin(swing.angle)
-   swing.point.set(-60.5,5.97-5.1*dy,2+5.1*dz)
+   swing.point.set(-60.5,6.67-5.8*dy,2+5.8*dz)
    rope.rotation.x=-swing.angle;rope.position.set(2.5,3.27-2.55*dy,2.55*dz)
+   handle.rotation.x=-swing.angle
    handle.position.set(2.5,3.27-5.1*dy,5.1*dz)
  }
  return {reset,before,update,gate,lift,belt,ladder,zip,swing,get running(){return on}}

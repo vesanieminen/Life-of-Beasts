@@ -93,6 +93,22 @@ require('./browser-scenarios.cjs')(`
      check(a.pos.z>5,'swing travel '+a.pos)
      a.action('Space');advance(1)
      check(!a.attraction&&a.core.velocity.z>3,'swing launch')
+     for(const [code,dir] of [['KeyW',-1],['KeyS',1]]){
+       start();advance(1);stand(a,-60.5,2);use(a,'Grab swing')
+       const swing=yard.swing
+       keys.add(code)
+       let loops=0
+       for(let i=0;i<630;i++){
+         const before=swing.angle
+         tick()
+         if(dir*(before-swing.angle)>5)loops++
+       }
+       keys.clear()
+       check(loops>=2&&a.attraction===swing,'warehouse loops '+code+' '+loops)
+       const out=swing.out()
+       use(a,'Hop off')
+       check(Math.hypot(a.core.velocity.y-out.y,a.core.velocity.z-out.z)<.01,'launch direction')
+     }
    },
    freight(){
      start()

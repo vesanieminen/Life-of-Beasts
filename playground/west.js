@@ -30,7 +30,7 @@ export function west(options){
      b.position.vadd(d,b.position);b.aabbNeedsUpdate=true
      b.velocity.setZero();b.angularVelocity.setZero()
    }
-   p.core.quaternion.setFromAxisAngle(new Vec3(0,1,0),yaw)
+   p.core.quaternion.setFromEuler(s.mode==='swing'?-s.angle:0,yaw,0,'XYZ')
    p.hint=s.hint
  }
  function leave(p,jump=false){
@@ -38,6 +38,7 @@ export function west(options){
    if(!s)return
    for(const [b,mask] of s.masks)b.collisionFilterMask=mask
    s.masks=null;s.player=p.attraction=null;riders.delete(p)
+   if(s.mode==='swing')p.core.quaternion.setFromEuler(0,s.yaw,0)
    if(!jump)return
    const v=s.out?.()||{x:Math.sin(s.yaw)*3,y:6,z:Math.cos(s.yaw)*3}
    for(const b of [p.core,...p.limbs.map(l=>l.b)])b.velocity.set(v.x,v.y,v.z)

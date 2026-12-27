@@ -1,7 +1,7 @@
 import {clearReach} from './combat.js'
 
 const distance=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
-const live=t=>t.g.visible&&t.g.position.y>-.36
+const live=t=>t.g.visible&&t.g.piece?.hp!==0&&t.g.position.y>-.36
 function floorAt(tiles,x,z,ceiling){
  let high
  for(const t of tiles){
@@ -10,6 +10,31 @@ function floorAt(tiles,x,z,ceiling){
    if(!high||v.y>high.y)high=v
  }
  return high
+}
+// A rival can be over water for a few ticks before the knockout is
+// scored. Never use that moving position as a jump destination.
+function supported(q,tiles){
+ return !q.out&&!q.crushed&&floorAt(tiles,q.pos.x,q.pos.z,q.pos.y+.12)
+}
+function refuge(tiles,here){
+ const ground=floorAt(tiles,here.x,here.z,here.y+.18)
+ if(ground)return ground
+ let best,score=Infinity
+ for(const t of tiles){
+   const v=t.g.position
+   if(!live(t)||v.y>here.y+3.7)continue
+   const d=Math.hypot(Math.max(0,Math.abs(here.x-v.x)-t.w/2),
+     Math.max(0,Math.abs(here.z-v.z)-t.d/2))+.15*distance(here,v)+.3*Math.abs(here.y-v.y)
+   if(d<score){score=d;best=v}
+ }
+ return best
+}
+// Follow the heading of a proposed jump to an actual landing. Merely
+// spotting a distant platform beyond a broken bridge isn't enough.
+function canLand(tiles,here,dx,dz,length){
+ const end=Math.min(length,7)
+ for(let r=1.6;r<end;r+=.4)if(floorAt(tiles,here.x+dx*r,here.z+dz*r,here.y+3))return true
+ return !!floorAt(tiles,here.x+dx*end,here.z+dz*end,here.y+3)
 }
 // Use actual deck extents and elevation to find a reachable next landing.
 // The graph is small, and rebuilding the route at decision time accounts for
@@ -53,6 +78,7 @@ function waypoint(tiles,from,goal){
    }
  }
  const next=first.get(best)
+ if(!next&&floorAt(available,goal.x,goal.z,goal.y+.15)!==start)return start
  // Stacked terraces can share a center. Keep moving past that center.
  return next&&distance(from,deck(next))>.8?deck(next):goal
 }
@@ -70,12 +96,14 @@ function plan(p,m,actors,tiles,rack,party){
  const brain=p.cpu,here=p.pos,game=party.current,owner=game.owner
  let foe,nearest=Infinity
  for(const q of actors){
-   if(q===p||p.team&&p.team===q.team)continue
+   if(q===p||p.team&&p.team===q.team||!supported(q,tiles))continue
    const d=here.distanceTo(q.pos)*(q===owner&&m.mode==='crown'?.25:1)
    if(d<nearest){nearest=d;foe=q}
  }
+ if(brain.foe!==foe)brain.waypoint=null
  brain.foe=foe
- if(!foe)return
+ brain.next=m.time+[.25,.125,.075][m.skill]
+ if(!foe){brain.waypoint=null;return}
  const d=distance(here,foe.pos)
  let goal=foe.pos
  if(m.mode==='meteor'&&party.marker&&distance(here,party.marker)<3.8)goal=flee(p,party.marker,tiles)
@@ -95,7 +123,6 @@ function plan(p,m,actors,tiles,rack,party){
  if(!brain.waypoint||ground&&here.y-ground.y<1.32||Math.abs(p.core.velocity.y)<.22||brain.waypoint===foe.pos){
    brain.waypoint=waypoint(tiles,here,goal)
  }
- brain.next=m.time+[.25,.125,.075][m.skill]
 }
 
 // Bots issue the same stick, grip, attack and use inputs as local players.
@@ -107,9 +134,28 @@ export function playCPU(p,m,actors,tiles,rack,party,hazards){
    p.setPad([],[]);return
  }
  if(p.disabled||t<[.82,.48,.25][m.skill]){p.setPad([],[]);return}
- if(!b.next||t>=b.next||b.foe?.out)plan(p,m,actors,tiles,rack,party)
+ // Cancel stale plans immediately, even on the slowest difficulty.
+ if(b.waypoint&&!floorAt(tiles,b.waypoint.x,b.waypoint.z,b.waypoint.y+.15))b.waypoint=null
+ if(!b.next||t>=b.next||b.foe&&(!actors.includes(b.foe)||!supported(b.foe,tiles)||!b.waypoint))
+   plan(p,m,actors,tiles,rack,party)
+ const ground=floorAt(tiles,here.x,here.z,here.y+.18)
+ const steer=(pad,x,z)=>{
+   const c=Math.cos(b.yaw),s=Math.sin(b.yaw)
+   p.setPad(pad,[x*c-z*s,z*c+x*s])
+ }
+ function recover(){
+   const safe=refuge(tiles,here)
+   p.running=!ground
+   if(!safe){p.setPad([],[]);return}
+   const x=safe.x-here.x,z=safe.z-here.z,d=Math.hypot(x,z)
+   if(!ground&&!b.jumped&&p.core.velocity.y<-.4){
+     b.jumped=true;p.action('Space')
+   }
+   const scale=1/Math.max(1.4,d)
+   steer([],x*scale,z*scale)
+ }
  const foe=b.foe
- if(!foe){p.setPad([],[]);return}
+ if(!foe)return recover()
  const d=distance(here,foe.pos)
  const reachable=Math.abs(here.y-foe.pos.y)<1.02&&clearReach(p,foe.pos)
  const facing=((foe.pos.x-here.x)*Math.sin(p.face)+(foe.pos.z-here.z)*Math.cos(p.face))/Math.max(.001,d)
@@ -146,8 +192,8 @@ export function playCPU(p,m,actors,tiles,rack,party,hazards){
    }
    if(d<1.3&&target===foe.pos)pace=.12
  }
- const ground=floorAt(tiles,here.x,here.z,here.y+.18)
  const ahead=floorAt(tiles,here.x+dx*1.52,here.z+dz*1.52,here.y+3)
+ if(!ahead&&ground&&length>1.52&&!canLand(tiles,here,dx,dz,length))return recover()
  const surge=game.surge
  const wave=surge&&(here.x-surge.x)*surge.sign
  const incoming=wave>0&&wave<surge.speed*.4
@@ -173,6 +219,5 @@ export function playCPU(p,m,actors,tiles,rack,party,hazards){
    }
  }
  if(game.gust)dx-=game.gust*.55
- const c=Math.cos(b.yaw),s=Math.sin(b.yaw)
- p.setPad(pad,[(dx*c-dz*s)*pace,(dz*c+dx*s)*pace])
+ steer(pad,dx*pace,dz*pace)
 }

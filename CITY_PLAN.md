@@ -45,7 +45,7 @@ The four lifts are street interactions marked R on the map. The Travel menu stil
 | South Beach | −22.7, 100 | −11.2, 108 | Skate ramps and west parking bay |
 | Orchard Plaza | 262, 37 | 272, 39 | East lawn, supermarket pedestrian crossing and café |
 
-Each playground has two swings and a four-seat roundabout. Leave the swing arcs and the exits from the roundabouts clear of trees, benches and parked cars. Keep play areas outside through lanes. Preserve the road approach and parking markings when changing driving surfaces.
+Each playground has two swings and a four-seat roundabout. Keep the whole vertical circle clear for each swing, including the space above the crossbar. Reserve the same overhead clearance for the longer rope beside the warehouse zip line. Keep trees, benches and parked cars away from the swing paths and roundabout exits. Keep play areas outside through lanes. Preserve the road approach and parking markings when changing driving surfaces.
 
 ## Checks for each expansion
 

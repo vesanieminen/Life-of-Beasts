@@ -12,6 +12,16 @@ const source=fs.readFileSync('game.js','utf8')+`
    draws.push({calls,triangles})
  }
  const avg=(a,k)=>a.reduce((n,r)=>n+r[k],0)
+ // Optional profiling keeps the GPU readback outside the timed physics
+ // loop. Measure a warmed-up world, including traffic, NPCs and contacts.
+ window.physicsTrial=()=>{
+   const pixel=new Uint8Array(4)
+   gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
+   for(let i=0;i<70;i++)tick()
+   const start=performance.now()
+   for(let i=0;i<360;i++)tick()
+   return {views:players.length,msPerTick:(performance.now()-start)/360}
+ }
  window.resolutionTrial=()=>{
    const initial=renderer.getPixelRatio()
    for(let i=0;i<120;i++)tuneResolution(true,50)
@@ -63,9 +73,10 @@ const script=require('esbuild').buildSync({stdin:{contents:source,resolveDir:pro
        assert(await p.locator('#job').isVisible())
      }
      if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+n+'.png'})
+     if(process.argv.includes('--profile'))console.log(await p.evaluate(()=>physicsTrial()))
    }
    const scales=await p.evaluate(()=>resolutionTrial())
-   assert(Math.abs(scales[0]-.7)<.001&&scales[1]>.99&&scales[2]===1,'adaptive split resolution '+scales)
+   assert(Math.abs(scales[0]-.7)<.001&&scales[1]>.99&&scales[2]===1,'adaptive Open World resolution '+scales)
    assert.deepEqual(errors,[])
  }finally{await b.close()}
 })()

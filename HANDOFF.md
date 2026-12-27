@@ -16,6 +16,8 @@ npm ci
 npm run build
 npm test
 node menu-test.cjs
+node wardrobe-test.cjs
+node cpu-test.cjs
 node world-test.cjs
 node coast-test.cjs
 node highlands-test.cjs
@@ -104,7 +106,7 @@ The harbor broadphase indexes static scenery by its bounding sphere in four-metr
 
 ### Toy faces and wardrobe
 
-Open Wardrobe from the title shirt or the pause menu. P1–P4 refer to player slots, even before joining. The player pool, title copy and independent rotatable preview share geometries. Attach costume groups to the existing head, chest, wrist and foot transforms. Preserve gameplay shapes, physics mass and the visibility that gait and ragdoll code control. Keep the two eyes black and round. The mouth alone expresses the five moods. P1 models the selected look on the title screen.
+Open Wardrobe from the title shirt or the pause menu. Only joined humans have a panel. Each editor owns its player, cursor and rotation. Route gamepad events by controller assignment and keyboard events by remapped seat controls. Keep the shop locked to its shopper. The player pool, title copy and rotatable previews share geometries. One render target supplies the separate preview canvases. Use `catalog.js` skin colors for both the rig and player indicators. Run `node wardrobe-test.cjs` for concurrent input, persistence and reconnects. Run `node shop-test.cjs` for purchases. Attach costume groups to the existing head, chest, wrist and foot transforms. Preserve gameplay shapes, physics mass and the visibility that gait and ragdoll code control. Keep the two eyes black and round. The mouth alone expresses the five moods. P1 models the selected look on the title screen.
 
 ### Bay Threads and saved wallets
 
@@ -152,9 +154,11 @@ Run `node islands-test.cjs` for travel, sleeping freight, conveyor, shutter, lif
 
 Fixed steps advance attractions before physics and align riders after physics. Clear seat masks on jump, breakage, departure, restart and map changes. Reapply the water pass only for submerged cameras, then restore surface, sky and fog. Scenery batches must preserve per-piece damage state across shadow updates and both halves of a split view. Run `node district-render-test.cjs` after changing materials, visibility, camera passes or batching.
 
+Run `node cpu-test.cjs` for destroyed decks, crushed targets, spectators and a reachable island. Revalidate pursuit between planning ticks so a disappearing tile can cancel a jump on any difficulty. Run `node battle-options-test.cjs` for ordinary combat and arena coverage.
+
 Use `node wrestling-test.cjs` for limb targeting, hip toss, body slam, tackle and secondary knockdown. `node local-games-test.cjs` covers the original eight competitions and the 16-game picker, results, previews, bots and teardown. Survival can have four humans plus four enemies. AI actors have separate collision bits and never own a camera or collect a saved reward. Keep ordinary arena scoring and modifiers isolated from local game rules.
 
-On Sunset Court, press Shoot to start timing and release to throw. `basketball.js` uses distance at release to set the timing window and launch speed. `team-games.js` scores the descending rim crossing and leaves missed balls in play. The game clock drives both the meter and CPU timing. Keep the press event and held state separate so a tap can miss and football can still kick immediately. Run `node basketball-test.cjs` for both keyboards, a simulated pad, CPU play, interruptions, rebounds and baseline shots.
+On Sunset Court, press Shoot to start timing and release to throw. `basketball.js` uses distance at release to set the timing window and launch speed. `team-games.js` scores the descending rim crossing and leaves missed balls in play. Use the game clock for both human and CPU timing. Keep charge hidden and display feedback only after release. Keep the press event and held state separate so a tap can miss and football can still kick immediately. Run `node basketball-test.cjs` for both keyboards, a simulated pad, CPU play, interruptions, rebounds and baseline shots.
 
 ## How it fits together
 
@@ -361,7 +365,7 @@ home-decor.js registers 106 country homes, 17 sliding-door homes, 12 city flats 
 
 Visit and snack state is per seat and session. A visit ends when everyone leaves the area or has been outside for five seconds. The existing food timer gives each guest at least 30 seconds of faster movement. No new player-save fields are needed. Keep the ambient hosts separate from the 45 tracked People and rescue IDs.
 
-city-streets.js positions playground equipment. playgrounds.js supplies seat motion and local input, while west.js owns occupancy, masks and dismounts. Run `node playgrounds-test.cjs` for independent swings, shared spinning and breakage. Run `node households-test.cjs` for interiors, guests, refreshments, damage, repair and floor loss. Also run `node world-test.cjs` to check the original doors and `node repair-test.cjs` for shared scrap and rebuilding.
+city-streets.js positions playground equipment. playgrounds.js and freight.js use swing-motion.js for continuous rotation and launch momentum. west.js owns rider orientation, occupancy, masks and dismounts. Run `node playgrounds-test.cjs` for independent swings, shared spinning and breakage. Run `node households-test.cjs` for interiors, guests, refreshments, damage, repair and floor loss. Also run `node world-test.cjs` to check the original doors and `node repair-test.cjs` for shared scrap and rebuilding.
 
 ### Summit Road, City Line, flight and first person
 
@@ -372,7 +376,10 @@ Read [CITY_PLAN.md](CITY_PLAN.md) for coordinates and [Motion.md](Motion.md) for
 - flight.js handles launch, manual flight, stall and assisted approach. vehicles.js retains crew, damage, jobs and rollout. Test airliner handoff, helicopter mountain clearance, the mail job and pilot route with port-test, outdoor-vehicle-test, east-test and shifts-test.
 - first-person.js provides the eye ray and per-viewport sights. game.js selects and restores camera and body visibility for each view. keys.js migrates older layouts. input.js supports pointer lock, drag fallback and touch. weapons.js traces the shot from the muzzle. Quick Draw and Blaster Ladder use party.js for hit scoring with team progress and the existing arena round rules. Check first-person-test and local.cjs --muzzle together.
 
-### Open-world split screen
+### Open World performance
 
-game.js refreshes the shared sun shadow at most every 66 ms during split screen and each harbor radar at most every 80 ms while its viewport stays the same. district-render.js adjusts scenery detail to the number of views. repairs.js shares the per-frame damage scan and rechecks the target on interaction. Run views-test.cjs, district-render-test.cjs and repair-test.cjs from playground after editing these paths.
-The split-screen 3D framebuffer can scale from 70% to 100% of normal width and height in response to sustained slow frames. DOM controls, text and camera layout keep their CSS size. Solo and menu rendering restore the normal resolution.
+Open World uses the same fixed 90 Hz simulation for all views. Cannon checks kinematic objects against static scenery and other kinematic objects only for overlap events. The harbor grid skips those checks when there are no contact subscribers. Preserve dynamic pairs and their ordering, including sleeping actors, construction and damaged scenery. Run `npm test` for comparisons with the full collision list both with and without listeners.
+
+In game.js, the sun shadow refresh intervals are 33 ms solo and 66 ms in split screen. Radar intervals are 50 and 80 ms respectively. district-render.js caches detail by distance and excludes distant batches outside the light volume from shadow rendering. repairs.js shares the damage scan and rechecks the target on interaction. The Open World framebuffer can scale from 70% to 100% of normal width and height in response to sustained slow frames. DOM controls, text and camera layout keep their CSS size. Leaving Open World restores the normal resolution.
+
+Run `node views-test.cjs`, `node district-render-test.cjs`, `node camera-test.cjs` and `node repair-test.cjs` from playground. Use `node views-test.cjs --profile` to time 360 simulation ticks after warmup in one and four views. See PROGRESS.md for Chromium measurements. Check frame rates on target GPUs separately.

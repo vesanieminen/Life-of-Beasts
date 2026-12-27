@@ -557,18 +557,33 @@ const fs=require('fs'),{chromium}=require('playwright')
    function compare(state){
      const u=[],v=[],x=[],y=[]
      full.collisionPairs(world,u,v)
+     const watch=()=>{}
+     world.addEventListener('beginContact',watch)
      grid.collisionPairs(world,x,y)
-     check(u.length===x.length&&u.every((b,i)=>b===x[i]&&v[i]===y[i]),state+' collision order')
+     world.removeEventListener('beginContact',watch)
+     check(u.length===x.length&&u.every((b,i)=>b===x[i]&&v[i]===y[i]),state+' full overlap order')
+     x.length=y.length=0
+     grid.collisionPairs(world,x,y)
+     let j=0
+     for(let i=0;i<u.length;i++)if(u[i].type===C.Body.DYNAMIC||v[i].type===C.Body.DYNAMIC){
+       check(u[i]===x[j]&&v[i]===y[j],state+' dynamic collision order')
+       j++
+     }
+     check(j===x.length&&j<u.length,state+' no unused kinematic triggers')
      if(!profile)return
      function average(search){
+       // A full pass over 28,000 bodies can take hundreds of milliseconds
+       // on software Chromium. Keep the warm grid sample long enough to time.
        const start=performance.now()
-       for(let i=0;i<240;i++){
+       let samples=0
+       do{
          x.length=y.length=0
          search.collisionPairs(world,x,y)
-       }
-       return ((performance.now()-start)/240).toFixed(3)
+         samples++
+       }while(samples<240&&(samples<3||performance.now()-start<300))
+       return ((performance.now()-start)/samples).toFixed(3)
      }
-     timings.push({state,bodies:world.bodies.length,nearby:grid.candidates(world).length,pairs:u.length,
+     timings.push({state,bodies:world.bodies.length,nearby:grid.candidates(world).length,fullPairs:u.length,pairs:j,
        fullMs:average(full),gridMs:average(grid)})
    }
    keys.clear();freePlay(-1)
@@ -1094,26 +1109,26 @@ const fs=require('fs'),{chromium}=require('playwright')
    }
    reset();run(30);face('relaxed');check(plain(),'plain by default')
    const mass=a.core.mass,count=world.bodies.length
-   const pick=i=>$('dressSeats').children[i].click()
-   const next=()=>$('clothes').firstElementChild.click()
+   const b=join(null,true),bodies=world.bodies.length
+   const next=i=>$('dressSeats').children[i].querySelector('[data-category=costume]').click()
    menu.show('Wardrobe')
-   pick(0);next()
+   check($('dressSeats').children.length===2,'joined wardrobes only')
+   next(0)
    check(find(mascot,'hat').userData.item==='hat1'&&!plain(),'title outfit')
-   pick(1);next();next();next()
-   check(world.bodies.length===count&&a.core.mass===mass,'visual changes leave physics alone')
+   next(1);next(1);next(1)
+   check(world.bodies.length===bodies&&a.core.mass===mass,'visual changes leave physics alone')
    menu.show('')
-   const b=join(null,true)
    const equipped=()=>find(b.scene,'hat').userData.item==='hat3'&&find(b.scene,'back').userData.item==='back1'
-   check(equipped()&&find(rig,'hat').userData.item==='hat1','dress a future seat')
+   check(equipped()&&find(rig,'hat').userData.item==='hat1','dress the second seat')
    a.fall(.6);b.fall(.6);run(20);face('hurt');b.pose()
    check(a.doll.live&&b.doll.live&&equipped()&&b.limbs.every(l=>l.arm?l.cuff.visible:l.boot.visible),'ragdoll outfit')
    freePlay(-1);run(10);check(equipped(),'city outfit')
    startMatch();run(10);check(equipped(),'battle outfit')
    freePlay();leave(b);check(equipped()&&join(null,true)===b&&equipped(),'seat reuse')
-   leave(b);menu.show('Wardrobe')
-   pick(1);$('clearLook').click();pick(0);$('clearLook').click();menu.show('')
+   menu.show('Wardrobe')
+   $('clearLook1').click();$('clearLook').click();menu.show('');leave(b)
    reset();check(plain()&&world.bodies.length===count,'restore plain')
-   return 'Passed dot eyes, mouth strokes, plain defaults, title, preselected outfits, ragdolls, mode changes and rejoining'
+   return 'Passed dot eyes, mouth strokes, plain defaults, title, simultaneous outfits, ragdolls, mode changes and rejoining'
  }
  window.cleanup=()=>{
  navigator.getGamepads=()=>[]

@@ -123,7 +123,15 @@ export class SceneryBroadphase extends NaiveBroadphase{
    // Each door, bus and vehicle sees its own neighborhood. Comparing
    // every mover with the union of all their neighborhoods would test
    // most of the city on each tick. Order only the overlapping pairs.
-   const moving=[],hi=[],lo=[]
+   // Cannon only tests kinematic/static and kinematic/kinematic pairs
+   // for overlap events. No impulses are solved between them. Keep those
+   // pairs if a listener needs them, including the first tick of a trigger.
+   // Cannon 0.20's hasAnyEventListener stays true after removal since
+   // the empty array survives. Test the actual subscriber counts.
+   const listeners=world._listeners
+   const events=listeners&&(listeners.beginContact?.length||listeners.endContact?.length||
+     listeners.beginShapeContact?.length||listeners.endShapeContact?.length)
+   const moving=[],dynamic=[],hi=[],lo=[]
    // A fixed body keeps its index in the complete scene even while
    // SceneryWorld is integrating only the much smaller mobile set.
    const size=this.mobile?this.fixed.size+this.mobile.size:world.bodies.length
@@ -131,11 +139,13 @@ export class SceneryBroadphase extends NaiveBroadphase{
    const seen=this.seen.fill(0)
    for(const a of this.mobile||world.bodies){
      if(!this.mobile&&this.fixed.has(a))continue
-     for(const b of moving){
+     const active=a.type===Body.DYNAMIC
+     for(const b of active||events?moving:dynamic){
        if(this.needBroadphaseCollision(a,b))this.intersectionTest(a,b,hi,lo)
      }
      moving.push(a)
-     if(a.type===Body.STATIC||a.sleepState===Body.SLEEPING)continue
+     if(active)dynamic.push(a)
+     if(!active&&!events||a.type===Body.STATIC||a.sleepState===Body.SLEEPING)continue
      cells(a,key=>{
        const list=this.grid.get(key)
        if(!list)return

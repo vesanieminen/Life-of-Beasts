@@ -42,7 +42,15 @@ Holding a grip above walking speed increases yaw and reduces rear grip. Release 
 
 ## Playground motion
 
-Use one damped pendulum per swing, with 3.1 m chains, gravity and a bounded arc. The rider supplies torque along the seat’s local forward axis. Alternating input builds more speed than holding one direction. Release uses the seat tangent plus an upward jump. A roundabout sums the riders’ left and right input, applies drag and limits angular speed. Each rider leaves with the tangent at their own position.
+Each playground seat has a 3.1 m pendulum. The warehouse rope is 5.1 m long. Both use `swing-motion.js` at 90 Hz. Holding forward or back applies torque through the entire circle, including the top. Gravity changes speed around the arc, drag limits speed and an empty swing slows faster. The rider rotates with the seat or handle. Launch velocity follows the tangent at the rider's radius with a 6 m/s upward jump. Dismounting restores upright orientation and collision masks. Check both directions, release, simultaneous seats and broken frames with `playgrounds-test.cjs` and `islands-test.cjs ropes`.
+
+A roundabout sums the riders’ left and right input, applies drag and limits angular speed. Each rider leaves with the tangent at their own position.
+
+## Battle movement and timed shots
+
+CPU fighters abandon a pursuit immediately when the opponent loses the deck, gets crushed or is eliminated. Without a viable target they steer toward intact ground. Before taking a running jump, check for a landing along the intended heading. Use `cpu-test.cjs` to test a collapsing platform, retargeting and a reachable jump.
+
+Sunset Court uses elapsed simulation time between Shoot press and release. Distance at release sets the timing window. The ball rises on the press without showing a power bar. The shooter's hint shows the timing result for 0.8 seconds after release. Early and late releases still alter flight and the ball must cross the rim on the way down.
 
 ## Flight
 

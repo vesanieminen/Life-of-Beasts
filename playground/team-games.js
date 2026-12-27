@@ -2,7 +2,7 @@ import {Vec3} from 'cannon-es'
 import {sound} from './audio.js'
 import {clearReach} from './combat.js'
 import {side,end} from './courts.js'
-import {shotMeter,launch,crossRim,hoopZ,range as shotRange,bounds} from './basketball.js'
+import {shotTiming,launch,crossRim,hoopZ,range as shotRange,bounds} from './basketball.js'
 
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export function nearest(items,cost){
@@ -125,18 +125,18 @@ export function teamGames({m,layout,roster,spawn,respawn,controls,finish,fx,acti
  const {pos,v}=state
  const half=basket?11:13,range=basket?shotRange:11.5
  const rails=Object.entries(basket?bounds:{x:8.5-.49,z:half+.03})
- const meter=basket?shotMeter(m):null
+ const timing=basket?shotTiming(m):null
  const target=p=>-side(p.team)*(basket?hoopZ:13)
  const toGoal=p=>Math.hypot(p.pos.x,p.pos.z-target(p))
  function center(){
-   meter?.clear()
+   timing?.clear()
    state.owner=state.shot=null;state.lock=m.time+.52
    pos.set(0,.52,0);v.setZero();ball.position.copy(pos);ring.position.set(0,.1,0)
  }
  center()
  function loose(p){
    if(state.owner!==p)return
-   meter?.clear()
+   timing?.clear()
    state.owner=null;state.shot=null;state.lock=m.time+.21
    v.set(Math.sin(p.face)*3.2,2,Math.cos(p.face)*3.2)
  }
@@ -144,7 +144,7 @@ export function teamGames({m,layout,roster,spawn,respawn,controls,finish,fx,acti
    const input=controls.get(p),dist=toGoal(p),inRange=dist<=range
    const targetZ=target(p)
    if(basket){
-     const error=meter.aim(p,input,dist)
+     const error=timing.aim(p,input,dist)
      if(error===undefined)return
      pos.y=p.pos.y+.89
      launch(pos,v,targetZ,error,inRange)
@@ -167,7 +167,7 @@ export function teamGames({m,layout,roster,spawn,respawn,controls,finish,fx,acti
      else{
        const reach=basket?.58:.91
        pos.set(owner.pos.x+Math.sin(owner.face)*reach,
-         basket?owner.pos.y+(meter.charging ? .89 : .18+.48*Math.sin(m.time*11)):owner.pos.y-.38,
+         basket?owner.pos.y+(timing.charging ? .89 : .18+.48*Math.sin(m.time*11)):owner.pos.y-.38,
          owner.pos.z+Math.cos(owner.face)*reach)
        tryShot(owner)
      }
@@ -217,7 +217,8 @@ export function teamGames({m,layout,roster,spawn,respawn,controls,finish,fx,acti
    ball.position.copy(pos);ball.rotation.x+=dt*(v.z||4);ball.rotation.z-=dt*v.x
    ring.position.set(pos.x,.12,pos.z)
    for(const p of roster){
-     if(meter?.showing(p))p.hint=''
+     const feedback=timing?.feedback(p)
+     if(feedback!==undefined)p.hint=feedback
      else if(state.owner!==p)p.hint=!state.owner?'Get the ball':state.owner.team===p.team?'Block for your teammate':'Hit to steal'
      else if(toGoal(p)>range)p.hint='Move closer'
      else{
@@ -233,8 +234,8 @@ export function teamGames({m,layout,roster,spawn,respawn,controls,finish,fx,acti
      const teammate=owner?.team===p.team&&owner!==p
      const defender=winners(p.team).at(-1)===p&&roster.length>2
      if(owner===p){
-       seek(p,goal,m,meter?.charging?0:1)
-       if(!meter?.charging&&distance(p.pos,goal)<(basket?6.9:10.4)&&m.time>(p.cpu.ready||0))p.action('KeyT')
+       seek(p,goal,m,timing?.charging?0:1)
+       if(!timing?.charging&&distance(p.pos,goal)<(basket?6.9:10.4)&&m.time>(p.cpu.ready||0))p.action('KeyT')
      }else{
        p.cpu.ready=m.time+[.78,.46,.31][m.skill]
        const defend=defender&&Math.abs(pos.z-s*half)>4
@@ -244,6 +245,6 @@ export function teamGames({m,layout,roster,spawn,respawn,controls,finish,fx,acti
      }
    }
  }
- return {...base,plan,update,state,lost:loose,close:center,drawShot:meter?.drawShot,cancelShot:meter?.cancelShot,
+ return {...base,plan,update,state,lost:loose,close:center,cancelShot:timing?.cancelShot,
    status:()=>m.time<until?notice:(basket?'Hoops':'Football')+' · '+(state.owner?end(state.owner.team)+' ball':'Loose ball')}
 }

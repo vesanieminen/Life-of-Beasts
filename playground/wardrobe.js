@@ -13,36 +13,6 @@ function preset(look){
 function shopCards(){
  const style=document.createElement('style')
  style.textContent=`
- #clothes{gap:7px}
- #clothes button{height:39px}
- #clothes [data-category=shape],#clothes [data-category=color]{background:#e2f5dc;box-shadow:0 3px #abd6bd}
- #clothes [data-category=color] strong:before{content:'';display:inline-block;vertical-align:-1px;width:.9em;height:.9em;margin-right:.42em;border-radius:50%;background:var(--swatch);box-shadow:0 0 0 1px #16365144}
- @media(max-width:590px),(max-height:590px){
-   #clothes{gap:6px}
-   #clothes button{height:33px;font-size:14px}
- }
- @media(max-width:515px) and (orientation:portrait){
-   #clothes button{height:clamp(28px,calc(4.5dvh - 2px),39px)}
-   #wardrobe:not(.shopping) #studio{height:clamp(102px,calc(65dvh - 248px),248px)}
- }
- @media(max-height:460px) and (orientation:landscape){
-   #clothes{gap:4px}
-   #clothes button{height:clamp(20px,calc(11dvh - 16px),32px);font-size:13px;border-radius:8px}
- }
- @media(max-width:515px) and (max-height:640px) and (orientation:portrait){
-   #wardrobe:not(.shopping){gap:7px}
-   #wardrobe:not(.shopping) #studio{height:clamp(88px,calc(70dvh - 301px),145px)}
-   #clothes{gap:4px}
-   #saveLook{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:84vw}
- }
- @media(max-height:360px) and (orientation:landscape){
-   #wardrobe:not(.shopping){gap:6px 12px}
-   #clothes{gap:3px}
-   #saveLook{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-   #saveLook span{display:none}
-   article:has(#wardrobe:not(.shopping):not([hidden])){padding:7px 13px 10px}
-   article:has(#wardrobe:not(.shopping):not([hidden])) h2{margin-bottom:6px}
- }
  #merch{gap:9px}
  #merch button{height:48px}
  #merch svg{height:33px;width:33px;border-radius:10px}
@@ -72,8 +42,8 @@ function shopCards(){
  return [...merch.children]
 }
 
-export function makeWardrobe(renderer,mascot,outfits,profiles,apply){
- const preview=$('fitting'),draw=makePreview(renderer,preview)
+export function makeWardrobe(renderer,mascot,outfits,profiles,apply,keyboard){
+ const preview=$('storePreview'),draw=makePreview(renderer,preview)
  const studio=new T.Scene(),model=mascot.clone()
  const camera=new T.OrthographicCamera(-1.32,1.32,1.45,-1.45,.1,20)
  camera.position.set(0,2.38,7);camera.lookAt(0,1.16,0)
@@ -84,84 +54,151 @@ export function makeWardrobe(renderer,mascot,outfits,profiles,apply){
  platform.position.y=-.028;studio.add(platform)
  const shadow=new T.Mesh(new T.CircleGeometry(.5,48),new T.MeshBasicMaterial({color:0xd9cbbd}))
  shadow.scale.y=.61;shadow.rotation.x=-Math.PI/2;shadow.position.y=.024;studio.add(shadow)
- const seats=[...$('dressSeats').children]
- const rows=new Map()
- const cards=shopCards(),checkout=$('checkout')
- let shopping=false,rack=0,selected=0
- let slot=0,angle=-.18,pending=false
- function render(){
-   const profile=profiles[slot]
-   if(shopping)return displayStock(profile)
-   const {look,coins,saved}=profile
-   $('saveLook').textContent=profile.label+' · '+coins+' coins'+(saved?'':' · Session only')
-   if(saved){
-     const hint=document.createElement('span');hint.textContent=' · Shop in Open World'
-     $('saveLook').append(hint)
-   }
-   seats.forEach((seat,i)=>seat.setAttribute('aria-pressed',String(i===slot)))
-   for(const [category,row] of rows){
-     const idx=slots.indexOf(category)
-     if(category==='shape'||category==='color'){
-       const [value,tint]=(category==='shape'?shapes:colors)[profile[category]]
-       row.querySelector('strong').textContent=value
-       if(category==='color')row.style.setProperty('--swatch',tint?'#'+tint.toString(16).padStart(6,'0'):['#ffbd18','#32cedd','#c58bff','#88d547'][slot])
-       continue
-     }
-     row.querySelector('strong').textContent=idx<0?names[preset(look)]||'Custom':categories[category][look[idx]]
-   }
-   showLook(look)
- }
- function showLook(look){
-   outfits.dress(model,slot,look)
-   model.rotation.y=angle
+ const cards=shopCards(),checkout=$('checkout'),seats=$('dressSeats')
+ let shopping=false,rack=0,selected=0,slot=0,angle=-.18
+ const editors=new Map()
+ const fields=['costume',...slots,'shape','color']
+ // Draw into one reusable WebGL target. A card keeps its own 2D copy
+ // until that player changes something, even with four controllers.
+ function showLook(index,look,yaw,canvas=preview){
+   outfits.dress(model,index,look)
+   model.rotation.y=yaw
    draw(studio,camera)
+   if(canvas!==preview){
+     const ctx=canvas.getContext('2d')
+     ctx.clearRect(0,0,canvas.width,canvas.height)
+     ctx.drawImage(preview,0,0,canvas.width,canvas.height)
+   }
  }
- function choose(look){
-   if(!shopping&&profiles[slot].wear(look)){apply(slot);render()}
+ function turn(canvas,button,rotation,rotate){
+   button.onclick=()=>rotate(rotation()+Math.PI)
+   let startX,initial,pending=false,next
+   canvas.onpointerdown=e=>{
+     canvas.setPointerCapture(e.pointerId);startX=e.clientX;initial=rotation()
+   }
+   canvas.onpointermove=e=>{
+     if(!canvas.hasPointerCapture(e.pointerId))return
+     next=initial+(e.clientX-startX)*Math.PI*2/canvas.clientWidth
+     if(pending)return
+     pending=true
+     requestAnimationFrame(()=>{
+       pending=false
+       if(canvas.isConnected&&!$('wardrobe').hidden&&canvas.getClientRects().length)rotate(next)
+     })
+   }
  }
- function available(i){
-   return categories[slots[i]].map((_,n)=>n).filter(n=>profiles[slot].owns(i,n))
- }
- function change(category,direction){
-   const look=profiles[slot].look.slice(),index=slots.indexOf(category)
-   if(category==='shape'||category==='color'){
-     const {shape,color}=profiles[slot]
+ function editor(player){
+   const {slot,profile}=player
+   const root=$('fittingCard').content.firstElementChild.cloneNode(true)
+   root.dataset.slot=slot
+   root.setAttribute('aria-label',profile.label+' wardrobe')
+   const find=key=>root.querySelector('.'+key)
+   const canvas=find('fitting'),rows=[]
+   for(const id of ['fitting','turnLook','clothes','clearLook','shuffleLook','saveLook'])find(id).id=id+(slot||'')
+   let index=0,angle=-.18
+   const previewLook=()=>showLook(slot,profile.look,angle,canvas)
+   turn(canvas,find('turnLook'),()=>angle,yaw=>{angle=yaw;previewLook()})
+   function label(){
+     find('device').textContent=player.controller!==null?'Pad '+(player.controller+1):keyboard.device(player.arrows)
+   }
+   function render(){
+     root.style.setProperty('--seat',player.color)
+     find('identity').textContent=profile.label
+     find('saveLook').textContent=profile.coins+' coins · '+(profile.saved?'Saved':'Session only')
+     const look=profile.look
+     for(const row of rows){
+       const category=row.dataset.category,i=slots.indexOf(category)
+       const name=category==='shape'?shapes[profile.shape][0]:category==='color'?colors[profile.color][0]:
+         i<0?names[preset(look)]||'Custom':categories[category][look[i]]
+       row.querySelector('strong').textContent=name
+       row.title=category+' · '+name
+     }
+     previewLook()
+   }
+   function select(i){
+     index=(i+rows.length)%rows.length
+     find('rowNav').querySelector('span').textContent=fields[index]
+     for(const [j,row] of rows.entries()){
+       row.classList.toggle('current',j===index)
+       row.tabIndex=j===index?0:-1
+     }
+   }
+   function available(i){
+     return categories[slots[i]].map((_,n)=>n).filter(n=>profile.owns(i,n))
+   }
+   function choose(look){
+     if(profile.wear(look)){apply(slot);render()}
+   }
+   function change(direction){
+     const look=profile.look.slice(),category=fields[index],i=slots.indexOf(category)
      const cycle=(n,list)=>(n+list.length+direction)%list.length
-     profiles[slot].style(category==='shape'?cycle(shape,shapes):shape,category==='color'?cycle(color,colors):color)
-     angle=-.18;apply(slot);render();return
+     if(category==='shape'||category==='color'){
+       const {shape,color}=profile
+       profile.style(category==='shape'?cycle(shape,shapes):shape,category==='color'?cycle(color,colors):color)
+       angle=-.18;apply(slot);render()
+     }else if(i<0){
+       const unlocked=names.filter(name=>costumes[name].every((n,j)=>profile.owns(j,n)))
+       const active=unlocked.indexOf(names[preset(look)])
+       const next=active<0?(direction>0?1:unlocked.length-1):cycle(active,unlocked)
+       angle=-.18;choose(costumes[unlocked[next]])
+     }else{
+       const options=available(i)
+       look[i]=options[cycle(options.indexOf(look[i]),options)]
+       if(category==='back')angle=look[i]?Math.PI-.3:-.18
+       else if(Math.cos(angle)<0)angle=-.18
+       choose(look)
+     }
    }
-   if(index<0){
-     const unlocked=names.filter(name=>costumes[name].every((n,i)=>profiles[slot].owns(i,n)))
-     const i=unlocked.indexOf(names[preset(look)])
-     const next=i<0?(direction>0?1:unlocked.length-1):(i+unlocked.length+direction)%unlocked.length
+   for(const [i,category] of fields.entries()){
+     const row=document.createElement('button')
+     row.dataset.category=category
+     row.innerHTML='<span>'+category+'</span><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg><strong></strong><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>'
+     row.onclick=e=>{
+       select(i)
+       change(e.detail&&e.clientX<row.querySelector('strong').getBoundingClientRect().left?-1:1)
+     }
+     rows.push(row);find('clothes').append(row)
+   }
+   find('prevRow').onclick=()=>select(index-1)
+   find('nextRow').onclick=()=>select(index+1)
+   find('shuffleLook').onclick=()=>{
      angle=-.18
-     choose(costumes[unlocked[next]])
-   }else{
-     const options=available(index)
-     look[index]=options[(options.indexOf(look[index])+options.length+direction)%options.length]
-     if(category==='back')angle=look[index]?Math.PI-.3:-.18
-     else if(Math.cos(angle)<0)angle=-.18
-     choose(look)
+     choose(slots.map((_,i)=>{
+       const choices=available(i)
+       return choices[Math.floor(Math.random()*choices.length)]
+     }))
    }
+   find('clearLook').onclick=()=>{angle=-.18;profile.style(0,0);choose(costumes.Plain.slice())}
+   select(0);render()
+   return {root,label,move(dx,dy,action){
+     if(dy)select(index+dy)
+     else if(dx)change(dx)
+     else if(action)find(action).click()
+   }}
  }
- for(const category of ['costume',...slots,'shape','color']){
-   const row=document.createElement('button')
-   row.dataset.category=category
-   row.innerHTML='<span>'+category+'</span><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg><strong></strong><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>'
-   row.onclick=e=>change(category,e.detail&&e.clientX<row.querySelector('strong').getBoundingClientRect().left?-1:1)
-   rows.set(category,row);$('clothes').append(row)
+ let roster=''
+ function sync(players){
+   if(shopping||$('wardrobe').hidden)return
+   const key=players.map(p=>[p.slot,p.controller,p.arrows].join('/')).join(',')
+   if(key===roster)return
+   roster=key
+   for(const p of editors.keys())if(!players.includes(p))editors.delete(p)
+   const list=players.slice().sort((a,b)=>a.slot-b.slot)
+   for(const p of list){
+     if(!editors.has(p))editors.set(p,editor(p))
+     editors.get(p).label()
+   }
+   seats.replaceChildren(...list.map(p=>editors.get(p).root))
+   const multi=list.length>1
+   $('wardrobe').classList.toggle('together',multi)
+   seats.style.setProperty('--count',list.length)
+   const hints=['↕ Category   ↔ Change']
+   if(list.some(p=>p.controller!==null))hints.push('X Reset   Y Shuffle   LB Turn')
+   if(list.length<4)hints.push(list.some(p=>p.arrows)?'Start to join':'2 or Start to join')
+   if(players[0].controller!==null)hints.push('B Done')
+   $('dressHint').textContent=hints.join('   ·   ')
  }
- seats.forEach((seat,i)=>seat.onclick=()=>{
-   slot=i;angle=-.18;render()
- })
- $('shuffleLook').onclick=()=>{
-   angle=-.18
-   choose(slots.map((_,i)=>{
-     const choices=available(i)
-     return choices[Math.floor(Math.random()*choices.length)]
-   }))
- }
- $('clearLook').onclick=()=>{angle=-.18;profiles[slot].style(0,0);choose(costumes.Plain.slice())}
+ function render(){displayStock(profiles[slot])}
  // The shopper is fixed until checkout closes. Browsing changes only the
  // preview. Every quote is recomputed against that slot at purchase time.
  function displayStock(profile){
@@ -182,7 +219,7 @@ export function makeWardrobe(renderer,mascot,outfits,profiles,apply){
    $('buyTip').textContent=!profile.saved?'Storage unavailable · Session only':
      equipped?'In your wardrobe':!price?'Already in your wardrobe':
      rack?'Mix with your own outfit':missing.length===5?'Includes all 5 pieces':'Complete the set · '+missing.length+' left'
-   showLook(next)
+   showLook(slot,next,angle)
  }
  function browse(dx){
    rack=(rack+racks.length+dx)%racks.length
@@ -204,30 +241,21 @@ export function makeWardrobe(renderer,mascot,outfits,profiles,apply){
      if(profiles[slot].saved)$('buyTip').textContent=item.name+' · Saved'
    }
  }
- $('turnLook').onclick=()=>{angle+=Math.PI;render()}
- let startX,initial
- preview.onpointerdown=e=>{
-   preview.setPointerCapture(e.pointerId);startX=e.clientX;initial=angle
- }
- preview.onpointermove=e=>{
-   if(!preview.hasPointerCapture(e.pointerId))return
-   angle=initial+(e.clientX-startX)*Math.PI*2/preview.clientWidth
-   if(!pending){
-     pending=true
-     requestAnimationFrame(()=>{pending=false;if(!$('wardrobe').hidden)render()})
-   }
- }
+ turn(preview,$('storeTurn'),()=>angle,yaw=>{angle=yaw;render()})
  return {
-   open(shopper){
+   open(shopper,players){
      shopping=!!shopper
      $('wardrobe').classList.toggle('shopping',shopping)
-     if(shopping){slot=shopper.slot;rack=selected=0}
-     angle=-.18;render()
+     editors.clear();roster='';seats.replaceChildren()
+     if(!shopping)return sync(players)
+     $('wardrobe').classList.remove('together')
+     slot=shopper.slot;rack=selected=0;angle=-.18;render()
    },
+   sync,
+   move(p,dx,dy,action){editors.get(p)?.move(dx,dy,action)},
    step(el,dx){
-     if(shopping){browse(dx);return true}
-     if(!el?.dataset.category)return false
-     change(el.dataset.category,dx);return true
+     if(!shopping)return false
+     browse(dx);return true
    }
  }
 }

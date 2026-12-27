@@ -90,7 +90,7 @@ function patrol({root,body,site,group,box,cyl,egg},slot){
  const g=group(root),b=body(0,0,-89,0,1.95,1.52,2.45)
  b.type=Body.KINEMATIC;b.updateMassProperties()
  const part=site.add('patrol',b,g,'metal',6),hull=group(g)
- const tint=[0xec3933,0x008ec9,0x8841de,0x27904a][slot]
+ const badge=new T.MeshStandardMaterial()
  egg(hull,white,0,0,0,1.02,.81,1.39)
  egg(hull,0x3e97c4,0,.17,.43,.98,.69,1.04)
  egg(hull,navy,0,-.29,.21,1.035,.575,1.27)
@@ -104,7 +104,8 @@ function patrol({root,body,site,group,box,cyl,egg},slot){
    box(blades,gold,2.39*s,0,0,.28,.072,.18)
    box(hull,navy,s*.65,-.99,0,.136,.128,2.32,.052)
    for(const a of [-1,1])box(hull,navy,s*.65,-.72,.61*a,.1,.57,.11)
-   cyl(hull,tint,s*1.011,0,.06,.265,.084).rotation.z=Math.PI/2
+   const disk=cyl(hull,white,s*1.011,0,.06,.265,.084)
+   disk.material=badge;disk.rotation.z=Math.PI/2
    cyl(hull,gold,s*1.065,0,.06,.137,.05).rotation.z=Math.PI/2
  }
  const lights=[red,blue].map((c,i)=>{
@@ -123,6 +124,7 @@ function patrol({root,body,site,group,box,cyl,egg},slot){
    b.position.set(a,y,d);b.aabbNeedsUpdate=true;g.position.copy(b.position)
  }
  function deploy(p){
+   badge.color.set(p.color)
    if(!part.hp)site.restore(part)
    b.collisionFilterMask=-1;place(p.pos.x+(slot%2?-8:8),Math.max(14,p.pos.y+6),p.pos.z-16)
    g.visible=true

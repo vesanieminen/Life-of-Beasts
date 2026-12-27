@@ -1,5 +1,5 @@
 import {jobNames,starNames} from './progress.js'
-import {rewards,pearls,feats} from './catalog.js'
+import {rewards,pearls,feats,skinColor} from './catalog.js'
 
 const $=id=>document.getElementById(id)
 const shapes={
@@ -61,6 +61,7 @@ export function makeTrophies(profiles){
  function render(){
    const profile=profiles[slot],s=profile.stats
    players.forEach((b,i)=>{
+     b.style.setProperty('--seat',skinColor(i,profiles[i]))
      b.setAttribute('aria-pressed',i===slot);b.title=profiles[i].label
      const name=document.createElement('span')
      name.textContent=profiles[i].name;b.replaceChildren(name)
@@ -132,10 +133,7 @@ article:has(#trophies:not([hidden])) h2{text-align:left;margin-bottom:16px}
 #trophies button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 3px var(--ink);background:#ffde72}
 #trophyPlayers span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #trophyPlayers button{min-width:0;padding:0 3px}
-#trophyPlayers button:before{flex:none;content:'';border-radius:50%;width:13px;height:13px;background:#ec3933}
-#trophyPlayers button:nth-child(2):before{background:#008ec9}
-#trophyPlayers button:nth-child(3):before{background:#8841de}
-#trophyPlayers button:nth-child(4):before{background:#27904a}
+#trophyPlayers button:before{flex:none;content:'';border-radius:50%;width:13px;height:13px;background:var(--seat);box-shadow:0 0 0 1px #16365144}
 #trophyPages{margin:17px 0 14px}
 #trophyPages button{background:#dfedf2}
 #trophyPages button[aria-pressed=true]{color:white;background:#047a7e}

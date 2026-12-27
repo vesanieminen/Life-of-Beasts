@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {colors,shapes} from './catalog.js'
+import {skinTone,shapes} from './catalog.js'
 
 const ink=new T.MeshBasicMaterial({color:0})
 const strokes=new Map()
@@ -44,7 +44,6 @@ export function makeFace(head,egg){
 }
 
 const sun=0xffbd18,navy=0x193559,cream=0xfff8e6,red=0xf63835,leaf=0x57c53e,blue=0x1767bb
-const bodies=[sun,0x32cedd,0xc58bff,0x88d547]
 export const categories={
  hat:['None','Beanie','Skipper cap','Hard hat','Frog hood','Ball cap','Crown','Tricorn','Space helmet','Antennae','Trail hat','Nova visor','Star hat','Dragon hood','Victory cap','Jelly hood'],
  shirt:['None','Hoodie','Sailor','Safety vest','Frog suit','Varsity','Hero suit','Sea coat','Space suit','Bee stripes','Field shirt','Nova armor','Star tunic','Scale armor'],
@@ -110,7 +109,7 @@ export function makeCostumes({group,egg,cyl,box,profiles}){
  function dress(root,slot,[hat,shirt,pants,shoes,back]){
    // Body choices change the rig and fitted gear together. Collision,
    // locomotion and hand reach use the same physical skeleton for everyone.
-   const profile=profiles?.[slot],skin=colors[profile?.color||0][1]??bodies[slot]
+   const profile=profiles?.[slot],skin=skinTone(slot,profile)
    const [,faceW,faceH,chestW,chestH,girth]=shapes[profile?.shape||0]
    const top=[skin,[0xff6816,0x00b8bc,0xc164e4,0x78b835][slot],navy,0xff721d,leaf,red,blue,0xbc2033,pearl,sun,0xffcf82,iris,midnight,ruby][shirt]
    const bottom=trousers[pants]||skin

@@ -1,3 +1,4 @@
+import {inkOn} from './catalog.js'
 import {shiftsMenu} from './shifts-menu.js'
 import {directory} from './people.js'
 import {directions,namePad} from './pad-menu.js'
@@ -81,7 +82,7 @@ export function makeMenu({announce,getBay,getPlayers,career,renderer,wardrobe,tr
    $('options').hidden=name!=='Settings'
    $('roster').hidden=name!=='Local players'
    $('wardrobe').hidden=!shopper&&name!=='Wardrobe'
-   if(!$('wardrobe').hidden)wardrobe.open(shopper)
+   if(!$('wardrobe').hidden)wardrobe.open(shopper,getPlayers())
    $('atlas').hidden=name!=='Harbor map'
    if(name==='Harbor map')map($('townMap'))
    $('panelBack').hidden=!name||name==='Paused'
@@ -89,7 +90,7 @@ export function makeMenu({announce,getBay,getPlayers,career,renderer,wardrobe,tr
    article.scrollTop=0
    select(null)
    if(shopper)$('department').focus({preventScroll:true})
-   else if(name==='Wardrobe')$('clothes').firstElementChild.focus({preventScroll:true})
+   else if(name==='Wardrobe')guide.hidden=true
    else if(name==='Harbor map')$('panelBack').focus({preventScroll:true})
    else if(name&&name!=='Controls')options()[0]?.focus({preventScroll:true})
  }
@@ -143,7 +144,7 @@ export function makeMenu({announce,getBay,getPlayers,career,renderer,wardrobe,tr
    $('arrows').textContent=joined?'Remove arrow player':'Add arrow player'
    $('seats').replaceChildren(...players.map(p=>{
      const row=document.createElement('div')
-     row.style.backgroundColor=p.color
+     row.style.backgroundColor=p.color;row.style.color=inkOn(p.color)
      row.textContent=(p.profile.label||'P'+(p.slot+1))+' · '+(p.arrows?'Arrows':p.controller===null?'Keyboard / touch':'Gamepad '+(p.controller+1))
      return row
    }))
@@ -199,15 +200,34 @@ export function makeMenu({announce,getBay,getPlayers,career,renderer,wardrobe,tr
    if(letters.open||e.target?.id==='profileName')return true
    if(!open())return false
    const k=e.code
-   if(k==='Digit2'&&atHome()&&(!screen||screen==='Local players')&&!setup.open){
-     if(!e.repeat)toggleArrows()
+   if(k==='Digit2'&&canJoin()&&!setup.open){
+     if(!e.repeat){
+       toggleArrows()
+       if(screen==='Wardrobe')wardrobe.sync(getPlayers())
+     }
    }else if(k==='Escape'||k==='KeyH'||k==='Tab'&&screen==='Harbor map'){
      if(!e.repeat){
        if(screen||setup.open)back()
        else if(k==='KeyH')show('Controls')
      }
+   }else if(screen==='Wardrobe'&&k!=='Tab'){
+     const key=keyboard.code(k)
+     const players=getPlayers(),primary=players.find(p=>p.slot===0)
+     const second=players.find(p=>p.arrows)
+     // Keyboard ownership follows the same bindings as movement. A solo
+     // keyboard can also use the arrow shortcuts until another seat joins.
+     const arrows=key.startsWith('Arrow')||key==='Enter'
+     const p=arrows?second||(players.length===1&&primary?.controller===null?primary:null):primary
+     const dx=Number(key==='KeyD'||key==='ArrowRight')-Number(key==='KeyA'||key==='ArrowLeft')
+     const dy=Number(key==='KeyS'||key==='ArrowDown')-Number(key==='KeyW'||key==='ArrowUp')
+     if(dx||dy)wardrobe.move(p,dx,dy)
+     else if(!e.repeat&&(key==='Space'||key==='Enter')){
+       if(e.target===$('panelBack'))back()
+       else if(e.target?.closest?.('.fittingCard')?.dataset.slot===String(p?.slot))e.target.click()
+       else wardrobe.move(p,1,0)
+     }
    }else if(k==='Tab')navigate(e.shiftKey?-1:1,false)
-   else if((shopper||screen==='Wardrobe')&&(k==='ArrowLeft'||k==='ArrowRight')){
+   else if(shopper&&(k==='ArrowLeft'||k==='ArrowRight')){
      const dx=k==='ArrowLeft'?-1:1
      if(!wardrobe.step(document.activeElement,dx))navigate(dx,false)
    }
@@ -223,7 +243,15 @@ export function makeMenu({announce,getBay,getPlayers,career,renderer,wardrobe,tr
    const [dx,dy]=arrows(i,buttons,sticks,now,prev)
    if(letters.open){letters.pad(pressed,dx,dy);return}
    // Do not inspect layout every rendered frame while the controller rests.
-   if(!dx&&!dy&&![0,1,3,4,5,9].some(pressed))return
+   if(!dx&&!dy&&![0,1,2,3,4,5,9].some(pressed))return
+   if(screen==='Wardrobe'){
+     const players=getPlayers(),p=players.find(p=>p.controller===i)
+     if(!p)return
+     if(pressed(1)&&p===players[0])return back()
+     const action=pressed(2)?'clearLook':pressed(3)?'shuffleLook':pressed(4)||pressed(5)?'turnLook':null
+     wardrobe.move(p,dx||Number(pressed(0)),dy,action)
+     return
+   }
    function highlight(){
      if(!open()){guide.hidden=true;return}
      const list=options()
@@ -243,7 +271,7 @@ export function makeMenu({announce,getBay,getPlayers,career,renderer,wardrobe,tr
    const list=options(),el=list.includes(document.activeElement)?document.activeElement:list[0]
    if(!el)return
    if(dx){
-     if((shopper||screen==='Wardrobe')&&wardrobe.step(el,dx)){highlight();return}
+     if(shopper&&wardrobe.step(el,dx)){highlight();return}
      if(el.tagName==='SELECT'){
        for(let j=0;j<el.length;j++){
          el.selectedIndex=(el.selectedIndex+el.length+dx)%el.length
@@ -270,12 +298,13 @@ export function makeMenu({announce,getBay,getPlayers,career,renderer,wardrobe,tr
  const radio=eventMenu({getBay,getPlayers,show,announce,weather:()=>weather.value})
  const travel=travelMenu(getBay,getPlayers,show)
  const contracts=contractBoard(getBay,getPlayers,show)
+ const canJoin=()=>screen==='Wardrobe'||atHome()&&(!screen||screen==='Local players')
  main()
  return {atHome,open,show,key,pad,roster,
    shop(p){show('Bay Threads','',p)},get shopper(){return shopper},
    get daylight(){return daylight.value},get weather(){return weather.value},
    get speed(){return speed.value/100},
-   canJoin:()=>atHome()&&(!screen||screen==='Local players'),
+   canJoin,get dressing(){return screen==='Wardrobe'},
    redraw(){dirty=true},
    draw(fn){if(dirty&&screen!=='Wardrobe'){fn(renderer,innerWidth/innerHeight);dirty=false}}
  }

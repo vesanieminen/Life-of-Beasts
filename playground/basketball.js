@@ -1,4 +1,4 @@
-// The same distance and game clock drive the marker, the release and the CPU.
+// The same distance and game clock drive the release and the CPU.
 // Read distance again as the carrier runs so stepping inside the arc helps.
 export const hoopZ=9.5,range=8.5,bounds={x:7.01,z:10.62}
 const rim=3.13,opening=.46
@@ -7,52 +7,42 @@ function timing(distance){
  return {target:.4+.04*d,margin:.142-.009*d}
 }
 
-export function shotMeter(m){
- const el=document.getElementById('shotMeter')
- let started=null,cpuOffset=0,display=null
+// Keep power invisible. A raised ball shows possession while aiming and
+// only the shooter gets a brief result after letting go.
+export function shotTiming(m){
+ let started=null,shooter,cpuOffset=0,result
  function clear(){
-   started=display=null
-   el.hidden=true
+   started=null
+   shooter=result=undefined
  }
  function cancelShot(p){
-   if(display?.player===p)clear()
+   if(shooter===p)clear()
  }
- function showing(p){
-   return display?.player===p&&display.until>=m.time&&!m.winner
- }
- function drawShot(p,{x,y,w,h}){
-   if(m.winner||!display||display.until<m.time){el.hidden=true;return}
-   if(p!==display.player)return
-   const {target,margin,held,label,out}=display
-   el.hidden=false
-   el.style.left=x+w/2+'px'
-   el.style.top=innerHeight-y-h+h*.66+'px'
-   el.style.width=Math.min(210,w*.74)+'px'
-   el.style.setProperty('--start',(target-margin)*100+'%')
-   el.style.setProperty('--width',margin*200+'%')
-   el.style.setProperty('--release',Math.min(1,held)*100+'%')
-   el.classList.toggle('out',out)
-   if(el.firstElementChild.textContent!==label)el.firstElementChild.textContent=label
+ function feedback(p){
+   if(p!==shooter||m.winner)return
+   if(started!==null)return ''
+   if(result&&m.time<=result.until)return result.label
  }
  function aim(player,input,distance){
    const {target,margin}=timing(distance)
    if(started===null){
      if(!input.use)return
+     shooter=player
      started=m.time
      if(player.cpu)cpuOffset=(Math.random()*2-1)*[.21,.145,.105][m.skill]
    }
    const held=m.time-started
-   const release=player.cpu?held>=target+cpuOffset:!input.useHeld
+   if(player.cpu?held<target+cpuOffset:input.useHeld)return
    const error=(held-target)/margin
+   started=null
    if(!player.cpu){
-     const out=distance>range
-     const label=out?'Out of range':!release?'Release in green':
+     const label=distance>range?'Out of range':
        error< -1?'Too early':error>1?'Too late':Math.abs(error)<.3?'Perfect!':'Good release'
-     display={player,target,margin,held,label,out,until:release?m.time+.8:Infinity}
-   }
-   if(release){started=null;return error}
+     result={label,until:m.time+.8}
+   }else result=undefined
+   return error
  }
- return {aim,showing,drawShot,cancelShot,clear,get charging(){return started!==null}}
+ return {aim,feedback,cancelShot,clear,get charging(){return started!==null}}
 }
 
 // One timing window either side of center spans the playable rim opening.

@@ -5,7 +5,8 @@ require('./browser-scenarios.cjs')(`
  const check=(v,m)=>{if(!v)throw Error(m)}
  const run=n=>{while(n-->0)tick()}
  const key=(code,held)=>window.dispatchEvent(new KeyboardEvent(held?'keydown':'keyup',{code}))
- const a=players[0],b=join(null,true),meter=$('shotMeter')
+ const a=players[0],b=join(null,true)
+ check(!$('shotMeter'),'no power meter')
  function collect(p,z,x=0){
    keys.clear();startMatch();tick()
    const other=p===a?b:a
@@ -23,7 +24,7 @@ require('./browser-scenarios.cjs')(`
    key(code,false);tick()
    check(match.local.state.shot,'ball released')
    frame(0)
-   check(!meter.hidden&&meter.textContent===feedback,feedback+' feedback '+meter.textContent)
+   check(p.hint===feedback,feedback+' feedback '+p.hint)
  }
  window.gameScenarios={
    timing(){
@@ -74,11 +75,11 @@ require('./browser-scenarios.cjs')(`
      const ball=collect(b,3,3)
      check(b.hint.includes('Hold K'),'P2 prompt')
      key('KeyK',true);run(32);frame(0)
-     check(!meter.hidden&&meter.getBoundingClientRect().left>innerWidth/2&&meter.textContent==='Release in green','only P2 sees meter')
+     check(!b.hint&&a.hint==='Hit to steal','no timing cue during P2 shot')
      key('KeyT',true);run(5);key('KeyT',false);run(25)
      check(ball.owner===b&&!b.hint,'P1 cannot release P2 shot')
      key('KeyK',false);run(150);frame(0)
-     check(meter.hidden&&match.teamPoints[2]===3,'blue scores from the wing')
+     check(match.teamPoints[2]===3,'blue scores from the wing')
    },
    interrupt(){
      const ball=collect(a,-5)
@@ -87,14 +88,14 @@ require('./browser-scenarios.cjs')(`
      key('KeyT',true);run(40);window.dispatchEvent(new Event('blur'));tick()
      check(ball.owner===a&&!ball.shot,'focus loss cancels')
      key('KeyT',true);run(40);a.flash=.2;tick();key('KeyT',false);frame(0)
-     check(!ball.owner&&!ball.shot&&meter.hidden,'hit interrupts aiming')
+     check(!ball.owner&&!ball.shot&&!a.hint.includes('release'),'hit interrupts aiming')
    },
    pad(){
      const ball=collect(a,-5)
      const pad={connected:true,axes:[],buttons:Array.from({length:16},()=>({pressed:false}))}
      navigator.getGamepads=()=>[pad]
      pad.buttons[2].pressed=true;poll(0);run(52);frame(0)
-     check(ball.owner===a&&!meter.hidden&&!a.hint,'controller holds')
+     check(ball.owner===a&&!a.hint,'controller holds')
      pad.buttons[2].pressed=false;poll(1);run(150)
      check(match.teamPoints[1]===2,'controller releases')
      navigator.getGamepads=()=>[];poll(2)
@@ -114,9 +115,9 @@ require('./browser-scenarios.cjs')(`
    cleanup(){
      const ball=collect(a,-5)
      key('KeyT',true);run(32);frame(0)
-     check(!meter.hidden,'meter visible')
+     check(ball.owner===a&&!a.hint,'aiming')
      freePlay();key('KeyT',false);tick()
-     check(meter.hidden&&!ball.owner,'cleanup')
+     check(!ball.owner,'cleanup')
    }
  }
 `)

@@ -1,8 +1,10 @@
+import {swingStep,swingLaunch} from './swing-motion.js'
 import {Vec3} from 'cannon-es'
 import {clearReach} from './combat.js'
 import {batch} from './vehicles.js'
 
 const blue=0x1872b7,red=0xe94352,yellow=0xffc520,teal=0x00b798,iron=0x314b6a,cream=0xfff1cf
+const length=3.1,radius=length-.46
 const clamp=(x,limit)=>Math.max(-limit,Math.min(limit,x))
 
 // The fair manages rider masks, camera controls, respawns and dismounts.
@@ -10,7 +12,7 @@ const clamp=(x,limit)=>Math.max(-limit,Math.min(limit,x))
 export function playgrounds({group,box,cyl,post,block,ball,solid,paint},fixture,board){
  const swings=[],roundabouts=[],seats=[]
  function park(x,y,z,cx,cz){
-   const length=3.1,top=3.76
+   const top=3.76
    const frame=fixture('swing frame',x,z,6.6,.09,6.1)
    block(0x53c2b9,x,y+.05,z,6.6,.1,6.1)
    for(const s of [-1,1]){
@@ -33,12 +35,12 @@ export function playgrounds({group,box,cyl,post,block,ball,solid,paint},fixture,
      box(g,side<0?red:blue,0,-length,0,1.22,.13,.61,.056)
      batch(g)
      const seat={part:frame,mode:'swing',localInput:true,yaw:Math.PI,point:new Vec3(),
-       hint:'Swing · Pump forward and back · Jump to launch',
+       hint:'Swing · Hold forward or back to loop · Jump to launch',
        control(dx,dz){seat.push=dz},
-       out:()=>({x:0,y:6+length*Math.sin(seat.angle)*seat.speed,z:length*Math.cos(seat.angle)*seat.speed}),
+       out:()=>swingLaunch(seat,radius),
        poseAt(){
          g.rotation.x=-seat.angle
-         seat.point.set(a,y+top+.46-length*Math.cos(seat.angle),z+length*Math.sin(seat.angle))
+         seat.point.set(a,y+top-radius*Math.cos(seat.angle),z+radius*Math.sin(seat.angle))
        }}
      swings.push(seat);seats.push(seat)
    }
@@ -76,11 +78,8 @@ export function playgrounds({group,box,cyl,post,block,ball,solid,paint},fixture,
  }
  function update(players,dt){
    for(const s of swings){
-     const push=s.player?s.push:0
-     s.speed+=dt*(2.15*push-9.81/3.1*Math.sin(s.angle)-.34*s.speed)
-     s.angle+=s.speed*dt
-     if(Math.abs(s.angle)>1.23){s.angle=clamp(s.angle,1.23);s.speed*=-.23}
-     s.push=0;s.poseAt()
+     swingStep(s,length,dt)
+     s.poseAt()
    }
    for(const r of roundabouts){
      r.speed=clamp(r.speed+dt*(2.12*r.push-.71*r.speed),5)

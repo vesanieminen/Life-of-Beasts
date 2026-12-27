@@ -17,7 +17,11 @@ On a controller, move through menus with the left stick or D-pad. Hold a directi
 
 Name a local slot in **Settings → Player saves → Save name**. On a controller, press **A** on the name field for the on-screen keyboard. Use **X** to erase, **Y** to save and **B** to cancel. In Wardrobe, pick Classic, Bean, Plump, Brawny or Chibi and choose the default body paint or one of twelve colors. Each P1–P4 slot keeps its own name, build, colors, money and purchases. The shape and color choices are cosmetic.
 
-Players start as plain toys. Open **Wardrobe** on the title screen (the shirt icon on phones) or in the pause menu. Pick **P1–P4**, even before that player joins. Use the arrows on a row or press left and right on the keyboard or D-pad. **Done** returns to the previous menu.
+Players start as plain toys. Open **Wardrobe** on the title screen (the shirt icon on phones) or in the pause menu. Only joined players appear, and everyone can change outfits at once. Your dot, map marker and individual score color follow your skin. Team scores keep the team colors.
+
+- **WASD** controls P1. Press **2** to add or remove a second keyboard player on the **arrow keys**. To mix keyboards and pads, use WASD before joining the pads.
+- Press **Start** to join with a controller. Use the left stick or D-pad. **A** advances, **X** resets, **Y** shuffles and either shoulder button turns your preview.
+- Move up or down to pick a category and left or right to change the item. On touch, use the arrows in your own panel. **Done**, **Esc** or the first player's **B** returns everyone to the previous menu.
 
 Try **Classic** for the red beanie and hoodie, **Skipper**, **Builder**, **Froggy**, **Allstar**, **Superstar** or **Cherub**. Mix hats, shirts, pants, shoes and back accessories independently. Drag the preview to spin it or use the turn button. **Shuffle** picks a combination and **Reset** returns just that player to **Plain**.
 
@@ -57,7 +61,7 @@ Use **Interact** near the host. Watch them bring milk and cookies to the table, 
 
 Find **Playground** on the Nearby map in West End, South Beach or beside Harvest Hall. Interact near a free seat to ride. Use **Jump** or **Interact** to hop off.
 
-- Pump a swing by pressing forward as you swing forward and back on the return. Time the jump to launch as the seat rises. Each swing moves independently.
+- Hold forward or back to keep doing full loops. Release to coast or reverse direction to brake. Time the jump to launch as the seat rises. Each swing moves independently.
 - Steer left or right to turn the roundabout. Up to four players can ride. Push together for extra speed or push against one another to slow down.
 
 ### Bluewater Pier and the open sea
@@ -91,7 +95,7 @@ Walk into the houses through their open fronts. Kicks and explosions hollow out 
 | Stop | Things to try |
 |---|---|
 | Warehouse | Open the roller door, start the conveyor and ride the orange freight lift up to the gantry. Interact at a yellow handle on a long crate to drag it. Take opposite ends with a friend to lift it. Either player can throw in the direction they face. Interact again to let go. |
-| Zip tower | Interact by the ladder and again at the top to ride the line. Pump the rope swing back and forth. Jump to launch. |
+| Zip tower | Interact by the ladder and again at the top to ride the line. Hold forward or back on the rope swing to loop around the bar. Jump to launch. |
 | Funfair and Sky wheel | Interact at a free gondola, bumper car or coaster seat. The coaster pauses at the station. Drive the bumpers into each other and use Jump to exit. There is a brake switch at the wheel. |
 | Airport, Construction and Farm | Try the flight line, swinging wrecking ball and fields. The east contracts use the vehicles parked here. |
 | North Gardens | Visit two larger homes, the orchard and hedge garden. Look for pearls and check **Trophies** for clues. |
@@ -325,7 +329,7 @@ Select **Battle Mode → Local games** to pick a game, CPU skill and time. One t
 | Game | Objective |
 |---|---|
 | Football | Dribble by running into the ball. Shoot near it to kick toward the opposite goal. First to three. |
-| Basketball | Run into the ball. Hold **Shoot** and release when the marker reaches green. Early throws fall short and late throws go long. Shoot close for a wider window and two points, or beyond the arc for three. Hit to steal or chase a rebound. First to six. |
+| Basketball | Run into the ball. Hold **Shoot** and release by feel. Hold longer from farther out. Early throws fall short and late throws go long. Timing feedback appears after release. Shoot close for a wider window and two points, or beyond the arc for three. Hit to steal or chase a rebound. First to six. |
 | Bowling | Play three frames in parallel lanes. Move sideways and time the rolling arrow. Strikes add five points and spares add two. |
 | Kart racing | Steer through the gates for three laps. Karts accelerate automatically. Jump brakes, Boost spends a charge and lightning bolts refill it. |
 | Capture the flag | Touch the enemy flag, then return to your ring. Knock the other flag loose with a hit. First to three captures. |
@@ -345,7 +349,7 @@ Select **Battle Mode → Local games** to pick a game, CPU skill and time. One t
 
 Select **Battle Mode** on the title screen or during play to compete on one device. Connect the controllers first and press Start on each. With **CPU rivals** off, starting solo adds an arrow-key player for a second person. Pick first to 1, 3, 5, 7 or 10 points and 45, 90, 180 seconds or unlimited time. The sole survivor wins a point. Simultaneous elimination and timeout score zero. After elimination your camera follows a survivor. The gold **Spectating** label shows their player number until the next round. Changing the roster restarts the round and departing players lose their points. R resets the match. After a win Start also rematches. Select Battle Mode → Practice Pier to return to the pier.
 
-For solo play, choose **CPU rivals → Add 1 CPU**, **Add 2 CPUs** or **Fill to four**. Only human players get a viewport and save progress. Local players can take over CPU slots.
+For solo play, choose **CPU rivals → Add 1 CPU**, **Add 2 CPUs** or **Fill to four**. Only human players get a viewport and save progress. Local players can take over CPU slots. CPU rivals look for a landing before crossing a gap. If a target falls over water they switch opponents or head back onto a safe platform.
 
 **Teams & twists** offers three ways to pair the four seats in 2v2. CPUs fill empty seats. Partners share round points and Crown Rush time. Pick Gentle, Regular or Fierce rivals, adjust gravity, change platform strength or add Electric tide, Crosswinds or both. Choose **New toys** or **Shuffle** for the three new weapons, or **None** for a match without pickups.
 

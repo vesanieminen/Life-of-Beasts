@@ -5,20 +5,20 @@ import {sound} from './audio.js'
 const {clamp}=T.MathUtils,up=new T.Vector3(0,1,0),tau=Math.PI*2
 const anchors=new Set(['roof','sign','cloud','canopy','control room','hayloft','islet','silo','demolition rig','windmill','pad'])
 const mask={collisionFilterMask:1}
-const tints=[0xf44043,0x24adff,0xa569ff,0x42c877]
 const cream=0xfff7dc,ink=0x203758,gold=0xffce34
 const alive=t=>t?.body.world&&t.body.piece?.hp
 
 // Use short, scalloped fabric panels. The two sides of the canopy are
 // visible from above and from a second player's camera on the ground.
 function canopy(tint){
- const points=[],colors=[]
+ const points=[],colors=[],stripes=[]
  function add(i,j){
    const f=j/5,a=tau*i/48,r=1.79*Math.sin(.07+f*1.49)
    const puff=Math.sin(i%4*Math.PI/4)*f
    points.push(r*Math.cos(a),1.02*Math.cos(f*1.54)+.116*puff,r*Math.sin(a))
  }
  for(let i=0;i<48;i++)for(let j=0;j<5;j++){
+   if(j!==4&&Math.floor(i/4)%2===0)stripes.push(colors.length/3)
    const dye=new T.Color(j===4?gold:Math.floor(i/4)%2?cream:tint)
    add(i,j);add(i+1,j);add(i,j+1)
    add(i,j+1);add(i+1,j);add(i+1,j+1)
@@ -28,14 +28,20 @@ function canopy(tint){
  geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
  geo.computeVertexNormals()
+ geo.userData.recolor=tint=>{
+   const attr=geo.attributes.color,dye=new T.Color(tint)
+   for(const start of stripes)for(let k=start;k<start+6;k++)attr.setXYZ(k,dye.r,dye.g,dye.b)
+   attr.needsUpdate=true
+ }
  return new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}))
 }
 
-function rig(scene,slot){
+function rig(scene,player){
+ const {slot}=player
  const root=new T.Group(),hook=new T.Group(),chute=new T.Group(),target=new T.Group()
  root.name='Gear P'+(slot+1);root.visible=false;scene.add(root)
  root.add(hook,chute,target)
- const tint=tints[slot]
+ let tint=player.color
  function model(parent,geo,color,bright=false){
    const m=new T.Mesh(geo,bright?new T.MeshBasicMaterial({color}):new T.MeshStandardMaterial({color}))
    parent.add(m);return m
@@ -51,14 +57,14 @@ function rig(scene,slot){
  }
  const rope=line(hook,gold,.037),tip=new T.Group()
  hook.add(tip)
- model(tip,new T.SphereGeometry(.129,10,7),tint)
+ const bead=model(tip,new T.SphereGeometry(.129,10,7),tint)
  for(let i=0;i<3;i++){
    const claw=model(tip,new T.TorusGeometry(.144,.032,5,12,Math.PI*1.24),ink)
    claw.rotation.set(0,i*tau/3,.48,'YXZ')
  }
  model(target,new T.TorusGeometry(.383,.08,6,24),ink,true)
  model(target,new T.TorusGeometry(.39,.047,6,24),gold,true).position.z=.065
- model(target,new T.SphereGeometry(.119,10,7),tint,true)
+ const center=model(target,new T.SphereGeometry(.119,10,7),tint,true)
  const sail=canopy(tint),cords=[]
  chute.add(sail)
  for(let i=0;i<12;i++){
@@ -71,6 +77,11 @@ function rig(scene,slot){
  const dots=Array.from({length:5},(_,i)=>model(guide,new T.SphereGeometry(.052+i*.006,8,6),i===0?tint:cream,true))
  const point=new T.Vector3(),eye=new T.Vector3()
  function show(p,s){
+   if(p.color!==tint){
+     tint=p.color
+     for(const m of [bead,center,dots[0]])m.material.color.set(tint)
+     sail.geometry.userData.recolor(tint)
+   }
    const t=s.target
    root.visible=!!(s.active||t)
    hook.visible=s.active==='grapple'
@@ -197,7 +208,7 @@ export function makeGear({scene,world,fx,announce}){
  function step(p,kind,pressed,grounded,dx,dz,yaw,pitch,dt){
    if((kind!=='grapple'&&kind!=='parachute')||p.disabled||p.captive||p.holder||p.moving||p.haul||
      p.fishing||p.canSpin||p.weapon||p.stagger||p.attack||p.pos.y<-.5)return clear(p)
-   if(!states.has(p))states.set(p,{view:rig(scene,p.slot),check:0,hands:{[-1]:new T.Vector3(),1:new T.Vector3()}})
+   if(!states.has(p))states.set(p,{view:rig(scene,p),check:0,hands:{[-1]:new T.Vector3(),1:new T.Vector3()}})
    const s=states.get(p)
    if(s.kind!==kind){clear(p);s.kind=kind}
    if(s.active&&pressed){

@@ -8,6 +8,7 @@ import {makeSaves} from './saves.js'
 import {makeKeyboard} from './keys.js'
 import {makeTrophies} from './trophies.js'
 import {setupPicker} from './arena-picker.js'
+import {skinColor,inkOn} from './catalog.js'
 import {loadPlayers} from './progress.js'
 import {makeCostumes,makeFace} from './costumes.js'
 import {makeWardrobe} from './wardrobe.js'
@@ -53,9 +54,9 @@ let renderScale=1,frameSamples=0,sampleTime=0
 function nativeRatio(){
  return software?Math.min(1,960/innerWidth):Math.min(matchMedia("(pointer:coarse)").matches?1.15:1.6,devicePixelRatio)
 }
-function tuneResolution(shared,elapsed){
+function tuneResolution(adaptive,elapsed){
  let next=renderScale
- if(!shared){next=1;frameSamples=sampleTime=0}
+ if(!adaptive){next=1;frameSamples=sampleTime=0}
  else if(elapsed>0){
    frameSamples++;sampleTime+=elapsed
    if(frameSamples<8||sampleTime<1000)return
@@ -206,13 +207,12 @@ const pierSky=[...skyRoute(pier,freeCloud,19,2.4,8,.21),...skyRoute(pier,freeClo
 const pierBodies=world.bodies.slice(pierStart)
 const $=id=>document.getElementById(id),keys=new Set(),step=1/90
 let paused=false,score=0,notice='',timer=0
-const colors=[0xec3933,0x008ec9,0x8841de,0x27904a]
 const players=[],pool=[]
 const profiles=loadPlayers(),costumes=makeCostumes({group,egg,cyl,box,profiles})
 const neutral={x:0,z:0,held:new Set(),mode:'pad'}
 const arrows={KeyW:'ArrowUp',KeyA:'ArrowLeft',KeyS:'ArrowDown',KeyD:'ArrowRight',KeyQ:'KeyJ',KeyE:'KeyL',KeyG:'KeyM',KeyT:'KeyK',KeyZ:'KeyU',KeyX:'KeyO',ShiftLeft:'ShiftRight'}
 function createPlayer(slot,bot=false,collisionSlot=slot){
- const scene=group(stage),red=colors[slot]
+ const scene=group(stage)
  const bit=2<<collisionSlot
  const down=k=>bot?false:player.arrows?keys.has(arrows[k]):slot===0&&(keys.has(k)||input.held.has(k))
  const input=slot===0&&!bot?primary:neutral
@@ -249,7 +249,7 @@ for(let side of [-1,1])for(let arm of [true,false]){
    b.collisionFilterGroup=bit;b.collisionFilterMask=~bit
    world.removeBody(b)
  }
- const player={profile:profiles[slot],spawnX:[0,1.8,-1.8,3.6][slot],color:'#'+red.toString(16).padStart(6,'0'),pan:0,slot,pos:core.position,limbs,core,scene,gait:null,controller:null,arrows:false,
+ const player={profile:profiles[slot],spawnX:[0,1.8,-1.8,3.6][slot],get color(){return skinColor(slot,this.profile)},pan:0,slot,pos:core.position,limbs,core,scene,gait:null,controller:null,arrows:false,
    running:false,personalView:false,
    get firstPerson(){return !bot&&(match?.views?.get(player)??player.personalView)},
    get aiming(){return player.firstPerson&&!!player.weapon&&(input.sights||pad[6]||down('KeyQ'))},
@@ -942,7 +942,7 @@ function fighters(){
 function fighterName(p){return p.cpu?'CPU '+(p.slot+1):p.profile.label}
 function battleScores(){
  const order=fighters().slice().sort((a,b)=>a.slot-b.slot)
- const chip=(text,color,score)=>'<strong style="background:'+color+'">'+text.replaceAll('&','&amp;').replaceAll('<','&lt;')+' <b>'+score+'</b></strong>'
+ const chip=(text,color,score)=>'<strong style="background:'+color+';color:'+inkOn(color)+'">'+text.replaceAll('&','&amp;').replaceAll('<','&lt;')+' <b>'+score+'</b></strong>'
  if(match.local)return match.local.scores(chip)
  const sides=match.teams?[1,2].map(team=>{
    const slots=order.filter(p=>p.team===team).map(p=>fighterName(p)).join(' + ')
@@ -981,7 +981,7 @@ function beginRound(){
  const count=local?botCount(match,players.length):Math.min(4-players.length,match.teams?4:match.cpu)
  while(match.bots.length>count)releaseBot(match.bots.at(-1).slot)
  while(match.bots.length<count){
-   const slot=['survival','zombies'].includes(match.mode)?4+match.bots.length:colors.findIndex((_,i)=>!fighters().some(p=>p.slot===i))
+   const slot=['survival','zombies'].includes(match.mode)?4+match.bots.length:profiles.findIndex((_,i)=>!fighters().some(p=>p.slot===i))
    const p=cpuPool[slot]??=createPlayer(slot%4,true,slot)
    p.slot=slot
    p.attach();match.bots.push(p)
@@ -1110,7 +1110,7 @@ const stage=scene
 const viewMarks=viewHUD(()=>{if(!paused)players[0]?.toggleView()})
 const primary=controls({canvas,firstPerson:()=>!paused&&players[0]?.firstPerson&&!players[0].out,armed:()=>!!players[0]?.weapon||!!party.current?.shooting,look:(x,y)=>{if(!paused)players[0].look(x,y)},action:k=>players[0].action(k),cancelUse:()=>players[0].cancelUse()})
 function join(id=null,arrows=false){
- const index=colors.findIndex((_,i)=>(!arrows||i!==0)&&!players.some(p=>p.slot===i))
+ const index=profiles.findIndex((_,i)=>(!arrows||i!==0)&&!players.some(p=>p.slot===i))
  if(index<0)return
  if(match)releaseBot(index)
  const p=pool[index]??=createPlayer(index)
@@ -1179,12 +1179,12 @@ let drawTitle
 function applyLook(slot){
  bay?.homes.sync()
  if(bay&&pool[slot]?.car)bay.cars.paint(pool[slot],pool[slot].car.kind)
- if(pool[slot])costumes.dress(pool[slot].scene,slot,profiles[slot].look)
+ for(const p of [pool[slot],cpuPool[slot]])if(p)costumes.dress(p.scene,slot,profiles[slot].look)
  if(slot===0){costumes.dress(mascot,slot,profiles[slot].look);menu.redraw()}
 }
-const wardrobe=makeWardrobe(renderer,mascot,costumes,profiles,applyLook)
-const trophies=makeTrophies(profiles)
 const keyboard=makeKeyboard()
+const wardrobe=makeWardrobe(renderer,mascot,costumes,profiles,applyLook,keyboard)
+const trophies=makeTrophies(profiles)
 const saves=makeSaves(profiles,applyLook)
 const career=makeCareer({profiles,getBay:()=>bay,getPlayers:()=>players,applyLook})
 const menu=makeMenu({announce,getBay:()=>bay,getPlayers:()=>players,career,renderer,wardrobe,trophies,keyboard,saves,previewArena,pause:pauseGame,rebuild:()=>rebuild(true),recall:recallParcel,toggleArrows,map:(canvas,action)=>{
@@ -1296,13 +1296,13 @@ function visit(p){
  if(action.kind==='repair'&&bay.repair.use(p,fxPool,announce))p.profile.record('repair')
  return true
 }
-const cards=colors.map((_,i)=>splitHud('slot'+i))
-const wanted=colors.map(()=>{
+const cards=profiles.map((_,i)=>splitHud('slot'+i))
+const wanted=profiles.map(()=>{
  const el=document.createElement('div')
  el.className='wanted';el.hidden=true;document.body.append(el)
  return el
 })
-const shopPrompts=colors.map((_,slot)=>{
+const shopPrompts=profiles.map((_,slot)=>{
  const button=document.createElement('button')
  button.className='visitShop';button.hidden=true
  button.onclick=()=>visit(players.find(p=>p.slot===slot))
@@ -1318,7 +1318,9 @@ function toggleArrows(){
 $('local').onclick=toggleArrows
 let pendingShift=null
 onkeydown=e=>{
- if(keyboard.capture(e)||menu.key(e))return
+ if(keyboard.capture(e))return
+ if(menu.dressing&&['KeyW','KeyS','KeyA','KeyD','Space'].includes(keyboard.code(e.code)))keyboardActive=true
+ if(menu.key(e))return
  let k=keyboard.code(e.code)
  if(k!==e.code)e.preventDefault()
  if(k==='Tab'&&bay){e.preventDefault();if(!e.repeat)menu.show('Harbor map');return}
@@ -1385,6 +1387,10 @@ function poll(now){
      if(!p&&menu.atHome()&&!paused&&buttons[0]&&!prev[0]&&players[0].controller===null&&!keyboardActive){
        p=players[0];p.controller=i
      }
+     if(menu.dressing&&p&&buttons[8]){
+       if(!leaving.has(i))leaving.set(i,now)
+       if(now-leaving.get(i)>900){leave(p);return}
+     }
      if(!menu.shopper||menu.shopper===p)menu.pad(i,buttons,prev,sticks,now)
      if(p)p.syncPad(buttons)
      return
@@ -1395,6 +1401,7 @@ function poll(now){
        p=players[0];p.controller=i
      }else if(start)p=join(i)
      if(!p)return
+     if(menu.dressing){p.syncPad(buttons);return}
    }else if(start){if(match?.winner&&!paused)reset();else menu.show('Paused');return}
    if(bay&&buttons[13]&&!prev[13]&&visit(p)){
      usingAction.add(i)
@@ -1409,6 +1416,7 @@ function poll(now){
    // D-pad down is also the ragdoll button away from an interaction.
    p.setPad(usingAction.has(i)?buttons.with(13,false):buttons,sticks)
  })
+ if(menu.dressing)wardrobe.sync(players)
  primary.updateMode(players[0].controller!==null)
 }
 function announce(message){notice=message;timer=2.2}
@@ -1516,7 +1524,7 @@ function frame(now){
  if(menu.atHome()){
    tuneResolution(false,0)
    mixMotors([])
-   const roster=players.map(p=>[p.slot,p.controller,p.arrows,p.profile.name].join('/')).join(',')
+   const roster=players.map(p=>[p.slot,p.controller,p.arrows,p.profile.name,p.color].join('/')).join(',')
    if(lastRoster!==roster){menu.roster(players);lastRoster=roster}
    drawTitle??=makeTitle({mascot,props,group,box,egg,cyl,mesh})
    menu.draw(drawTitle);last=now;return
@@ -1552,13 +1560,13 @@ function frame(now){
  // All local views render the same pose. Traverse the world once per
  // frame instead of recomputing every district transform for every player.
  const shared=!!bay&&n>1
- tuneResolution(shared,elapsed)
+ tuneResolution(!!bay,elapsed)
  scene.userData.sceneryDetailScale=shared?(n===2?.8:.62):1
  if(shared){scene.updateMatrixWorld();scene.matrixWorldAutoUpdate=false}
  renderer.setScissorTest(true)
  renderer.shadowMap.autoUpdate=false
- renderer.shadowMap.needsUpdate=!shared||shadowWorld!==bay||now-shadowTime>=66
- if(renderer.shadowMap.needsUpdate){shadowTime=now;shadowWorld=shared?bay:null}
+ renderer.shadowMap.needsUpdate=!bay||shadowWorld!==bay||now-shadowTime>=(shared?66:33)
+ if(renderer.shadowMap.needsUpdate){shadowTime=now;shadowWorld=bay}
  for(const button of shopPrompts)button.hidden=true
  for(let i=0;i<4;i++){
    const badge=$('slot'+i),p=players[i]
@@ -1585,11 +1593,10 @@ function frame(now){
    else renderer.render(scene,camera)
    if(eyes)focus.scene.visible=visible
    const radar=radars[i],previous=radarUpdates.get(radar)
-   if(!radar.hidden&&(!shared||previous?.bay!==bay||previous.focus!==focus||previous.w!==w||previous.h!==h||now>=previous.next)){
+   if(!radar.hidden&&(!bay||previous?.bay!==bay||previous.focus!==focus||previous.w!==w||previous.h!==h||now>=previous.next)){
      overview(radar,focus,x,y,w,h)
-     radarUpdates.set(radar,{bay,focus,w,h,next:now+80})
+     radarUpdates.set(radar,{bay,focus,w,h,next:now+(shared?80:50)})
    }else if(radar.hidden)radarUpdates.delete(radar)
-   match?.local?.drawShot?.(p,{x,y,w,h})
    const heat=bay?.law.label(p)
    if(heat){
      const el=wanted[i]

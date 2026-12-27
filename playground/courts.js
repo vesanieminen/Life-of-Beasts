@@ -15,7 +15,7 @@ export const games={
    tip:'Run into the ball to dribble. Shoot near it to kick at the opposite goal. First to 3.'},
  basketball:{name:'Basketball',venue:'Sunset Court',team:true,action:'Shoot',
    blurb:'Play to 6. A basket is worth 2 inside the arc, 3 from downtown.',
-   tip:'Pick up the ball. Hold Shoot and release in green. Get closer for an easier shot. Hit to steal.'},
+   tip:'Pick up the ball. Hold Shoot and release. Hold longer from farther out. Hit to steal.'},
  bowling:{name:'Bowling',venue:'Bubble Lanes',action:'Bowl',
    blurb:'Play three frames side by side. Each rolled ball can send pins into their neighbors.',
    tip:'Move left or right and watch the arrow. Bowl twice per frame. Strike +5, spare +2.'},

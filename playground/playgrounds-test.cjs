@@ -27,6 +27,27 @@ require('./browser-scenarios.cjs')(`
      leave(q);rebuild(true);run(3)
      check(swings.every(s=>s.part.hp),'repair')
    },
+   loops(){
+     for(const [code,dir] of [['KeyW',-1],['KeyS',1]]){
+       reset();run(2)
+       const s=swings[0]
+       ride(p,s)
+       let loops=0,inverted=false
+       keys.add(code)
+       for(let i=0;i<500;i++){
+         const prev=s.angle
+         tick()
+         if(dir*(prev-s.angle)>5)loops++
+         if(Math.cos(s.angle)<-.96&&p.core.quaternion.vmult(new C.Vec3(0,1,0)).y<-.9)inverted=true
+         check(p.attraction===s&&p.pos.distanceTo(s.point)<.17,'attached through loop')
+       }
+       keys.clear()
+       check(loops>=2&&inverted,'full loops '+code+' '+loops)
+       const out=s.out()
+       check(visit(p)&&Math.abs(p.core.velocity.z-out.z)<.01,'launch on tangent')
+       check(p.core.quaternion.vmult(new C.Vec3(0,1,0)).y>.99,'reset rotation')
+     }
+   },
    roundabouts(){
      check(roundabouts.length===3,'three spinners')
      const guests=[join(null,true),join(2),join(3)]

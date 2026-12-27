@@ -79,17 +79,6 @@ article{padding:16px}
 .multi.vertical:before{display:none}
 @media(max-width:550px){#local{display:none}.badge{font-size:11px}}
 </style>
-<style>
-#shotMeter{position:fixed;transform:translate(-50%,-50%);pointer-events:none;background:#102e47f5;border:2px solid #fffaf0;box-shadow:0 3px 0 #09264366;border-radius:16px;padding:4px 13px 10px;text-align:center;color:#fffaf0;font-size:14px;line-height:1.35}
-#shotMeter div{height:11px;background:#d18037;border-radius:8px;position:relative;margin-top:5px}
-#shotMeter div:before,#shotMeter div:after{content:'';position:absolute}
-#shotMeter div:before{left:var(--start);width:var(--width);background:#32e594;inset-block:-1px;border-inline:2px solid white;box-sizing:border-box}
-#shotMeter div:after{left:var(--release);transform:translateX(-50%);inset-block:-5px;width:5px;border:2px solid #102e47;border-radius:5px;background:white}
-.home #shotMeter,#shotMeter.out div:before{display:none}
-#shotMeter.out div{background:#8495a4}
-@media(max-height:500px){#shotMeter{font-size:11px;padding:2px 9px 7px}#shotMeter div{height:8px;margin-top:3px}}
-</style>
-<div id="shotMeter" hidden><span></span><div></div></div>
 <div id="slot0" class="badge" hidden></div><div id="slot1" class="badge" hidden></div><div id="slot2" class="badge" hidden></div><div id="slot3" class="badge" hidden></div>
 <style>
 .mix{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.mix label{display:grid;font-size:14px}.mix input{accent-color:#078d92}
@@ -163,7 +152,7 @@ body.competition[data-mode=touch] #actions,body.competition[data-mode=touch] #st
 <nav><button id="match">Battle Mode</button><button id="pov" title="First person (B)" aria-label="Toggle first person" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></svg></button><button id="sound" title="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path id="silent" d="M16 9l6 6m0-6-6 6"/></svg></button><button id="local" title="Toggle second keyboard player (2)">+ P2</button><button id="reset" title="Reset session (R)"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="help" title="Controls (H)"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5q-2 1-2 3M12 19h.01"/></svg></button><button id="pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M9 6v12m6-12v12" stroke-width="4"/></svg></button></nav>
 <style>
 #points{position:fixed;z-index:1;pointer-events:none;left:50%;top:20px;transform:translateX(-50%);background:#fffdf6;padding:5px 6px 5px 13px;border-radius:22px;display:flex;align-items:center;gap:6px;box-shadow:0 3px #18365140;font-size:14px;white-space:nowrap}
-#points strong{border-radius:16px;display:flex;align-items:center;gap:7px;color:white;font-size:12px;padding:4px 11px;text-shadow:0 1px 2px #16244577}
+#points strong{border-radius:16px;display:flex;align-items:center;gap:7px;color:white;font-size:12px;padding:4px 11px}
 #points b{font-size:21px}
 .multi #points{top:8px}
 @media(max-width:1100px){#points,.multi #points{top:auto;bottom:79px;scale:.88;transform-origin:left center}}
@@ -232,61 +221,119 @@ article:has(#wardrobe:not([hidden])) h2{text-align:left;margin:0 0 15px}
 #wardrobe:not([hidden])~#panelBack{position:absolute;right:22px;top:15px;margin:0;width:105px;background:var(--yellow);box-shadow:0 3px #d99822;height:40px}
 #wardrobe:not([hidden]){display:grid;grid-template-columns:43% 1fr;gap:14px 18px}
 #wardrobe button{margin:0;height:42px}
-#dressSeats{grid-column:span 2;display:flex;gap:10px}
-#dressSeats button{border:2px solid #16365144;height:39px;background:#fff;box-shadow:0 2px #16365139}
-#dressSeats button:before{content:'';border-radius:50%;width:13px;height:13px;background:var(--badge)}
-#dressSeats button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 3px var(--ink);background:#ffde72}
-#studio{position:relative;display:grid;place-items:center;overflow:hidden;border-radius:21px;border:2px solid #98d7e5;background:radial-gradient(ellipse at 50% 63%,#fffef2,transparent 58%),linear-gradient(#72daf9,#b5f6ef 76%,#5ed2cc 76%,#91f7d9)}
-#studio:before,#studio:after{content:'';position:absolute;top:28%;left:-12%;border-radius:50px;width:43%;height:6%;background:#fffc;box-shadow:12px -10px 0 -2px #fffd}
-#studio:after{left:auto;right:-16%;top:42%;transform:scale(.78)}
-#fitting{height:100%;width:100%;position:absolute;object-fit:contain;inset:0;z-index:1;cursor:grab}
-#fitting:active{cursor:grabbing}
-#studio #turnLook{position:absolute;bottom:9px;right:9px;width:46px;background:#fffef1;box-shadow:0 3px #1e697d6b;z-index:2}
-#turnLook svg{width:26px;height:26px}
-#clothes{display:grid;gap:9px}
-#clothes button{display:grid;grid-template-columns:29% 24px 1fr 24px;gap:0;padding:0 10px 0 14px;background:#e8f4fa;border-radius:13px;height:45px}
-#clothes [data-category=costume]{background:#ffdf79;box-shadow:0 3px #e5a839}
-#clothes button:hover,#dressSeats button:hover,#studio button:hover{background:#ffedab}
-#clothes button span{text-align:left;color:#32627c;font-size:14px;text-transform:capitalize}
-#clothes [data-category=costume] span{color:#7b501e}
-#clothes svg{width:20px;justify-self:center}
-#clothes strong{font-weight:900}
-#lookActions{display:flex;gap:10px}
-#lookActions button{background:#ffe5cb;box-shadow:0 3px #ecc49a}
-#lookActions button:hover{background:#ffd290}
-#saveLook{display:grid;place-items:center;color:#327088;font-size:14px;text-align:center}
+#wardrobe:not(.shopping):not([hidden]){display:block}
+#wardrobe .studio{position:relative;display:grid;place-items:center;overflow:hidden;border-radius:20px;border:2px solid #98d7e5;background:radial-gradient(ellipse at 50% 63%,#fffef2,transparent 58%),linear-gradient(#72daf9,#b5f6ef 76%,#5ed2cc 76%,#91f7d9)}
+#wardrobe .studio:before,#wardrobe .studio:after{content:'';position:absolute;top:28%;left:-12%;border-radius:50px;width:43%;height:6%;background:#fffc;box-shadow:12px -10px 0 -2px #fffd}
+#wardrobe .studio:after{left:auto;right:-16%;top:42%;transform:scale(.78)}
+.studio canvas{height:100%;width:100%;position:absolute;object-fit:contain;inset:0;z-index:1;cursor:grab}
+.studio canvas:active{cursor:grabbing}
+#wardrobe .studio button{position:absolute;bottom:9px;right:9px;width:39px;height:36px;min-width:0;background:#fffef1;box-shadow:0 3px #1e697d6b;z-index:2}
+#wardrobe .studio button:hover{background:#ffedab}
+#dressSeats{display:grid;gap:14px;grid-template-columns:repeat(var(--count),minmax(0,1fr))}
+.fittingCard{display:grid;min-width:0;grid-template-columns:42% minmax(0,1fr);gap:12px 18px;align-content:start}
+.fittingCard .playerBand{display:flex;align-items:center;gap:8px;grid-column:1/-1;font-size:16px}
+.playerBand .identity{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.playerBand:before,.clothes [data-category=color] strong:before{content:'';flex:none;display:inline-block;width:1em;height:1em;vertical-align:-2px;border-radius:50%;background:var(--seat);border:2px solid var(--ink)}
+.playerBand .device{margin-left:auto;background:#173651;color:white;border-radius:15px;padding:3px 11px;font-size:13px;white-space:nowrap}
+#wardrobe .clothes{display:grid;gap:7px;min-width:0}
+#wardrobe .clothes button{display:grid;grid-template-columns:27% 19px minmax(0,1fr) 19px;gap:0;padding:0 9px 0 12px;background:#e8f4fa;border-radius:12px;height:39px;font-size:16px;box-shadow:0 2px #c0d8e6}
+#wardrobe .clothes [data-category=color],#wardrobe .clothes [data-category=shape]{background:#e2f5dc;box-shadow:0 2px #abd6bd}
+.clothes [data-category=color] strong:before{width:.82em;height:.82em;border:1px solid #16365166;margin-right:.42em}
+#wardrobe .clothes button:hover{background:#ffedab}
+#wardrobe .clothes .current{background:#ffdf79;box-shadow:0 3px #e5a839;outline:2px solid var(--ink);outline-offset:-1px}
+.clothes button span{text-align:left;color:#32627c;font-size:.86em;text-transform:capitalize}
+.clothes .current span{color:#784d12}
+.clothes svg{width:18px;justify-self:center}
+.clothes strong{font-weight:900;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lookActions{display:flex;gap:8px}
+#wardrobe .lookActions button{background:#ffe5cb;box-shadow:0 3px #ecc49a;height:36px}
+#wardrobe .lookActions button:hover{background:#ffd290}
+.saveLook,#dressHint{color:#327088;font-size:13px;text-align:center;align-self:center}
+#dressHint{margin-top:14px;white-space:pre-wrap}
+.rowNav{display:none}
 @media(max-aspect-ratio:84/100),(max-width:640px){
  #homeTools #homeWardrobe{width:46px;padding:0;border-radius:50%}
  #homeWardrobe span{display:none}
 }
-@media(max-width:590px),(max-height:515px){
+@media(max-width:590px),(max-height:590px){
  article:has(#wardrobe:not([hidden])){padding:10px 13px 15px;border-radius:21px}
  article:has(#wardrobe:not([hidden])) h2{font-size:23px;margin-bottom:10px}
  #wardrobe:not([hidden])~#panelBack{right:12px;top:8px;width:84px;font-size:15px;height:31px}
- #wardrobe:not([hidden]){gap:9px 12px;grid-template-columns:38% 1fr}
- #wardrobe button,#clothes button,#dressSeats button{height:34px;font-size:14px}
- #clothes{gap:7px}
- #clothes button{grid-template-columns:28% 18px 1fr 18px;padding:0 6px}
- #clothes button span,#saveLook{font-size:12px}
- #clothes svg{width:16px}
+ #wardrobe:not([hidden]),.fittingCard{gap:9px 12px;grid-template-columns:38% minmax(0,1fr)}
+ #wardrobe button,#wardrobe .clothes button,#wardrobe .lookActions button{height:clamp(23px,calc(10dvh - 19px),34px);font-size:14px}
+ #wardrobe .clothes{gap:5px}
+ #wardrobe .clothes button{padding:0 6px}
+ .saveLook,#dressHint{font-size:12px}
+ #dressHint{margin-top:9px}
 }
 @media(max-width:515px) and (orientation:portrait){
- #wardrobe:not([hidden]){grid-template-columns:1fr}
- #dressSeats{grid-column:auto}
- #studio{height:clamp(142px,31vh,270px)}
- #clothes button{height:clamp(33px,5vh,44px);font-size:16px;padding:0 12px;grid-template-columns:28% 24px 1fr 24px}
- #clothes button span{font-size:14px}
- #saveLook{grid-row:5}
+ #wardrobe:not([hidden]),.fittingCard{grid-template-columns:minmax(0,1fr)}
+ #studio{height:clamp(118px,31vh,270px)}
+ .fittingCard .studio{height:clamp(88px,calc(59dvh - 226px),238px)}
+ #wardrobe .clothes button{height:clamp(27px,calc(4.5dvh + 2px),39px);font-size:15px}
+ .saveLook{grid-row:5}
 }
-@media(max-height:650px) and (orientation:portrait){
- #studio{height:clamp(110px,calc(92dvh - 418px),175px)}
- #clothes{gap:5px}
+@media(max-height:460px) and (orientation:landscape){
+ .fittingCard{gap:7px 12px}
+ #wardrobe .clothes{gap:4px}
+ #wardrobe .clothes button{height:clamp(19px,calc(11dvh - 20px),32px);font-size:13px;border-radius:8px}
+ #wardrobe:not(.together) #dressHint{display:none}
 }
-@media(max-height:400px) and (orientation:landscape){
- #wardrobe:not([hidden]){gap:8px 12px}
- #clothes{gap:6px}
- #wardrobe button,#clothes button,#dressSeats button{height:clamp(25px,7.6vh,32px)}
- #clothes button,#dressSeats button{border-radius:10px}
+article:has(#wardrobe.together:not([hidden])){width:min(calc(100vw - 24px),1360px);padding:13px 18px 15px}
+article:has(#wardrobe.together:not([hidden]) .fittingCard:last-child:nth-child(2)){width:min(calc(100vw - 24px),825px)}
+article:has(#wardrobe.together:not([hidden]) .fittingCard:last-child:nth-child(3)){width:min(calc(100vw - 24px),1090px)}
+.together .fittingCard{grid-template-columns:minmax(0,1fr);border-radius:21px;background:#f5fbfe;border:2px solid #c9e2ec;padding:10px;gap:8px;box-shadow:0 3px #d5e6ed}
+.together .playerBand{font-size:15px;padding:0 3px}
+#wardrobe.together .studio{height:clamp(92px,calc(50dvh - 214px),256px);border-radius:15px}
+#wardrobe.together .clothes button{height:clamp(24px,calc(5dvh - 6px),37px);font-size:clamp(13px,1.3vw,16px);padding:0 6px;grid-template-columns:25% 16px minmax(0,1fr) 16px}
+#wardrobe.together .clothes{gap:6px}
+.together #dressHint{margin-top:10px}
+.together .saveLook{grid-row:5;font-size:12px}
+#wardrobe.together .lookActions button{height:32px;font-size:14px}
+@media(max-width:1000px){
+ #dressSeats{gap:8px}
+ .together .fittingCard{padding:8px}
+ #wardrobe.together .clothes button{font-size:13px;grid-template-columns:27% 13px minmax(0,1fr) 13px;padding:0 4px}
+ .together .clothes svg{width:14px}
+}
+@media(max-width:820px),(max-height:599px){
+ article:has(#wardrobe.together:not([hidden])){padding:10px 12px}
+ #wardrobe.together .fittingCard{gap:7px;padding:7px;border-radius:16px}
+ #wardrobe.together .studio{height:clamp(68px,calc(42dvh - 82px),175px)}
+ .together .rowNav{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;gap:3px;align-items:center;text-align:center;text-transform:capitalize;font-size:14px}
+ #wardrobe .rowNav button{min-width:0;height:26px;box-shadow:none;background:#d9ecf4}
+ .together .clothes button:not(.current),.together .clothes button span{display:none!important}
+ #wardrobe.together .clothes button{grid-template-columns:15px minmax(0,1fr) 15px;font-size:14px;height:30px}
+ .together .saveLook{grid-row:6}
+ .together .device{font-size:11px;padding:2px 6px}
+ .together .playerBand{font-size:13px;gap:5px}
+ #wardrobe.together .studio button{width:26px;height:26px;right:5px;bottom:6px;padding:3px}
+ #wardrobe.together .lookActions button{font-size:12px;height:25px;padding:0}
+}
+@media(max-width:820px) and (orientation:portrait),(max-width:530px){
+ .together #dressSeats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #wardrobe.together .studio{height:clamp(70px,calc(45dvh - 200px),180px)}
+}
+@media(max-height:480px),(max-width:520px){
+ .together .saveLook{display:none}
+ .together #dressHint{font-size:11px}
+}
+@media(max-width:360px),(max-width:650px) and (orientation:landscape){
+ .together .rowNav{font-size:12px;grid-template-columns:23px minmax(0,1fr) 23px}
+ .together .device{font-size:10px;padding:2px 4px}
+ .together .lookActions{gap:4px}
+ #wardrobe.together .lookActions button{font-size:11px;min-width:0}
+ #wardrobe.together .clothes button{font-size:12px;grid-template-columns:11px minmax(0,1fr) 11px}
+}
+@media(max-height:610px) and (orientation:portrait){
+ #wardrobe:not(.together) #dressHint{display:none}
+ #wardrobe:not(.together) .fittingCard{row-gap:7px}
+}
+@media(max-height:360px) and (orientation:landscape){
+ #wardrobe:not(.together) .fittingCard{row-gap:4px}
+ #wardrobe:not(.shopping) #dressHint{display:none}
+ #wardrobe.together .fittingCard{gap:5px}
+ article:has(#wardrobe:not([hidden])){padding:8px 10px 11px}
 }
 #seats div{padding:9px 14px;margin:6px 0;color:white;border-radius:14px}
 #roster p{display:block;line-height:1.4;margin-top:12px}
@@ -559,7 +606,7 @@ body[data-mode=touch].bay.multi #job{bottom:35px}
 .driving #actions{display:block}
 .driving #actions button[data-action=Space]{width:88px;height:72px;font-size:17px}
 .home .visitShop,body:not(.bay) .visitShop,body:has(aside:not([hidden])) .visitShop{display:none}
-#wardrobe:not(.shopping) .storeOnly,#wardrobe.shopping :is(#clothes,#lookActions,#dressSeats,#saveLook){display:none}
+#wardrobe:not(.shopping) .storeOnly,#wardrobe.shopping :is(#dressSeats,#dressHint){display:none}
 #till{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:8px 13px;border-radius:16px;background:#372258;color:#fff4fb}
 #shopper,#balance{display:flex;align-items:center;gap:8px}
 #balance{color:#ffdc5a}
@@ -658,7 +705,7 @@ body[data-mode=touch].driving #actions:has(button:not([hidden]):is([data-action=
  #stock{grid-row:3}
  #buyTip{grid-row:4}
 }
-body:has(aside:not([hidden])) canvas:not(#fitting,#townMap){pointer-events:none}
+body:has(aside:not([hidden])) canvas:not(.fitting,#storePreview,#townMap){pointer-events:none}
 @media(max-height:500px){
  article,#setup{padding:14px 20px}
  article h2,#setup b{font-size:23px;margin:0 0 8px}
@@ -839,13 +886,24 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
  </div>
  <div id="wardrobe" hidden>
   <div id="till" class="storeOnly"><strong id="shopper"></strong><span id="balance"></span></div>
-  <div id="dressSeats" aria-label="Player">
-   <button style="--badge:#ec3933">P1</button><button style="--badge:#008ec9">P2</button>
-   <button style="--badge:#8841de">P3</button><button style="--badge:#27904a">P4</button>
+  <div id="dressSeats" aria-label="Joined players"></div>
+  <div id="dressHint"></div>
+  <template id="fittingCard">
+   <div class="fittingCard" role="group">
+    <div class="playerBand"><span class="identity"></span><span class="device"></span></div>
+  <div class="studio">
+   <canvas class="fitting" width="528" height="580" aria-label="Costume preview. Drag to turn."></canvas>
+   <button class="turnLook" aria-label="Turn around" title="Turn around"><svg viewBox="0 0 24 24"><path d="M9 16c-4-.7-7-2.1-7-4.5C2 5 22 5 22 11.5c0 2.4-3 3.8-7 4.5m3-4-4 4 4 4"/></svg></button>
   </div>
-  <div id="studio">
-   <canvas id="fitting" width="528" height="580" aria-label="Costume preview. Drag to turn."></canvas>
-   <button id="turnLook" aria-label="Turn around" title="Turn around"><svg viewBox="0 0 24 24"><path d="M9 16c-4-.7-7-2.1-7-4.5C2 5 22 5 22 11.5c0 2.4-3 3.8-7 4.5m3-4-4 4 4 4"/></svg></button>
+    <div class="rowNav"><button class="prevRow" aria-label="Previous category">↑</button><span></span><button class="nextRow" aria-label="Next category">↓</button></div>
+    <div class="clothes"></div>
+    <div class="saveLook" role="status"></div>
+    <div class="lookActions"><button class="shuffleLook">Shuffle</button><button class="clearLook">Reset</button></div>
+   </div>
+  </template>
+  <div id="studio" class="studio storeOnly">
+   <canvas id="storePreview" width="528" height="580" aria-label="Costume preview. Drag to turn."></canvas>
+   <button id="storeTurn" aria-label="Turn around" title="Turn around"><svg viewBox="0 0 24 24"><path d="M9 16c-4-.7-7-2.1-7-4.5C2 5 22 5 22 11.5c0 2.4-3 3.8-7 4.5m3-4-4 4 4 4"/></svg></button>
   </div>
   <div id="stock" class="storeOnly">
    <button id="department"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg><strong id="rackName"></strong><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
@@ -857,9 +915,6 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
   </div>
   <div class="storeOnly" id="buyTip" role="status"></div>
   <button class="storeOnly" id="checkout"></button>
-  <div id="clothes"></div>
-  <div id="saveLook" role="status">Each player has their own look</div>
-  <div id="lookActions"><button id="shuffleLook">Shuffle</button><button id="clearLook">Reset</button></div>
  </div>
  <div id="contracts" hidden></div>
  <div id="atlas" hidden>
@@ -983,7 +1038,7 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
   <h3>Visiting neighbors</h3>
   Try the kitchen at Sunrise Flats in College Green, a harbor home or a country cottage. Interact to chat. Give your host time to set out milk and cookies, then interact at the table. Everyone can have a serving. Talk again to hear about your host’s favorite hobby.
   <h3>Playgrounds</h3>
-  Visit West End, South Beach or the lawn beside Harvest Hall. Interact at a seat. Pump a swing by alternating forward and back in time with its motion. Move left or right to spin a roundabout with up to three friends. Jump or interact to hop off with momentum.
+  Visit West End, South Beach or the lawn beside Harvest Hall. Interact at a seat. Hold forward or back to loop all the way around on a swing. Move left or right to spin a roundabout with up to three friends. Jump or interact to hop off with momentum.
   <h3>Bluewater Pier</h3>
   Take a speedboat out to a gold ship on the Ocean chart. Interact beside the hull to board. Match crates, net fish when the ring turns green or race through mint lights. Interact at the stern to leave early. Each winning crew member earns 35 coins.
   <br><br>Watch for a leaping dolphin and steer through four mint rings before time runs out. Cross the edge of the chart to keep sailing on the opposite side. Use the boat’s Dock action to return home.
@@ -1007,7 +1062,7 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
   <h3>Explore the islands</h3>
   Open the map and choose Travel. Pick a player or the whole group, then choose a stop. Dismount and put down cargo first. You can also follow the roads across both bridges.
   <br><br>At the warehouse, interact by the shutter, belt switch or freight lift. Grab a yellow handle on a long crate to drag it. Take opposite handles to lift together. Either player can throw.
-  <br><br>Interact at the ladder, zip line, rope swing or a free ride. The coaster waits at its station. Steer the bumper cars, or pump the swing back and forth. Jump to let go.
+  <br><br>Interact at the ladder, zip line, rope swing or a free ride. The coaster waits at its station. Steer the bumper cars, or hold forward or back on the rope swing to loop around the bar. Jump to let go.
   <br><br>Swim in open water. Hold Fall (G, M or D-pad down) to dive. Release it to hold depth. Jump to surface and jump again to climb ashore. Watch the air timer. Breaking a street panel still drops you into a respawn.
   <br><br>Red fuel drums explode in a chain. Wood catches fire nearby. Aim the fire engine hose to put it out.
   <h3>Contracts &amp; street calls</h3>
@@ -1042,7 +1097,7 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
   Everyone playing when a shared job finishes earns the full reward. Follow the purple shirt on the map, just east of the starting parcel. Stand on the shop mat or walk inside. Press F, N for the arrow player, D-pad down or tap Shop. Change racks with left and right. Try on pieces for free, then choose Buy &amp; wear. You only pay for missing pieces. If the entrance or counter breaks, pause and rebuild the area.
   <br><br>Coins, purchases and outfits save separately for P1–P4 in this browser when local storage is available. Each slot keeps its wallet across sessions and resets. Use Settings → Player saves to export a backup or review a file before replacing a slot.
   <h3>Wardrobe</h3>
-  Name each player in Settings → Player saves. Choose a body shape and color in Wardrobe.<br><br>Open the shirt button on the title screen or choose Wardrobe while paused. Pick P1–P4 and use left and right to try costumes or mix pieces. Drag the preview to turn. Reset removes all clothing for the selected player. Looks save in this browser.
+  Name each player in Settings → Player saves. Choose a body shape and color in Wardrobe.<br><br>Open the shirt button on the title screen or choose Wardrobe while paused. Each joined player has their own preview. Use WASD, the arrow keys or your controller. Press 2 to add the arrow player or Start on a gamepad to join. Move up and down to pick a category, then left and right to change it. Drag your preview to turn. Reset returns just your character to the default look. Your skin color follows you on the map and HUD. Looks save in this browser.
   <h3>Smash and rebuild</h3>
   Kick empty ground to crack a panel. In town you can punch small holes in walls or break through part of a roof. Knock out the last supporting wall to bring the roof down. Look for a rocket and a pistol on the promenade. In free play a rocket can blast several nearby pieces at once. In Tumble Bay, collect three green nuts together and bring them to the lime ring for 30 coins. The first is at the Garage. Check the map for the next one.
   <br><br>Use one nut to repair a damaged section instead. Face the gap and check the spanner. Mint means ready, amber means you need scrap, a support or a clear space. Press F, N, D-pad down or tap Fix.
@@ -1075,7 +1130,7 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
   <br><br>Carry the chicken to the glowing nest. Pass the hot potato by touch. In Prison escape, swipe all three keycards in order and dodge searchlights.
   <br><br>Stay in the shrinking Sumo ring. Dodge snowball lanes in Avalanche. Fire at pillars in Tower topple. In Physics mayhem chase energy cells as the forces change.
   <br><br>
-  Open Battle Mode → Local games. Use T, K, gamepad X or the action button to shoot in football, bowl or boost a kart. In basketball, hold the same button and release in the green zone. Move closer for a wider target. Steer the kart through the gates and Jump to brake. In bowling, line up the arrow before rolling.
+  Open Battle Mode → Local games. Use T, K, gamepad X or the action button to shoot in football, bowl or boost a kart. In basketball, hold the same button and release to shoot. Hold longer from farther out. Check your timing after the shot. Steer the kart through the gates and Jump to brake. In bowling, line up the arrow before rolling.
   <br><br>In Capture the flag, bring the other flag to your ring. In Hide &amp; seek, tag by touch. Team up against three waves in Co-op survival or break targets for points in Demolition.
   <br><br>Race downhill in Shopping carts. Hop over crates. In Demolition derby, ram the sides of cars. Use Jump to brake in either game. In King of the hill, hold the moving crown alone for 15 seconds. In Floor is lava, reach blue stones before the wave.
   <br><br>In Tug of war, pull once per green beat. In Dodgeball, run over a ball to pick it up. Throw with the action button or catch just before impact with empty hands.
