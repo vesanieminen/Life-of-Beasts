@@ -1,3 +1,4 @@
+import {ridgeBridge} from './ridge-bridge.js'
 import {sound} from './audio.js'
 import {clearReach} from './combat.js'
 
@@ -125,6 +126,7 @@ export function highlands({root,site,solid,block,tiltBlock,post,ball,sign,street
    }
  }
 
+ const crossing=ridgeBridge({site,solid,block,tiltBlock,post,sign,paint,streets})
  // Three resonant stones share one objective for the active party.
  const mast=solid('summit beacon',-88,11.56,-102,.57,2.32,.57,'metal',5,strata.get(key(-88,-102)))
  post(deep,-88,11.56,-102,.27,2.32)
@@ -166,6 +168,10 @@ export function highlands({root,site,solid,block,tiltBlock,post,ball,sign,street
  }
  function interaction(p){
    if(p.car||p.disabled||p.holder||!p.core.world)return
+   if(mast.hp&&Math.hypot(p.pos.x+88,p.pos.z+102)<4.8&&p.pos.y>9)
+     return {label:count===3?'Summit beacon lit':'Beacon · '+count+'/3 echo stones',use(){
+       notice=count===3?'Gem Ridge · Follow the bridge to College Green':'Ring three glowing stones in the caves below'
+     }}
    const q=crystals.find(s=>!s.lit&&s.part.hp&&p.pos.distanceTo(s.part.bodies[0].position)<2.05)
    if(!q||!clearReach(p,q.part.bodies[0].position,q.part.bodies[0]))return
    return {label:'Ring stone · '+count+'/3',use(){
@@ -183,5 +189,5 @@ export function highlands({root,site,solid,block,tiltBlock,post,ball,sign,street
    }
  }
  reset()
- return {update,reset,pose,interaction,crystals,beacon}
+ return {update,reset,pose,interaction,crystals,beacon,crossing,radar:crossing.radar}
 }

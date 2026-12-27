@@ -25,6 +25,8 @@ export function daylight(scene,sun,ambient){
      lens.updateProjectionMatrix()
    }
    const snap=2*radius/sun.shadow.mapSize.x
+   // Leave room for one filtered texel where wall trim meets a facade.
+   sun.shadow.normalBias=Math.min(.074,.012+snap*.7)
    focus.set(Math.round(focus.x/snap)*snap,Math.round(focus.y),Math.round(focus.z/snap)*snap)
    sun.target.position.copy(focus)
    if(!players.length){sun.position.copy(original);return}

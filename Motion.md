@@ -43,3 +43,15 @@ Holding a grip above walking speed increases yaw and reduces rear grip. Release 
 ## Playground motion
 
 Use one damped pendulum per swing, with 3.1 m chains, gravity and a bounded arc. The rider supplies torque along the seat’s local forward axis. Alternating input builds more speed than holding one direction. Release uses the seat tangent plus an upward jump. A roundabout sums the riders’ left and right input, applies drag and limits angular speed. Each rider leaves with the tangent at their own position.
+
+## Flight
+
+Use the shared 90 Hz step. On the ground the aircraft can taxi. Fly starts a runway roll for fixed wings. The small plane rotates at 8.1 m/s and the airliner at 9.4 m/s. Assisted pitch trims out after the initial climb or yields to manual pitch. Forward thrust, quadratic drag and pitch change airspeed. Speed relative to rotation speed controls available lift. Banking redirects lift into the turn, and a slow plane drops its nose. Roll and pitch are eased out near the runway to keep the belly collider clear. The cockpit, pilot and passengers follow the same orientation.
+
+Land searches for a supported footprint ahead and rechecks during descent. It flares and rolls forward. Interact requests a landing and exit. Helicopters use a separate hover controller with terrain lookahead, vertical power and a stationary landing. These are assisted arcade flight controls. Check the roll, climb, bank, dive, stall, recovery, cancellation and pilot transfer when changing flight.js or vehicles.js.
+
+## Rider motion and aiming
+
+Four City Line trains move by distance along the same chords used to build the rails. Each call lasts four seconds. A cubic easing curve gives sixteen seconds of travel with zero speed at either end. Orient the cab and coach independently through curves. Passengers use the ride collision filters. Restore those masks on exit, jump, destruction and mode change.
+
+The first-person eye ray uses the camera yaw and pitch in each viewport. On foot the avatar faces the view and can strafe. A gun converges on the first object or rival under the crosshair. Trace the arm, barrel and projectile segments in order. Retain the third-person aim assist and the independent carry controls. The right stick looks around and its click changes view.

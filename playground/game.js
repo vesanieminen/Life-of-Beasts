@@ -1,3 +1,4 @@
+import {cameraView,sight,viewHUD} from './first-person.js'
 import {makeGear} from './gear.js'
 import {makeWinch} from './winch.js'
 import {payRange} from './harbor-jobs.js'
@@ -47,7 +48,7 @@ renderer.shadowMap.enabled=true
 // Bound shadow and fill costs on software WebGL. Keep device quality on GPUs.
 const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info')
 const software=info&&/SwiftShader|llvmpipe|Software Renderer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
-renderer.shadowMap.type=software?T.BasicShadowMap:T.PCFSoftShadowMap
+renderer.shadowMap.type=T.PCFSoftShadowMap
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(software?Math.min(1,960/innerWidth):Math.min(matchMedia("(pointer:coarse)").matches?1.15:1.6,devicePixelRatio));renderer.setSize(innerWidth,innerHeight)}
 onresize=resize;resize()
 scene.background=new T.Color(0x82d6ff);scene.fog=new T.Fog(0xbdeeff,24,90)
@@ -229,7 +230,18 @@ for(let side of [-1,1])for(let arm of [true,false]){
    world.removeBody(b)
  }
  const player={profile:profiles[slot],spawnX:[0,1.8,-1.8,3.6][slot],color:'#'+red.toString(16).padStart(6,'0'),pan:0,slot,pos:core.position,limbs,core,scene,gait:null,controller:null,arrows:false,
-   running:false,
+   running:false,personalView:false,
+   get firstPerson(){return !bot&&(match?.views?.get(player)??player.personalView)},
+   get aiming(){return player.firstPerson&&!!player.weapon&&(input.sights||pad[6]||down('KeyQ'))},
+   toggleView(){
+     const on=!player.firstPerson
+     if(match?.views)match.views.set(player,on)
+     else player.personalView=on
+     if(on){outsidePitch=pitch;pitch=.04}
+     else {pitch=outsidePitch;if(slot===0)primary.releaseLook()}
+     follow.reset()
+   },
+   sight(){return sight(player,match?.local?.cockpit?.(player,yaw)??yaw,pitch)},
    get canSpin(){return !!player.citizen||player.captive?.carriers.size===1||limbs.some(l=>l.item)},
    toggleRun(){player.running=!player.running},
    launchFx(power){
@@ -243,6 +255,8 @@ for(let side of [-1,1])for(let arm of [true,false]){
    setPad(buttons,sticks){
      if(!paused)for(const [i,name] of [[4,'left'],[5,'right'],[1,'shove']])
        if(buttons[i]&&!pad[i])player.request=name
+     if(!paused&&buttons[11]&&!pad[11])player.toggleView()
+     if(!paused&&player.firstPerson&&player.weapon&&buttons[7]&&!pad[7])player.action('KeyT')
      if(!paused){if(buttons[0]&&!pad[0])jump=true;if(buttons[2]&&!pad[2]){
        if((bay&&player.tool)||match?.local?.action||player.car||player.haul||player.weapon||player.citizen||player.captive||limbs.some(l=>l.item))player.action('KeyT')
        else player.request='kick'
@@ -257,7 +271,12 @@ for(let side of [-1,1])for(let arm of [true,false]){
      else if(!player.haul&&player.weapon&&!player.captive&&!limbs.some(l=>l.item))player.fire=true
      else toss=true
    },
-   look(x,y){follow.steer();yaw-=x*.006*menu.speed;pitch+=y*.005*menu.speed},
+   look(x,y){
+     follow.steer()
+     const scale=menu.speed*(player.aiming?.43:player.firstPerson?.71:1)
+     yaw-=x*.006*scale;pitch+=y*.005*scale
+     if(player.firstPerson)pitch=T.MathUtils.clamp(pitch,-1.43,1.43)
+   },
    wheel(d){zoom=Math.max(3,Math.min(18,zoom+d*.005))},
    attach(){
      scene.visible=true
@@ -298,7 +317,7 @@ for(let side of [-1,1])for(let arm of [true,false]){
    get hang(){return hang},get limp(){return limp}
  }
 const follow=followCamera()
-let yaw=0,pitch=.34,zoom=7,face=Math.PI,phase=0,limp=0,hang=null,lock=false
+let yaw=0,outsidePitch=.34,pitch=.34,zoom=7,face=Math.PI,phase=0,limp=0,hang=null,lock=false
 let jump=false,toss=false,pad=[],axes=[],hookView=0
 const gait=createGait({scene,hero,spine,chest,neck,head,limbs,group,egg})
 costumes.attach({head,chest,limbs})
@@ -330,7 +349,7 @@ function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelo
  unlink(player);player.blockGrip=false;player.guard=player.grabWait=player.protection=player.liftGrace=player.labelTime=0
  const {x,z}=start||(bay?.site||dock).safe(player.spawnX,bay?22:5,core)
  const height=start?(start.h??bay?.site.height(x,z)??0)+.21:0
- player.clear();player.weapon=player.spent=null;player.cooldown=0;player.bumpWait=player.carWait=0;player.crushed=false;grounded=false;extraJump=false;flip=0;player.doubleLanding=false;jumpBuffer=carryView=splashTime=0;waterEntry=null
+ player.clear();player.hitMark=0;player.weapon=player.spent=null;player.cooldown=0;player.bumpWait=player.carWait=0;player.crushed=false;grounded=false;extraJump=false;flip=0;player.doubleLanding=false;jumpBuffer=carryView=splashTime=0;waterEntry=null
  // Every player starts looking inward, including outer roofs and islands.
  yaw=start?.yaw??(start?Math.atan2(x,z):0);face=yaw+Math.PI
  for(const l of limbs){
@@ -341,7 +360,8 @@ function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelo
  place(core,x,.89+height,z);core.quaternion.setFromAxisAngle(V(0,1,0),face)
  pinned=false;limp=rising=0;core.fixedRotation=true;core.updateMassProperties();grace=0
  const country=bay&&(Math.abs(x)>112||Math.abs(z+32)>96)
- pitch=match?.65:country?.205:bay?.39:.34
+ outsidePitch=match?.65:country?.205:bay?.39:.34
+ pitch=player.firstPerson?.04:outsidePitch
  zoom=match?(arenas.current.xl?15:match.mode==='hill'||match.mode==='lava'?14:11):country?10.6:bay?8:7
  hang=null;lock=false
  aboard=false
@@ -411,8 +431,11 @@ function prepare(){
    if(orbitKeys||axes[2]||axes[3])follow.steer()
    follow.step(player,step,!player.disabled&&!player.holder&&!player.captive&&bay.hosts.visiting(player))
  }
- yaw+=(orbitKeys-(axes[2]||0))*step*2.7*menu.speed
- pitch+=(axes[3]||0)*step*1.6*menu.speed
+ const sensitivity=step*menu.speed*(player.aiming?.47:1)
+ yaw+=(orbitKeys-(axes[2]||0))*2.7*sensitivity
+ const pitchKeys=player.arrows?keys.has('Quote')-keys.has('Semicolon'):0
+ pitch+=((axes[3]||0)+pitchKeys)*1.6*sensitivity
+ if(player.firstPerson)pitch=T.MathUtils.clamp(pitch,-1.43,1.43)
  let x=down('KeyD')-down('KeyA')+input.x+(axes[0]||0),z=down('KeyS')-down('KeyW')+input.z+(axes[1]||0)
  const handbrake=!!(down('KeyQ')||down('KeyE')||pad[6]||pad[7]||slot===0&&input.held.has('Drift'))
  if(match?.local){
@@ -432,6 +455,10 @@ function prepare(){
      const seat=player.attraction
      if(seat.mode!=='bus')bay.west.drive(player,seat.localInput?x:dx,seat.localInput?z:dz,jump,step)
      face=seat.yaw
+     if(player.firstPerson&&!follow.manual){
+       const delta=face+Math.PI-yaw
+       yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*.14
+     }
    }else{
      if(dx||dz)face=Math.atan2(dx,dz)
      core.quaternion.setFromAxisAngle(V(0,1,0),face)
@@ -442,11 +469,12 @@ function prepare(){
    return
  }
  if(player.car){
-   bay.cars.drive(player,x,z,jump,step,input.mode==='touch',toss||player.fire,yaw+Math.PI,handbrake)
+   bay.cars.drive(player,x,z,jump,step,input.mode==='touch',toss||player.fire,yaw+Math.PI,handbrake,
+     +(!!(down('KeyE')||pad[7]||input.held.has('PowerUp')))-+(!!(down('KeyQ')||pad[6]||input.held.has('PowerDown'))))
    jump=toss=player.fire=extraJump=false;player.request=null
    jumpBuffer=flip=carryView=0
    face=player.car.yaw
-   if((x||z)&&!follow.manual&&!player.car.spray&&player.car.driver===player){
+   if((x||z||player.car.airborne||player.car.rolling||player.firstPerson)&&!follow.manual&&!player.car.spray&&(player.firstPerson||player.car.driver===player)){
      const delta=face+Math.PI-yaw
      yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*.07
    }
@@ -454,7 +482,7 @@ function prepare(){
  }
  let dx=x*Math.cos(yaw)+z*Math.sin(yaw),dz=z*Math.cos(yaw)-x*Math.sin(yaw),speed=Math.hypot(dx,dz)
  let left=down('KeyQ')||pad[6],right=down('KeyE')||pad[7]
- if(match?.local?.noCombat)left=right=false
+ if(match?.local?.noCombat||player.firstPerson&&player.weapon)left=right=false
  const lift=left&&right
  if(player.haul){player.haul.throw=toss;toss=false}
  if(player.haul||player.moving||player.fishing){left=right=false;player.request=null;player.fire=false}
@@ -520,6 +548,8 @@ function prepare(){
  const spinInput=loaded&&(keyboardSpin||spinLeft-spinRight)
  if(spinInput){
    face+=spinInput*step*8
+ }else if(player.firstPerson&&!player.holder&&!player.ride&&!player.wall&&!player.motion&&!hang){
+   face=yaw+Math.PI
  }else if((speed||hang)&&!player.wall&&!player.motion&&!player.ride&&!player.holder&&!player.attack){let delta=Math.atan2(dx,dz)-face;face+=Math.atan2(Math.sin(delta),Math.cos(delta))*(player.captive?.19:.29)}
  const wasReady=player.power>=.95
  windUp(player,face-oldFace,step,loaded&&!player.disabled)
@@ -769,6 +799,7 @@ function pose(){
 
 }
 function view(){
+ if(player.firstPerson)return cameraView(camera,player)
  if(match?.local?.view)return match.local.view(player,camera,yaw,pitch,zoom)
  pitch=Math.min(1.18,Math.max(.02,pitch))
  const below=bay?.downtown.underground(pos.x,pos.z,pos.y)
@@ -834,6 +865,8 @@ function toolLabel(p){return p.tool==='builder'?bay.build.label(p):p.tool==='win
 const drops=crateDrops(scene,world,props,wreck.prepareCrate)
 const party=partyGames({scene,world,group,egg,cyl,arenas,wreck,fx:fxPool,knockOut})
 const weapons=createWeapons({scene,world,group,box,cyl,egg,fx:fxPool,wreck,party})
+const powerButtons=[document.querySelector('[data-action="PowerDown"]'),document.querySelector('[data-action="PowerUp"]')]
+const gripButton=document.querySelector('[data-action="KeyQ"]')
 const driftButton=document.querySelector('[data-action="Drift"]')
 const jumpButton=document.querySelector('[data-action="Space"]')
 const useButton=document.querySelector('[data-action="KeyT"]')
@@ -934,6 +967,10 @@ function beginRound(){
    p.attach();match.bots.push(p)
  }
  party.start(match.mode)
+ if(party.current.shooting){
+   match.views??=new Map()
+   for(const p of players)if(!match.views.has(p))match.views.set(p,true)
+ }
  primary.clear()
  const roster=fighters()
  if(local){
@@ -951,7 +988,7 @@ function beginRound(){
    p.team=match.teams?(p.slot===0||p.slot===match.teams?1:2):0
    p.request=null;p.hint=''
  })
- weapons.reset(arenas.tiles,roster,null,match.gear)
+ weapons.reset(arenas.tiles,roster,null,party.current.shooting?'off':match.gear)
  battles.reset(match,roster)
  $('result').textContent=titles[match.id]+' · Round '+match.round
 }
@@ -1050,7 +1087,8 @@ function matchTick(){
 }
 initSound()
 const stage=scene
-const primary=controls({canvas,look:(x,y)=>{if(!paused)players[0].look(x,y)},action:k=>players[0].action(k),cancelUse:()=>players[0].cancelUse()})
+const viewMarks=viewHUD(()=>{if(!paused)players[0]?.toggleView()})
+const primary=controls({canvas,firstPerson:()=>!paused&&players[0]?.firstPerson&&!players[0].out,armed:()=>!!players[0]?.weapon||!!party.current?.shooting,look:(x,y)=>{if(!paused)players[0].look(x,y)},action:k=>players[0].action(k),cancelUse:()=>players[0].cancelUse()})
 function join(id=null,arrows=false){
  const index=colors.findIndex((_,i)=>(!arrows||i!==0)&&!players.some(p=>p.slot===i))
  if(index<0)return
@@ -1112,6 +1150,7 @@ function rebuild(keep,resume=false){
  if(keep)announce('Area rebuilt · Score kept')
 }
 function pauseGame(value){
+ if(value)primary.releaseLook()
  primary.clear();quiet(value);paused=value;keys.clear()
  players.forEach(p=>{p.clear();p.request=null})
 }
@@ -1175,7 +1214,7 @@ function interaction(p){
  const duty=bay.shifts.interaction(p,fxPool,announce)||
    (bay.work.active&&bay.work.prompt(p,fxPool,announce))
  if(duty)return {...duty,kind:'work'}
- const ride=bay.transit.interaction(p,fxPool,announce)
+ const ride=bay.rail.interaction(p)||bay.transit.interaction(p,fxPool,announce)
  if(ride)return {...ride,kind:'work'}
  const aid=bay.rescue.interaction(p,fxPool,announce)
  if(aid)return {...aid,kind:'work'}
@@ -1268,6 +1307,10 @@ onkeydown=e=>{
  else if(!paused){
    if(bay&&(k==='KeyF'||k==='KeyN'))return visit(players.find(p=>k==='KeyN'?p.arrows:p.slot===0))
    if(k==='Digit2')return toggleArrows()
+   if(k==='KeyB'||k==='Slash'){
+     e.preventDefault()
+     return (k==='KeyB'?players[0]:players.find(p=>p.arrows))?.toggleView()
+   }
    if(['KeyW','KeyS','KeyA','KeyD','Space'].includes(k)&&!players.includes(pool[0])){
      if(players.length===4)return
      join();players.sort((a,b)=>a.slot-b.slot)
@@ -1471,8 +1514,11 @@ function frame(now){
  weapons.pose(actors)
  const first=players[0],label=match?.mode==='dodgeball'?(match.local.hands.get(first)?.ball?'Throw':'Catch'):match?.local?.action||first.car?.actionName|| (toolReady(first)?toolLabel(first):first.weapon&&!first.haul&&!first.captive&&!first.limbs.some(l=>l.item)?'Use':'Throw')
  useButton.hidden=!!first.car&&(first.car.driver!==first||!first.car.actionName)
+ const grip=first.firstPerson&&first.weapon?'Aim':'L grip'
+ if(gripButton.textContent!==grip)gripButton.textContent=grip
  const driving=!!first.car,brake=match?.mode==='pirates'?'Anchor':driving||['kart','carts','derby','trucks'].includes(match?.mode)?'Brake':'Jump'
  const driftable=driving&&!first.car.air&&!first.car.water&&first.car.driver===first
+ for(const b of powerButtons)b.hidden=!driving||!first.car.air||first.car.driver!==first
  driftButton.hidden=!driftable&&match?.mode!=='kart'
  document.body.classList.toggle('driving',driving)
  if(jumpButton.textContent!==brake)jumpButton.textContent=brake
@@ -1492,7 +1538,7 @@ function frame(now){
    wanted[i].hidden=true
    badge.hidden=!p||n===1
    radars[i].hidden=!p||(!bay&&!arenas.current?.xl)
-   if(!p)continue
+   if(!p){viewMarks(i);continue}
    const halfX=n>1&&(wide||n>2)&&!(n===3&&i===2)
    const halfY=n>2||(n===2&&!wide)
    const w=halfX?Math.ceil(innerWidth/2):innerWidth,h=halfY?Math.ceil(innerHeight/2):innerHeight
@@ -1501,11 +1547,16 @@ function frame(now){
    renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h)
    const watching=p.out?actors.find(q=>!q.out):null
    const focus=watching||p
-   camera.aspect=w/h;camera.updateProjectionMatrix();focus.view();sky.center(camera)
+   const eyes=focus.firstPerson,visible=focus.scene.visible,blind=match?.local?.blind?.(p)
+   viewMarks(i,p,x,y,w,h,blind)
+   camera.aspect=w/h;camera.fov=eyes?(focus.aiming?46:75):49
+   camera.updateProjectionMatrix();focus.view();sky.center(camera)
+   if(eyes)focus.scene.visible=false
    fadeClouds(arenas.layout?.clouds||bay?.clouds||pierSky,camera,focus)
-   if(match?.local?.blind?.(p))renderer.clear()
+   if(blind)renderer.clear()
    else if(focus.swim&&focus.pos.y< -1.6)bay.seaLife.draw(scene,camera,renderer,surface)
    else renderer.render(scene,camera)
+   if(eyes)focus.scene.visible=visible
    if(!radars[i].hidden)overview(radars[i],focus,x,y,w,h)
    match?.local?.drawShot?.(p,{x,y,w,h})
    const heat=bay?.law.label(p)
@@ -1581,12 +1632,22 @@ function frame(now){
        input.mode==='touch'?'Stick to drive · Tap Brake to stop':
        '<i>W A S D</i> Drive '+drift+'<i>Space</i> Brake <i>'+keyboard.label('KeyF')+'</i> Park &amp; exit'
    }
+   if(first.car?.air&&first.car.driver===first){
+     const heli=first.car.rotor,stick=input.mode==='pad'?'LS':input.mode==='touch'?'Stick':
+       ['KeyW','KeyS','KeyA','KeyD'].map(k=>keyboard.label(k)).join(' ')
+     const power=input.mode==='pad'?'LT / RT':input.mode==='touch'?'− / +':keyboard.label('KeyQ')+' / '+keyboard.label('KeyE')
+     hud='<i>'+stick+'</i> '+(heli?'Forward · Turn':'Climb / dive · Bank')+' <i>'+power+'</i> '+(heli?'Altitude':'Throttle')
+   }
    if(n>1)hud='Shared jobs  ·  Tab / D-pad ↑ for map'
  }
  const running=players[0].running
  if($('run').getAttribute('aria-pressed')!==String(running)){
    $('run').setAttribute('aria-pressed',String(running))
    $('run').textContent=running?'Run on':'Run'
+ }
+ if(first.firstPerson&&!driving&&first.weapon&&!match?.local&&n===1){
+   const controls=input.mode==='pad'?'LT aim · RT fire · RS view':input.mode==='touch'?'Aim · Drag · Use':'RMB aim · Click fire · '+keyboard.label('KeyB')+' view'
+   hud=(match?party.status()+' · ':'')+controls
  }
  if(running&&!driving&&n===1)hud='<i>RUN</i> '+hud
  hud=keyboard.hud(hud)

@@ -13,8 +13,8 @@ require('./browser-scenarios.cjs')(`
        check(visit(p)&&p.car===k&&p.core.collisionFilterMask===0,'boarding '+p.slot+' at '+p.pos+' '+cars.prompt(p))
      }
      check(k.driver===a&&k.passengers.length===3&&k.passenger===extra[0],'seat assignments')
-     a.action('KeyT');advance(185)
-     check(k.airborne&&k.b.position.y>14&&k.b.position.z< -34,'takeoff '+k.b.position)
+     a.action('KeyT');advance(287)
+     check(k.airborne&&k.b.position.y>14&&k.b.position.z< -60,'takeoff '+k.b.position)
      for(const q of players)for(const p of players)if(p!==q)
        check(p.pos.distanceTo(q.pos)>1&&p.pos.distanceTo(k.b.position)<3,'separate seats')
      extra[1].spawn();advance(2)

@@ -99,11 +99,15 @@ const source=`
    flight(){
      for(const kind of ['helicopter','plane']){
        const k=boardWork(kind)
-       press('KeyT');advance(116)
+       press('KeyT');advance(k.rotor?116:245)
        check(k.airborne&&k.b.position.y>8&&k.spin>.85,kind+' did not take off '+k.b.position)
        const start=k.b.position.clone()
        keys.add('KeyW');advance(29);keys.clear()
        check(k.b.position.distanceTo(start)>.8,kind+' powered flight')
+       if(!k.rotor){
+         // Approach along the long axis of the runway, with room to flare.
+         k.b.position.set(-29,11,24.5);k.b.aabbNeedsUpdate=true
+       }
        press('KeyT');advance(300)
        check(!k.airborne&&k.ground&&k.b.position.y<.8,kind+' did not land '+k.b.position+' '+a.hint)
        press('KeyF');advance(22)

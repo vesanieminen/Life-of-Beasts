@@ -297,7 +297,7 @@ export function countryside(){
  // the other cottage addresses, palettes and saved damage keys stable.
  const plaza=city.plaza
  places.lots=places.lots.filter(q=>edge(plaza,q.x,q.z)>10)
- places.plants=places.plants.filter(q=>edge(plaza,q.x,q.z)>13)
+ places.plants=places.plants.filter(q=>edge(plaza,q.x,q.z)>13&&!(Math.abs(q.x+56)<7&&q.z< -140&&q.z> -158)&&!(Math.abs(q.x+76)<5.4&&q.z>=-156&&q.z<=-128))
  for(let z=-30;z<=66;z+=cell)for(let x=218;x<=296;x+=cell){
    const q=index(x,z),d=edge(plaza,x,z)
    const blend=max(smooth(d/14),smooth((6-dist[q])/5))

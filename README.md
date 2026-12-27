@@ -74,6 +74,12 @@ Interact beside a ship from the water or your boat to board. Join a friend on de
 
 A jumping dolphin can appear while you’re speeding across open water. Steer through four mint rings in 16 seconds for **18 coins per rider**, or keep sailing.
 
+### City Line
+
+The black and yellow line on the map is an elevated loop around the harbor. Look for an **R** at College Green, Market Heights, South Beach or West End. Interact at a blue lift to board or wait for the next train. Walk away to cancel. All four players can ride together. Interact in motion to request the next stop, or during a stop to leave immediately. Jump to leap off. If the line closes after damage, repair the broken section or rebuild the area.
+
+The port siding joins the eastern track. The rescue train in the derailment career stays at the port.
+
 ### Travel and exploration
 
 Open **Tab → World** for the island chart. Select a gold marker to open Travel at that stop, or choose **Tab → Travel → Countryside**. Choose **All players** or an individual seat. Leave vehicles and cargo behind. If the landing is blocked, the group moves to a nearby clear space or stays put. Choose **Harbor** for the original 14 stops. **Nearby** shows the local roads, buildings and players.
@@ -89,7 +95,7 @@ Walk into the houses through their open fronts. Kicks and explosions hollow out 
 | Funfair and Sky wheel | Interact at a free gondola, bumper car or coaster seat. The coaster pauses at the station. Drive the bumpers into each other and use Jump to exit. There is a brake switch at the wheel. |
 | Airport, Construction and Farm | Try the flight line, swinging wrecking ball and fields. The east contracts use the vehicles parked here. |
 | North Gardens | Visit two larger homes, the orchard and hedge garden. Look for pearls and check **Trophies** for clues. |
-| Gem Ridge | Climb two switchbacks. Ring the three stones in the crystal caves to light the summit beacon. |
+| Gem Ridge | Ring the three stones in the crystal caves to light the summit beacon. Follow Summit Road over the bridge to College Green. |
 | Twin Rivers | Cross the orchard and pine woods on foot or swim the river channels. Start and stop the windmill at the brake below the sails. |
 | Downtown | Board the lifts in Skyline and Prism. Stand to the left on an intermediate floor to go down. Try the manholes and look for the salvage chest. |
 | Container port | Walk the gangways to both ships. Use the crane console on the western quay to transfer freight. Keep the landing clear. |
@@ -145,8 +151,20 @@ Use **T**, **K**, gamepad **X** or the touch action for the vehicle's tool.
 
 - **Pickup or forklift** — Reverse the pickup to a crate or parcel, or approach with the forks in front. Stop, load and press again to unload onto clear ground.
 - **Fire engine** — Rotate the camera to point the nozzle, then spray. Water also nudges loose cargo.
-- **Helicopter or plane** — Take off, steer at cruising height and land over open ground. The plane keeps flying forward. The helicopter can hover.
+- **Aircraft** — Use Fly to start. Choose Land over an open approach and press again to go around.
 - **Boat** — Cruise along the waterfront. Use Dock to return to East Dock or Bluewater Pier, depending on the boat.
+
+### Flying
+
+Line up the airplane or airliner on clear ground before using **Fly**. The aircraft accelerates on its wheels, then lifts its nose as it gains airspeed. Let it climb out or take over with pitch input. Bank to turn. A steep bank costs lift. If **STALL** appears, add power and let the nose fall until speed recovers. Use **Land** with clear ground ahead for the descent, flare and rollout. During air mail or a rescue, Interact requests a landing and exit while the vehicle action controls the job.
+
+| Flight control | P1 | Arrow player | Gamepad | Touch |
+|---|---|---|---|---|
+| Climb / dive in a plane, forward / reverse in a helicopter | W / S | Up / down | Left stick forward / back | Stick forward / back |
+| Bank a plane or turn a helicopter | A / D | Left / right | Left stick sideways | Stick sideways |
+| Reduce / add throttle, lower / raise a helicopter | Q / E | J / L | LT / RT | − / + |
+| Fly, abort takeoff, land or go around | T | K | X | Action button |
+| Brake | Space | Enter | A | Brake |
 
 ### Cornering and drifting
 
@@ -243,7 +261,10 @@ Face someone nearby. A punch staggers, a third linked punch launches, a kick kno
 | Action | Main keyboard | Arrow player | Standard pad |
 |---|---|---|---|
 | Move / toggle run | WASD / left Shift | Arrows / right Shift | Left stick / L3 |
-| Rotate camera | Mouse drag | Comma / period | Right stick |
+| Rotate camera | Mouse drag | Comma / period, semicolon / quote for pitch | Right stick |
+| Switch first person / chase view | B | / | Click right stick |
+| Aim in first person | Hold right click or Q | Hold J | Hold LT |
+| Fire in first person | Left click or T | K | RT or X |
 | Spin while carrying | Hold Z / X or Shift + A / D | Hold U / O | Hold D-pad left / right |
 | Left / right punch | Z / X | U / O | LB / RB |
 | Kick / shove | C / V | P / Y | X / B |
@@ -267,6 +288,12 @@ Land two quick punches on the same player, then choose a finish. Tap each button
 | Power push | Z X V | U O Y | LB RB B | Drive toward an edge |
 
 Either punch can start the chain. A missed attack breaks it. A kick or shove after one punch also gets a power boost.
+
+## First-person view
+
+Use the crosshair button, **B**, **/** for the arrow player or click the **right stick**. Each local player chooses their view independently in Open World, Practice Pier, arena battles and local games. The camera follows your seat on a train or in a vehicle. Dedicated shooting battles start in first person and restore your previous choice when you leave.
+
+With a gun equipped, point at the target, including above or below you. A gold flash confirms a hit. Shots start at the barrel, so a nearby wall can block the shot even when you can see over it. Click the scene to capture the mouse where the browser allows it. **Esc** releases the pointer. Dragging works without capture. On touch, tap **Aim**, swipe to line up and tap **Use**.
 
 ## Toy weapons
 
@@ -322,14 +349,18 @@ For solo play, choose **CPU rivals → Add 1 CPU**, **Add 2 CPUs** or **Fill to 
 
 **Teams & twists** offers three ways to pair the four seats in 2v2. CPUs fill empty seats. Partners share round points and Crown Rush time. Pick Gentle, Regular or Fierce rivals, adjust gravity, change platform strength or add Electric tide, Crosswinds or both. Choose **New toys** or **Shuffle** for the three new weapons, or **None** for a match without pickups.
 
-**Smash** is selected by default. Change **Game** to try any of the four rules on all 18 maps.
+**Smash** is selected by default. Change **Game** to try any of the six rules on all 18 maps.
 
 | Game | How to win |
 |---|---|
 | Smash | Knock everyone else into the sea. No timed hazards are added to the arena. |
+| Quick Draw | Land the first pop pistol hit or be the last survivor. One shot per press. |
+| Blaster Ladder | Land a hit with the bubble blower, skip disc, sky rocket and pop pistol in order or be the last survivor. Teammates share progress. |
 | Meteor Shower | Dodge the red circles. A meteor blasts a hole in the floor and flings nearby players. Be the last survivor. |
 | Hot Potato | Get close to a rival to pass the bomb. The 14-second fuse keeps counting down after a pass. The holder is out when it explodes. Survive the last blast. |
 | Crown Rush | Follow the gold arrow and collect the crown. Hit or grab its wearer to steal it. Wear it for a total of 12 seconds in one round or be the last survivor. |
+
+Quick Draw and Blaster Ladder supply the weapons and refill ammunition. Other rules use the weapon pad setting.
 
 **Break the arena.** Punch or kick cover, moving machinery and cargo. With no target in front, a kick hits the floor ahead. Watch for cracks. A hard throw can smash a panel, leaving a hole where a rival was standing. Even clouds can break. The arena rebuilds every round. The distant scenery around the battle arenas stays decorative.
 

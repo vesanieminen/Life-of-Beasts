@@ -8,7 +8,8 @@ const rows=[
  ['Throw / fire','KeyT','KeyK'],['Interact','KeyF','KeyN'],
  ['Tumble','KeyG','KeyM'],['Punch left','KeyZ','KeyU'],
  ['Punch right','KeyX','KeyO'],['Kick','KeyC','KeyP'],['Shove','KeyV','KeyY'],
- ['Look left',null,'Comma'],['Look right',null,'Period']
+ ['Look left',null,'Comma'],['Look right',null,'Period'],
+ ['First person','KeyB','Slash'],['Look up',null,'Semicolon'],['Look down',null,'Quote']
 ]
 const names={
  ArrowUp:'↑',ArrowLeft:'←',ArrowDown:'↓',ArrowRight:'→',ShiftLeft:'L Shift',ShiftRight:'R Shift',
@@ -29,8 +30,16 @@ export function makeKeyboard(){
  let bindings={},pending=null
  try{
    const saved=JSON.parse(localStorage.getItem(storage))
-   if(saved&&defaults.every(k=>valid(saved[k]))&&new Set(defaults.map(k=>saved[k])).size===defaults.length)
-     bindings=saved
+   if(saved){
+     // Preserve older key layouts, including a hand-bound B or slash.
+     // Give a new action the freed key if its default was already taken.
+     const used=new Set()
+     for(const k of defaults)if(valid(saved[k])&&!used.has(saved[k])){
+       bindings[k]=saved[k];used.add(saved[k])
+     }
+     const unused=defaults.filter(k=>!used.has(k)&&bindings[k])
+     for(const k of defaults)if(!bindings[k])bindings[k]=used.has(k)?unused.shift():k
+   }
  }catch{}
  for(const k of defaults)bindings[k]??=k
  const code=k=>byKey.get(k)??(buttons.has(k)?'':k)
@@ -54,14 +63,17 @@ export function makeKeyboard(){
  const walker=document.createTreeWalker($('guide'),NodeFilter.SHOW_TEXT),guide=[]
  while(walker.nextNode())guide.push([walker.currentNode,walker.currentNode.data])
  function update(){
+   $('pov').title='First person ('+label('KeyB')+')'
    byKey.clear()
    for(const k of defaults)byKey.set(bindings[k],k)
    const phrases={
      'right Shift':label('ShiftRight'),Shift:label('ShiftLeft'),'A/D':group('AD','/'),
      WASD:group('WASD'),arrows:directions[1].map(label).join(' '),'Z / X':group('ZX',' / '),
-     'comma / period':label('Comma')+' / '+label('Period')
+     'comma / period':label('Comma')+' / '+label('Period'),
+     'B key':label('KeyB')+' key','slash key':label('Slash')+' key',
+     'semicolon / quote':label('Semicolon')+' / '+label('Quote')
    }
-   for(const [node,text] of guide)node.data=text.replace(/\b(?:right Shift|Shift|A\/D|WASD|arrows|Z \/ X|comma \/ period|Space|Enter|[FNGQEZCVTKJLMPYOU])\b/g,
+   for(const [node,text] of guide)node.data=text.replace(/\b(?:right Shift|Shift|A\/D|WASD|arrows|Z \/ X|comma \/ period|B key|slash key|semicolon \/ quote|Space|Enter|[FNGQEZCVTKJLMPYOU])\b/g,
      t=>phrases[t]||token(t))
  }
  const style=document.createElement('style');style.textContent=styles;document.head.append(style)

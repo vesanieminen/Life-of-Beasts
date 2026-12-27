@@ -10,6 +10,7 @@ Use this with [the roadmap](ROADMAP.md) and [the development handoff](HANDOFF.md
 | College Green | 4, −180 | School, garden, clinic and flats between the northern causeway and the Cloudcap road. |
 | South Beach | 40, 106 | Groceries, workshops, apartments and recreation beside the Reedwater route. |
 | Orchard Plaza | 250, 18 | Harvest Hall, parking and a play area outside Market Heights. Approach from the west on the extension of the street at Z = 36. |
+| Gem Ridge | −72, −87 | Crystal caves below two switchbacks. Summit Road continues north to College Green. |
 | Bluewater Pier | 0, 354 | Southern launch for speedboats, ocean travel and ship encounters. |
 
 ## Built layout
@@ -20,6 +21,21 @@ The original 88 × 62 m waterfront and four road grids occupied 56,560 m². Orch
 - Harvest Hall occupies 54 × 38 m at (250, 6), 4.5 times the footprint of Fresh Basket. Its street doors face south. The main aisle runs north through Orchard, Bakery, Pantry and Chilled to the stockroom. Four conveyor lanes, café seating and visitor parking face the street. The Travel stop is at (250, 30) and a public wagon is at (242, 43).
 - The site replaces four country cottages. Keep the 106 remaining addresses stable when changing vegetation or road grades. The other residences include 17 harbor and garden houses, two upper studios and 12 flats in six apartment buildings. Hosts need a continuous path between their work area and kitchen table. Leave purchased furniture positions, bedroom access and stair landings clear.
 - City & Sea has six travel stops. The harbor and countryside add 14 and eight respectively. Support both individual travel and a four-player arrival at every stop.
+
+## Summit Road and City Line
+
+The bridge in [ridge-bridge.js](playground/ridge-bridge.js) extends the road at (−91, −98) west to X = −98, turns north, then crosses east at Z = −120. Its final straight at X = −76 drops from 10.4 m to 7.2 m at the College Green street. Keep its six-metre deck and the sight line to the beacon clear. The caves remain accessible underneath.
+
+[city-rail.js](playground/city-rail.js) uses the space between the harbor islands and the four street grids. Its approximately 873 m elevated loop runs along X = ±120 and Z = −143 and 75, with 25 m corner radii. The deck sits at 14.8 m. Keep columns clear of Summit Road and the main causeways. A rising spur from (78, −88.42) links the port siding to the eastern straight at (120, −25). The derailment scene stays on the siding.
+
+| Clockwise stop | Street lift (X, Z) |
+|---|---|
+| College Green | −56, −157 |
+| Market Heights | 127, −9 |
+| South Beach | 20, 83 |
+| West End | −127, −9 |
+
+The four lifts are street interactions marked R on the map. The Travel menu still has 28 destinations. Keep space south of each lift for four disembarking riders.
 
 ## Playground clearances
 

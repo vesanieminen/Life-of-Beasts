@@ -31,7 +31,9 @@ require('./browser-scenarios.cjs')(`
    },
    collapse(){
      reset()
-     const walls=site.pieces.filter(p=>p.kind==='wall'&&p.base&&Math.abs(p.g.position.x-40)<3.1&&Math.abs(p.g.position.z+17)<3.6)
+     // Follow the cottage's actual supports as the wall layout changes.
+     const roof=site.pieces.find(p=>p.kind==='roof'&&Math.abs(p.g.position.x-40)<3&&Math.abs(p.g.position.z+17)<3)
+     const walls=roof.supports.filter(p=>p.kind==='wall'&&p.base)
      check(walls.length,'cottage footprint')
      const intact=site.pieces.filter(p=>p.hp)
      for(const p of walls)hit(p)
@@ -45,6 +47,15 @@ require('./browser-scenarios.cjs')(`
        advance(1)
      }
      check(damaged.every(p=>p.hp&&p.bodies[0].world&&p.g.visible),'cottage rebuilt '+crews.status)
+   },
+   railway(){
+     reset()
+     const {rail}=bay
+     const span=rail.track.find(p=>p.supports.length===2)
+     hit(span);rail.update(players,0)
+     check(!span.hp&&rail.trains.every(t=>!t.here),'damaged line stops service')
+     advance(41);rail.update(players,0)
+     check(span.hp===span.max&&rail.trains.every(t=>t.here),'crew reopens the line')
    },
    interrupted(){
      reset()

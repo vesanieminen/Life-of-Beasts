@@ -90,9 +90,9 @@ require('./browser-scenarios.cjs')(`
      check(visit(p)&&p.car===plane,'pilot')
      plane.b.position.y=7;plane.airborne=true;plane.b.velocity.set(0,0,-18);plane.b.aabbNeedsUpdate=true
      p.action('KeyT');advance(3)
-     check(plane.landing,'descent')
+     check(plane.landing&&plane.landZ<plane.z-5&&plane.b.velocity.z< -5,'forward descent')
      const z=plane.landZ
-     advance(185)
+     advance(237)
      check(!plane.airborne&&plane.ground&&Math.abs(plane.b.position.z-z)<.1,'runway lock '+plane.b.position)
    },
    recovery(){

@@ -15,6 +15,19 @@ aside{position:fixed;inset:0;background:#16365168;display:grid;place-items:cente
 article{padding:26px 30px;width:min(510px,95vw);max-height:93vh;overflow:auto}p{display:flex;justify-content:space-between;margin:9px 0;font-size:14px}article button{background:#ffcf47;width:100%;border-radius:16px;margin-top:20px}h3{margin:14px 0;color:#06898d;font-size:15px}
 @media(max-width:750px){footer{scale:.76;transform-origin:left bottom}header{left:10px}nav{right:10px}b{font-size:22px}}
 
+#pov[aria-pressed=true]{background:#55e0c3}
+@media(max-height:520px){body.competition[data-mode=touch]:has(#pov[aria-pressed=true]) #hint{bottom:69px;max-width:34vw}}
+.reticle{position:fixed;pointer-events:none;z-index:3;color:white;filter:drop-shadow(0 1px 2px #142947) drop-shadow(0 0 1px #142947)}
+.reticle b,.reticle i{position:absolute;background:currentColor;border-radius:4px}
+.reticle b{width:4px;height:4px;left:-2px;top:-2px}
+.reticle i{width:8px;height:2px;left:var(--gap);top:-1px;transform-origin:calc(-1 * var(--gap)) center}
+.reticle i:nth-child(2){transform:rotate(90deg)}
+.reticle i:nth-child(3){transform:rotate(180deg)}
+.reticle i:nth-child(4){transform:rotate(270deg)}
+.reticle.success{color:#ffdc27;transform:rotate(45deg) scale(1.25)}
+.reticle:not(.armed) i,.home .reticle{display:none}
+@media(max-width:440px){nav{scale:.85;transform-origin:top right}}
+@media(max-width:365px){nav{scale:.75}}
 </style>
 <style>
 body{overscroll-behavior:none;touch-action:none}
@@ -43,7 +56,7 @@ article{padding:16px}
 <div id="touch"><div id="stick" aria-label="Move"><div></div><button id="run" aria-pressed="false">Run</button></div><div id="actions">
 <button data-action="KeyZ" data-spin="Spin L">Jab</button><button data-action="KeyC">Kick</button><button data-action="KeyV">Push</button>
 <button data-action="KeyG">Fall</button><button data-action="KeyX" data-spin="Spin R">Cross</button><button data-action="KeyT">Throw</button>
-<button data-action="Drift" hidden>Drift</button><button data-action="KeyQ">L grip</button><button data-action="KeyE">R grip</button><button data-action="Space">Jump</button>
+<button data-action="PowerDown" hidden>−</button><button data-action="PowerUp" hidden>+</button><button data-action="Drift" hidden>Drift</button><button data-action="KeyQ">L grip</button><button data-action="KeyE">R grip</button><button data-action="Space">Jump</button>
 </div></div>
 <header><svg style="width:56px;transform:rotate(-10deg)" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#ff6741" stroke="white" stroke-width="4"/><path d="M12 12L44 44M12 44L44 12" stroke="white" stroke-width="10"/><circle cx="28" cy="28" r="11" fill="#55c8e5" stroke="white"/></svg><div><b>Life of Beasts</b><small>Practice Pier</small></div></header>
 <style>
@@ -133,7 +146,7 @@ body.competition[data-mode=touch] #actions,body.competition[data-mode=touch] #st
    <select id="level"><option value="0">Rotate all</option><option value="-2">Rotate new</option></select>
    <button id="arenaNext" type="button" aria-label="Next arena"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
   </section>
-  <label>Game<select id="rules"><option value="smash" selected>Smash</option><option value="meteor">Meteor Shower</option><option value="bomb">Hot Potato</option><option value="crown">Crown Rush</option></select></label>
+  <label>Game<select id="rules"><option value="smash" selected>Smash</option><option value="quickdraw">Quick Draw</option><option value="ladder">Blaster Ladder</option><option value="meteor">Meteor Shower</option><option value="bomb">Hot Potato</option><option value="crown">Crown Rush</option></select></label>
   <label>First to<select id="goal"><option>1</option><option selected>3</option><option>5</option><option>7</option><option>10</option></select></label>
   <label>Round time<select id="limit"><option value="45">45 seconds</option><option value="90" selected>90 seconds</option><option value="180">3 minutes</option><option value="0">Unlimited</option></select></label>
   <p id="ruleTip"></p>
@@ -147,7 +160,7 @@ body.competition[data-mode=touch] #actions,body.competition[data-mode=touch] #st
  <button id="cupNext"></button><small>Start or R to continue</small>
 </div>
 
-<nav><button id="match">Battle Mode</button><button id="sound" title="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path id="silent" d="M16 9l6 6m0-6-6 6"/></svg></button><button id="local" title="Toggle second keyboard player (2)">+ P2</button><button id="reset" title="Reset session (R)"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="help" title="Controls (H)"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5q-2 1-2 3M12 19h.01"/></svg></button><button id="pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M9 6v12m6-12v12" stroke-width="4"/></svg></button></nav>
+<nav><button id="match">Battle Mode</button><button id="pov" title="First person (B)" aria-label="Toggle first person" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></svg></button><button id="sound" title="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path id="silent" d="M16 9l6 6m0-6-6 6"/></svg></button><button id="local" title="Toggle second keyboard player (2)">+ P2</button><button id="reset" title="Reset session (R)"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="help" title="Controls (H)"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5q-2 1-2 3M12 19h.01"/></svg></button><button id="pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M9 6v12m6-12v12" stroke-width="4"/></svg></button></nav>
 <style>
 #points{position:fixed;z-index:1;pointer-events:none;left:50%;top:20px;transform:translateX(-50%);background:#fffdf6;padding:5px 6px 5px 13px;border-radius:22px;display:flex;align-items:center;gap:6px;box-shadow:0 3px #18365140;font-size:14px;white-space:nowrap}
 #points strong{border-radius:16px;display:flex;align-items:center;gap:7px;color:white;font-size:12px;padding:4px 11px;text-shadow:0 1px 2px #16244577}
@@ -611,7 +624,12 @@ article:has(#contracts:not([hidden])) h2{text-align:left;margin-bottom:8px}
  #pay{font-size:12px;padding:4px 6px}
  #requests #pickWork{padding:0 5px;font-size:14px}
 }
+@media(max-width:520px){
+ body[data-mode=touch].driving #actions:has([data-action=PowerUp]:not([hidden])){display:grid!important;grid-template-columns:repeat(2,60px);gap:6px!important}
+ body[data-mode=touch].driving #actions:has([data-action=PowerUp]:not([hidden])) button{width:60px;height:53px;font-size:14px}
+}
 body[data-mode=touch].driving #actions:has(button:not([hidden]):is([data-action=KeyT],[data-action=Drift])){display:flex;align-items:end;gap:12px}
+.driving #actions button[data-action^=Power]:not([hidden]){display:block;width:52px;height:60px;font-size:26px;background:#ffe375}
 .driving #actions button[data-action=Drift]:not([hidden]),.driving #actions button[data-action=KeyT]:not([hidden]){display:block;background:#42dbcd}
 @media(max-width:670px){
  #contracts:not([hidden]){grid-template-columns:1fr}
@@ -974,6 +992,8 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
   <br><br>Drive out past the warehouse, airport, northern woods or southeast beach. Two winding loops link all eight regions. Look just ahead of each countryside travel stop for a pickup, wagon or helicopter with room for two. On the hills, kicks and rockets dig into the ground. Rebuild the area to restore the landscape.
   <h3>Northern coast</h3>
   Open the map and Travel to Gem Ridge, Twin Rivers, Downtown or Container port. Bridges connect the north to Warehouse, North Gardens and Airport. Explore the caves, ride a lift to the skyline or find a manhole. Board a passenger plane at the airport.
+  <br><br>At Gem Ridge, ring the three stones in the crystal caves under Summit Road to light the beacon. Cross the summit bridge to College Green.
+  <br><br>Look for R on the city map. Interact at a blue City Line lift to board or wait. Interact on board to request the next stop or leave during a stop. Jump to bail out.
   <h3>Heists and jail</h3>
   Open the map and choose Heists. Follow red markers and interact to start each stage. A friend can help with the bank or drive a getaway car. Stealing private coupes also draws police. Avoid the searchlight, break out of jail or serve your time.
   <h3>Gear and vehicles</h3>
@@ -1005,7 +1025,10 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
   Find a kart near the starting parcel or on the loop road. Stand beside it and use F, N for the arrow player, D-pad down or tap Drive kart. Move forward to accelerate, back to reverse and sideways to steer. Tap Jump to brake, or use Brake on a touchscreen. Use the same interaction again to park and step out.
   <br><br>Stop at the yellow checker ring for a duck passenger. Follow the mint stop on the map and brake inside it. The driver earns at least 20 coins. Leaving the kart ends the fare. Wrecked karts return after six seconds if their parking spot is clear.
   <br><br>Interact beside a stopped pickup, wagon, fire engine, boat or aircraft to ride with a friend. Stop at a green wrench to repair damage. Use T, K for the arrow player, X on a controller or the touch action to operate special equipment.
-  <br><br>Back a pickup toward a crate or parcel, or face a crate with the forklift. Stop and use the action to load or unload. Aim the fire hose with the camera. Aircraft climb automatically after takeoff. Land over open ground. Dock the boat to return to East Dock.
+  <br><br>Back a pickup toward a crate or parcel, or face a crate with the forklift. Stop and use the action to load or unload. Aim the fire hose with the camera. Dock the boat to return to East Dock.
+  <h3>Flying</h3>
+  Use Fly on a clear runway. Planes build speed, lift off and climb. Push forward to climb and back to dive. Steer left or right to bank. Lower power with Q, raise it with E. Use J / L on the second keyboard, LT / RT on a pad or − / + on touch. If you stall, add power and let the nose fall.
+  <br><br>Line up with clear ground ahead and use Land. Press again to go around. For helicopters, use the same power controls to descend and climb. Use the stick to fly forward, reverse and turn. During a delivery or rescue, use Interact to land.
   <h3>Trophies</h3>
   Visit the medal button on the title screen or Trophies in the pause menu. Track medals, jobs, stars and six hidden pearls per player. Check the clues and look for achievement prizes in My Bay → Rewards. Restarting a session brings stars back to the world and keeps your collection.
   <h3>Careers and train rescue</h3>
@@ -1031,6 +1054,9 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
   <p>Lift / throw<span>Both grips / T · X</span></p><p>Tumble<span>G · D-pad down</span></p>
   <p>Punch<span>Z / X · Mouse · LB / RB</span></p><p>Kick / shove<span>C / V · X / B</span></p><p>Pause / help / reset<span>Esc / H / R</span></p>
   <p>Use weapon<span>T / K · X · Tap Use</span></p>
+  <p>First person<span>B key / slash key · Click RS</span></p>
+  Tap the crosshair button or toggle your own view. In first person, look with the mouse, a swipe or the right stick. P2 turns with comma / period and looks up or down with semicolon / quote. Click the scene to capture the mouse where supported. Esc releases it.
+  <br><br>With a gun, hold right click, Q, J or LT to aim. Fire with left click, T, K, X or RT. On touch, tap Aim, drag to line up, then tap Use. The crosshair flashes gold on a hit.<br><br>
   Tap Tumble while walking to roll, or while running to slide. Sprint and jump toward low cover to vault. Move into a wall with both grips to climb. Stop to cling, move sideways to shimmy, back up to descend or Jump to kick away. Hold a grip against a passing vehicle or under a ledge to hang on. Release the grip or jump to let go.
   <br><br>Shove while lifting a friend to launch them upward. Hold Tumble while still, then move to crawl. When there’s no room to stand, move to crawl out. A brief guard after standing blocks melee hits and grabs. Attacking or gripping ends the guard.
   <br><br>Open Settings to change the keyboard controls, harbor light or weather.
@@ -1057,7 +1083,8 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
   <h3>Toy weapons &amp; Battle Mode</h3>
   Walk over a colored pad to equip a toy. Face your rival and tap Use once per shot. The pop pistol and sky rocket are single-shot. Try a bubble blower, boxing glove or mallet for more uses. Throw takes priority when carrying. Pads refill after nine seconds. Colored diamonds mark them on XL minimaps.
   <br><br>Rotate all shuffles all 18 arenas. Spinners speed up. Jump over cars and stay clear of descending platforms. If you’re out, your view follows a survivor until the next round.
-  <br><br>In all three modes, kick the floor to break it, smash cover and jump onto clouds. Battle Mode starts with Smash. Be the last player standing. Meteor Shower adds falling meteors that blast holes in the arena. In Hot Potato tag a rival before the bomb goes off. In Crown Rush steal the crown with a hit and wear it for 12 seconds in total to win. In all four match types the last survivor wins a point. Ties score zero. With CPU rivals off, starting solo adds an arrow-key player.
+  <br><br>Quick Draw starts everyone with a pop pistol. The first hit wins. In Blaster Ladder, score with the bubble blower, skip disc, sky rocket and pop pistol in order. Both games start in first person, refill ammo and also award a win to the last survivor. Choose CPU rivals for solo play.
+  <br><br>In arena battles, kick the floor to break it, smash cover and jump onto clouds. Battle Mode starts with Smash. Be the last player standing. Meteor Shower adds falling meteors that blast holes in the arena. In Hot Potato tag a rival before the bomb goes off. In Crown Rush steal the crown with a hit and wear it for 12 seconds in total to win. In all four match types the last survivor wins a point. Ties score zero. With CPU rivals off, starting solo adds an arrow-key player.
   <br><br>Choose CPU rivals to play alone or fill empty seats. Open Teams &amp; twists for 2v2, CPU skill, gravity, platform strength, weapon pads, Electric tide and Crosswinds. In teams, CPUs fill empty seats and partners share points and crown time. Try New toys for the bouncing Skip disc, Foam fan spread and Plunger pull.
   <br><br>Grab a ledge and jump to climb. Throw a ball through the hoop. In matches, stay out of the water. Use Rotate new to cycle through the twelve new arenas. A flashing red ring marks a falling crate. Dodge it, then use both grips to pick it up. Chain two punches into a punch, kick or shove. Use the right stick, mouse drag or comma / period to look around while carrying. Hold D-pad left or right to spin a rival or cargo. Keyboard players can hold Z / X or U / O to spin. Shift + A/D also works for P1. Throw during a fast turn for extra power. Release both grips to sling a lifted rival sideways. Holds last four seconds with a 1.5 second cooldown. Tap Jump three times to escape.
  </div>

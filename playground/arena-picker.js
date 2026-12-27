@@ -10,6 +10,8 @@ export function setupPicker(arenas,renderer,hint){
  const select=$('level'),canvas=$('arenaView'),ctx=canvas.getContext('2d')
  const rules=$('rules')
  const tips={
+   quickdraw:'First pistol hit or last survivor wins. Click or X to fire. B or press RS to switch view.',
+   ladder:'Score four hits with four blasters or be the last survivor. Hold right click or LT to aim.',
    meteor:'Dodge the red circles. Meteors blast through the floor. Last survivor wins.',
    bomb:'Tag a rival to pass the bomb before it explodes. Last survivor wins.',
    crown:'Hold the crown for 12 seconds in total. Hit the leader to steal it.',

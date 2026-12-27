@@ -41,7 +41,7 @@ export function partyGames({scene,world,group,egg,cyl,arenas,wreck,fx,knockOut})
  clear()
  function start(mode){
    clear()
-   game={mode,owner:null,next:4.5,fuse:14,lock:0,times:[0,0,0,0],time:0}
+   game={mode,shooting:mode==='ladder'||mode==='quickdraw',tags:[0,0,0,0],owner:null,next:4.5,fuse:14,lock:0,times:[0,0,0,0],time:0}
  }
  function ground(x,z,top){
    const from=new C.Vec3(x,top,z),to=new C.Vec3(x,-.7,z)
@@ -151,7 +151,14 @@ export function partyGames({scene,world,group,egg,cyl,arenas,wreck,fx,knockOut})
    crown.visible=true;crown.rotation.y=t*3;crown.position.y+=.1*Math.cos(t*4)
    if(game.owner&&game.times[clock(game.owner)]>=12)return game.owner
  }
+ function tag(p){
+   if(!game?.shooting||p.out||game.winner)return
+   const n=++game.tags[clock(p)]
+   game.leader=p
+   if(n===(game.mode==='quickdraw'?1:4))game.winner=p
+ }
  function step(actors,props,time,dt){
+   if(game.winner)return game.winner
    if(actors.length<2)return
    game.time=time
    if(game.mode==='meteor')meteor(actors,props)
@@ -162,12 +169,17 @@ export function partyGames({scene,world,group,egg,cyl,arenas,wreck,fx,knockOut})
    if(!game)return ''
    const alert=game.alert?' · '+game.alert:''
    const id=game.owner?(game.owner.cpu?'CPU ':'P')+(game.owner.slot+1):''
+   if(game.mode==='quickdraw')return 'Quick Draw · First hit wins'
+   if(game.mode==='ladder'){
+     const p=game.leader
+     return 'Blaster Ladder · '+(p?(p.team?p.team===1?'Red':'Blue':(p.cpu?'CPU ':'P')+(p.slot+1))+' '+game.tags[clock(p)]+'/4':'Four hits to win')
+   }
    if(game.mode==='meteor')return (target.visible?'Meteor incoming!':'Meteor Shower')+alert
    if(game.mode==='bomb')return (id?id+' · Bomb '+Math.ceil(game.fuse)+'s':'Hot Potato')+alert
    if(game.mode==='crown')return (id?id+' · Crown '+Math.min(12,game.times[clock(game.owner)]).toFixed(1)+' / 12s':'Grab the crown!')+alert
    return game.alert||''
  }
- return {start,clear,step,status,steal,
+ return {start,clear,step,status,steal,tag,level:p=>game.tags[clock(p)],
    get marker(){return crown.visible?crown.position:bomb.visible?bomb.position:target.visible?target.position:null},
    get current(){return game}}
 }

@@ -99,7 +99,7 @@ require('./browser-scenarios.cjs')(`
    },
    mail(){
      const s=begin('mail'),k=s.car
-     board(k);use(94)
+     board(k);use(205)
      check(k.airborne&&k.b.position.y>5,'plane takeoff')
      use();check(!s.drop,'parcel released off course')
      stage(k,s.destination.x,s.destination.z,13.4);use()

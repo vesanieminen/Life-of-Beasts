@@ -1,3 +1,4 @@
+import {cityRail} from './city-rail.js'
 import {maritime as shipping} from './maritime.js'
 import {cityBuildings as buildCity} from './city-buildings.js'
 import {homeDecor} from './home-decor.js'
@@ -684,6 +685,7 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
  const shifts=shiftBoard({...local,work,jobs,bank,truck})
  const structures=structuralSupport(district)
  const crews=constructionCrews({...district,repair,work,jobs,trouble})
+ const rail=cityRail(district,westSide)
  const history=worldSave(site,homes,crews,wreck)
  const events=cityEvents({...district,power,town,work,trouble,crews})
  const scenery=sceneryBatches(root,batches,lamps,lit)
@@ -693,7 +695,7 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
  const bodies=world.bodies.slice(start)
  function mount(on){
    seaLife.mount(surface,on)
-   if(!on){maritime.reset();shifts.off();build.reset();rescue.reset();transit.reset();neighbors.reset()}
+   if(!on){maritime.reset();shifts.off();build.reset();rescue.reset();transit.reset();rail.reset();neighbors.reset()}
    world.broadphase.setHarbor(on?bodies:[])
    if(!on){resetCrime();structures.reset();rest.clear();work.off();cars.reset();westSide.clear();haul.clear();trouble.reset()}
    root.visible=on
@@ -731,7 +733,7 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
      from=stops[0];to=stops[1]
      draw=rotation(stops,to)
    }
-   seaLife.reset();maritime.reset();shifts.off();build.reset();rescue.reset();transit.reset();neighbors.reset()
+   seaLife.reset();maritime.reset();shifts.off();build.reset();rescue.reset();transit.reset();rail.reset();neighbors.reset()
    hosts.reset()
    for(const district of north)district.reset?.()
    resetCrime();structures.reset();crews.reset();events.reset();rest.clear();cars.reset();repair.reset();homes.sync();town.reset();work.reset();eastSide.reset?.();westSide.reset();haul.clear();trouble.reset()
@@ -749,6 +751,7 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
    hosts.update(players,dt)
    for(const district of north)district.update?.(players,dt,fx,announce)
    eastSide.update?.(players,dt,fx,announce,wreck,cars)
+   rail.update(players,dt)
    westSide.update(players,dt,fx,announce)
    homes.update?.(players,fx,announce)
    trouble.update(players,dt,fx,cars,town,work)
@@ -869,6 +872,7 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
    c.fillStyle='#208eb0'
    for(const {x,z,w,d,part} of land)if(!part.hp)c.fillRect(x-w/2,z-d/2,w,d)
    maritime.radar(c,large,focus,scale)
+   rail.radar(c,scale)
    if(scale<1)return
    c.fillStyle='#ffdd75'
    for(const {x,z,part} of pads)if(part.hp)c.fillRect(x-1.6,z-1.6,3.2,3.2)
@@ -944,7 +948,7 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
    if(part.floor)jobs.damage()
    if(part.floor&&part===site.at(goal.position.x,goal.position.z))goalDirty=true
  }
- return {landscape,maritime,cityBuildings,hosts,playgrounds,districts,shifts,north,power,venues,transit,neighbors,rescue,build,sundries:small,highlands:mountain,downtown:metro,port:docks,valley:farms,site,town,homes,history,trade,work,law,bank,truck,get caper(){return caper()},structures,crews,events,rest,east:eastSide,west:westSide,haul,seaLife,trouble,buildings,lights,get time(){return time},shop,cars,repair,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
+ return {rail,landscape,maritime,cityBuildings,hosts,playgrounds,districts,shifts,north,power,venues,transit,neighbors,rescue,build,sundries:small,highlands:mountain,downtown:metro,port:docks,valley:farms,site,town,homes,history,trade,work,law,bank,truck,get caper(){return caper()},structures,crews,events,rest,east:eastSide,west:westSide,haul,seaLife,trouble,buildings,lights,get time(){return time},shop,cars,repair,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
    resume(players){
      const count=history.read()
      if(!count)return

@@ -6,7 +6,9 @@ const delay=36,duration=2.4
 const events=new Set(['packing pallet','fruit stand','warehouse wall','warehouse pillar','roof truss'])
 const excluded=new Set(['test wall','barricade','cloud'])
 const roof=new Set(['roof','canopy','roof truss'])
-const eligible=p=>!p.cargo&&!excluded.has(p.kind)&&(p.bodies[0].type===Body.STATIC||p.kind==='door')&&
+// The stopped City Line can be repaired even if the damaged pier is in
+// deep water or the missing carriage normally moves under its own power.
+const eligible=p=>p.kind==='city train'||p.kind==='rail pier'||!p.cargo&&!excluded.has(p.kind)&&(p.bodies[0].type===Body.STATIC||p.kind==='door')&&
   (p.base||p.supports||events.has(p.kind)||p.kind==='land'||p.kind==='dock')
 const priority=p=>p.floor?-100:roof.has(p.kind)?100:p.bodies[0].position.y
 

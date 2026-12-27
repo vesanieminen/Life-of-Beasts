@@ -219,6 +219,14 @@ function construct(district,plot,glass,register){
        function trimBox(color,off,up,push,width,height,depth){
          block(color,a+(side?push*s:off),h+up,c+(side?off:push*s),side?depth:width,height,side?width:depth)
        }
+       // A continuous corner return hides the cut ends of the cladding,
+       // sills and mullions. A flush end exposes several different colors
+       // at exactly the same depth when seen along the facade.
+       if(!side&&Math.abs(a-x)+len/2>w/2-.01){
+         trimBox(white,Math.sign(a-x)*(len/2-.115),Y.center-h,.064,.84,Y.size,.76)
+       }
+       if(!side&&s===1&&!upper&&Math.abs(a-x)-len/2<1.81)
+         trimBox(white,-Math.sign(a-x)*(len/2-.077),Y.center-h,.058,.206,Y.size,.73)
        const solidBay=side&&s===1&&!shop||!side&&s===-1&&shop
        if(solidBay){
          trimBox(wall,0,Y.center-h,0,len,Y.size,.3)
@@ -306,10 +314,12 @@ function construct(district,plot,glass,register){
      block(final?accent:wood,a,v+.12,c,W,.2,D)
      const outerX=Math.abs(a-x)>w/2-dx,outerZ=Math.abs(c-z)>d/2-dz
      if(outerX||outerZ){
-       block(upper?wall:trim,a,v,c,W+.16,.17,D+.16)
+       // Only overhang the outside edge. Neighboring bands never overlap.
+       const u=outerX?Math.sign(a-x)*.04:0,t=outerZ?Math.sign(c-z)*.04:0
+       block(upper?wall:trim,a+u,v,c+t,W+2*Math.abs(u),.17,D+2*Math.abs(t))
        if(final){
          if(outerX)block(white,x+Math.sign(a-x)*(w/2-.16),v+.45,c,.32,.46,D)
-         if(outerZ)block(white,a,v+.45,z+Math.sign(c-z)*(d/2-.16),W,.46,.32)
+         if(outerZ)block(white,a-(outerX?Math.sign(a-x)*.16:0),v+.45,z+Math.sign(c-z)*(d/2-.16),W-(outerX?.32:0),.46,.32)
        }
      }else if(Math.round((a-x+w/2)/dx)%2&&Math.round((c-z+d/2)/dz)%2){
        block(steel,a,h+head-.042,c,1.55,.09,.63)

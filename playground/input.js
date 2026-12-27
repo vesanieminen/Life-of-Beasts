@@ -6,7 +6,7 @@ export function stickPair(x=0,z=0,dead=.13){
  const gain=amount*(.68+.32*amount)/length
  return [x*gain,z*gain]
 }
-export function controls({canvas,look,action,cancelUse}){
+export function controls({canvas,look,action,cancelUse,firstPerson,armed}){
  const stick=document.querySelector('#stick'),knob=stick.firstElementChild
  const state={x:0,z:0,held:new Set(),mode:matchMedia('(pointer:coarse)').matches?'touch':'keyboard'}
  let pointer=null,cam=null,usePointer=null
@@ -40,17 +40,21 @@ export function controls({canvas,look,action,cancelUse}){
  function sync(){for(const b of buttons)b.setAttribute('aria-pressed',String(state.held.has(b.dataset.action)))}
  state.clear=()=>{
    if(usePointer!==null)cancelUse?.()
-   state.held.clear();sync();center();cam=usePointer=null
+   state.held.clear();sync();center();cam=usePointer=null;state.sights=false
  }
  window.addEventListener('blur',state.clear)
  for(const b of buttons){
    const key=b.dataset.action
    b.onpointerdown=e=>{
      b.setPointerCapture(e.pointerId)
-     if(key==='Drift'||carrying&&b.dataset.spin)state.held.add(key)
+     if(key==='Drift'||key.startsWith('Power')||carrying&&b.dataset.spin)state.held.add(key)
      else if(['Space','KeyT','KeyZ','KeyX','KeyC','KeyV'].includes(key)){
        action(key)
-       if(key==='KeyT'){state.held.clear();state.held.add(key);usePointer=e.pointerId}
+       if(key==='KeyT'){
+         const aiming=firstPerson?.()&&armed?.()&&state.held.has('KeyQ')
+         state.held.clear();if(aiming)state.held.add('KeyQ')
+         state.held.add(key);usePointer=e.pointerId
+       }
      }else if(state.held.has(key))state.held.delete(key)
      else state.held.add(key)
      sync()
@@ -61,16 +65,46 @@ export function controls({canvas,look,action,cancelUse}){
        if(e.type!=='pointerup')cancelUse?.()
        usePointer=null;state.held.delete(key);sync()
      }
-   }else b.onlostpointercapture=()=>{if(key==='Drift'||key==='KeyG'||b.dataset.spin){state.held.delete(key);sync()}}
+   }else b.onlostpointercapture=()=>{if(key==='Drift'||key.startsWith('Power')||key==='KeyG'||b.dataset.spin){state.held.delete(key);sync()}}
  }
  let click=null
  canvas.oncontextmenu=e=>e.preventDefault()
  canvas.onpointerup=e=>{
+   if(e.button===2)state.sights=false
    if(click&&click.pointerId===e.pointerId)action(click.button===2?'KeyX':'KeyZ')
    click=null
  }
- canvas.onpointerdown=e=>{click=e.pointerType==='mouse'&&e.button!==1?e:null;canvas.setPointerCapture(e.pointerId);cam=e}
- canvas.onpointermove=e=>{if(click&&Math.hypot(click.clientX-e.clientX,click.clientY-e.clientY)>5)click=null;if(cam?.pointerId===e.pointerId){look(e.clientX-cam.clientX,e.clientY-cam.clientY);cam=e}}
+ function locked(){return document.pointerLockElement===canvas}
+ state.releaseLook=()=>{
+   state.sights=false;cam=click=null
+   if(locked())document.exitPointerLock()
+ }
+ document.addEventListener('pointerlockchange',()=>{cam=click=null;if(!locked())state.sights=false})
+ document.addEventListener('mousemove',e=>{if(locked()&&firstPerson())look(e.movementX,e.movementY)})
+ window.addEventListener('mouseup',e=>{if(e.button===2)state.sights=false})
+ // Capture a drag before requesting pointer lock. A browser can reject
+ // setPointerCapture as soon as the pointer-lock request is pending.
+ canvas.onpointerdown=e=>{
+   const mouse=e.pointerType==='mouse'
+   click=mouse&&e.button!==1&&!(firstPerson?.()&&armed?.())?e:null
+   if(!locked()){canvas.setPointerCapture(e.pointerId);cam=e}
+ }
+ // Mouse events also report a second button pressed while the first is
+ // held. Pointerdown alone misses the trigger when aiming with RMB.
+ canvas.addEventListener('mousedown',e=>{
+   if(!firstPerson?.()||e.sourceCapabilities?.firesTouchEvents)return
+   if(armed?.()){
+     if(e.button===0)action('KeyT')
+     if(e.button===2)state.sights=true
+   }
+   if(!locked()&&e.button===0){
+     try{canvas.requestPointerLock?.()?.catch(()=>{})}catch{}
+   }
+ })
+ // Locked mouse motion comes from movementX/Y. On touch and in embedded
+ // browsers that decline pointer lock, dragging still works.
+
+ canvas.onpointermove=e=>{if(locked())return;if(click&&Math.hypot(click.clientX-e.clientX,click.clientY-e.clientY)>5)click=null;if(cam?.pointerId===e.pointerId){look(e.clientX-cam.clientX,e.clientY-cam.clientY);cam=e}}
  canvas.onlostpointercapture=()=>cam=null
  state.pads=()=>{try{return Array.from(navigator.getGamepads?.()||[])}catch{return []}}
  state.updateMode=active=>{

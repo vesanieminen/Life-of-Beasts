@@ -178,3 +178,12 @@ Track the physical layout in the [city plan](CITY_PLAN.md) and the driving model
 - [x] **M6 · Playgrounds.** Built paired swings and four-seat roundabouts in West End, South Beach and Orchard Plaza. Riders can pump, spin together and jump off with momentum.
 - [x] **M5 / M4 · Driving.** Shared tire response between road vehicles and racing karts. Added progressive steering, yaw response, surface grip, handbrake slides and motor feedback. Retained jobs, tuning and multiplayer controls.
 - [ ] **Hardware playtest.** Compare grip and countersteering with physical triggers and touch. Check camera clearance in tight rooms and playground legibility in four-way split screen.
+
+## Travel, flight and first-person play after 5c9114a
+
+- [x] **M6 · Clear facades and routes.** Fix flickering at overlapping building corners and give Summit Road an onward connection.
+- [x] **M6 · Rail.** Extend the harbor rail line around Tumble Bay with working trains and stops. Preserve the derailment career.
+- [x] **M5 · Flight.** Give planes forward takeoff, banked turns, pilot-controlled altitude, speed and approach. Improve helicopter control.
+- [x] **M4 · First person.** Give local players a camera toggle and aimed gunplay across existing modes, plus dedicated shooting games.
+
+- [ ] **Playtest.** Compare cockpit pitch and bank, braking distances and stall recovery with a physical controller. Check sight alignment on phone screens, station access in a four-player session and facade flicker on device GPUs.

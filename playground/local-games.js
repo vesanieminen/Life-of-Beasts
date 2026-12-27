@@ -61,6 +61,14 @@ export function localGames(deps){
  })
  return Object.assign(Object.create(game),{
    action:game.action||g.action,view,
+   cockpit(p,yaw){
+     // Racing modes position the driver's core directly. Retain the
+     // player's look offset as the vehicle rounds each bend.
+     const origin=origins.get(p)
+     if(!game.manual||!game.cars?.has(p)||!origin)return yaw
+     const {y,w}=p.core.quaternion
+     return 2*Math.atan2(y,w)-Math.PI+yaw-Math.atan2(origin.x,origin.z)
+   },
    close(){
      game.close?.()
      if(game.seeker)for(const p of roster)p.scene.visible=!p.out&&!!p.core.world

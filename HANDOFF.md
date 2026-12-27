@@ -19,6 +19,10 @@ node menu-test.cjs
 node world-test.cjs
 node coast-test.cjs
 node highlands-test.cjs
+node city-rail-test.cjs
+node flight-test.cjs
+node first-person-test.cjs
+node fps-input-test.cjs
 node terrain-test.cjs
 node country-map-test.cjs
 node city-travel-test.cjs
@@ -136,7 +140,7 @@ Run `node local.cjs --jobs` from `playground` for the 20 layouts, shared rescue 
 
 Open the map from the HUD, Tab or D-pad up. Contracts are a separate selectable activity. Accepting one freezes the featured job. Completion, abandonment and a rebuild release all grips and cargo and restore the previous featured-job state. During normal play, one of three temporary incidents appears after 45–75 seconds. It keeps its location if accepted and expires after 55 seconds. A call alone never stops a featured job. `world-test.cjs` covers the board, on-foot work, incident lifecycle, city, doors, bus grips and traversal. `work-vehicle-test.cjs` covers the scooter, forklift, crane and fire engine. Browser tests stage some long trips and run the fixed simulation through the actual interactions.
 
-The fleet has 37 public vehicles and two marked private coupes sharing one physics world. Keep pilot and passenger inputs separate. Cargo uses `loadedBy` and retains its body identity during loading, unloading, destruction, reset and disconnect. Free aircraft fly at an assisted altitude. Service rings repair a stopped vehicle. Licenses allow recall while keeping public spawns available. Traffic, sliding doors and the ferry use kinematic bodies. Door trim and the camera blocker must follow the collider. The ground lookup indexes static tiles in placement order so broken ground at a seam resolves consistently.
+The fleet has 37 public vehicles and two marked private coupes sharing one physics world. Keep pilot and passenger inputs separate. Cargo uses `loadedBy` and retains its body identity during loading, unloading, destruction, reset and disconnect. Fixed-wing aircraft accelerate before rotation, then accept pitch, bank and throttle input. Helicopters use hover assist. Service rings repair a stopped vehicle. Licenses allow recall while keeping public spawns available. Traffic, sliding doors and the ferry use kinematic bodies. Door trim and the camera blocker must follow the collider. The ground lookup indexes static tiles in placement order so broken ground at a seam resolves consistently.
 
 Each countryside stop has a two-seater on the road shoulder within 13 m. `vehicle-models.js` tags the regional vehicles by biome and the eight eastern job vehicles with `east`. Keep eastern assignments independent of coordinates. Park and recover vehicles at local ground height. Travel shows the nearest stopped public vehicle within 16 m when the menu opens. Run `node outdoor-vehicle-test.cjs`, `node country-map-test.cjs` and `node east-test.cjs` for boarding, driving, recovery, travel and job coverage.
 
@@ -299,7 +303,7 @@ pad-menu.js provides the name keyboard and directional repeat. Hold a direction 
 
 ### Northern coast
 
-Expansion phase 1 connects Gem Ridge, Twin Rivers, Downtown and Container port to the original islands. highlands.js builds two sloping roads over three cave entrances. valley.js adds working mill controls, orchard and forest. downtown.js keeps the sewers dry below the surface and operates the two tower lifts. port.js runs the loading crane and its safety stop. The fleet uses an ordered passenger list. The four-seat airliner cruises at 18 m. Travel and scenery share the existing world.
+Expansion phase 1 connects Gem Ridge, Twin Rivers, Downtown and Container port to the original islands. highlands.js builds two sloping roads over three cave entrances. valley.js adds working mill controls, orchard and forest. downtown.js keeps the sewers dry below the surface and operates the two tower lifts. port.js runs the loading crane and its safety stop. The fleet uses an ordered passenger list. The four-seat airliner has a forward takeoff roll and assisted landing. Travel and scenery share the existing world.
 
 ### Construction, cargo and power
 
@@ -358,3 +362,12 @@ home-decor.js registers 106 country homes, 17 sliding-door homes, 12 city flats 
 Visit and snack state is per seat and session. A visit ends when everyone leaves the area or has been outside for five seconds. The existing food timer gives each guest at least 30 seconds of faster movement. No new player-save fields are needed. Keep the ambient hosts separate from the 45 tracked People and rescue IDs.
 
 city-streets.js positions playground equipment. playgrounds.js supplies seat motion and local input, while west.js owns occupancy, masks and dismounts. Run `node playgrounds-test.cjs` for independent swings, shared spinning and breakage. Run `node households-test.cjs` for interiors, guests, refreshments, damage, repair and floor loss. Also run `node world-test.cjs` to check the original doors and `node repair-test.cjs` for shared scrap and rebuilding.
+
+### Summit Road, City Line, flight and first person
+
+Read [CITY_PLAN.md](CITY_PLAN.md) for coordinates and [Motion.md](Motion.md) for the controls and physics. The current private build includes these changes. Public Sites releases have separate versioning.
+
+- city-buildings.js gives cladding a corner return, trims ledges at adjacent panel boundaries and keeps parapets from overlapping. Check the College Green school, signs and doorways from shallow angles after facade changes.
+- highlands.js owns the three echo stones and beacon. ridge-bridge.js carries the switchbacks to College Green. city-rail.js connects to derailment.js at the east end of the port siding. It owns the elevated loop, four trains, queue and exit requests. west.js owns the rider seats and collision masks. Red train dots and R stops are drawn on the city map.
+- flight.js handles launch, manual flight, stall and assisted approach. vehicles.js retains crew, damage, jobs and rollout. Test airliner handoff, helicopter mountain clearance, the mail job and pilot route with port-test, outdoor-vehicle-test, east-test and shifts-test.
+- first-person.js provides the eye ray and per-viewport sights. game.js selects and restores camera and body visibility for each view. keys.js migrates older layouts. input.js supports pointer lock, drag fallback and touch. weapons.js traces the shot from the muzzle. Quick Draw and Blaster Ladder use party.js for hit scoring with team progress and the existing arena round rules. Check first-person-test and local.cjs --muzzle together.

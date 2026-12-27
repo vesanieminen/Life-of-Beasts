@@ -13,7 +13,7 @@ window.keyTests=()=>{
  check($('guide').textContent.includes('B A S D')&&$('guide').textContent.includes('3 / E'),'controls guide')
  $('playPier').click();press('Digit2');run(10)
  const [a,b]=players
- check(b.arrows&&keyboard.code('KeyW')===''&&keyboard.code('ArrowUp')==='','old keys cleared')
+ check(b.arrows&&keyboard.code('KeyW')==='KeyB'&&keyboard.code('ArrowUp')==='','P1 view swapped and P2 old key cleared')
  const z=[a.pos.z,b.pos.z]
  send('KeyB');send('KeyI')
  check(keys.has('KeyW')&&keys.has('ArrowUp'),'both keyboard inputs')
@@ -51,7 +51,7 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','')
    const edit=async(k,next)=>{await bind(k).click();await press(next)}
    const open=async()=>{await p.click('#homeSettings');await p.click('#showKeys')}
    await load();await open()
-   assert.equal(await p.locator('[data-bind]').count(),32)
+   assert.equal(await p.locator('[data-bind]').count(),36)
    await edit('KeyW','KeyS')
    assert.equal(await bind('KeyS').textContent(),'W')
    await edit('KeyW','KeyW')

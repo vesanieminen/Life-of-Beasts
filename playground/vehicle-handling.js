@@ -18,7 +18,6 @@ export function resetHandling(car){
 function steering(car,speed,x,dt){
  const lock=steer(car,x,speed,dt)
  car.turnAngle=car.steer*.46*lock
- if(car.airborne)return car.landing?0:car.jetliner?.93:car.prop?1.22:2.26
  const nimble=car.kind==='bike'||car.kind==='scooter'
  const turn=car.water?1.94:nimble?3.11:2.63-clamp((car.d-2.5)*.136,-.134,.55)
  const grip=Math.sqrt(car.grip*car.surfaceGrip)*(car.tow?.9:1)
@@ -28,12 +27,11 @@ function steering(car,speed,x,dt){
 // Opposite throttle brakes first. Hold it through a brief neutral to
 // reverse, or release to stop. A fresh press from rest always moves now.
 function power(car,throttle,forward,dt,road){
- const cruise=car.airborne&&(car.prop||car.jetliner)
  const gear=Math.sign(throttle)
- if(car.stopping||cruise||gear!==car.shift){
+ if(car.stopping||gear!==car.shift){
    car.shift=0;car.pause=0
  }
- if(!car.stopping&&!cruise&&gear*forward<-.69)car.shift=gear
+ if(!car.stopping&&gear*forward<-.69)car.shift=gear
  if(car.shift&&Math.abs(forward)<.09){
    car.pause+=dt
    if(car.pause>=.113)car.shift=car.pause=0
@@ -41,9 +39,8 @@ function power(car,throttle,forward,dt,road){
  const brake=car.stopping||!!car.shift
  const reverse=car.water?6:Math.min(7,car.maxSpeed*.67)
  let target=throttle*(throttle<0?reverse:car.maxSpeed)
- if(cruise)target=(car.prop?clamp(14+throttle*7,8,21):16+throttle*10)*car.powerRatio
- if(brake||car.airborne&&car.b.position.y<car.flightBase+3.6)target=0
- const coast=cruise?9:car.water?2.45:road?2.25+.016*forward*forward+(1-car.surfaceGrip)*6:2.87+Math.abs(forward)*.34
+ if(brake)target=0
+ const coast=car.water?2.45:road?2.25+.016*forward*forward+(1-car.surfaceGrip)*6:2.87+Math.abs(forward)*.34
  const motor=road?car.acceleration*(1-.32*smoothstep(Math.abs(forward)/car.maxSpeed,.56,1)):car.acceleration
  const effort=car.stopping?car.braking:car.shift?car.braking*.84:throttle?motor:coast
  const limit=dt*effort*car.grip*(brake?car.surfaceGrip:Math.sqrt(car.surfaceGrip))
@@ -77,8 +74,8 @@ export function propel(car,x,z,jump,dt,handbrake=false,surface=1){
  car.stopping=!!(car.brake||car.exit||car.landing)
  const rate=steering(car,before,x,dt)
  car.speed=before
- if(car.ground||car.airborne){
-   const yaw=(car.steer*(1-car.drag*.52)+(car.airborne?0:car.pull))*rate*car.turnRatio
+ if(car.ground){
+   const yaw=(car.steer*(1-car.drag*.52)+car.pull)*rate*car.turnRatio
    car.yaw-=road?yawStep(car,yaw,handbrake&&!car.stopping,dt):yaw*dt
    const fx=Math.sin(car.yaw),fz=Math.cos(car.yaw)
    const forward=v.x*fx+v.z*fz
@@ -108,7 +105,7 @@ export function propel(car,x,z,jump,dt,handbrake=false,surface=1){
  }
  car.pushing=!!(throttle>.2&&!car.stopping)
  const {shell,speed}=car
- const bank=car.airborne||car.kind==='bike'||car.kind==='scooter'?.28:.087
+ const bank=car.kind==='bike'||car.kind==='scooter'?.28:.087
  shell.position.y=-car.missing*.059-car.touchdown*.24
  shell.rotation.z+=(car.roll-car.pull+car.steer*clamp(speed/12,-1,1)*bank-shell.rotation.z)*dt*7
  const pitch=clamp((before-speed)*.002/dt,-.05,.065)

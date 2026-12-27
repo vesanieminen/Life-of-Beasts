@@ -82,8 +82,8 @@ const {chromium}=require('playwright')
    assert.equal(await page.inputValue('#rules'),'smash')
    assert.match(await page.textContent('#ruleTip'),/kicks/)
    assert.equal(await page.locator('#level option').count(),20)
-   assert.equal(await page.locator('#rules option').count(),4)
-   for(const [mode,label] of [['crown','crown'],['bomb','bomb'],['smash','kicks'],['meteor','Meteors']]){
+   assert.equal(await page.locator('#rules option').count(),6)
+   for(const [mode,label] of [['quickdraw','pistol'],['ladder','blasters'],['crown','crown'],['bomb','bomb'],['smash','kicks'],['meteor','Meteors']]){
      await page.selectOption('#rules',mode)
      assert((await page.locator('#ruleTip').textContent()).includes(label))
    }

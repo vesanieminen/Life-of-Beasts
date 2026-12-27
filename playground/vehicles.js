@@ -1,3 +1,4 @@
+import {launch,approachRunway,fly,attitude} from './flight.js'
 import {pier} from './ocean.js'
 import {vehicleGround} from './vehicle-ground.js'
 import {propel,roadGrip,roadFeedback,resetHandling} from './vehicle-handling.js'
@@ -109,7 +110,7 @@ export function vehicles(options){
    springs.reset(car);resetHandling(car)
    if(car.trunk){racks.spill(car);car.trunk.open=false;car.trunk.g.rotation.x=0}
    Object.assign(car,{yaw,speed:0,settle:0,exit:null,blocked:0,wait:0,bump:0,ground:false,
-     airborne:false,landing:false,flightBase:y,service:0,spin:0,aim:yaw,jet:0,raised:false,request:false})
+     flight:null,rolling:false,rollout:null,approach:null,airborne:false,landing:false,flightBase:y,service:0,spin:0,aim:yaw,jet:0,raised:false,request:false})
    tools.unlink(car)
    car.working=car.flashing=false;car.cycle=car.press=0
    if(car.beacon)car.beacon.visible=false
@@ -139,7 +140,12 @@ export function vehicles(options){
  // during that handoff, but never over a missing road panel.
  function supported(car){
    const {x,z}=car.b.position
-   return car.ground||car.settle>time&&!!site.at(x,z)?.hp
+   if(car.ground)return true
+   const h=site.height(x,z)
+   // A resting chassis can sit within the contact tolerance for a few
+   // ticks without a fresh solver contact. Require intact ground below.
+   return h!=null&&(car.settle>time||!car.driver&&car.b.velocity.lengthSquared()<.01&&
+     Math.abs(car.b.position.y-car.h/2-h)<.025)
  }
  function nearest(p){
    if(p.disabled||p.ride||p.moving||p.holder||p.captive||p.stagger||p.attack||p.limbs.some(l=>l.item))return
@@ -193,6 +199,10 @@ export function vehicles(options){
    if(p.car){
      const car=p.car
      if(car.exit===p){car.exit=null;return true}
+     if(car.rolling){
+       if(p!==car.driver)return true
+       car.rolling=false;car.flight=null
+     }
      if(car.airborne){
        if(p===car.driver){land(car);if(car.landing)car.exit=p}
        return true
@@ -278,7 +288,7 @@ export function vehicles(options){
    return 'Move to open ground'
  }
  function exit(car){
-   if(!car.ground||car.airborne)return
+   if(!car.ground||car.airborne||car.rollout)return
    const {exit:p,b,yaw}=car
    const side=car.w/2+.86,end=car.d/2+.9
    const spots=car.jetliner?[[side,2],[-side,2],[0,-end],[0,end]]:[[side,0],[-side,0],[0,-end],[0,end]]
@@ -295,17 +305,21 @@ export function vehicles(options){
    car.exit=null;car.blocked=1.6
  }
  function land(car){
-   const {x,z}=car.b.position
-   const spot=parking(car,x,z,car.yaw)
-   if(!spot){
-     car.blocked=2;car.exit=null
-     return
-   }
-   car.landing=true;car.brake=0
-   car.landX=x;car.landZ=z;car.landY=spot.high
+   approachRunway(car,parking)
  }
-
- function drive(p,x,z,jump,dt,touch,action=false,aim,handbrake=false){
+ function touchdown(car,fx,wreck){
+   const {b,driver:p,flight:f}=car
+   const impact=Math.max(0,-(f?.sink||0))
+   if(impact>8)wreck.hit(b,impact>11?3:1,b.position,p?.pan||0)
+   if(car.landing&&!car.rotor){
+     const left=Math.max(.35,(car.landX-b.position.x)*Math.sin(car.yaw)+(car.landZ-b.position.z)*Math.cos(car.yaw))
+     car.rollout={left,speed:Math.min(car.speed,Math.sqrt(40*left))}
+   }else if(car.landing)b.velocity.setZero()
+   car.airborne=car.landing=false;car.flight=null;car.approach=null
+   fx.burst(b.position,'land',1.45)
+   sound('thump',impact>8?.65:.31,.8,p?.pan||0)
+ }
+ function drive(p,x,z,jump,dt,touch,action=false,aim,handbrake=false,power=0){
    const car=p.car
    p.gait.advance(0,dt,true,0)
    if(car.driver!==p){
@@ -315,17 +329,31 @@ export function vehicles(options){
    car.blocked=Math.max(0,car.blocked-dt)
    car.aim=aim??car.yaw
    if(action)car.request=true
-   propel(car,x,z,jump,dt,handbrake,car.air||car.water?1:roadGrip(site,car.b.position))
+   if(car.rolling&&jump){car.rolling=false;car.flight=null}
+   if(car.airborne||car.rolling)fly(car,x,z,power,jump,dt,cruise)
+   else if(car.rollout){
+     const {b,yaw,rollout:r}=car
+     const left=(car.landX-b.position.x)*Math.sin(yaw)+(car.landZ-b.position.z)*Math.cos(yaw)
+     const speed=left<.035?0:r.speed*Math.sqrt(left/r.left)
+     b.velocity.x=Math.sin(yaw)*speed;b.velocity.z=Math.cos(yaw)*speed
+     car.speed=speed
+     if(!speed||speed<.1||car.bump)car.rollout=null
+   }else propel(car,x,z,jump,dt,handbrake,car.air||car.water?1:roadGrip(site,car.b.position))
    springs.orient(car,dt)
+   if(car.airborne)attitude(car,site)
    const {speed}=car
    const key=p.controller!==null?'A':p.arrows?'Enter':touch?'Tap':'Space'
    const use=p.controller!==null?'X':p.arrows?'K':touch?'Tap':'T'
    car.actionName=car.job?.label?.(car)||tools.tool(car)||(car.forks?car.load?'Drop':'Lift':car.kind==='pickup'?car.load?'Unload':'Load':
-     car.air?car.airborne?'Land':'Fly':car.water?'Dock':car.turret?'Spray':'')
+     car.air?car.rolling?'Abort':car.landing?'Go around':car.airborne?'Land':'Fly':car.water?'Dock':car.turret?'Spray':'')
    const blocked=car.airborne?'Find clear land':car.water?'Approach shore or dock':'Move to clear ground to exit'
-   const label=car.landing?'Landing…':car.exit?'Parking…':car.actionName?use+' '+car.actionName:key+' Brake'
+   const label=car.landing?'Landing · '+use+' Go around':car.exit?'Parking…':car.actionName?use+' '+car.actionName:key+' Brake'
    const status=car.missing?' · Wheel off!':car.drift>.43?' · Drift':car.part.hp<car.part.max?' · '+Math.round(car.part.hp/car.part.max*100)+'%':''
    p.hint=car.blocked?blocked:(speed<-.25?'R · ':'')+Math.round(Math.abs(speed)*3.6)+' km/h · '+label+status
+   if((car.airborne||car.rolling)&&!car.blocked){
+     const {flight:f,b}=car,alt=Math.max(0,Math.round(b.position.y-(site.height(b.position.x,b.position.z)||0)-car.h/2))
+     p.hint=(f.stall?'STALL · add power · ':'')+alt+' m · '+(car.rotor?'':Math.round(f.throttle*100)+'% · ')+p.hint
+   }
  }
  function contact(car,players,fx,wreck){
    const {b,driver:p,speed,yaw}=car
@@ -364,8 +392,9 @@ export function vehicles(options){
    if(action&&!car.job?.use?.(car,fx,announce)){
      if(tools.tool(car))tools.use(car,announce,wreck)
      else if(air){
-       if(!car.airborne){car.airborne=true;car.landing=false;sound('whip',.38,.68,p.pan)}
-       else if(car.landing){car.landing=false;car.exit=null}
+       if(car.rolling){car.rolling=false;car.flight=null;car.brake=.94}
+       else if(!car.airborne){car.rollout=null;launch(car);sound('whip',.38,.68,p.pan)}
+       else if(car.landing){car.landing=false;car.exit=null;car.flight.auto=true;car.flight.throttle=.92}
        else land(car)
      }else if(car.forks||car.kind==='pickup')announce(freight.hoist(car,players))
      else if(car.turret){car.jet=2.25;sound('swish',.56,.74,p.pan)}
@@ -378,33 +407,20 @@ export function vehicles(options){
      const {x,y,z}=b.position
      // A disconnected pilot may be over open sea. Return an empty craft
      // to its stand instead of waiting for a landing that cannot happen.
-     if(!p&&car.airborne){
+     if(!p&&car.rollout)car.rollout=null
+     if(!p&&(car.airborne||car.rolling)){
        if(parking(car))park(car)
        else b.velocity.set(0,16*dt,0)
        return
      }
-     if(car.landing&&car.ground&&y<car.landY+car.h/2+.24){
-       car.airborne=car.landing=false
-       b.velocity.setZero()
-       fx.burst(b.position,'land',1.45)
-       sound('thump',.31,.8,p?.pan||0)
+     if(car.landing&&!parking(car,car.landX,car.landZ,car.yaw)){
+       car.landing=false;car.exit=null;car.blocked=2
+       if(car.flight){car.flight.auto=true;car.flight.throttle=.92}
      }
-     if(car.airborne){
-       // The pilot steers horizontally. Ease up to cruising height and
-       // descend only over an open landing spot.
-       if(p&&car.landing&&!parking(car,car.landX,car.landZ,car.yaw)){
-         car.landing=false;car.exit=null;car.blocked=2
-       }
-       if(car.landing){
-         // Bleed off forward speed, then settle onto the spot the pilot
-         // chose. Continuously recheck the full footprint for obstacles.
-         b.velocity.x=clamp(b.velocity.x*.62+(car.landX-x)*3,-4.4,4.4)
-         b.velocity.z=clamp(b.velocity.z*.62+(car.landZ-z)*3,-4.4,4.4)
-       }
-       const target=car.landing?car.landY+car.h/2-.175:cruise(car)
-       const climb=Math.max(7.8,Math.abs(car.speed)*.72)
-       b.velocity.y=clamp((target-y)*2.1,-5.7,climb)+16*dt
+     if(car.airborne&&car.ground&&car.flight&&(car.flight.sink<-.1||car.landing&&y<car.landY+car.h/2+.24)){
+       touchdown(car,fx,wreck)
      }
+     if(car.flight)car.flight.sink=b.velocity.y
      car.spin+=((p?car.airborne?1:.36:0)-car.spin)*dt*3.6
      if(car.prop)car.prop.rotation.z+=dt*car.spin*33
      if(car.rotor){car.rotor.rotation.y+=dt*car.spin*24;car.tail.rotation.x+=dt*car.spin*32}

@@ -15,6 +15,7 @@ const toys=[
  {name:'Plunger',color:0xee3762,ammo:3,speed:19,range:13,push:-9,up:4,damage:2,tone:'bounce'}
 ]
 const [pistol,bubbles,rocket,glove,mallet,disc,fan,plunger]=toys
+const ladder=[bubbles,disc,rocket,pistol]
 const free=p=>!p.moving&&!p.fishing&&!p.disabled&&!p.holder&&!p.captive&&!p.limbs.some(l=>l.item)&&!p.attack
 const allied=(p,q)=>p.team&&p.team===q.team
 
@@ -122,7 +123,12 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
    }
  }
  function hitPlayer(p,q,toy,dir,scale=1){
-   if(!p.out)party.steal(p,q)
+   if(!p.out){
+     party.steal(p,q);p.hitMark=.17
+     // One splash or ricochet cannot skip the next rung. Teammates
+     // also need the next weapon once either partner levels up.
+     if(party.current?.mode==='quickdraw'||party.current?.mode==='ladder'&&toy===ladder[party.level(p)])party.tag(p)
+   }
    unlink(q);q.releaseProps()
    q.flash=.22;q.stagger=.21
    q.doll.launch(dir.x*toy.push*scale,toy.up*scale,dir.z*toy.push*scale,5)
@@ -168,6 +174,15 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
  // Pose and launch share the same wrist transform, including airborne turns.
  function held(p,toy){
    const g=hands[p.slot][toys.indexOf(toy)]
+   if(p.firstPerson&&toy!==mallet){
+     const {eye,yaw,pitch}=p.sight(),s=p.aiming,k=p.cooldown
+     g.rotation.set(pitch-k*.21,yaw+Math.PI,0,'YXZ')
+     g.scale.setScalar(.71)
+     g.position.set(s?0:-.246,s?-.314:-.382,(s?.51:.44)-k*.112)
+       .applyQuaternion(g.quaternion).add(eye)
+     return g
+   }
+   g.scale.setScalar(1)
    p.limbs.find(l=>l.arm&&l.side<0).hand.getWorldPosition(g.position)
    const swing=toy===mallet?Math.sin(p.cooldown*Math.PI*2)*1.23:-p.cooldown*.6
    g.rotation.set(swing,p.face,0,'YXZ')
@@ -184,9 +199,13 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
      breech=new C.Vec3().copy(g.localToWorld(new T.Vector3(0,muzzle.position.y,0)))
    }
    p.cooldown=toy===bubbles?.23:.5
-   if(--p.weapon.ammo===0){p.spent=toy;p.weapon=null}
+   if(--p.weapon.ammo===0){
+     if(party.current?.shooting)p.weapon.ammo=toy.ammo
+     else {p.spent=toy;p.weapon=null}
+   }
    sound(toy.tone,.42,toy===pistol?1.42:.89,p.pan)
-   const dir=new C.Vec3(Math.sin(p.face),0,Math.cos(p.face))
+   const sight=p.firstPerson&&toy!==mallet?p.sight():null
+   const dir=sight?.direction||new C.Vec3(Math.sin(p.face),0,Math.cos(p.face))
    if(toy===mallet){
      // A wide swing can hit several rivals, but never through cover.
      for(const q of players){
@@ -205,8 +224,12 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
    }
    // Converge on the selected rival or the surface in the center of the
    // sight line. The projectile itself travels only along the barrel's path.
-   let best=toy.range,target
-   for(const q of players){
+   let best=toy.range,target,mask=~p.core.collisionFilterGroup
+   for(const q of players)if(allied(p,q))mask&=~q.core.collisionFilterGroup
+   if(sight){
+     const end=sight.eye.vadd(dir.scale(best))
+     target=world.raycastClosest(sight.eye,end,{collisionFilterMask:mask},ray)?ray.hitPointWorld.clone():end
+   }else for(const q of players){
      if(q===p||q.out||q.attraction||q.swim||q.car||allied(p,q))continue
      const d=q.pos.vsub(p.pos),dist=d.length()
      if(dist>=best||d.dot(dir)<.963*dist||!clearReach(p,q.pos))continue
@@ -219,8 +242,6 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
      target=ray.hitPointWorld
    const delta=target?.vsub(origin)
    const aim=!close&&delta&&delta.dot(dir)>.05?delta.unit():dir
-   let mask=~p.core.collisionFilterGroup
-   for(const q of players)if(allied(p,q))mask&=~q.core.collisionFilterGroup
    const touched=toy===fan?new Set():null
    for(const angle of toy===fan?[0,-.17,.17,-.34,.34]:[0]){
      const c=Math.cos(angle),s=Math.sin(angle)
@@ -270,6 +291,11 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
      fx.burst(p.pos,'score',.74);sound('bell',.15,1.52,p.pan)
    }
    for(const p of players){
+     p.hitMark=Math.max(0,(p.hitMark||0)-dt)
+     if(party.current?.shooting){
+       const toy=party.current.mode==='quickdraw'?pistol:ladder[Math.min(3,party.level(p))]
+       if(p.weapon?.toy!==toy&&(!p.cooldown||p.weapon))p.weapon={toy,ammo:toy.ammo}
+     }
      p.cooldown=Math.max(0,p.cooldown-dt)
      if(p.cooldown<.39)p.spent=null
      if(p.fire&&p.weapon&&free(p)&&!p.stagger&&!p.cooldown)fire(p,players)
