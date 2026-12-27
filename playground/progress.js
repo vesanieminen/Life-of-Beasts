@@ -1,3 +1,4 @@
+import {roles} from './shift-roles.js'
 import {tuning} from './vehicle-upgrades.js'
 import {businesses} from './businesses.js'
 import {categories,costumes,slots} from './costumes.js'
@@ -57,6 +58,9 @@ export const starNames=['Town square','West street','East street','Rescue','Mark
 const validStar=n=>Number.isInteger(n)&&n>=0&&n<starNames.length
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0
 const setOf=(list,valid)=>new Set(Array.isArray(list)?list.filter(valid):[])
+const shiftIds=new Set([...roles.map(r=>r.id),'train'])
+const validShifts=s=>s&&typeof s==='object'&&!Array.isArray(s)&&
+ Object.entries(s).every(([id,n])=>shiftIds.has(id)&&count(n)>0)
 const increment=n=>Math.min(Number.MAX_SAFE_INTEGER,n+1)
 const properties=cottages.flatMap(h=>furniture.map(f=>({...f,id:h.id+':'+f.id,home:h.id})))
 const inventory={homes:cottages,vehicles,furniture:properties}
@@ -112,7 +116,7 @@ function available(owned,stars,career,stats,i,n){
 // complete and valid before it can touch another player's save.
 export function validProfile(data){
  const counts=['coins','win','repair','drive','completed']
- if(!data||typeof data!=='object'||Object.keys(data).length!==counts.length+6||
+ if(!data||typeof data!=='object'||Object.keys(data).length!==counts.length+7||!validShifts(data.shifts)||
    !counts.every(k=>Number.isSafeInteger(data[k])&&data[k]>=0)||
    !validList(data.owned,stock.size,key=>stock.has(key))||
    !validList(data.stars,starNames.length,validStar)||
@@ -128,7 +132,11 @@ export function importedProfile(data,version){
  }
  if(version===2&&data&&!Object.hasOwn(data,'details'))data={...data,details:defaults()}
  else if(version===3&&data)data={...data,details:migrateDetails(data.details)}
- else if(version!==4)return null
+ else if(version!==4&&version!==5)return null
+ if(version!==5){
+   if(!data||Object.hasOwn(data,'shifts'))return null
+   data={...data,shifts:{}}
+ }
  return validProfile(data)?data:null
 }
 
@@ -140,6 +148,9 @@ function profile(slot,legacy){
  const totals={win:count(data?.win),drive:count(data?.drive),repair:count(data?.repair),
    completed:jobs.size?Math.max(jobs.size,count(data?.completed)):0}
  let coins=count(data?.coins),saved=true,notify
+ let shifts=validShifts(data?.shifts)?data.shifts:{}
+ const completed=id=>shiftIds.has(id)?shifts[id]||0:0
+ const rank=id=>completed(id)>=3?3:completed(id)>=1?2:1
  let career=validCareer(data?.career,[...jobs],totals.completed)?data.career:legacyCareer([...jobs])
  const loaded=migrateDetails(data?.details)||data?.details
  let details=validDetails(loaded,career)?loaded:defaults()
@@ -173,7 +184,7 @@ function profile(slot,legacy){
  const initial=data?.look??legacy
  let look=slots.map((_,i)=>owns(i,initial?.[i])?initial[i]:0)
  function snapshot(){
-   return {coins,owned:[...owned],look:look.slice(),stars:[...stars],jobs:[...jobs],career:structuredClone(career),details:structuredClone(details),...totals}
+   return {coins,shifts:{...shifts},owned:[...owned],look:look.slice(),stars:[...stars],jobs:[...jobs],career:structuredClone(career),details:structuredClone(details),...totals}
  }
  function replace(next){
    if(!validProfile(next))return false
@@ -184,7 +195,7 @@ function profile(slot,legacy){
      set.clear()
      for(const value of list)set.add(value)
    }
-   coins=next.coins;look=next.look.slice();career=structuredClone(next.career);details=structuredClone(next.details)
+   coins=next.coins;shifts={...next.shifts};look=next.look.slice();career=structuredClone(next.career);details=structuredClone(next.details)
    for(const key of Object.keys(totals))totals[key]=next[key]
    saved=true;notify?.(true)
    return true
@@ -224,6 +235,17 @@ function profile(slot,legacy){
    return wear(next)
  }
  return {owns,wear,quote,buy,snapshot,replace,purchase,level,bonus,training,equipped,tuned,
+   shifts:completed,rank,
+   // Gameplay supplies the final payout, including rank and team bonuses.
+   // Commit the count and the coins together, apart from the short jobs.
+   payShift(id,amount){
+     if(!shiftIds.has(id)||!Number.isSafeInteger(amount)||amount<0)return 0
+     const payment=Math.min(Number.MAX_SAFE_INTEGER-coins,amount)
+     coins+=payment
+     shifts[id]=increment(completed(id))
+     save()
+     return payment
+   },
    spend(price){
      if(!Number.isSafeInteger(price)||price<1||price>coins)return false
      coins-=price;save();return true

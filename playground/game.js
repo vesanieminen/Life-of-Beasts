@@ -1082,7 +1082,9 @@ const menu=makeMenu({announce,getBay:()=>bay,getPlayers:()=>players,career,rende
  $('route').textContent=bay.map(canvas,players)
  $('radioStatus').textContent=bay.events.status(bay.time)
  const busy=!!(bay.bank.active||bay.truck.active)
- $('pickWork').disabled=$('skipJob').disabled=$('toggleJob').disabled=busy
+ $('showHeists').disabled=!!bay.shifts.active
+ $('openCareers').textContent=bay.shifts.active?'On duty •':'Careers'
+ $('pickWork').disabled=$('skipJob').disabled=$('toggleJob').disabled=busy||!!bay.shifts.active
  $('showHeists').textContent=busy?'Heist •':'Heists'
  const base=(id,amount)=>payRange(players.map(p=>amount+p.profile.bonus(id)))+' coins'
  $('parcelPay').textContent='Parcel delivery · '+base('delivery',25)
@@ -1112,6 +1114,8 @@ function interaction(p){
  if(!p||!bay||menu.open())return
  const ride=bay.transit.interaction(p,fxPool,announce)
  if(ride)return {...ride,kind:'work'}
+ const duty=bay.shifts.interaction(p,fxPool,announce)
+ if(duty)return {...duty,kind:'work'}
  const aid=bay.rescue.interaction(p,fxPool,announce)
  if(aid)return {...aid,kind:'work'}
  if(!p.car&&!p.disabled){
@@ -1494,11 +1498,11 @@ function frame(now){
  if(!match&&input.mode==='touch')hud='Practice Pier'
  if(bay){
    const distance=bay.distance(players[0])
-   $('job').classList.toggle('contract',!!bay.work.active)
+   $('job').classList.toggle('contract',!!(bay.work.active||bay.shifts.active))
    $('job').classList.toggle('recycling',bay.recyclingTrip)
    $('job').classList.toggle('featured',bay.onJob)
    $('job').classList.toggle('crime',!!bay.caper)
-   const label=(bay.caper?'Heist · ':bay.work.active?'◆ ':bay.work.offer?'Call! · ':'Jobs · ')+bay.job+(n===1?' · '+distance+' m':'')
+   const label=(bay.shifts.active?'◆ ':bay.caper?'Heist · ':bay.work.active?'◆ ':bay.work.offer?'Call! · ':'Jobs · ')+bay.job+(n===1?' · '+distance+' m':'')
    if($('job').textContent!==label)$('job').textContent=label
    hud=input.mode==='pad'?'<i>LS</i> Move <i>A</i> Jump <i>LT / RT</i> Grab <i>↑</i> Map &amp; jobs':
      input.mode==='touch'?'Tap the objective for jobs':

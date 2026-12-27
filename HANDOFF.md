@@ -29,6 +29,9 @@ node neighbors-test.cjs
 node rescue-test.cjs
 node transit-test.cjs
 node venues-test.cjs
+node shifts-save-test.cjs
+node shifts-test.cjs
+node derailment-test.cjs
 node islands-test.cjs
 node east-test.cjs
 node wrestling-test.cjs
@@ -282,3 +285,7 @@ Expansion phase 2 adds construction.js for temporary structures, sundries.js for
 ### Residents, buses and public services
 
 Expansion phase 3 adds household routines and memory in neighbors.js and routines.js, the directory in people.js, physical carries and hospital returns in rescue.js, two buses on a five-stop route in transit.js and interactive counters in venues.js. Relationships are local to the browser and slot. The temporary grocery order, lunch boost and active calls clear on rebuild. Service prices and timers are tuning choices.
+
+### Careers and train rescue
+
+Expansion phase 4 adds ten career routes in shift-routes.js, animated equipment in shift-props.js and a physical rail incident in derailment.js. shifts.js handles the clock, crew credit and objective markers. shifts-menu.js selects the leader and duty. Version 5 backups include per-slot shift counts and import versions 1 to 4. The 260-second rail deadline, 40–60 coin base pay, 90 coin emergency award and promotion thresholds are tuning choices. Rebuild ends the current shift without payment.

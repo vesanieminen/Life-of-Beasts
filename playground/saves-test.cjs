@@ -16,7 +16,8 @@ const source=`
  window.state=()=>profiles.map(p=>p.snapshot())
  window.prepare=()=>{
    const p=profiles[0]
-   p.earn(720,'delivery')
+   p.earn(630,'delivery')
+   p.payShift('pilot',0);p.payShift('train',90)
    if(p.tune('bike','motor')||p.purchase('businesses','bad'))throw Error('invalid purchase')
    p.purchase('homes','lemon');p.purchase('furniture','lemon:arcade');p.purchase('vehicles','bike')
    p.purchase('upgrades','lemon:tank');p.repaint('bike',4,1)
@@ -63,7 +64,8 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','')
    assert.equal(before[0].details.name,'Mäx 2')
    assert.deepEqual(before[0].details.paint,{bike:[4,1]})
    const data=await download()
-   assert.equal(data.version,4)
+   assert.equal(data.version,5)
+   assert.deepEqual(data.profile.shifts,{pilot:1,train:1})
    assert.deepEqual(data.profile.details.businesses,['market'])
    assert.deepEqual(data.profile.details.tuning,{bike:['motor']})
    assert.deepEqual(data.profile,before[0])
@@ -75,17 +77,23 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','')
    await click('saveSlots button:nth-child(2)')
    await upload(data)
    assert.match(await p.textContent('#saveIncoming'),/150 coins/)
+   assert.match(await p.textContent('#saveIncoming'),/2 shifts/)
    assert.equal(await p.textContent('#saveReplace'),'Replace P2')
    assert(await p.locator('#saveSlots button').first().isDisabled())
    await click('saveCancel')
    assert.deepEqual(await state(),before)
-   const v3=structuredClone(data.profile)
+   const v4=structuredClone(data.profile)
+   delete v4.shifts
+   await upload({...data,version:4,profile:v4})
+   assert.match(await p.textContent('#saveIncoming'),/0 shifts/)
+   await click('saveCancel')
+   const v3=structuredClone(v4)
    delete v3.details.tuning;delete v3.details.businesses
    await upload({...data,version:3,profile:v3})
    assert.match(await p.textContent('#saveIncoming'),/Mäx 2/)
    assert.match(await p.textContent('#saveIncoming'),/0 businesses · 0 vehicle upgrades/)
    await click('saveCancel')
-   const v2={...old.profile};delete v2.details
+   const v2={...old.profile};delete v2.details;delete v2.shifts
    await upload({...old,version:2,profile:v2})
    assert.match(await p.textContent('#saveIncoming'),/57 coins/)
    await click('saveCancel')
@@ -94,7 +102,7 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','')
    assert.match(await p.textContent('#saveIncoming'),/57 coins/)
    await click('saveCancel')
    for(const invalid of ['bad JSON','x'.repeat(16385),{...data,version:999},{...data,format:'other'},null,
-       {...data,version:3},{...data,profile:v3},
+       {...data,version:3},{...data,profile:v3},{...data,version:4},{...data,profile:v4},
        ...[
          {career:{...data.profile.career,homes:[]}},
          {career:{...data.profile.career,runs:{other:1}}},
@@ -122,7 +130,7 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','')
    const expected=before.slice();expected[1]=before[0]
    assert.deepEqual(await state(),expected)
    await p.evaluate(v3=>localStorage.setItem('bay-player-v1-4',JSON.stringify(v3)),v3)
-   expected[3]={...v3,details:{...v3.details,businesses:[],tuning:{}}}
+   expected[3]={...v3,shifts:{},details:{...v3.details,businesses:[],tuning:{}}}
    await p.reload();await boot()
    assert.deepEqual(await state(),expected)
    await click('homeSettings');await click('showSaves')

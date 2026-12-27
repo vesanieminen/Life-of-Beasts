@@ -348,6 +348,53 @@ article:has(#atlas:not([hidden])){width:min(870px,95vw);padding:20px 24px}
 #cityRadio p{font-size:15px;line-height:1.35}
 #requests .neighbors button{margin:0;height:32px;padding:0 12px;font-size:15px;background:#a5e5ff;box-shadow:0 3px #68b7db}
 #requests .neighbors button:hover{background:#ffcf47}
+article:has(#shifts:not([hidden])){width:min(660px,96vw);padding:19px 21px 23px;position:relative;max-height:96dvh}
+article:has(#shifts:not([hidden])) h2{text-align:left;margin-bottom:16px}
+#shifts:not([hidden])~#panelBack{position:absolute;right:21px;top:15px;margin:0;width:88px;height:37px}
+#shifts:not([hidden]){display:grid;grid-template-columns:1.04fr 1fr;gap:12px 17px}
+#shifts label,#shiftCard>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:7px}
+#shifts label{grid-column:2;grid-row:1;font-size:14px;white-space:nowrap}
+#shiftLeader{flex:1;min-width:0;font:inherit;color:inherit;padding:8px;background:#dcebf4;border:none;border-radius:12px}
+#shiftChoices{grid-row:1/4;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#shifts button{margin:0;font-size:15px;height:41px;border-radius:13px}
+#shiftChoices button{height:100%;min-height:40px;gap:3px;padding:5px 9px;justify-content:space-between;font-size:14px}
+#shiftChoices button span{font-size:12px;border-radius:7px;background:#ffffffb8;padding:3px 5px}
+#shiftChoices button:last-child{grid-column:1/-1;background:#ffd8ce;box-shadow:0 3px #f6a58f}
+#shiftChoices button[aria-pressed=true]{background:#08737c;color:white;box-shadow:0 3px #045468}
+#shiftChoices button[aria-pressed=true] span{background:#ffde76;color:#163651}
+#shiftCard{display:grid;align-content:center;gap:9px;font-size:14px;line-height:1.27;padding:15px;color:#fffaf0;background:#163653;border-radius:18px}
+#shiftCard strong{font-size:20px;letter-spacing:-.4px}
+#shiftPay{white-space:nowrap;color:#ffe079}
+#shiftKit{color:#92f2db}
+#shiftRank{padding-top:8px;border-top:1px solid #6396b1;color:#ffe079;overflow-wrap:anywhere}
+#shiftTip{font-size:13px;color:#c5e7fc}
+#shiftActions{display:flex;gap:9px;align-self:end}
+#shifts #startShift{background:#ffcf47;box-shadow:0 3px #d5982e}
+#shifts #startShift:hover{background:#ffe485}
+#shifts button:disabled{opacity:.55}
+@media(max-width:620px),(max-height:460px){
+ article:has(#shifts:not([hidden])){padding:10px 12px 14px;border-radius:21px}
+ article:has(#shifts:not([hidden])) h2{font-size:23px;margin-bottom:10px}
+ #shifts:not([hidden])~#panelBack{right:12px;top:8px;height:29px;font-size:14px}
+ #shifts:not([hidden]){gap:9px 12px}
+ #shiftChoices{gap:8px}
+ #shiftChoices button{padding:3px 6px;min-height:30px;font-size:12px;border-radius:10px}
+ #shiftChoices button span{font-size:11px;padding:2px 3px}
+ #shiftCard{gap:6px;padding:10px 12px;font-size:13px}
+ #shiftCard strong{font-size:17px}
+ #shiftRank{padding-top:5px}
+ #shiftTip{font-size:12px}
+ #shiftLeader{padding:5px}
+ #shifts label{font-size:13px}
+ #shiftActions button{height:33px;font-size:14px}
+}
+@media(max-width:490px){
+ #shifts:not([hidden]){grid-template-columns:1fr}
+ #shifts label{grid-column:1}
+ #shiftChoices{grid-row:2}
+ #shiftChoices button{font-size:14px;min-height:clamp(29px,5.75dvh,41px);padding:3px 9px}
+}
+#shiftLeader:focus-visible,#shiftLeader.padFocus{box-shadow:0 0 0 4px #1769ac}
 .directoryPick{display:grid;grid-template-columns:1fr 1.8fr;gap:8px}
 .directoryPick select{width:100%;min-width:0;font:inherit;border:0;border-radius:12px;padding:8px;background:#d9ecf7;color:#163959}
 .person{margin:14px 0;display:flex;align-items:center;gap:14px;border-radius:21px;padding:12px;background:#173758;color:white}
@@ -750,6 +797,18 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
    <div class="row"><button id="radio"><b>Bay radio</b><span id="radioStatus"></span></button><button id="gearOpen">Gear</button><button id="showHeists">Heists</button></div>
   </div>
  </div>
+ <div id="shifts" hidden>
+   <label>Shift leader<select id="shiftLeader"></select></label>
+   <div id="shiftChoices" role="group" aria-label="Career"></div>
+   <div id="shiftCard" aria-live="polite">
+     <div><strong id="shiftName"></strong><span id="shiftPay"></span></div>
+     <div id="shiftKit"></div>
+     <div id="shiftBrief"></div>
+     <div id="shiftRank"></div>
+     <div id="shiftTip"></div>
+   </div>
+   <div id="shiftActions"><button id="leaveShift" hidden>End shift</button><button id="startShift">Start shift</button></div>
+ </div>
  <div id="directory" hidden>
    <div class="directoryPick"><select id="viewer" aria-label="Player"></select><select id="personName" aria-label="Neighbor"></select></div>
    <div class="person">
@@ -842,6 +901,9 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
   <br><br>Back a pickup toward a crate or parcel, or face a crate with the forklift. Stop and use the action to load or unload. Aim the fire hose with the camera. Aircraft climb automatically after takeoff. Land over open ground. Dock the boat to return to East Dock.
   <h3>Trophies</h3>
   Visit the medal button on the title screen or Trophies in the pause menu. Track medals, jobs, stars and six hidden pearls per player. Check the clues and look for achievement prizes in My Bay → Rewards. Restarting a session brings stars back to the world and keeps your collection.
+  <h3>Careers and train rescue</h3>
+  In Harbor map → Careers, select the leader, choose a role and start a shift. Follow the mint marker and use Interact with empty hands. Wait until the marker turns green for timed tasks. For two-sided work, alternate east and west. Park in delivery circles or fly through the aerial hoops. Use Travel on the map for distant starts.
+  <br><br>Try Train rescue near Container port. Sound the alarm, stop the fire, save the guard and repair the track. Go solo or share tasks. Each worker earns credit for the roles they perform. End shift returns you to normal jobs.
   <h3>Meet the neighbors</h3>
   Open People on the Harbor map to mark a neighbor. Greet them and visit again for family letters. At a yellow bus stop, use Interact to board when a bus arrives. Interact again to request a stop.
   <br><br>Try a Resident rescue on Bay radio. Interact to pick up the injured person and carry them to the white cross outside Rescue. Both grips lift a resident too. Harming people attracts police.

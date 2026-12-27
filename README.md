@@ -114,7 +114,7 @@ From the starting promenade, go diagonally forward and right. Look for the purpl
 
 Open **Trophies** from the title medal or the pause menu. Select a slot to see medals, 15 star locations, six pearl clues and 22 kinds of work. Shared job completions and star finds count for everyone playing at that moment. Repairs, taxi rides, purchases, driving and match wins count for the player who earned them. Stars and live events reset on a fresh start. Structural damage persists until the crew repairs it or you rebuild. Your collection keeps each unique star.
 
-**Settings → Player saves** lets you back up a slot as a JSON file for another browser or a downloaded build. Export the current slot before moving. In the destination browser, select the receiving slot, import the file and review both summaries. **Replace** overwrites that one slot, including purchases. **Cancel** leaves it unchanged. The file contains player progress, name, appearance, property, vehicle unlocks and upgrades, businesses, paint and clothes. Version 4 accepts backups from versions 1, 2 and 3. Older backups retain lifetime totals and give one completion for each known job because those files only tracked which kinds you had finished. It excludes the current map, match, control bindings and browser settings.
+**Settings → Player saves** lets you back up a slot as a JSON file for another browser or a downloaded build. Export the current slot before moving. In the destination browser, select the receiving slot, import the file and review both summaries. **Replace** overwrites that one slot, including purchases. **Cancel** leaves it unchanged. The file contains player progress, name, appearance, property, vehicle unlocks and upgrades, businesses, paint, clothes and career ranks. Version 5 accepts backups from versions 1 through 4. Older backups retain lifetime totals and give one completion for each known job because those files only tracked which kinds you had finished. It excludes the current map, match, control bindings and browser settings.
 
 ### Rotating harbor jobs
 
@@ -365,3 +365,11 @@ In **Harbor map → People**, choose a player and mark any of 11 residents. Talk
 Board either bus at a yellow B stop with Interact. Tap again during the ride to request or cancel the next stop. Use Bay radio → Resident rescue to call for help. Interact near the injured resident and carry them to the white cross outside Rescue. Both grips lift people too. Assaults attract police.
 
 Inside Market, buy groceries for 3 coins. Deliver them to Bay Diner in Surf Club for 12. A 4-coin lunch boosts movement for one minute. Hit the center light three times in a row on the arcade cabinet for 8 coins. Get 15 seconds of guard with a free checkup inside Rescue.
+
+### Careers and train rescue
+
+Choose **Harbor map → Careers** and pick a leader. The leader’s rank sets the route and deadline. Follow the mint marker and use Interact with empty hands. A red marker means wait for green. Builders and mechanics alternate east and west. Pilots file a flight plan at Airport, fly through each hoop, then land on the runway. Drivers scan parcels, stop inside the circles in a road vehicle and deliver on foot.
+
+Everyone who contributes and finishes the shift earns 40, 50 or 60 coins. Promotions after one and three shifts add work and shorten deadlines. The timing window widens with rank. Ranks save per player, including in portable backups. The earlier rotating jobs and contracts remain available.
+
+For **Train rescue**, travel to Container port, follow the marker to the crossing and sound the alarm. Prime the hydrant and stay near each fire until it goes out. Carry the guard to first aid, replace the rail, pump the jack and reopen the crossing. A crew can share tasks, or one player can do them all. Each contributor gets 90 coins and credit for their own roles.

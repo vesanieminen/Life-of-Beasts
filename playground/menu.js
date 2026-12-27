@@ -1,3 +1,4 @@
+import {shiftsMenu} from './shifts-menu.js'
 import {directory} from './people.js'
 import {directions,namePad} from './pad-menu.js'
 import {heistMenu} from './heists.js'
@@ -61,6 +62,7 @@ export function makeMenu({announce,getBay,getPlayers,career,renderer,wardrobe,tr
    contracts(name==='Contracts')
    travel(name==='Travel')
    people(name==='People')
+   shifts(name==='Careers')
    radio(name==='Bay radio')
    heists(name==='Heists')
    $('kit').hidden=name!=='Gear'
@@ -262,6 +264,7 @@ export function makeMenu({announce,getBay,getPlayers,career,renderer,wardrobe,tr
      else{activate(el,true);highlight()}
    }
  }
+ const shifts=shiftsMenu({getBay,getPlayers,show,announce})
  const people=directory({getPlayers,getBay,show})
  const heists=heistMenu({getBay,getPlayers,show,announce})
  const radio=eventMenu({getBay,getPlayers,show,announce,weather:()=>weather.value})

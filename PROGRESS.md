@@ -309,3 +309,9 @@ Passed construction-test.cjs, sundries-test.cjs, power-test.cjs, dispatch-test.c
 Expansion phase 3 adds household routines and memory in neighbors.js and routines.js, the directory in people.js, physical carries and hospital returns in rescue.js, two buses on a five-stop route in transit.js and interactive counters in venues.js. Relationships are local to the browser and slot. The temporary grocery order, lunch boost and active calls clear on rebuild. Service prices and timers are tuning choices.
 
 Passed neighbors-test.cjs, routines-test.cjs, world-test.cjs town, rescue-test.cjs, transit-test.cjs, traffic-test.cjs, venues-test.cjs and local.cjs --demolition (10,036 pieces in the harbor). Verified the packaged People panel and marker toggle at 320×568, 844×390 and 980×627. Moved the arcade clear of a shelf and fixed narrow screens. Browser checkpoint only. Careers are next.
+
+### Careers and train rescue
+
+Expansion phase 4 adds ten career routes in shift-routes.js, animated equipment in shift-props.js and a physical rail incident in derailment.js. shifts.js handles the clock, crew credit and objective markers. shifts-menu.js selects the leader and duty. Version 5 backups include per-slot shift counts and import versions 1 to 4. The 260-second rail deadline, 40–60 coin base pay, 90 coin emergency award and promotion thresholds are tuning choices. Rebuild ends the current shift without payment.
+
+Passed shifts-test.cjs (field, rank, expert, failure, vehicles), shifts-save-test.cjs, saves-test.cjs, career-test.cjs, port-test.cjs, derailment-test.cjs and local.cjs --demolition (10,043 harbor pieces). Verified menu navigation on five screen sizes, all 11 choices and rendered equipment. Moved overlapping field markers and the flight console before retesting. Solo and cooperative crews completed the emergency. Browser-only checkpoint. Local competitions are next.

@@ -1,3 +1,4 @@
+import {shiftBoard} from './shifts.js'
 import {venues as facilities} from './venues.js'
 import {neighbors as community} from './neighbors.js'
 import {rescue as lifesaving} from './rescue.js'
@@ -637,6 +638,7 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
  }
  const caper=()=>bank.active?bank:truck.active||truck.chop&&!work.active?truck:null
  function resetCrime(){bank.reset();truck.reset();law.reset()}
+ const shifts=shiftBoard({...local,work,jobs,bank,truck})
  const structures=structuralSupport(district)
  const crews=constructionCrews({...district,repair,work,jobs,trouble})
  const history=worldSave(site,homes,crews,wreck)
@@ -646,7 +648,7 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
  const bodies=world.bodies.slice(start)
  function mount(on){
    seaLife.mount(surface,on)
-   if(!on){build.reset();rescue.reset();transit.reset();neighbors.reset()}
+   if(!on){shifts.off();build.reset();rescue.reset();transit.reset();neighbors.reset()}
    world.broadphase.setHarbor(on?bodies:[])
    if(!on){resetCrime();structures.reset();rest.clear();work.off();cars.reset();westSide.clear();haul.clear();trouble.reset()}
    root.visible=on
@@ -685,7 +687,7 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
      from=stops[0];to=stops[1]
      draw=rotation(stops,to)
    }
-   seaLife.reset();build.reset();rescue.reset();transit.reset();neighbors.reset()
+   seaLife.reset();shifts.off();build.reset();rescue.reset();transit.reset();neighbors.reset()
    for(const district of north)district.reset?.()
    resetCrime();structures.reset();crews.reset();events.reset();rest.clear();cars.reset();repair.reset();homes.sync();town.reset();work.reset();eastSide.reset?.();westSide.reset();haul.clear();trouble.reset()
    jobs.reset(keep)
@@ -715,7 +717,8 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
    structures.update(dt,players,fx,announce)
    crews.update(dt,players,fx)
    if(events.current||!caper())events.update(dt,players,fx,announce,weather)
-   if(!bank.active&&!truck.active)work.update(players,dt,fx,announce)
+   if(shifts.active)shifts.update(players,dt,fx,announce)
+   else if(!bank.active&&!truck.active)work.update(players,dt,fx,announce)
    if(goalDirty)moveGoal()
    for(const p of players){
      if(p.disabled||p.holder)continue
@@ -762,7 +765,7 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
    if(watch)venues.marker.position.copy(watch.position).y+=3.14+.15*Math.sin(time*5)
    build.pose(players);transit.pose?.(players);rescue.pose?.(players)
    for(const district of north)district.pose?.(players)
-   work.pose();homes.pose?.(time);seaLife.pose(time);westSide.pose(time)
+   shifts.pose(players);work.pose();homes.pose?.(time);seaLife.pose(time);westSide.pose(time)
    repair.pose(players,time)
    mat.visible=shop.open
    ferry.position.set(hull.position.x,0,hull.position.z)
@@ -777,7 +780,7 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
      clerk.position.y=1.65+.045*Math.sin(time*3+v.x)
    }
    for(const {m,y,x} of stars)if(m.visible){m.rotation.y=time*2+x;m.position.y=y+.13*Math.sin(time*3+x)}
-   pointer.visible=!!caper()||!work.active&&(!!item.world||recyclingTrip()||onJob())
+   pointer.visible=!shifts.active&&(!!caper()||!work.active&&(!!item.world||recyclingTrip()||onJob()))
    const t=target()
    pointer.position.set(t.x,(caper()?Math.max(3.9,(t.y||0)+2.5):onJob()?jobs.offer.id==='hoops'?6.6:4.15:held||recyclingTrip()?2.45:(t.y||0)+1.38)+.16*Math.sin(time*4),t.z)
    tip.material=caper()?heistMarker:held?ring.material:recyclingTrip()?greenMarker:onJob()?jobMarker:parcelMarker
@@ -787,7 +790,7 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
  const jobMarker=new T.MeshStandardMaterial({color:0xff4b91})
  function onJob(){return !held&&!recyclingTrip()&&jobs.active&&!!jobs.target}
  function recyclingTrip(){return !held&&recycle.ready&&!(preferJob&&jobs.active)}
- function target(){return caper()?.target||work.target|| (held?goal.position:recyclingTrip()?recycle.zone.position:onJob()?jobs.target:!item.world?origin():item.position)}
+ function target(){return shifts.target||caper()?.target||work.target|| (held?goal.position:recyclingTrip()?recycle.zone.position:onJob()?jobs.target:!item.world?origin():item.position)}
  function cameraDistance(aim,dir,dist){
    const ray=new T.Ray(aim,dir),hit=new T.Vector3()
    for(const {part,box} of blocks)if(part.hp&&ray.intersectBox(box,hit))dist=Math.min(dist,Math.max(.66,hit.distanceTo(aim)-.22))
@@ -847,7 +850,7 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
      const x=t.x-focus.x,z=t.z-focus.z,d=Math.hypot(x,z)
      if(d>45)t={x:focus.x+x*45/d,z:focus.z+z*45/d}
    }
-   dot(t,3.9,'#213558');dot(t,2.85,caper()?'#ff5362':work.active?'#00ffda':held?'#00ffda':recyclingTrip()?'#a8ff37':onJob()?'#ff82b7':'#ffb314')
+   dot(t,3.9,'#213558');dot(t,2.85,shifts.active?'#00ffda':caper()?'#ff5362':work.active?'#00ffda':held?'#00ffda':recyclingTrip()?'#a8ff37':onJob()?'#ff82b7':'#ffb314')
  }
  function map(canvas,players){
    const c=canvas.getContext('2d')
@@ -872,6 +875,7 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
      c.beginPath();c.arc(p.pos.x,p.pos.z,1.66,0,Math.PI*2);c.fill();c.stroke()
      label('P'+(p.slot+1),p.pos.x,p.pos.z-2.65)
    }
+   if(shifts.active)return shifts.task
    return origin().name+'  →  '+destination().name
  }
  function broken(part,point){
@@ -880,7 +884,7 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
    if(part.floor)jobs.damage()
    if(part.floor&&part===site.at(goal.position.x,goal.position.z))goalDirty=true
  }
- return {north,power,venues,transit,neighbors,rescue,build,sundries:small,highlands:mountain,downtown:metro,port:docks,valley:farms,site,town,homes,history,trade,work,law,bank,truck,get caper(){return caper()},structures,crews,events,rest,east:eastSide,west:westSide,haul,seaLife,trouble,buildings,lights,get time(){return time},shop,cars,repair,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
+ return {shifts,north,power,venues,transit,neighbors,rescue,build,sundries:small,highlands:mountain,downtown:metro,port:docks,valley:farms,site,town,homes,history,trade,work,law,bank,truck,get caper(){return caper()},structures,crews,events,rest,east:eastSide,west:westSide,haul,seaLife,trouble,buildings,lights,get time(){return time},shop,cars,repair,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
    resume(players){
      const count=history.read()
      if(!count)return
@@ -905,6 +909,7 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
    get recyclingTrip(){return recyclingTrip()},
    get onJob(){return onJob()},
    get job(){
+     if(shifts.active)return shifts.task
      if(caper())return caper().task
      if(work.active)return work.task
      if(held)return 'Drop at '+destination().name+(this.express?' · '+seconds()+'s':'')

@@ -3,14 +3,14 @@ import {categories,slots} from './costumes.js'
 import {colors,shapes} from './catalog.js'
 
 const $=id=>document.getElementById(id)
-const format='tumble-bay-player',version=4,maxSize=16384
+const format='tumble-bay-player',version=5,maxSize=16384
 function summary(data){
  const outfit=slots.map((slot,i)=>categories[slot][data.look[i]]).filter(item=>item!=='None')
  const amount=(n,name)=>n+' '+name+(n===1?'':'s')
  const d=data.details
  return [d.name||'No nickname',shapes[d.shape][0],colors[d.color][0]].join(' · ')+'\n'+
    [amount(data.coins,'coin'),amount(data.owned.length,'item'),amount(data.stars.length,'star')].join(' · ')+'\n'+
-   [amount(data.completed,'job'),amount(data.win,'win'),amount(data.repair,'repair'),amount(data.drive,'drive')].join(' · ')+'\n'+
+   [amount(data.completed,'job'),amount(Object.values(data.shifts).reduce((a,b)=>a+b,0),'shift'),amount(data.win,'win'),amount(data.repair,'repair'),amount(data.drive,'drive')].join(' · ')+'\n'+
    [amount(data.career.homes.length,'home'),amount(data.career.vehicles.length,'vehicle'),data.career.furniture.length+' furnishings'].join(' · ')+'\n'+
    [d.businesses.length+(d.businesses.length===1?' business':' businesses'),amount(Object.values(d.tuning).flat().length,'vehicle upgrade')].join(' · ')+'\n'+
    [amount(d.upgrades.length,'home upgrade'),amount(d.pearls.length,'pearl')].join(' · ')+'\n'+(outfit.join(' · ')||'Plain')
