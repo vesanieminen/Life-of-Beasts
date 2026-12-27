@@ -41,7 +41,7 @@ export function clearReach(p,to,prop){
  return clear
 }
 function nearest(p,players,range,grabbing){
- let target
+ let target,extended,tipDistance=1.57
  const x=Math.sin(p.face),z=Math.cos(p.face)
  for(const q of players){
    if(p.team&&p.team===q.team)continue
@@ -50,9 +50,16 @@ function nearest(p,players,range,grabbing){
    if(!grabbing&&p.attack?.side&&q.motion?.low&&q.motion.t>.12&&q.motion.t<.84)continue
    if(grabbing&&(q.protection>0||q.carriers?.size>=2||q.captive))continue
    const dx=q.pos.x-p.pos.x,dz=q.pos.z-p.pos.z,d=Math.hypot(dx,dz)
-   if(d<range&&dx*x+dz*z>d*(grabbing?.2:.4)&&clearReach(p,q.pos,q.prop)){target=q;range=d}
+   if(dx*x+dz*z<=d*(grabbing?.2:.4))continue
+   if(d<range&&clearReach(p,q.pos,q.prop)){target=q;range=d}
+   // A sprawled rival's nearest wrist or foot can be within reach
+   // before their torso is. Both paths must still be free of obstacles.
+   if(!target&&grabbing&&!p.lift&&q.doll.live&&d<2.37&&clearReach(p,q.pos)){
+     const part=exposed(p,q,tipDistance)
+     if(part){extended=q;tipDistance=p.pos.distanceTo(part.position)}
+   }
  }
- return target
+ return target||extended
 }
 // Build power from sustained rotation. Direction changes cancel the windup,
 // and stopping quickly dissipates it so it cannot be stored for later.
@@ -69,13 +76,15 @@ export function windUp(p,delta,dt,loaded){
 }
 // Single grips target the nearest exposed hand/head or foot of a prone rival.
 // The selected endpoint stays fixed until the grip or body state changes.
-function grip(p,q){
- if(p.lift||!q.doll.live){p.gripPart=null;return}
+function exposed(p,q,reach){
  const candidates=q.limbs.filter(l=>l.arm===!!p.left).map(l=>l.end)
  if(p.left)candidates.push(q.doll.skull)
- if(candidates.includes(p.gripPart)&&clearReach(p,p.gripPart.position))return
- p.gripPart=candidates.sort((a,b)=>a.position.distanceTo(p.pos)-b.position.distanceTo(p.pos))
-   .find(b=>p.pos.distanceTo(b.position)<2.06&&clearReach(p,b.position))
+ if(candidates.includes(p.gripPart)&&clearReach(p,p.gripPart.position))return p.gripPart
+ return candidates.sort((a,b)=>a.position.distanceTo(p.pos)-b.position.distanceTo(p.pos))
+   .find(b=>p.pos.distanceTo(b.position)<reach&&clearReach(p,b.position))
+}
+function grip(p,q){
+ p.gripPart=p.lift||!q.doll.live?null:exposed(p,q,2.06)
 }
 export function grapple(p,players,left,right,toss,jump,slam=false){
  const raised=p.lift||p.liftGrace>0

@@ -51,10 +51,10 @@ article{padding:16px}
 .badge{position:fixed;transform:translateX(-50%);padding:4px 10px;color:white;font-size:13px;border:2px solid white;border-radius:20px;max-width:42vw;text-align:center;text-shadow:0 1px 3px #0006;pointer-events:none}
 .multi header{display:none}.multi nav{scale:.76;top:6px;right:6px;transform-origin:top right}
 .multi #slot0{left:10px!important;transform:none}
-.multi:not(.vertical) #slot1{top:58px!important}
+
 @media(max-width:680px){
  .multi #slot0{top:50px!important}
- .multi:not(.vertical) #slot1{top:50px!important}
+
  .multi.vertical .badge{max-width:86vw}
  .multi.vertical #slot0{left:50%!important;transform:translateX(-50%)}
 }
@@ -151,7 +151,7 @@ body[data-mode=touch]:not(.multi) #points{top:60px;bottom:auto}
 body[data-mode=touch] footer{display:none}
 body.competition[data-mode=touch] footer{display:flex}
 </style>
-<div id="points" aria-label="Score"></div>
+<div id="sessionStrip"><div id="points" aria-label="Score"></div><button id="job" title="Harbor map and jobs (Tab)"></button></div>
 <footer><section id="bar"></section></footer><div id="hint"></div>
 <style>
 :root{--ink:#143354;--paper:#fffaf0;--yellow:#ffcf37}
@@ -748,7 +748,7 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
  </div>
  <button id="localNote" title="Local players"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20q0-6 7-6t7 6M16 5q6 3 0 6m2 3q4 1 4 6"/></svg><span id="count">1–4 local players</span></button>
 </main>
-<button id="job" title="Harbor map and jobs (Tab)"></button>
+
 <aside hidden role="dialog" aria-modal="true" aria-labelledby="heading"><article>
  <h2 id="heading">Paused</h2>
  <div id="pauseActions">
@@ -947,9 +947,10 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
   <p>Lift / throw<span>Both grips / T · X</span></p><p>Tumble<span>G · D-pad down</span></p>
   <p>Punch<span>Z / X · Mouse · LB / RB</span></p><p>Kick / shove<span>C / V · X / B</span></p><p>Pause / help / reset<span>Esc / H / R</span></p>
   <p>Use weapon<span>T / K · X · Tap Use</span></p>
-  Tap Tumble while walking to roll, or while running to slide. Sprint and jump toward low cover to vault. Move into a wall with both grips to climb. Hold a grip against a passing vehicle or under a ledge to hang on. Release the grip or jump to let go.
+  Tap Tumble while walking to roll, or while running to slide. Sprint and jump toward low cover to vault. Move into a wall with both grips to climb. Stop to cling, move sideways to shimmy, back up to descend or Jump to kick away. Hold a grip against a passing vehicle or under a ledge to hang on. Release the grip or jump to let go.
   <br><br>Shove while lifting a friend to launch them upward. Hold Tumble while still, then move to crawl. When there’s no room to stand, move to crawl out. A brief guard after standing blocks melee hits and grabs. Attacking or gripping ends the guard.
   <br><br>Open Settings to change the keyboard controls, harbor light or weather.
+  <br><br>While driving, ease off or brake before reversing. The camera looks ahead at speed. Use the right stick or drag to look around. The camera waits briefly before following your steering again.
   <h3>Play together</h3>
   Press Start on each gamepad to join. Hold View to leave. Press 2 for a second keyboard player. Use arrows, comma / period to turn the camera, right Shift to toggle running, Enter to jump, J / L to grip, K to throw, M to fall, U / O to punch and P / Y to kick or shove.
   <h3>Wrestling</h3>
@@ -977,4 +978,38 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
  </div>
  <button id="panelBack" hidden>Back</button>
 </article></aside>
+<style>
+#sessionStrip{display:contents}
+.multi .badge:not([hidden]){display:grid;grid-template-columns:minmax(0,auto) auto auto;gap:0 10px;justify-content:start;transform:none;text-align:left;background:#102e47ed;padding:6px 12px;border:0;border-left:5px solid var(--seat);border-radius:9px;box-shadow:0 2px 6px #062f4b44;font-size:13px;line-height:1.28;color:white}
+.badge .device{color:#c6e7ee;font-size:.92em;align-self:center}
+.badge .wallet{color:#ffdc68}
+.badge .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:14em}
+.badge .detail{grid-column:1/-1;color:white;font-size:.94em;overflow-wrap:anywhere;line-height:1.24;margin-top:3px;max-width:25em}
+.badge.watching .detail{color:#ffe27a}
+.badge span:empty{display:none}
+.multi .tight.badge:not([hidden]){padding:4px 7px;column-gap:5px;font-size:11px}
+.multi .visitShop{padding:4px 13px;min-height:31px;height:auto;white-space:normal;line-height:1.12;border:2px solid white;box-shadow:0 2px 0 #09264380;font-size:13px}
+.multi .visitShop:before{display:none}
+.bay.multi:not(.home) #sessionStrip{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;width:max-content;max-width:77vw;background:#133048ee;color:white;border:3px solid transparent;border-radius:20px;box-shadow:0 3px 6px #16365144;z-index:2}
+body.bay.multi #sessionStrip :is(#job,#points){position:static;transform:none;scale:1;box-shadow:none;padding:6px 13px;font-size:13px;height:auto;white-space:normal;line-height:1.18}
+body.bay.multi #sessionStrip #points{background:none;white-space:nowrap;padding:6px 10px}
+body.bay.multi #sessionStrip #job{min-height:30px;color:#153554}
+body.bay.multi #sessionStrip #job:hover{filter:brightness(1.13)}
+.bay.multi footer{display:none}
+.multi.competition #points{max-width:96vw;flex-wrap:wrap;justify-content:center;top:auto;bottom:60px;scale:1}
+.multi.competition #points strong{max-width:23vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.multi.competition footer{bottom:13px}
+@media(max-width:740px),(max-height:470px){
+ .multi.competition #points{padding:3px 5px;gap:3px;bottom:44px}
+ .multi.competition #points strong{padding:3px 7px;gap:4px;font-size:11px}
+ .multi.competition #points b{font-size:15px}
+ body.bay.multi #sessionStrip :is(#job,#points){font-size:11px;padding:4px 7px}
+ .bay.multi:not(.home) #sessionStrip{max-width:78vw;bottom:6px}
+ .multi .visitShop{font-size:11px;padding:4px 7px}
+}
+@media(max-width:530px){
+ .bay.multi:not(.home) #sessionStrip{flex-direction:column;border-radius:14px;max-width:66vw}
+ body.bay.multi #sessionStrip #points{padding:3px 6px}
+}
+</style>
 <script>SCRIPT</script>

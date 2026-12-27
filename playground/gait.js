@@ -92,6 +92,20 @@ export function createGait({scene,hero,spine,chest,neck,head,limbs,group,egg}){
      neck.rotation.z+=.023*sway+.09*lean
      neck.rotation.x-=.034*breath+.082*downstroke
    }
+   const footing=player.balance
+   const balance=relaxed&&footing?footing.edge:0
+   if(balance){
+     spine.rotation.z+=.205*footing.side+.059*balance*Math.sin(6*clock)
+     spine.rotation.x-=.164*footing.front
+     neck.rotation.x+=.239*balance
+     neck.rotation.z-=.194*footing.side
+   }
+   const burden=free&&(player.captive||player.citizen||limbs.some(l=>l.item))
+   if(burden){
+     spine.rotation.x+=player.gripPart?.297:player.lift?-.151:-.067
+     neck.rotation.x+=player.lift?-.144:.181
+     spine.rotation.z+=.116*(player.spin||0)/8
+   }
    const a=player.attack
    const strike=a?Math.sin(Math.PI*.5*(a.time<=a.contact?a.time/a.contact:(a.duration-a.time)/(a.duration-a.contact))):0
    const kick=a?.kind==='kick'?strike:0
@@ -114,7 +128,12 @@ export function createGait({scene,hero,spine,chest,neck,head,limbs,group,egg}){
    const shape=motion?Math.sin(motion.t*Math.PI):0
    const slide=motion?.type==='slide'?Math.min(1,shape*2):0
    const vault=motion?.type==='vault'?shape:0
-   const climb=player.climbing?Math.sin(player.climbing*10):0
+   const wall=player.wall,climb=wall?Math.sin(wall.phase):0
+   if(wall){
+     spine.rotation.y+=.112*climb
+     neck.rotation.x-=.274*wall.forward
+     neck.rotation.y+=.358*wall.side
+   }
    spine.rotation.x+=.59*slip-.98*slide+.31*vault
    spine.rotation.z+=.24*slip
    neck.rotation.x+=.5*slide-.22*slip
@@ -147,6 +166,8 @@ export function createGait({scene,hero,spine,chest,neck,head,limbs,group,egg}){
          wrist.add(new T.Vector3(s*(.021*breath+.077*land),.105*drive+.12*upstroke-.09*downstroke+.065*land,
            .09*drive-.12*land-s*.14*upstroke).applyQuaternion(hero.quaternion))
        }
+       if(balance)wrist.lerp(new T.Vector3(s*.864,.098+s*.131*Math.sin(6*clock),
+         .119+.26*footing.front).applyQuaternion(hero.quaternion).add(hero.position),balance)
        if((player.weapon||player.spent)&&s<0&&!reaching&&!player.captive&&!player.holder&&!a)
          wrist.set(s*.34,.13,.48).applyQuaternion(hero.quaternion).add(hero.position)
        if(l.item){
@@ -157,7 +178,7 @@ export function createGait({scene,hero,spine,chest,neck,head,limbs,group,egg}){
        if(brace>0)wrist.lerp(new T.Vector3(s*.43,-.22,prone?.4:-.31).applyQuaternion(hero.quaternion).add(hero.position),brace)
        if(kneel>0)wrist.lerp(new T.Vector3(s*.43,-.58,.23).applyQuaternion(hero.quaternion).add(hero.position),kneel*1.6)
        if(slip||slide||vault)wrist.lerp(new T.Vector3(s*.44,.2*slip-.29*slide-.36*vault,.64*slip-.23*slide+.38*vault).applyQuaternion(hero.quaternion).add(hero.position),Math.min(1,slip+slide+vault))
-       if(player.climbing)wrist.set(s*.32,.45+s*.29*climb,.48).applyQuaternion(hero.quaternion).add(hero.position)
+       if(wall)wrist.set(s*.303+.113*wall.side,.46+s*.303*climb,clamp(wall.depth,.33,.717)).applyQuaternion(hero.quaternion).add(hero.position)
        if(player.attraction){
          const mode=player.attraction.pose
          wrist.set(s*.33,mode==='up'?.77:mode==='ladder'?.38+s*.26*Math.sin(player.attraction.point.y*4):.02,mode==='up'?.06:.49).applyQuaternion(hero.quaternion).add(hero.position)
@@ -173,7 +194,7 @@ export function createGait({scene,hero,spine,chest,neck,head,limbs,group,egg}){
        if(player.captive&&(player.lift||(s>0?player.left:player.right))){
          const contact=new T.Vector3(s*.34,player.lift?-.26:0,-.19).applyQuaternion(hero.quaternion).add(player.captive.pos)
          if(player.gripPart)contact.copy(player.gripPart.position)
-         wrist.copy(contact).sub(pivot).clampLength(0,player.lift?1.69:.71).add(pivot)
+         wrist.copy(contact).sub(pivot).clampLength(0,player.lift?1.69:player.gripPart?.99:.71).add(pivot)
        }
        if(a&&(a.side===s||a.kind==='shove')){
          const extension=new T.Vector3(.26*s,a.uppercut?.69:a.side?.43:.21,a.linked?1.06:.95).applyQuaternion(hero.quaternion).add(hero.position)
@@ -215,7 +236,12 @@ export function createGait({scene,hero,spine,chest,neck,head,limbs,group,egg}){
        ankle.lerp(new T.Vector3(s*.22,-.74,.61+s*.14),slide)
      }
      if(vault){ankle.y+=vault*.4;ankle.z+=vault*(s*.27+.15)}
-     if(player.climbing)ankle.set(s*.19,-.48-.2*climb*s,.35)
+     if(balance){
+       ankle.x-=footing.side*.081
+       ankle.z-=footing.front*.058
+     }
+     if(burden)ankle.x+=s*.044
+     if(wall)ankle.set(s*.19-.074*wall.side,-.48-.2*climb*s,clamp(wall.depth-.137,.214,.386))
      if(s<0&&kick){
        ankle.lerp(new T.Vector3(-.15,a.linked?.37:.04,a.linked?1.02:.86),kick)
        ankle.y+=Math.sin(kick*Math.PI)*.17

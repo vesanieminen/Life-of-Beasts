@@ -1,3 +1,4 @@
+import {cloudMap} from './sea-surface.js'
 import * as T from 'three'
 
 // One clock and sky for the whole split screen. Keep the sky at optical
@@ -34,7 +35,7 @@ export function daylight(scene,sun,ambient){
  const colors=[0x52bbff,0x7358ba,0x111740, 0xbdeeff,0xffbd83,0x4c5798,
    0xfff4dd,0xffa464,0xc0cfff, 0xfffaff,0xffdaee,0xacbfff,
    0xffddb4,0xffa276,0xde98cb, 0xa2b4d2,0xdbe9f5].map(c=>new T.Color(c))
- const uniforms={topColor:{value:new T.Color()},horizon:{value:scene.fog.color},
+ const uniforms={bank:{value:cloudMap()},drift:{value:0},topColor:{value:new T.Color()},horizon:{value:scene.fog.color},
    disk:{value:new T.Vector3()},night:{value:0},cloud:{value:0}}
  const sky=new T.Mesh(new T.SphereGeometry(143,40,20),new T.ShaderMaterial({
    side:T.BackSide,depthWrite:false,uniforms,
@@ -43,11 +44,13 @@ export function daylight(scene,sun,ambient){
     void main(){
       v=position;
       gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);
+      gl_Position.z=gl_Position.w;
     }`,
    fragmentShader:`
     varying vec3 v;
     uniform vec3 topColor,horizon,disk;
-    uniform float night,cloud;
+    uniform float night,cloud,drift;
+    uniform sampler2D bank;
     void main(){
       vec3 d=normalize(v);
       vec3 c=mix(horizon,topColor,smoothstep(-.075,.42,d.y));
@@ -58,11 +61,19 @@ export function daylight(scene,sun,ambient){
       float radius=mix(.064,.046,night);
       float cover=1.-smoothstep(radius-.001,radius+.001,a);
       c=mix(c,mix(vec3(1.,.94,.56),vec3(.86,.95,1.),night),cover*(1.-cloud));
+      vec2 uv=.13*d.xz/max(.22,d.y+.18)+vec2(drift,drift*.36);
+      float n=texture2D(bank,uv).r;
+      float cloudEdge=.565-.16*cloud;
+      float puff=smoothstep(cloudEdge,cloudEdge+.083,n);
+      vec3 silver=mix(vec3(1.,.995,.93),vec3(.36,.44,.61),cloud);
+      vec3 shadow=mix(horizon,silver,.64)*mix(1.,.23,night);
+      vec3 vapor=mix(shadow,horizon*.55,smoothstep(.64,.82,n));
+      c=mix(c,vapor,puff*smoothstep(-.024,.14,d.y)*(.74+.25*cloud));
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }`
  }))
- sky.frustumCulled=false;sky.renderOrder=-10;scene.add(sky)
+ sky.frustumCulled=false;sky.renderOrder=2;scene.add(sky)
  const points=[]
  // Deterministic scenery. It must not consume job, spawn or map randomness.
  const frac=x=>x-Math.floor(x)
@@ -95,12 +106,14 @@ export function daylight(scene,sun,ambient){
    for(let i=1;i<=26000;i++){
      const x=frac(i*.75487766)*208-104,z=frac(i*.569840296)*222-144
      if(roofs.some(b=>Math.abs(x-b.x)<b.w/2+.63&&Math.abs(z-b.z)<b.d/2+.2))continue
-     const y=frac(i*.4357529)*20
+     const y=frac(Math.sin(i*54.73)*2741.73)*20
      lines.push(x,y,z,x,y,z)
    }
    rain.geometry.setAttribute('position',new T.Float32BufferAttribute(lines,3))
  }
+ let ocean
  function update(bay,mode,weather,players=[]){
+   ocean=bay?.seaLife
    if(!bay){
      if(!sky.visible)return
      sky.visible=stars.visible=rain.visible=false
@@ -133,7 +146,9 @@ export function daylight(scene,sun,ambient){
    uniforms.disk.value.subVectors(sun.position,sun.target.position).normalize()
    if(storm?.flash)scene.fog.color.lerp(colors[16],storm.flash*.37)
    stars.visible=night>0;stars.material.opacity=.88*night*(1-cloud)
-   bay.lights(dusk*(.55+night*.45))
+   uniforms.drift.value=t*.0046
+   ocean?.reflect(uniforms)
+   bay.lights(dusk*(.55+night*.45),t,storm?1:cloud*.59)
    rain.visible=cloud>0
    if(rain.visible&&!rain.geometry.attributes.position)makeRain(bay.buildings)
    fall.value=(t*12)%20
@@ -141,6 +156,8 @@ export function daylight(scene,sun,ambient){
    rain.material.opacity=cloud*(storm?.57:.41)
  }
  update(null)
- return {update,center(camera){if(stars.visible){stars.position.copy(camera.position);stars.updateMatrixWorld()}
+ return {update,center(camera){
+   ocean?.center(camera)
+   if(stars.visible){stars.position.copy(camera.position);stars.updateMatrixWorld()}
    rain.visible=rain.material.opacity>0&&sky.visible&&camera.position.y> -1.3}}
 }

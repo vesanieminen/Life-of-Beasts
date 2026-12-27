@@ -9,13 +9,17 @@ const handhold=b=>b?.collisionFilterMask&&(b.vehicle||transport.has(b.piece?.kin
 export function mobility(p,world,dt,noHeadroom){
  const {core,pos}=p,v=core.velocity
  const hit=new RaycastResult(),mask={collisionFilterMask:1}
+ const stance=p.balance={side:0,front:0,edge:0}
+ const start=new Vec3(),end=new Vec3()
+ let sample=0,side=0,front=0,edge=0
  let leap=null,retreat=0,dodging=false,held=false,cooldown=0,stumble=0,oldSpeed=0
  function profile(low){
    core.shapeOffsets[2].y=low?.01:.81
    core.aabbNeedsUpdate=true
  }
  function reset(){
-   p.motion=p.ride=leap=null
+   p.motion=p.ride=p.wall=leap=null
+   sample=side=front=edge=stance.edge=stance.side=stance.front=0
    p.climbing=p.stumble=stumble=cooldown=oldSpeed=0
    held=dodging=false;profile(false)
  }
@@ -68,13 +72,13 @@ export function mobility(p,world,dt,noHeadroom){
  // A grip stores a point in the moving object's local frame. Predict its
  // velocity, then correct drift gently. Never teleport a player through
  // cover or transfer their whole weight to a small vehicle.
- function hold(left,right,jump,moving,grounded){
-   const old=p.climbing
-   p.climbing=retreat=0
+ function hold(left,right,jump,dx,dz,grounded){
+   const old=p.climbing,wall=p.wall,moving=Math.hypot(dx,dz)>.14
+   p.climbing=retreat=0;p.wall=null
    if((!left&&!right)||p.limp||p.holder||p.captive||p.canSpin||p.stagger||p.motion||p.moving||p.attack||p.hang||p.grabWait){
      p.ride=null;return false
    }
-   const x=Math.sin(p.face),z=Math.cos(p.face)
+   const x=wall?.x??Math.sin(p.face),z=wall?.z??Math.cos(p.face)
    if(!p.ride&&cooldown<=0&&!p.blockGrip){
      let b=cast(x,z,-.04,1.22)||cast(x,z,-.54,1.01)
      // Sweep the hands a little wider for a passing vehicle. Never search
@@ -91,13 +95,27 @@ export function mobility(p,world,dt,noHeadroom){
        if(delta.length()>.81)grip.addScaledVector(.81/delta.length(),delta,local)
        p.ride={b,local,grip,wrist:touch.clone(),offset:b.vectorToWorldFrame(local)}
        sound('pop',.24,.82,p.pan)
-     }else if(left&&right&&moving){
-       const wall=b||cast(x,z,-.78,.91)
-       if(wall?.type===Body.STATIC&&!wall.piece?.floor&&hit.distance<1.09&&Math.abs(hit.hitNormalWorld.y)<.22){
-         p.climbing=old+dt
+     }else if(left&&right&&(moving||old)){
+       const surface=b||cast(x,z,-.78,.91)
+       // Keep both hands on the same face when pausing, moving sideways
+       // or backing down. A change of input never rotates us off the wall.
+       if(surface?.type===Body.STATIC&&!surface.piece?.floor&&hit.distance<1.09&&Math.abs(hit.hitNormalWorld.y)<.22){
+         const n=hit.hitNormalWorld,d=Math.hypot(n.x,n.z)
+         const w=wall||{phase:0},k=Math.max(1,Math.hypot(dx,dz))
+         w.x=-n.x/d;w.z=-n.z/d;w.depth=hit.distance;w.body=surface
+         w.forward=moving?(dx*w.x+dz*w.z)/k:0
+         w.side=moving?(dx*w.z-dz*w.x)/k:0
+         if(!old&&w.forward<.13)return false
+         if(old&&jump){
+           v.y=10.4;leap=new Vec3(-w.x*5.64,0,-w.z*5.64)
+           cooldown=.31;sound('swish',.42,1.15,p.pan)
+           return true
+         }
+         w.phase+=dt*(10*w.forward+7*Math.abs(w.side))
+         p.climbing=old+dt;p.wall=w
          // Reach around a projecting eave before pulling up. Without the
          // outward step the head would remain pinned under the roof.
-         for(const y of [1.46,1.14,.81,.41]){
+         if(w.forward>0)for(const y of [1.46,1.14,.81,.41]){
            const lip=cast(x,z,y,1.09)
            if(lip?.piece?.kind==='roof'&&hit.distance<.53){
              retreat=Math.max(retreat,Math.min(3.2,(.54-hit.distance)*19))
@@ -105,7 +123,7 @@ export function mobility(p,world,dt,noHeadroom){
          }
          return true
        }
-       if(old>.14){
+       if(old>.14&&wall?.forward>.15&&wall.body?.world){
          v.y=Math.max(v.y,5.6);v.x=x*4.8;v.z=z*4.8
        }
      }
@@ -154,12 +172,38 @@ export function mobility(p,world,dt,noHeadroom){
        v.addScaledVector(Math.min(1/dt,5.6/Math.max(.001,spin.length())),spin,v)
        offset.copy(next)
      }
-   }else if(p.climbing){
-     const push=retreat?-retreat:1.75
-     v.y=4.26;v.x=Math.sin(p.face)*push;v.z=Math.cos(p.face)*push
+   }else if(p.wall){
+     const w=p.wall
+     const push=retreat?-retreat:Math.min(1.75,Math.max(0,(w.depth-.49)*13))
+     v.y=w.forward>.09?4.26*w.forward:w.forward<-.09?3.41*w.forward:-world.gravity.y*dt
+     v.x=w.x*push+w.z*3.13*w.side
+     v.z=w.z*push-w.x*3.13*w.side
    }
    if(leap){v.x=leap.x;v.z=leap.z;leap=null}
    oldSpeed=Math.hypot(v.x,v.z)
+ }
+ // Test actual support beneath the feet. A visual seam between two
+ // panels is safe, while a gap opens as soon as its panel falls away.
+ function footing(support){
+   if(!support||p.disabled||p.holder||p.stagger){
+     side=front=edge=sample=0
+   }else if(--sample<=0){
+     sample=6
+     side=front=edge=0
+     const bounds=support.shapes[0]?.halfExtents
+     support.pointToLocalFrame(pos,start)
+     if(!bounds||bounds.x-Math.abs(start.x)<.54||bounds.z-Math.abs(start.z)<.54){
+       const x=Math.sin(p.face),z=Math.cos(p.face)
+       function gap(r,f){
+         start.set(pos.x+z*r+x*f,pos.y-.46,pos.z-x*r+z*f)
+         end.copy(start);end.y-=1.01
+         return world.raycastClosest(start,end,mask,hit)?0:1
+       }
+       const left=gap(-.41,0),right=gap(.41,0),ahead=gap(0,.46),behind=gap(0,-.36)
+       side=right-left;front=ahead-behind;edge=Math.max(left,right,ahead,behind)
+     }
+   }
+   for(const [k,target] of [['edge',edge],['side',side],['front',front]])stance[k]+=(target-stance[k])*.21
  }
  function land(grounded,fall,jumped){
    if(!grounded||p.disabled||p.holder||p.stagger||p.climbing||stumble)return
@@ -168,5 +212,5 @@ export function mobility(p,world,dt,noHeadroom){
    }
  }
  reset()
- return {reset,tumble,vault,hold,drive,land}
+ return {reset,tumble,vault,hold,drive,land,footing}
 }

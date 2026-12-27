@@ -6,12 +6,14 @@ const strokes=new Map()
 // Size, curve, thickness and tilt of a single stroke on the round face.
 const moods={
  relaxed:[.099,.033,.014,0],happy:[.135,.084,.021,0],focused:[.083,0,.019,.016],
- hurt:[.108,-.058,.019,0],startled:[.045,.007,.026,0]
+ hurt:[.108,-.058,.019,0],startled:[.045,.007,.026,0],
+ strained:[.134,-.026,.023,-.019],uneasy:[.079,-.027,.014,.033]
 }
 export function makeFace(head,egg){
+ const eyes=[]
  for(const s of [-1,1]){
    const eye=egg(head,0,s*.183,.023,.451,.055,.055,.024)
-   eye.material=ink;eye.rotation.y=s*.36;eye.name='dot'
+   eye.material=ink;eye.rotation.y=s*.36;eye.name='dot';eyes.push({s,eye})
  }
  const lines={}
  for(const [name,[width,curve,r,tilt]] of Object.entries(moods)){
@@ -27,7 +29,18 @@ export function makeFace(head,egg){
    line.visible=name==='relaxed'
  }
  let current=lines.relaxed
- return name=>{current.visible=false;current=lines[name];current.visible=true}
+ // A blink briefly shrinks both black dots. Small glances follow
+ // the action across the curved face, using simulation time only.
+ return (name,time=0,side=0,up=0)=>{
+   current.visible=false;current=lines[name];current.visible=true
+   const blink=name==='startled'?1:Math.min(1,Math.abs((time%4.17)-3.36)*15)
+   const size=(name==='startled'?.065:name==='strained'?.047:.055)*(.075+.925*blink)
+   for(const {s,eye} of eyes){
+     const x=s*.183+side*.029,y=.023+up*.036
+     eye.position.set(x,y,.483*Math.sqrt(1-(x/.503)**2-(y/.48)**2)+.002)
+     eye.scale.x=eye.scale.y=size
+   }
+ }
 }
 
 const sun=0xffbd18,navy=0x193559,cream=0xfff8e6,red=0xf63835,leaf=0x57c53e,blue=0x1767bb

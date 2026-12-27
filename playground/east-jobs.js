@@ -19,13 +19,13 @@ const kinds={garbage:'garbage',ambulance:'ambulance',demolition:'bulldozer',tow:
 const clinic={x:61.78,z:13.6},barn={x:64,z:33.43},plant={x:85.7,z:11.2},pen={x:68.48,z:37.91}
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const vec=({x,z},y=.63)=>new Vec3(x,y,z)
-const stopped=k=>k.b.world&&k.ground&&k.b.velocity.length()<2.4
 const location=k=>k.b.world?k.b.position:k
 const setPoint=(g,p,y=.072)=>g.position.set(p.x,y,p.z)
 const pick=points=>rotation(points.map(([x,z])=>({x,z})))
 
 export function eastJobs(options){
  const {cars,site,world,east}=options
+ const stopped=k=>k.b.world&&cars.supported(k)&&k.b.velocity.length()<2.4
  const {clear,bins,cot,boxStack,smoke,chute,zone,flock,cable}=props(options)
  const binsRoute=pick([[70,-12],[82.5,-21.8],[87.94,23.36],[70.28,16.3],[63.45,-21.9],[73.25,-21.46]])
  const patients=pick([[69.3,-17.91],[85.17,14.18],[69.2,24.5],[58.41,19.1]])

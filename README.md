@@ -156,7 +156,7 @@ Sprint toward a cloud and jump from the edge. Aim for its white center. Try the 
 
 Press Jump again in the air (Space, Enter, gamepad A or touch Jump) to tuck and somersault. Steer on the second press for a burst in that direction. Time it near the apex for extra height. Land to recharge.
 
-Tap **Fall** while walking to roll or while running to slide. Both can duck a straight punch. Sprint and jump toward low cover to vault. Hold both grips and move against a wall to climb. Jump under a ledge, stop steering and grip to hang. Face a passing vehicle and hold a grip to ride the outside. Release or jump to let go.
+Tap **Fall** while walking to roll or while running to slide. Both can duck a straight punch. Sprint and jump toward low cover to vault. Hold both grips and move against a wall to climb. Stop to cling, move sideways to shimmy, back up to slide down or press Jump to kick off. Jump under a ledge, stop steering and grip to hang. Face a passing vehicle and hold a grip to ride the outside. Release or jump to let go.
 
 Stand still and hold Fall, then move to crawl while tumbling. If a low ceiling prevents you from getting up, move to crawl out. A ring marks a 0.4-second guard against melee attacks and grabs after you stand up. Gripping or attacking ends the guard early.
 
@@ -392,3 +392,11 @@ Each win earns 3 points and a draw earns 1 by default. Choose Wins only for one 
 | Avalanche | Avoid the marked lanes or jump over small snowballs. |
 | Tower topple | Fire wrecking balls. Take a pillar for one point and bring down the crown for three more. |
 | Physics mayhem | Collect ten cells while the forces change. Falling costs a point. |
+
+### Character control, driving and split-screen performance
+
+Move into a wall with both grips. Stop to cling, move sideways to shimmy, back up to descend or Jump to kick off. Your character braces near edges, looks toward a gripping hand and shifts posture under a load. Use both grips on one piece of cargo or a single grip on an exposed hand or foot.
+
+Steering now eases at high speed. Holding the opposite direction brakes before reversing. The camera looks ahead as you accelerate. Use the right stick or drag to look around. The camera holds that angle briefly before following your steering again.
+
+Each split-screen view has its own player card with wallet, input and current action. The shared objective opens the map. Visit the coast at sunset or turn on rain in Settings to see moving clouds, water reflections and ripples. Shoreline foam changes when docks break or return.

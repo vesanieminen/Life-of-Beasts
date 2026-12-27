@@ -41,6 +41,10 @@ node chase-games-test.cjs
 node chaos-games-test.cjs
 node stunt-games-test.cjs
 node district-render-test.cjs
+node views-test.cjs
+node camera-test.cjs
+node movement-test.cjs
+node driving-test.cjs
 node work-vehicle-test.cjs
 node career-test.cjs
 node battle-options-test.cjs
@@ -297,3 +301,9 @@ Expansion phase 4 adds ten career routes in shift-routes.js, animated equipment 
 ### Ten more local games and tournaments
 
 Expansion phase 5 registers ten venues through courts.js and three game modules. local-picker.js controls the format, timing, scoring and hazard settings. cup.js keeps one session’s shuffled order and seat totals separate from match scores. Local co-op enemy waves never enter the standings. Timed games use the selected limit even if the opening game has no timer. A roster change during play retries the current round.
+
+### Character control, driving and split-screen performance
+
+Expansion phase 6 updates movement, supported grips, blinking and balance, driving and follow-camera.js. The manual camera window is 1.35 seconds. split-hud.js keeps status per view. coastal-scenery.js and sea-surface.js add vegetation, weather and sky, sun and moon reflections without a second scene render. The shared rendering changes cache scenery by cell, simplify distant shapes, batch destructible signs in sign-atlas.js and reduce sea triangles per view from 70,688 to 23,328. Camera blockers and short physics queries use spatial indexes. Construction remains dynamic. Active contract actions take priority over the adjacent Market bus queue. Recent suspension support lets a stopped ambulance unload and a taxi accept a rider.
+
+Run `node views-test.cjs` for one camera on the Promenade and four across the Promenade, Market, Downtown and Container port. Using Chromium with software WebGL at 960 × 600, compared with 2dd9fab, one frame went from 269 calls and 490,966 triangles to 238 and 403,822. Four views together went from 1,100 calls and 1,990,756 triangles to 1,031 and 1,622,140. These are submitted geometry counts in a fixed browser scenario. Random props can vary slightly. Physical controllers and device frame rates remain manual gates.

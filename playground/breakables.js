@@ -13,6 +13,15 @@ function cells(b,visit){
    for(let j=Math.floor((z-r)/4);j<=bottom;j++)visit(i*1024+j)
 }
 export class SceneryBroadphase extends NaiveBroadphase{
+ setWorld(world){
+   this.world=world
+   // Cannon appends new bodies and keeps the remaining order on removal.
+   // Mirror just the unindexed bodies, including new player constructions.
+   world.addEventListener('addBody',({body})=>{
+     if(this.mobile&&!this.fixed.has(body))this.mobile.add(body)
+   })
+   world.addEventListener('removeBody',({body})=>this.mobile?.delete(body))
+ }
  setHarbor(bodies){
    this.fixed=new Set()
    this.grid=new Map()
@@ -23,6 +32,30 @@ export class SceneryBroadphase extends NaiveBroadphase{
        this.grid.get(key).push(b)
      })
    }
+   this.mobile=bodies.length&&this.world?new Set(this.world.bodies.filter(b=>!this.fixed.has(b))):null
+ }
+ // A grip, a repair and a suspension probe all use short local rays.
+ // Query only nearby scenery, then preserve Cannon's normal hit order.
+ aabbQuery(world,aabb,result=[]){
+   if(!this.mobile||this.world!==world)return super.aabbQuery(world,aabb,result)
+   const {lowerBound:l,upperBound:h}=aabb
+   const x0=Math.floor(l.x/4),z0=Math.floor(l.z/4),x1=Math.floor(h.x/4),z1=Math.floor(h.z/4)
+   if(!((x1-x0+1)*(z1-z0+1)<640))return super.aabbQuery(world,aabb,result)
+   const matches=[],seen=new Set()
+   const test=b=>{
+     if(b.aabbNeedsUpdate)b.updateAABB()
+     if(b.aabb.overlaps(aabb))matches.push(b)
+   }
+   for(const b of this.mobile)test(b)
+   for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
+     const list=this.grid.get(x*1024+z)
+     if(list)for(const b of list)if(b.world===world&&!seen.has(b)){
+       seen.add(b);test(b)
+     }
+   }
+   matches.sort((a,b)=>a.index-b.index)
+   for(const b of matches)result.push(b)
+   return result
  }
  candidates(world){
    if(!this.fixed?.size)return world.bodies
@@ -45,8 +78,8 @@ export class SceneryBroadphase extends NaiveBroadphase{
    // most of the city on each tick. Order only the overlapping pairs.
    const moving=[],hi=[],lo=[]
    const seen=new Uint32Array(world.bodies.length)
-   for(const a of world.bodies){
-     if(this.fixed.has(a))continue
+   for(const a of this.mobile||world.bodies){
+     if(!this.mobile&&this.fixed.has(a))continue
      for(const b of moving){
        if(this.needBroadphaseCollision(a,b))this.intersectionTest(a,b,hi,lo)
      }

@@ -42,38 +42,66 @@ export function sceneryBatches(root,batches,lamps,lit){
      material.emissive.setHex(0xffad39);material.emissiveIntensity=0;lit.push(material)
    }
    const mesh=batch(root,geo,list.length,material)
+   // Outside the immediate neighborhood, silhouettes need fewer segments.
+   // Keep the original close-up geometry and every object's damage owner.
+   const coarse=geo.type==='SphereGeometry'?new T.SphereGeometry(1,7,5):
+     geo.type==='CylinderGeometry'?new T.CylinderGeometry(1,1,1,7):null
+   const distant=coarse?batch(root,coarse,list.length,material):mesh
    const tiles=new Map()
    geo.computeBoundingBox()
    let dirty=true
    for(const [matrix,color,part] of list){
-     const x=Math.floor(matrix.elements[12]/9),z=Math.floor(matrix.elements[14]/9)
+     const x=Math.floor(matrix.elements[12]/6),z=Math.floor(matrix.elements[14]/6)
      const key=x*1024+z
      if(!tiles.has(key))tiles.set(key,{box:new T.Box3(),items:[]})
      const tile=tiles.get(key)
-     tile.box.union(scratch.copy(geo.boundingBox).applyMatrix4(matrix))
-     const item={matrix,color,visible:true}
+     scratch.copy(geo.boundingBox).applyMatrix4(matrix)
+     tile.box.union(scratch)
+     const span=Math.max(scratch.max.x-scratch.min.x,scratch.max.y-scratch.min.y,scratch.max.z-scratch.min.z)
+     const item={matrix,color,visible:true,tiny:span<.24}
      tile.items.push(item)
+     if(item.tiny)tile.detail=true
      part.extras.push({set visible(on){
-       if(on!==item.visible){item.visible=on;dirty=true}
+       if(on!==item.visible){item.visible=on;tile.cache=null;dirty=true}
      }})
    }
-   // Repack only when crossing a tile boundary, turning the camera or
-   // damaging scenery. A stationary player can reuse the previous upload.
-   groups.push((view,shadow,second)=>{
+   // The contents of most cells do not change between cameras. Cache
+   // contiguous blocks, so a second view copies floats instead of walking
+   // tens of thousands of individual scene objects.
+   function pack(tile){
+     const matrices=new Float32Array(tile.items.length*16),colors=new Float32Array(tile.items.length*3)
+     let n=0
+     for(const item of tile.items)if(item.visible&&!(item.tiny&&tile.level===3)){
+       item.matrix.toArray(matrices,n*16)
+       item.color.toArray(colors,n*3);n++
+     }
+     return {matrices:matrices.subarray(0,n*16),colors:colors.subarray(0,n*3),count:n}
+   }
+   groups.push((view,shadow,second,eye)=>{
      for(const tile of tiles.values()){
        const included=view.intersectsBox(tile.box)||!!shadow?.intersectsBox(tile.box)
-       if(included!==tile.included){tile.included=included;dirty=true}
+       const d=included?tile.box.distanceToPoint(eye):0
+       const level=!included?0:d>45?3:d>26?2:1
+       if(level!==tile.level){tile.level=level;dirty=true}
      }
-     if(!dirty)return mesh.select(second)
-     mesh.count=0
-     for(const tile of tiles.values())if(tile.included){
-       for(const item of tile.items)if(item.visible){
-         mesh.setMatrixAt(mesh.count,item.matrix)
-         mesh.setColorAt(mesh.count++,item.color)
+     if(dirty){
+       mesh.count=distant.count=0
+       for(const tile of tiles.values())if(tile.level){
+         const far=tile.detail&&tile.level===3
+         if(!tile.cache)tile.cache=[]
+         const k=far?1:0
+         const data=tile.cache[k]??=pack(tile)
+         const draw=tile.level>1?distant:mesh
+         draw.instanceMatrix.array.set(data.matrices,draw.count*16)
+         draw.instanceColor.array.set(data.colors,draw.count*3)
+         draw.count+=data.count
        }
+       upload(mesh)
+       if(distant!==mesh)upload(distant)
+       dirty=false
      }
-     upload(mesh);mesh.select(second)
-     dirty=false
+     mesh.select(second)
+     if(distant!==mesh)distant.select(second)
    })
  }
  return groups
@@ -142,8 +170,8 @@ export function renderDistricts(scene,root,scenery){
    }
  })
  const box=batch(root,new T.BoxGeometry(),boxes)
- const pole=batch(root,new T.CylinderGeometry(1,1,1,20),poles)
- const round=batch(root,new T.SphereGeometry(1,24,16),balls)
+ const pole=batch(root,new T.CylinderGeometry(1,1,1,14),poles)
+ const round=batch(root,new T.SphereGeometry(1,16,12),balls)
  const distant=batch(root,new T.SphereGeometry(1,10,7),balls)
  let second=false
  const previous=scene.onBeforeRender,after=scene.onAfterRender
@@ -166,7 +194,7 @@ export function renderDistricts(scene,root,scenery){
      shadow=sun.shadow.getFrustum()
    }
    second=!second
-   for(const pack of scenery)pack(view,shadow,second)
+   for(const pack of scenery)pack(view,shadow,second,camera.position)
    box.count=round.count=distant.count=pole.count=0
    for(const m of candidates){
      if(!m.visible||!m.material.fog)continue
@@ -184,7 +212,7 @@ export function renderDistricts(scene,root,scenery){
          if(lod&&d>24*24){changed.push([m,m.geometry]);m.geometry=lod}
          continue
        }
-       const far=d>Math.max(16*16,r*1180)
+       const far=d>Math.max(13*13,r*880)
        if(shape.rounded&&!far)continue
        const draw=shape.pole?pole:shape.ball?(far?distant:round):box
        matrix.copy(m.matrixWorld)

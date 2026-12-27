@@ -1,3 +1,4 @@
+import {seaSurface} from './sea-surface.js'
 import * as T from 'three'
 import {sound} from './audio.js'
 
@@ -8,18 +9,24 @@ export function lagoon({root,site,group,box,egg}){
  const waves=[[.125,.48,.21,1.8],[.073,-.33,.68,2.24],[.037,.85,-.44,2.67]]
  const clock={value:0},trails=new Map(),foam=[]
  let dt=1/90
- const material=new T.MeshPhongMaterial({color:0x20bdd0,shininess:54,specular:0x98f3ff})
- material.onBeforeCompile=shader=>{
-   shader.uniforms.tide=clock
-   const swell=waves.map(([a,x,z,w])=>' + '+a+' * sin('+x+' * p.x + '+z+' * p.y + '+w+' * tide)').join('')
-   shader.vertexShader='uniform float tide;float swell(vec2 p){return 0.0'+swell+';}\n'+shader.vertexShader
-     .replace('#include <beginnormal_vertex>',`vec2 water=position.xz;
-       float level=swell(water);
-       vec3 objectNormal=normalize(vec3(level-swell(water+vec2(.1,0.)),.10,level-swell(water+vec2(0.,.1))));`)
-     .replace('#include <begin_vertex>','vec3 transformed=position+vec3(0.,level,0.);')
+ const {material,reflect}=seaSurface(site,clock,waves)
+ // Normal wave detail inside 42 m. Sparser rings reach past the fog
+ // and far plane. Snap by two cells so the visible lattice never swims.
+ const grid=new T.PlaneGeometry(108,108,108,108).rotateX(-Math.PI/2)
+ const stretch=v=>{
+   const d=Math.abs(v)
+   const r=d<=34?d*1.25:d<=48?42.5+(d-34)*2.5:d<=53?77.5+(d-48)*5:164
+   return Math.sign(v)*r
  }
- const sea=new T.Mesh(new T.PlaneGeometry(300,300,188,188).rotateX(-Math.PI/2),material)
- sea.position.y=-.98;sea.receiveShadow=true;root.add(sea)
+ const attr=grid.attributes.position
+ for(let i=0;i<attr.count;i++)attr.setXYZ(i,stretch(attr.getX(i)),0,stretch(attr.getZ(i)))
+ const sea=new T.Mesh(grid,material)
+ function center(camera){
+   const {x,z}=camera.position
+   sea.position.x=Math.round(x/2.5)*2.5;sea.position.z=Math.round(z/2.5)*2.5
+   sea.updateMatrixWorld()
+ }
+ sea.name='Lagoon';sea.position.y=-.98;sea.receiveShadow=true;root.add(sea)
  const wake=new T.InstancedMesh(new T.RingGeometry(.868,1,18,1,0,Math.PI),
    new T.MeshBasicMaterial({color:0xe2ffff,transparent:true,opacity:.72,side:T.DoubleSide,depthWrite:false}),64)
  wake.count=0;wake.frustumCulled=false;root.add(wake)
@@ -157,5 +164,5 @@ export function lagoon({root,site,group,box,egg}){
    if(pos.y> -1.42)trail(core)
    p.hint=s.depth< -1.5?'Air '+Math.ceil(s.breath)+'s · Jump to surface':'Swim · Hold Tumble to dive · Jump ashore'
  }
- return {pose,draw,enter,paddle,reefs,step,reset,mount,float,level,wake}
+ return {pose,draw,reflect,center,enter,paddle,reefs,step,reset,mount,float,level,wake}
 }

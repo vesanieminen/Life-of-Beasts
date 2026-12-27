@@ -1,3 +1,6 @@
+import {signAtlas} from './sign-atlas.js'
+import {coastalScenery} from './coastal-scenery.js'
+import {cameraClearance} from './follow-camera.js'
 import {shiftBoard} from './shifts.js'
 import {venues as facilities} from './venues.js'
 import {neighbors as community} from './neighbors.js'
@@ -63,7 +66,8 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
  const lamps=new Map([[cube,cube.clone()],[pole,pole.clone()],[round,round.clone()]])
  const bulbs=new Set([0x58bee1,0x2a88ac,0x74d9ee,0x48a6cc,0x409eca,0x8be4f3,0x57cde4,0xffe379,0xffdf83])
  const lit=[]
- function lights(n){
+ function lights(n,t=0,wind=0){
+   planting.weather(t,wind)
    for(const material of lit)material.emissiveIntensity=power.live()?n:0
  }
  const dummy=new T.Object3D()
@@ -112,6 +116,9 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
    for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
      const a=x-w/2+dx*(i+.5),b=z-d/2+dz*(j+.5)
      const g=group(root,a,0,b),wooden=c===wood
+     // Static collision groups remain addressable for repairs, while
+     // their visible surfaces are already drawn in the district batches.
+     g.updateMatrix();g.matrixAutoUpdate=false
      owner=site.floor(wooden?'dock':'land',body(0,a,-.62,b,dx,1.24,dz),g,dx,dz,c,wooden?'wood':'stone',wooden?4:6)
      land.push({x:a,z:b,w:dx,d:dz,c,part:owner})
      block(c,a,-.62,b,dx,1.24,dz)
@@ -128,6 +135,7 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
    }
    owner=null
  }
+ const signs=signAtlas(root)
  function sign(title,x,y,z,w,c){
    const el=document.createElement('canvas')
    el.width=512;el.height=96
@@ -155,26 +163,15 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
      ctx.fillRect(82,6,348,3);ctx.fillRect(82,87,348,3)
    }
    ctx.fillStyle='white';ctx.font='900 62px sans-serif';ctx.fillText(title,256,70,accent?330:485)
-   const map=new T.CanvasTexture(el);map.colorSpace=T.SRGBColorSpace
-   const material=new T.MeshBasicMaterial({map})
-   function section(part,a,b,e,width,height){
-     const geo=new T.PlaneGeometry(width,height),uv=geo.attributes.uv
-     for(let i=0;i<uv.count;i++){
-       uv.setXY(i,.5+(a-x+width*(uv.getX(i)-.5))/w,.5+(b-y+height*(uv.getY(i)-.5))/(w*96/512))
-     }
-     const board=new T.Mesh(geo,material)
-     board.position.set(a,b,e);root.add(board);part.extras.push(board)
-   }
+   const section=signs.add(el,c,x,y,w)
    if(owner.split)owner.split(x,y,z,w,w*96/512,.01,section)
    else section(owner,x,y,z,w,w*96/512)
  }
+ const planting=coastalScenery({root,add,ball,block,post,wood,cream,gold,red,ink})
  function tree(x,z,s=1){
    const part=solid('tree',x,1.4*s,z,.52*s,2.8*s,.52*s)
    blocks.push({part,box:new T.Box3().setFromCenterAndSize(new T.Vector3(x,3.35*s,z),new T.Vector3(3.55*s,3.56*s,2.38*s))})
-   post(wood,x,1.23*s,z,.26*s,2.46*s)
-   for(const [dx,y,c] of [[-.7,2.6,0x24ad65],[.72,2.9,0x47c963],[0,3.8,0x86d450]])
-     ball(c,x+dx*s,y*s,z,1.23*s,1.46*s,1.28*s)
-   for(let i=-1;i<=1;i++)ball(i?gold:red,x+i*.57*s,(3+i*i*.49)*s,z+1.16*s,.14*s)
+   planting.tree(x,z,s)
    owner=null
  }
  function lamp(x,z){
@@ -552,17 +549,18 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
  for(let i=0;i<15;i++){
    const x=i<8?(i%2?1:-1)*104:(i-11)*12,z=i<8?-30+i*9:47+3*(i%3)
    solid('sailboat',x,1.46,z,3.6,4.65,.85,'wood',4,false)
-   ball(i%2?red:sea,x,-.7,z,2.7,.77,1.15);post(wood,x,1.86,z,.082,4.4)
-   for(let j=0;j<8;j++)block(white,x+.16+(8-j)*.13,.6+j*.4,z,(8-j)*.26,.42,.09)
+   planting.sailboat(x,z,i)
  }
  for(let i=0;i<28;i++){
    const a=i*Math.PI/14,x=114*Math.cos(a),z=(i>14?168:88)*Math.sin(a)
    solid('islet',x,(2+i%9)/2,z,11,4+i%9,12,'stone',6,false)
    ball(0x40b18d,x,-2,z,7,5+i%9,8)
    ball(0x8bda79,x,1+i%9*.6,z,6,3+i%9*.39,6)
+   if(i%3===0)planting.palm(x,3.74+i%9*.99,z,1.15)
  }
  owner=null
  const scenery=sceneryBatches(root,batches,lamps,lit)
+ planting.finish()
  const shape=new T.Shape()
  for(let i=0;i<10;i++){
    const a=Math.PI*i/5,r=i%2?.28:.52
@@ -643,6 +641,7 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
  const crews=constructionCrews({...district,repair,work,jobs,trouble})
  const history=worldSave(site,homes,crews,wreck)
  const events=cityEvents({...district,power,town,work,trouble,crews})
+ signs.build()
  renderDistricts(scene,root,scenery)
  const rest=restLoads(world,cargo,work.works.seat,westSide.park.bumpers)
  const bodies=world.bodies.slice(start)
@@ -791,11 +790,7 @@ export function createBay({scene,surface,world,body,group,box,egg,cyl,mesh,props
  function onJob(){return !held&&!recyclingTrip()&&jobs.active&&!!jobs.target}
  function recyclingTrip(){return !held&&recycle.ready&&!(preferJob&&jobs.active)}
  function target(){return shifts.target||caper()?.target||work.target|| (held?goal.position:recyclingTrip()?recycle.zone.position:onJob()?jobs.target:!item.world?origin():item.position)}
- function cameraDistance(aim,dir,dist){
-   const ray=new T.Ray(aim,dir),hit=new T.Vector3()
-   for(const {part,box} of blocks)if(part.hp&&ray.intersectBox(box,hit))dist=Math.min(dist,Math.max(.66,hit.distanceTo(aim)-.22))
-   return dist
- }
+ const cameraDistance=cameraClearance(blocks)
  function radar(c,large=false,focus={x:0,z:0}){
    c.fillStyle='#208eb0';c.fillRect(0,0,240,240)
    c.translate(120,120)
