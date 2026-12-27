@@ -33,3 +33,13 @@ On transition, sample the procedural pose, seed physical joint directions with b
 
 ## Rig and carry update
 The rendered head uses the neck anchor with bounded relative skull rotation. Reset all boot axes during procedural walking and limit free foot twist against the shin during falls. A solo carrier's turn rotates the held player's core, proxies, articulated bodies and velocities around the carrier. Two carriers continue to use an averaged position target. The jump launch speed is 10.4 with gravity 16. Test ordinary jump landings separately from high drops.
+
+## Road vehicles and circuit karts
+
+The fixed step is 1/90 second. In tires.js the steering rack winds on progressively and centers faster. Steering lock falls as speed rises. The chassis carries a portion of the previous yaw rate into each tick. Resolve world velocity in the new tire frame and limit sideways correction by available traction and longitudinal demand. A collision, a boost into a bend or a loose surface can leave lateral velocity after the step.
+
+Holding a grip above walking speed increases yaw and reduces rear grip. Release to recover traction. Braking retains some steering authority and eases off during a slide. Road vehicles use suspension contact, damage, upgrades and terrain grip. The kart circuit keeps automatic throttle, bolts and lap gates. Road vehicles keep the opposite-throttle stop before reverse. Check steering at rest, reverse, uphill starts, grip recovery and the effect of an upgraded pickup's brakes with `driving-test.cjs`, `vehicle-upgrades-test.cjs` and `outdoor-vehicle-test.cjs`. Use `local-games-test.cjs` for the circuit, including CPU completion.
+
+## Playground motion
+
+Use one damped pendulum per swing, with 3.1 m chains, gravity and a bounded arc. The rider supplies torque along the seat’s local forward axis. Alternating input builds more speed than holding one direction. Release uses the seat tangent plus an upward jump. A roundabout sums the riders’ left and right input, applies drag and limits angular speed. Each rider leaves with the tangent at their own position.

@@ -1,7 +1,7 @@
 # Life of Beasts
 Explore Tumble Bay with one to four local players. The title menu offers **Open World**, **Practice Pier** and **Battle Mode**.
 
-Open TumbleBay.html in a desktop browser with WebGL 2. Press H for controls. See [Motion direction](Motion.md) for current physics decisions and [Field notes](FieldNotes.md) for historical observations. Start with [Handoff](HANDOFF.md) and [Roadmap](ROADMAP.md) for current status and priorities.
+Open TumbleBay.html in a desktop browser with WebGL 2. Press H for controls. See [Motion direction](Motion.md) for current physics decisions and [Field notes](FieldNotes.md) for historical observations. Start with [Handoff](HANDOFF.md), the [city plan](CITY_PLAN.md) and [Roadmap](ROADMAP.md) for current status and priorities.
 
 From playground, run npm ci, npm test and npm run build with Node 22 or later. Set CHROMIUM to the browser executable if needed. The build generates the standalone file in the project root. For static hosting, copy that file to dist/index.html. Runtime assets are procedural or bundled with notices. Reference recordings are excluded.
 
@@ -38,11 +38,27 @@ Open **Tab → Travel → City & Sea**. Explore the street grid on **City** and 
 | Stop | Things to try |
 |---|---|
 | Market Heights | Shop at Fresh Basket, eat at Blue Plate, visit the clinic or meet by the fountain. |
-| West End | Bounce at the playground, try a helmet at Bay Hardware or go upstairs at Harbor School. |
+| West End | Play on the swings, roundabout and trampolines, try a helmet at Bay Hardware or go upstairs at Harbor School. |
 | College Green | Visit the garden and bookshop. Explore Sunrise Flats and Care Clinic via the stairs on the right. |
-| South Beach | Ride the ramps, shop for food or visit the apartments. |
+| South Beach | Ride the ramps, play on the swings, shop for food or visit the apartments. |
+| Harvest Hall | Explore the big supermarket, find a wagon in the car park or take the roundabout for a spin on the east lawn. |
 
-At either **Fresh Basket**, interact with a display to add apples, oranges, baguettes, cheese, milk, orange juice, oats or pasta to your basket. Interact again to put an item back. Pay at the front till before leaving. Each coin buys 15 seconds of a 15% movement boost. Each player has a separate basket and wallet. Leaving the shop cancels an unpaid basket. If the till breaks, repair it. For a blackout, check the Shops breaker west of Market and Mains by Garage.
+**Harvest Hall** stands in Orchard Plaza, east of Market Heights. Drive east on the street just south of the fountain, or travel straight to the entrance. The store has 32 products across Orchard, Bakery, Pantry and Chilled. Look for salmon, bagels, coffee or ice cream. Watch shoppers browse and take your basket to any working checkout. Both smaller **Fresh Basket** shops still sell eight staples.
+
+Interact at a display to add an item. Interact again to put it back. Pay before leaving. Each coin buys 15 seconds of a 15% movement boost. Each player has a separate basket and wallet. Leaving the shop cancels an unpaid basket. If the till breaks, repair it. For a blackout, check the Shops breaker west of Market and Mains by Garage.
+
+### Visiting a neighbor
+
+From **College Green**, walk into Sunrise Flats and turn left into the kitchen. Try the upstairs kitchen too. The harbor houses, two North Quay studios and countryside cottages also have hosts. Each home has its own mix of colors, furniture and decorations. Look for fish tanks, pianos, sewing machines and model boats.
+
+Use **Interact** near the host. Watch them bring milk and cookies to the table, then interact there for at least 30 seconds of faster movement. Every local player can take one serving per visit. Talk again to hear about your host’s hobby. Leave together to end a visit. Hosts remember returning players during the session. The 45 people on the **People** page still have their own friendships and errands.
+
+### Playgrounds
+
+Find **Playground** on the Nearby map in West End, South Beach or beside Harvest Hall. Interact near a free seat to ride. Use **Jump** or **Interact** to hop off.
+
+- Pump a swing by pressing forward as you swing forward and back on the return. Time the jump to launch as the seat rises. Each swing moves independently.
+- Steer left or right to turn the roundabout. Up to four players can ride. Push together for extra speed or push against one another to slow down.
 
 ### Bluewater Pier and the open sea
 
@@ -123,7 +139,7 @@ Each countryside travel stop starts with a free two-seater parked within 13 m. O
 | Pickup | Fir Hollow, Cider Hill, Ochre Bluff, Heather Fell |
 | Wagon | Sunspit, Reedwater, Buttercup |
 
-The 36 public vehicles include four karts, six wagons, eight pickups, a bicycle, a scooter, a fire engine, a forklift, three speedboats, three helicopters, two planes, a four-seat airliner, a bin truck, an ambulance, a bulldozer, a tow truck and a tractor. The wagons, pickups, fire engine, boat and aircraft have room for a friend. Interact beside a stopped vehicle to board. A passenger takes over if the driver leaves. Stop on a green wrench for repairs, including by East Dock for the boat.
+The 37 public vehicles include four karts, seven wagons, eight pickups, a bicycle, a scooter, a fire engine, a forklift, three speedboats, three helicopters, two planes, a four-seat airliner, a bin truck, an ambulance, a bulldozer, a tow truck and a tractor. The wagons, pickups, fire engine, boat and aircraft have room for a friend. Interact beside a stopped vehicle to board. A passenger takes over if the driver leaves. Stop on a green wrench for repairs, including by East Dock for the boat.
 
 Use **T**, **K**, gamepad **X** or the touch action for the vehicle's tool.
 
@@ -131,6 +147,12 @@ Use **T**, **K**, gamepad **X** or the touch action for the vehicle's tool.
 - **Fire engine** — Rotate the camera to point the nozzle, then spray. Water also nudges loose cargo.
 - **Helicopter or plane** — Take off, steer at cruising height and land over open ground. The plane keeps flying forward. The helicopter can hover.
 - **Boat** — Cruise along the waterfront. Use Dock to return to East Dock or Bluewater Pier, depending on the boat.
+
+### Cornering and drifting
+
+Accelerate out of corners. At high speed the steering turns less sharply, and hard acceleration or braking leaves less grip for turning. Grass and snowy slopes have less grip than pavement. Give heavy vehicles room to turn. On the road, press backward to slow down and hold through the brief stop to reverse.
+
+In Open World and kart races, **hold either grip while steering at speed** to slide the rear out. Use **Q / E**, **J / L** for the arrow player, **LT / RT** or the touch **Drift** button. Release it and steer into the slide to straighten out. The jump button still brakes. Race karts accelerate automatically. Press **T**, **K**, gamepad **X** or the action button on touch to use a charged boost. Motor sound follows speed and throttle. Adjust it with **Settings → Effects**.
 
 ### Karts and taxi rides
 
@@ -387,7 +409,7 @@ Try a sunset walk from the garment racks in Bay Threads to the elevated apartmen
 
 ### Northern coast
 
-From the original islands drive north from Warehouse, North Gardens or Airport. The map has 14 harbor stops, eight countryside stops, four city districts and Bluewater Pier. To fly together, board the airliner on the airport apron before the pilot takes off. Up to three passengers can join. Use the vehicle action to take off and land. The next passenger takes over if the pilot leaves.
+From the original islands drive north from Warehouse, North Gardens or Airport. The map has 14 harbor stops, eight countryside stops, four city districts, Harvest Hall and Bluewater Pier. To fly together, board the airliner on the airport apron before the pilot takes off. Up to three passengers can join. Use the vehicle action to take off and land. The next passenger takes over if the pilot leaves.
 
 ### Construction, cargo and power
 

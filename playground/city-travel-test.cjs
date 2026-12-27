@@ -26,14 +26,14 @@ require('./browser-scenarios.cjs')(`
      for(const stop of [...city.stops,maritime.stop]){
        const ocean=stop===maritime.stop
        chart();$(ocean?'chartOcean':'chartCity').click()
-       const b=canvas.getBoundingClientRect(),scale=ocean?202/1776:.487
-       const clientX=b.left+(.5+stop.x*scale/240)*b.width
+       const b=canvas.getBoundingClientRect(),scale=ocean?202/1776:.435
+       const clientX=b.left+(.5+(stop.x-(ocean?0:25))*scale/240)*b.width
        const clientY=b.top+(.5+(stop.z+(ocean?32:34))*scale/209)*b.height
        check(document.elementFromPoint(clientX,clientY)===canvas,'map tap '+stop.name)
        canvas.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX,clientY}))
        const choice=$('cityStops').querySelector('.marked')
        check(choice?.dataset.stop===stop.name&&!$('cityStops').hidden,'map pin '+stop.name)
-       check($('cityStops').children.length===5&&$('countryStops').hidden,'city destinations')
+       check($('cityStops').children.length===6&&$('countryStops').hidden,'city destinations')
        choice.click()
        check(!paused,'landing '+stop.name+' '+$('travelNote').textContent)
        run(24)
@@ -49,11 +49,30 @@ require('./browser-scenarios.cjs')(`
      check(!paused&&p.pos.z>350&&players[1].pos.x>140,'travel separately')
      crew.forEach(leave)
    },
+   orchard(){
+     reset();run(54)
+     // Take the wagon through the join in the two street surfaces.
+     const k=bay.cars.fleet.find(c=>c.region==='plaza')
+     p.spawn({x:k.x+2.1,z:k.z});run(12)
+     check(visit(p)&&k.driver===p,'plaza wagon')
+     k.b.position.set(213,city.plaza.y+k.h/2+.03,36);k.b.aabbNeedsUpdate=true
+     k.yaw=Math.PI/2;k.b.velocity.setZero();run(6)
+     keys.add('KeyW');run(201);keys.clear()
+     check(k.b.position.x>236&&k.axles>=2&&k.surfaceGrip>.99,'road access '+k.b.position)
+     p.action('Space');run(60)
+     check(Math.abs(k.speed)<.2&&visit(p),'stop in parking area')
+     run(8)
+     const {x,y,z}=city.hall
+     p.spawn({x,z:z+24,h:y,yaw:0});run(8)
+     keys.add('KeyW');run(173);keys.clear()
+     check(p.pos.z<z+17&&p.pos.y>y+.64&&!p.swim,'walk through central doors '+p.pos)
+   },
    parks(){
      reset();run(68)
      const cars=bay.cars.fleet.filter(k=>k.region==='city')
      check(cars.length===4,'one vehicle by each park')
-     for(const k of cars){
+     const wagon=bay.cars.fleet.find(k=>k.region==='plaza')
+     for(const k of [...cars,wagon]){
        const {x,y,z}=k.b.position
        check(Math.hypot(x-k.x,z-k.z)<.1&&Math.abs(y-site.height(x,z)-k.h/2)<.15,'parked level '+k.name)
        p.spawn({x:x+2.1,z});run(12)

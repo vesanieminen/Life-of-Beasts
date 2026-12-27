@@ -58,7 +58,8 @@ export function recycling({root,site,group,mesh,award}){
      for(const pos of pending){
        const g=pool.find(g=>!g.visible)
        if(!g)break
-       const v=site.safe(pos.x,pos.z)
+       // A small scrap nut fits closer to a wall than a full player.
+       const v=site.safe(pos.x,pos.z,null,.28)
        if(!v)continue
        g.position.set(v.x,.73,v.z);g.visible=true
      }
@@ -74,7 +75,7 @@ export function recycling({root,site,group,mesh,award}){
    }
    for(const g of pool){
      if(!g.visible)continue
-     g.position.y=.78+.12*Math.sin(time*4+g.position.x)
+     g.position.y=(site.height(g.position.x,g.position.z)??0)+.78+.12*Math.sin(time*4+g.position.x)
      g.rotation.y=time*2.7
      if(stock>=3||!players.some(p=>p.pos.y>.1&&p.pos.distanceTo(g.position)<1.55-tier*.11))continue
      stock++;g.visible=false

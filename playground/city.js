@@ -212,5 +212,5 @@ export function city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wre
    }
    residents.update(players,dt,time,streets.signals)
  }
- return {before,update,reset,door,use,doors,traffic,people,citizens,streets,dispatch:dispatch.start,radar:dispatch.radar,get response(){return dispatch.current},get light(){return light}}
+ return {walker,before,update,reset,door,use,doors,traffic,people,citizens,streets,dispatch:dispatch.start,radar:dispatch.radar,get response(){return dispatch.current},get light(){return light}}
 }

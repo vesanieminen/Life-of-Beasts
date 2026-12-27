@@ -157,14 +157,24 @@ Keep the existing browser build, local play for one to four players and the orig
 
 ## Countryside expansion after 7739558
 
-- [x] **M6 · Terrain and settlement scale.** Expanded playable ground to about 15.3 times the former area. Eight regions surround Tumble Bay with continuous slopes, 114 enterable buildings spaced at least 32 m apart center to center, four causeways, two winding road loops and a tidal channel with two river crossings. Added regional travel and map views, slope-aware movement and vehicles, localized excavation and shared saves.
+- [x] **M6 · Terrain and settlement scale.** Expanded playable ground to about 15.3 times the former area. Eight regions surround Tumble Bay with continuous slopes, 106 country cottages spaced at least 32 m apart center to center, four causeways, two winding road loops and a tidal channel with two river crossings. Added regional travel and map views, slope-aware movement and vehicles, localized excavation and shared saves.
 
 - [x] **M5 · Regional vehicles.** Park an accessible two-seater at each of the eight countryside travel stops. Show the closest parked vehicle and its distance on the Travel menu and preserve dedicated eastern job vehicles.
 
 ## Tumble Bay city and ocean expansion
 
-- [x] **M6 · City scale and travel.** Retain the waterfront, connect four street grids, reach 10.37 times the original central area and add City and Ocean charts. Provide four district stops and Bluewater Pier for one seat or the whole party.
-- [x] **M6 · Usable interiors.** Build 22 furnished buildings with ten walkable second floors. Enlarge the older shops and cottages. Give the 110 countryside houses separate bedrooms. Add parks, public vehicles and two full supermarkets with eight groceries, individual baskets and working tills.
+- [x] **M6 · City scale and travel.** Retain the waterfront, connect four street grids, reach 10.37 times the original central area before Orchard Plaza and add City and Ocean charts. Provide four district stops and Bluewater Pier for one seat or the whole party.
+- [x] **M6 · Usable interiors.** Build the original 22 furnished district buildings with ten walkable second floors. Enlarge the older shops and cottages. Give the countryside houses separate bedrooms. Add parks, public vehicles and two full supermarkets with eight groceries, individual baskets and working tills.
 - [x] **M6 · City life.** Add 34 residents, shifts, errands, household visits, 23 commuter vehicles, 16 signal-controlled intersections, signed crossings, outages and two more clinic rescue destinations.
 - [x] **M5 / M6 · Open ocean.** Expand the water area about tenfold, cross all four seams with riders and freight, find six traveling ships, board for cooperative challenges and race a dolphin. Support two offshore speedboats and dock returns.
 - [ ] **Device checks.** Measure frame times and memory in four-way split screen with players in separate districts and offshore. Check boarding and staircase cameras with physical controllers.
+
+## Neighborhood life and driving after 89e54fb
+
+Track the physical layout in the [city plan](CITY_PLAN.md) and the driving model in [Motion](Motion.md).
+
+- [x] **M6 · Orchard Plaza.** Opened Harvest Hall east of Market Heights. The city has 23 large buildings, three supermarkets and 28 travel destinations across all regions. The new store has 32 products, four checkout lanes, shoppers, clerks, a café area and parking.
+- [x] **M6 · Households.** Furnished 137 homes including 106 countryside cottages. Added hosts, hobby conversations, evening reading, return greetings, milk and cookies for local visitors and indoor camera framing.
+- [x] **M6 · Playgrounds.** Built paired swings and four-seat roundabouts in West End, South Beach and Orchard Plaza. Riders can pump, spin together and jump off with momentum.
+- [x] **M5 / M4 · Driving.** Shared tire response between road vehicles and racing karts. Added progressive steering, yaw response, surface grip, handbrake slides and motor feedback. Retained jobs, tuning and multiplayer controls.
+- [ ] **Hardware playtest.** Compare grip and countersteering with physical triggers and touch. Check camera clearance in tight rooms and playground legibility in four-way split screen.

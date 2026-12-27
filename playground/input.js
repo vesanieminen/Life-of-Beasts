@@ -47,7 +47,7 @@ export function controls({canvas,look,action,cancelUse}){
    const key=b.dataset.action
    b.onpointerdown=e=>{
      b.setPointerCapture(e.pointerId)
-     if(carrying&&b.dataset.spin)state.held.add(key)
+     if(key==='Drift'||carrying&&b.dataset.spin)state.held.add(key)
      else if(['Space','KeyT','KeyZ','KeyX','KeyC','KeyV'].includes(key)){
        action(key)
        if(key==='KeyT'){state.held.clear();state.held.add(key);usePointer=e.pointerId}
@@ -61,7 +61,7 @@ export function controls({canvas,look,action,cancelUse}){
        if(e.type!=='pointerup')cancelUse?.()
        usePointer=null;state.held.delete(key);sync()
      }
-   }else b.onlostpointercapture=()=>{if(key==='KeyG'||b.dataset.spin){state.held.delete(key);sync()}}
+   }else b.onlostpointercapture=()=>{if(key==='Drift'||key==='KeyG'||b.dataset.spin){state.held.delete(key);sync()}}
  }
  let click=null
  canvas.oncontextmenu=e=>e.preventDefault()

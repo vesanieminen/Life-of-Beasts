@@ -23,7 +23,7 @@ import {effects} from './effects.js'
 import {stickPair} from './input.js'
 import {createArenas,nextArena} from './arenas.js'
 import {crateDrops} from './drops.js'
-import {sound,enable,quiet,initSound} from './audio.js'
+import {sound,enable,quiet,initSound,mixMotors} from './audio.js'
 import {makeDoll} from './doll.js'
 import {registerCourts,games} from './courts.js'
 import {followCamera} from './follow-camera.js'
@@ -409,15 +409,16 @@ function prepare(){
  const orbitKeys=player.arrows?keys.has('Comma')-keys.has('Period'):0
  if(bay){
    if(orbitKeys||axes[2]||axes[3])follow.steer()
-   follow.step(player,step)
+   follow.step(player,step,!player.disabled&&!player.holder&&!player.captive&&bay.hosts.visiting(player))
  }
  yaw+=(orbitKeys-(axes[2]||0))*step*2.7*menu.speed
  pitch+=(axes[3]||0)*step*1.6*menu.speed
  let x=down('KeyD')-down('KeyA')+input.x+(axes[0]||0),z=down('KeyS')-down('KeyW')+input.z+(axes[1]||0)
+ const handbrake=!!(down('KeyQ')||down('KeyE')||pad[6]||pad[7]||slot===0&&input.held.has('Drift'))
  if(match?.local){
    const use=toss?!player.captive&&!limbs.some(l=>l.item):!match.local.action&&player.request==='kick'
    const useHeld=down('KeyT')||!!pad[2]
-   if(match.local.input(player,x,z,jump,use,useHeld)){
+   if(match.local.input(player,x,z,jump,use,useHeld,handbrake)){
      jump=toss=player.fire=false;player.request=null;jumpBuffer=0
      return
    }
@@ -429,7 +430,7 @@ function prepare(){
    const dx=x*Math.cos(yaw)+z*Math.sin(yaw),dz=z*Math.cos(yaw)-x*Math.sin(yaw)
    if(player.attraction){
      const seat=player.attraction
-     if(seat.mode!=='bus')bay.west.drive(player,dx,dz,jump,step)
+     if(seat.mode!=='bus')bay.west.drive(player,seat.localInput?x:dx,seat.localInput?z:dz,jump,step)
      face=seat.yaw
    }else{
      if(dx||dz)face=Math.atan2(dx,dz)
@@ -441,7 +442,7 @@ function prepare(){
    return
  }
  if(player.car){
-   bay.cars.drive(player,x,z,jump,step,input.mode==='touch',toss||player.fire,yaw+Math.PI)
+   bay.cars.drive(player,x,z,jump,step,input.mode==='touch',toss||player.fire,yaw+Math.PI,handbrake)
    jump=toss=player.fire=extraJump=false;player.request=null
    jumpBuffer=flip=carryView=0
    face=player.car.yaw
@@ -782,7 +783,7 @@ function view(){
  if(match){aim.x-=T.MathUtils.clamp(aim.x*.38,-1.7,1.7);aim.z-=T.MathUtils.clamp(aim.z*.38,-1.7,1.7);aim.y-=.32}
  aim.y+=carryView*.8+hookView+(match?.local?.lift||0)
  if(waterEntry)aim.set(waterEntry.x,.34,waterEntry.z)
- else if(bay&&!below)follow.offset(aim,bay)
+ else if(bay&&!below)follow.offset(aim,bay,yaw)
  let dir=new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
  let dist=(zoom+Math.abs(carryView)*1.3+follow.extra)*Math.min(1.48,Math.max(1,.79/camera.aspect))
  for(let {x,z,w,h,d,part} of match||bay?[]:ledges){
@@ -833,6 +834,7 @@ function toolLabel(p){return p.tool==='builder'?bay.build.label(p):p.tool==='win
 const drops=crateDrops(scene,world,props,wreck.prepareCrate)
 const party=partyGames({scene,world,group,egg,cyl,arenas,wreck,fx:fxPool,knockOut})
 const weapons=createWeapons({scene,world,group,box,cyl,egg,fx:fxPool,wreck,party})
+const driftButton=document.querySelector('[data-action="Drift"]')
 const jumpButton=document.querySelector('[data-action="Space"]')
 const useButton=document.querySelector('[data-action="KeyT"]')
 registerCourts(arenas,{box,group,egg,cyl})
@@ -1199,6 +1201,13 @@ function interaction(p){
  if(near&&bay.shop.open)return {label:'Shop',kind:'shop'}
  const kart=bay.cars.prompt(p)
  if(kart)return {label:kart,kind:'kart'}
+ if(!p.disabled&&!p.car&&!p.holder&&!p.swim){
+   const host=bay.hosts.interaction(p,fxPool,announce)
+   if(host){
+     const repair=bay.recycle.stock&&bay.repair.prompt(p)
+     return repair?{label:repair,kind:'repair'}:{...host,kind:'work'}
+   }
+ }
  const door=bay.town.door(p)
  if(door&&(!door.open||p.pos.z<door.z||!bay.homes.near(p)))return {label:door.open?'Close door':'Open door',kind:'door',door}
  if(!p.disabled&&bay.homes.near(p))return {label:'My Bay',kind:'home'}
@@ -1440,6 +1449,7 @@ function hint(p){
 function frame(now){
  requestAnimationFrame(frame);poll(now)
  if(menu.atHome()){
+   mixMotors([])
    const roster=players.map(p=>[p.slot,p.controller,p.arrows,p.profile.name].join('/')).join(',')
    if(lastRoster!==roster){menu.roster(players);lastRoster=roster}
    drawTitle??=makeTitle({mascot,props,group,box,egg,cyl,mesh})
@@ -1449,6 +1459,7 @@ function frame(now){
  if(paused)return
  acc+=dt*(match?.local?match.speed||1:1)
  while(acc>=step){tick();acc-=step}
+ mixMotors(players,match?.mode==='kart'?match.local.cars:null)
  bay?.pose(players)
  sky.update(bay,menu.daylight,menu.weather,players)
  for(let {g,b} of activeProps){g.position.copy(b.position);g.quaternion.copy(b.quaternion)}
@@ -1461,6 +1472,8 @@ function frame(now){
  const first=players[0],label=match?.mode==='dodgeball'?(match.local.hands.get(first)?.ball?'Throw':'Catch'):match?.local?.action||first.car?.actionName|| (toolReady(first)?toolLabel(first):first.weapon&&!first.haul&&!first.captive&&!first.limbs.some(l=>l.item)?'Use':'Throw')
  useButton.hidden=!!first.car&&(first.car.driver!==first||!first.car.actionName)
  const driving=!!first.car,brake=match?.mode==='pirates'?'Anchor':driving||['kart','carts','derby','trucks'].includes(match?.mode)?'Brake':'Jump'
+ const driftable=driving&&!first.car.air&&!first.car.water&&first.car.driver===first
+ driftButton.hidden=!driftable&&match?.mode!=='kart'
  document.body.classList.toggle('driving',driving)
  if(jumpButton.textContent!==brake)jumpButton.textContent=brake
  if(useButton.textContent!==label)useButton.textContent=label
@@ -1562,9 +1575,12 @@ function frame(now){
    hud=input.mode==='pad'?'<i>LS</i> Move <i>A</i> Jump <i>LT / RT</i> Grab <i>↑</i> Map &amp; jobs':
      input.mode==='touch'?'Tap the objective for jobs':
      '<i>W A S D</i> Move <i>Shift</i> Toggle run <i>Space</i> Jump <i>Q</i><i>E</i> Grab <i>Tab</i> Map &amp; jobs'
-   if(driving)hud=input.mode==='pad'?'<i>LS</i> Drive &amp; steer <i>A</i> Brake <i>↓</i> Park &amp; exit':
-     input.mode==='touch'?'Stick to drive · Tap Brake to stop':
-     '<i>W A S D</i> Drive &amp; steer <i>Space</i> Brake <i>'+keyboard.label('KeyF')+'</i> Park &amp; exit'
+   if(driving){
+     const drift=driftable?'<i>'+(input.mode==='pad'?'LT':keyboard.label('KeyQ'))+'</i> Drift ':''
+     hud=input.mode==='pad'?'<i>LS</i> Drive '+drift+'<i>A</i> Brake <i>↓</i> Park &amp; exit':
+       input.mode==='touch'?'Stick to drive · Tap Brake to stop':
+       '<i>W A S D</i> Drive '+drift+'<i>Space</i> Brake <i>'+keyboard.label('KeyF')+'</i> Park &amp; exit'
+   }
    if(n>1)hud='Shared jobs  ·  Tab / D-pad ↑ for map'
  }
  const running=players[0].running

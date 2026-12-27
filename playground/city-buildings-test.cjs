@@ -66,6 +66,28 @@ require('./browser-scenarios.cjs')(`
      stand(p,bakery.stock.find(q=>q.product==='Cupcakes'),bakery);visit(p)
      check(p.profile.coins===before-7,'bakery purchase')
    },
+   regional(){
+     reset()
+     const hall=bay.landscape.city.hall
+     const foods=hall.stock.filter(q=>q.service==='food'),lanes=hall.stock.filter(q=>q.service==='checkout')
+     check(hall.w*hall.d>=4*shop.w*shop.d&&new Set(foods.map(q=>q.product)).size===32&&lanes.length===4,'regional selection')
+     p.profile.earn(250)
+     const before=p.profile.coins
+     let bill=0
+     for(const q of foods){
+       stand(p,q,hall)
+       check(visit(p)&&stores.baskets.get(p)?.items.has(q),'reachable '+q.product)
+       bill+=q.price
+     }
+     for(const q of lanes){
+       stand(p,q,hall)
+       check(interaction(p)?.label.includes(bill+' coins'),'checkout access '+q.part.g.position.toArray())
+     }
+     hit(lanes[0].part);run(2)
+     stand(p,lanes[1],hall)
+     check(visit(p)&&!stores.baskets.has(p)&&p.profile.coins===before-bill,'second till after damage')
+     rebuild(true)
+   },
    destruction(){
      const tile=flat.roofs[0]
      hit(tile);hit(shop.checkout);run(1)

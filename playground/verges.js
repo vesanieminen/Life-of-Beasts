@@ -36,7 +36,7 @@ export function verges(land){
    for(let k=0;k<w*d/26;k++){
      const a=x+random()*w,b=z+random()*d,h=land.height(a,b)
      if(h==null||h>24||land.roadDistance(a,b)<5.2)continue
-     if(land.city.districts.some(q=>Math.abs(a-q.x)<q.w/2+2&&Math.abs(b-q.z)<q.d/2+2))continue
+     if(land.city.areas.some(q=>Math.abs(a-q.x)<q.w/2+2&&Math.abs(b-q.z)<q.d/2+2))continue
      if(nearby.some(q=>Math.abs(a-q.x)<8.6&&Math.abs(b-q.z)<8.3))continue
      const c=land.color(a,b),dry=(c>>16)>(c>>8&255)*1.12
      if(dry&&random()<.58)continue

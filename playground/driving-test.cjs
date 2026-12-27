@@ -1,6 +1,7 @@
 // Feed the real driver controller at a fixed 90 Hz. Stage initial speed
 // and heading explicitly to compare the same steering input at each speed.
 require('./browser-scenarios.cjs')(`
+ import {roadGrip as testGrip,resetHandling as resetTires} from './vehicle-handling.js'
  $('explore').click()
  const advance=n=>{while(n--)tick()},check=(ok,msg)=>{if(!ok)throw Error(msg)}
  const {site,cars}=bay,p=players[0],k=cars.fleet[0]
@@ -32,6 +33,31 @@ require('./browser-scenarios.cjs')(`
      drive(0,-1,22)
      check(Math.abs(k.steer)<.007,'return to center')
      check(at(-5)>.22&&k.yaw>0,'reverse steering')
+   },
+   traction(){
+     start()
+     const corner=(handbrake,x=k.x,z=k.z)=>{
+       resetTires(k);k.b.position.set(x,site.height(x,z)+.48,z)
+       k.b.aabbNeedsUpdate=true;k.yaw=0;k.b.velocity.set(0,0,14)
+       for(let i=0;i<32;i++)cars.drive(p,1,-1,false,step,false,false,0,handbrake)
+       return {slip:Math.abs(k.slip),angle:Math.abs(k.yaw),speed:k.speed}
+     }
+     const normal=corner(false)
+     const grass=corner(false,262,44)
+     check(k.surfaceGrip<.83&&grass.slip>normal.slip,'loose ground '+JSON.stringify([grass,normal]))
+     check(testGrip(site,V(232,5,36))===1&&testGrip(site,V(172,5,0))===1,'entrance and city road')
+     const drift=corner(true)
+     check(k.drift>.8&&drift.slip>normal.slip*1.6&&drift.angle>normal.angle&&drift.speed<normal.speed,
+       'controllable drift '+JSON.stringify([drift,normal]))
+     const peak=k.yaw
+     drive(-1,-1,17)
+     check(k.yaw>peak&&k.drift<.15,'catch slide with opposite lock')
+     drive(0,-1,43)
+     check(Math.abs(k.slip)<.2&&k.speed>12,'recover grip '+[k.slip,k.speed])
+     k.b.velocity.set(0,0,11);k.yaw=0
+     keys.add('KeyQ');keys.add('KeyD');keys.add('KeyW');advance(9);keys.clear()
+     check(k.drift>.45&&p.hint.includes('Drift'),'hold grip to drift '+p.hint)
+     advance(23);check(k.drift<.05,'released handbrake')
    },
    shifts(){
      start();k.yaw=0;k.b.velocity.set(0,0,10)

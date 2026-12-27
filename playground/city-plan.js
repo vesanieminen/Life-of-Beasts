@@ -33,12 +33,19 @@ export function cityPlan(){
  for(const district of districts){
    const [kind,detail]=[
      ['supermarket','Supermarket & town square'],['school','School & playground'],
-     ['apartment','Flats, clinic & bookshop'],['supermarket','Beach court & groceries']
+     ['apartment','Flats, clinic & bookshop'],['supermarket','Playground & groceries']
    ][stops.length]
    const q=district.blocks.find(p=>p.kind===kind)
    stops.push({name:district.name,detail,x:q.x,z:q.z+11.7,yaw:0,biome:'city'})
  }
- return {districts,parks,plots,stops}
+ // Orchard Plaza extends the Market Heights street at z=36. Reserve a
+ // separate, deep lot between the regular grid and the eastern ring road.
+ const plaza={name:'Orchard Plaza',x:250,z:18,w:64,d:68,y:4.4}
+ const hall={x:plaza.x,z:6,y:plaza.y,kind:'supermarket',district:plaza.name,
+   name:'Harvest Hall',regional:true,w:54,d:38}
+ plots.push(hall)
+ stops.push({name:hall.name,detail:'Superstore & playground',x:hall.x,z:30,yaw:0,biome:'city'})
+ return {districts,parks,plots,stops,plaza,hall,areas:[...districts,plaza]}
 }
 
 export function edge(district,x,z){

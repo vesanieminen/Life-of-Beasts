@@ -293,6 +293,19 @@ export function countryside(){
    values[i]=mix(pad,values[i],smooth((max(abs(x+4),abs(z+218))-4)/14))
  }
  const places=settlements(values,dist,city)
+ // Reserve the retail park after the seeded placement pass. This keeps
+ // the other cottage addresses, palettes and saved damage keys stable.
+ const plaza=city.plaza
+ places.lots=places.lots.filter(q=>edge(plaza,q.x,q.z)>10)
+ places.plants=places.plants.filter(q=>edge(plaza,q.x,q.z)>13)
+ for(let z=-30;z<=66;z+=cell)for(let x=218;x<=296;x+=cell){
+   const q=index(x,z),d=edge(plaza,x,z)
+   const blend=max(smooth(d/14),smooth((6-dist[q])/5))
+   values[q]=mix(plaza.y,values[q],blend)
+ }
+ // Only the access lane joins the grid. The pedestrian apron and bays
+ // have their own markings, independent of the countryside road splines.
+ roads.push([{x:212,z:36},{x:246,z:36}])
  for(let z=bounds.top;z<=bounds.bottom;z+=cell)for(let x=bounds.left;x<=bounds.right;x+=cell){
    const i=index(x,z)
    colors[i]=tint(x,z,values[i],dist[i])

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {steer as rack,yawStep,tireSlip} from './tires.js'
 import {sound} from './audio.js'
 
 const tau=Math.PI*2,radius=a=>14+1.48*Math.sin(a*3)
@@ -100,12 +101,12 @@ export function race({m,layout,roster,spawn,controls,finish,fx,actionKey}){
  for(const {g} of layout.karts)g.visible=false
  roster.forEach((p,i)=>{
    const model=layout.karts[p.slot],a=-.11-i*.006,r=(i-(roster.length-1)/2)*1.84
-   const c={...point(a,r),a,yaw:.26,speed:0,fuel:true,boost:0,brake:0,gate:1,...model}
+   const c={...point(a,r),a,yaw:.26,speed:0,slip:0,steer:0,drift:0,yawRate:0,fuel:true,boost:0,brake:0,gate:1,...model}
    cars.set(p,c);spawn(p,c.x,c.z);c.g.visible=true;position(p,c)
  })
  function position(p,c){
    const angle=Math.PI-c.yaw
-   c.g.position.set(c.x,0,c.z);c.g.rotation.y=angle;c.flame.visible=c.boost>0
+   c.g.position.set(c.x,0,c.z);c.g.rotation.z=-c.steer*Math.min(.055,c.speed*.004);c.g.rotation.y=angle;c.flame.visible=c.boost>0
    p.pos.set(c.x,1.01,c.z);p.core.quaternion.setFromAxisAngle({x:0,y:1,z:0},angle)
    const dx=Math.cos(c.yaw),dz=Math.sin(c.yaw)
    for(const {arm,side,b} of p.limbs){
@@ -133,11 +134,24 @@ export function race({m,layout,roster,spawn,controls,finish,fx,actionKey}){
        if(input.jump)c.brake=.54
        if(boost&&c.fuel&&!c.boost){c.boost=1.19;c.fuel=false;sound('whip',.38,1.34,p.pan)}
        const top=c.brake?3:c.boost?20:p.cpu?[7.2,9.8,12][m.skill]:12.5
-       c.speed+=(top-c.speed)*Math.min(1,dt*(c.brake?10:2.5))
+       const lock=rack(c,steer,c.speed,dt)
+       const turn=yawStep(c,c.steer*(c.brake?2.78:2.13)*(.54+.46*lock),!p.cpu&&input.handbrake&&!c.brake,dt)
+       c.yaw+=turn
+       // Rotate the tire frame under the existing velocity. A boost into
+       // a tight bend can now run wide, and releasing drift catches it.
+       const forward=c.speed*Math.cos(turn)+c.slip*Math.sin(turn)
+       const side=c.slip*Math.cos(turn)-c.speed*Math.sin(turn)
+       const drive=(top-forward)*Math.min(1,dt*(c.brake?10:2.5))
+       c.slip=tireSlip(side,14,30,drive/(dt*46),c.drift,dt)
+       c.speed=Math.max(0,forward+drive-dt*(c.drift*3.2+Math.abs(c.slip)*.16))
        c.brake=Math.max(0,c.brake-dt);c.boost=Math.max(0,c.boost-dt)
-       c.yaw+=steer*dt*(c.brake?2.78:2.13)
-       c.x+=Math.sin(c.yaw)*c.speed*dt;c.z-=Math.cos(c.yaw)*c.speed*dt
-       for(const tire of c.tires)tire.rotation.x+=c.speed*dt*2.7
+       const s=Math.sin(c.yaw),f=Math.cos(c.yaw)
+       c.x+=(s*c.speed+f*c.slip)*dt;c.z+=(s*c.slip-f*c.speed)*dt
+       for(const tire of c.tires){
+         tire.rotation.order='YXZ'
+         tire.rotation.y=tire.position.z>0?-c.steer*.43*lock:0
+         tire.rotation.x+=c.speed*dt*2.7
+       }
      }
      for(const g of packs)if(g.visible&&!c.fuel&&Math.hypot(c.x-g.position.x,c.z-g.position.z)<1.55){
        g.ready=t+2;g.visible=false;c.fuel=true;sound('bell',.26,1.5,p.pan)
@@ -154,7 +168,7 @@ export function race({m,layout,roster,spawn,controls,finish,fx,actionKey}){
      if(Math.abs(off)>3.27){
        if(c.speed>9){sound('thump',.28,1,p.pan);fx.burst(p.pos,'hit',.5)}
        Object.assign(c,point(next,Math.sign(off)*3.27))
-       c.speed=Math.min(c.speed,5)
+       c.speed=Math.min(c.speed,5);c.slip*=.34
        const lead=point(next+.33)
        c.yaw+=wrap(angle(lead.x-c.x,lead.z-c.z)-c.yaw)*dt*5
      }

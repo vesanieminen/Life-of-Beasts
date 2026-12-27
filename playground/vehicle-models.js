@@ -37,6 +37,7 @@ const specs=[
  pickup(-140,18,0xff784d,0,'city'),
  wagon(12,-180,0x128764,0,'city'),
  pickup(-32,106,0x916de2,0,'city'),
+ wagon(242,43,0xfab335,Math.PI,'plaza'),
  ...eastFleet.map(spec=>[...spec,'east'])
 ]
 

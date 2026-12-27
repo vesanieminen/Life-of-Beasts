@@ -20,8 +20,8 @@ export function cityBuildings(district,plots,getVenues,getPower){
  const glass=glazing(district.root),register=foundations(district)
  for(const plot of plots){
    const {x,y,z,kind}=plot
-   const [name,roofColor]=stores[kind]
-   const w=kind==='supermarket'?24:18,d=kind==='supermarket'?19:16
+   const [name,roofColor]=plot.regional?[plot.name,0xc73143]:stores[kind]
+   const w=plot.w??(kind==='supermarket'?24:18),d=plot.d??(kind==='supermarket'?19:16)
    const levels=['school','clinic','apartment'].includes(kind)?2:1
    const door={x,y,z:z+d/2,dx:0,dz:1,name,kind,entry:district.site.at(x,z)}
    Object.assign(plot,{name,roofColor,w,d,h:levels*pitch,levels,door,roofs:[],walls:[]})
@@ -29,13 +29,14 @@ export function cityBuildings(district,plots,getVenues,getPower){
  }
  glass.build()
  const baskets=new Map()
+ const open=shop=>shop.stock.some(q=>q.service==='checkout'&&q.part.hp)
  function nearby(p){
    const {x,y,z}=p.pos
    return plots.find(q=>Math.abs(x-q.x)<q.w/2&&Math.abs(z-q.z)<q.d/2&&y>q.y&&y<q.y+head)
  }
  function update(players){
    for(const [p,basket] of baskets)if(!players.includes(p)||nearby(p)!==basket.shop||
-     !basket.shop.checkout.hp)baskets.delete(p)
+     !open(basket.shop))baskets.delete(p)
  }
  function interaction(p,fx,announce){
    if(p.disabled||p.car||p.swim||p.holder||p.captive||p.citizen||p.haul)return
@@ -80,7 +81,7 @@ export function cityBuildings(district,plots,getVenues,getPower){
      {label:'Pay for '+items.size+' · '+total()+' coins',use:()=>{
        if(baskets.get(p)?.items===items&&item.part.hp)pay(total())
      }}:{label:'Basket empty',use:()=>announce('Choose food from the displays first')}
-   if(!shop.checkout.hp)return {label:'Checkout closed',use:()=>announce('Repair the checkout to shop')}
+   if(!open(shop))return {label:'Checkout closed',use:()=>announce('Repair the checkout to shop')}
    return {label:items.has(item)?'Remove '+product:'Add '+product+' · '+price,use:()=>{
      if(!items.delete(item))items.add(item)
      if(items.size)baskets.set(p,{shop,items})
@@ -145,7 +146,7 @@ function foundations({site,wreck}){
 function construct(district,plot,glass,register){
  const {site,paint,solid,sign,block,ball,post,buildings,tiltBlock}=district
  const {x,y,z,w,d,levels,kind,name,door,roofColor:accent}=plot
- const [, ,trim,wall]=stores[kind]
+ const [, ,trim,wall]=plot.regional?['',0,0xffbb27,0xffedc5]:stores[kind]
  const shop=levels===1,front=z+d/2,back=z-d/2
  const dx=w/Math.ceil(w/2.4),dz=d/Math.ceil(d/2.4)
  const stairX=x+w/2-dx/2-.16,run=d-2*dz

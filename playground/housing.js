@@ -12,7 +12,7 @@ export function doorstep(p){
    cottages.find(h=>spot(p,h)<2.1&&Math.abs(p.pos.y-(h.floor||0)-1.1)<.7):undefined
 }
 
-export function housing({root,world,site,blocks=[],buildings=[],profiles=[],body,group,box,cyl,egg}){
+export function housing({residences,solid,root,world,site,blocks=[],buildings=[],profiles=[],body,group,box,cyl,egg}){
  const rooms=[],signs=[],shells=[]
  // Two studios over a public arcade. Each storey is a separate structural
  // frame, so holes can undermine the upstairs walls and their roof.
@@ -38,7 +38,7 @@ export function housing({root,world,site,blocks=[],buildings=[],profiles=[],body
    })
  }
  for(const h of cottages.filter(h=>h.apartment)){
-   const {x,z,roof,color,floor}=h,columns=[],walls=[]
+   const {x,z,roof,color,floor}=h,columns=[],walls=[],tiles=[]
    const reef=h.id==='reef'
    // Two framed prints, each a child of one wall, so a missing panel
    // never leaves a floating painting or hides its neighbor.
@@ -73,6 +73,7 @@ export function housing({root,world,site,blocks=[],buildings=[],profiles=[],body
    }
    for(const a of [-3,-1,1,3])for(const b of [-2,0,2,4]){
      const tile=panel('balcony',x+a,floor-.2,z+b,2,.4,2,b===4?roof:cream,columns)
+     tiles.push(tile)
      if(b===4)box(tile.g,cream,0,.07,1,2,.1,.04)
      if(Math.abs(a)===1&&b===0){
        box(tile.g,roof,0,.212,0,2,.024,1.9)
@@ -116,6 +117,8 @@ export function housing({root,world,site,blocks=[],buildings=[],profiles=[],body
      const tile=panel('roof',x+a,floor+3.8,z+b,2,.4,2,roof,walls)
      box(tile.g,cream,0,-.11,0,2.05,.15,2.05)
    }
+   const host=residences.cottage(h,(name,a,b,c,...size)=>solid(name,a,b,c,...size,slabAt('balcony',a,c)))
+   host.slab=(a,c)=>tiles.find(t=>Math.abs(t.g.position.x-a)<=1&&Math.abs(t.g.position.z-c)<=1)
    panel('lintel',x,floor+3.18,z+2.83,2.4,.84,.34,roof,slabAt('roof',x,z+2.83))
  }
  // A shared sloping walkway lets visitors walk up from the waterfront.

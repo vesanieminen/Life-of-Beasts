@@ -235,23 +235,23 @@ export function breakables(world,root,body){
    for(const part of pieces)restore(part)
  }
  // Keep a player, cargo or delivery ring on real ground after a hole opens.
- function occupied(x,z){
+ function occupied(x,z,radius=.55){
    const y=height(x,z)??0
    return pieces.some(q=>q.hp&&!q.floor&&!q.cargo&&q.bodies.some(b=>{
      if(b.aabbNeedsUpdate)b.updateAABB()
      const {lowerBound:l,upperBound:u}=b.aabb
-     return l.y<y+2.2&&u.y>y+.06&&l.x<x+.55&&u.x>x-.55&&l.z<z+.55&&u.z>z-.55
+     return l.y<y+2.2&&u.y>y+.06&&l.x<x+radius&&u.x>x-radius&&l.z<z+radius&&u.z>z-radius
    }))
  }
  // Only physical arrivals need space apart or can restore emergency ground.
  // Markers and scrap wait if there is nowhere left to put them.
- function safe(x,z,arriving){
+ function safe(x,z,arriving,radius=.55){
    if(arriving&&land.every(part=>part.hp))return {x,z}
    const nearby=arriving?world.bodies.filter(b=>b!==arriving&&b.type===Body.DYNAMIC&&
      (arriving.collisionFilterGroup===1||b.collisionFilterGroup!==arriving.collisionFilterGroup)&&
      b.position.y>-.25&&b.position.y<2.1):[]
    function clear(a,b){
-     return !nearby.some(({position:v})=>Math.abs(v.x-a)<1.17&&Math.abs(v.z-b)<1.17)&&!occupied(a,b)
+     return !nearby.some(({position:v})=>Math.abs(v.x-a)<1.17&&Math.abs(v.z-b)<1.17)&&!occupied(a,b,radius)
    }
    if(at(x,z)?.hp&&clear(x,z)&&(!arriving||[
      [x-.55,z],[x+.55,z],[x,z-.55],[x,z+.55]

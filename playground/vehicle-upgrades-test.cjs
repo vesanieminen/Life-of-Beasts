@@ -54,7 +54,7 @@ import {loadPlayers as loadGarage} from './progress.js'
      advance(22)
      k.b.velocity.set(2,0,8)
      cars.drive(a,1,0,false,1/90,false)
-     check(k.b.velocity.x<1.7&&Math.abs(k.yaw)>.0038,'turn and traction')
+     check(k.b.velocity.x<1.7&&Math.abs(k.yaw)>.0038,'turn and traction '+[k.b.velocity.x,k.yaw,k.brake,k.grip])
      k.b.velocity.setZero()
      wreck.hit(k.b,2,k.b.position);advance(5)
      check(visit(a)&&k.driver===partner,'handoff')

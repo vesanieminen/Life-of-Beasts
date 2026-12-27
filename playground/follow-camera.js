@@ -4,26 +4,34 @@ import {Vector3,Ray} from 'three'
 // and offset, including when a second camera spectates the same player.
 export function followCamera(){
  const lead=new Vector3()
- let manual=0,clearance=Infinity,extra=0
+ let manual=0,clearance=Infinity,extra=0,shoulder=0
  function reset(){
    lead.setScalar(0)
-   manual=extra=0;clearance=Infinity
+   manual=extra=shoulder=0;clearance=Infinity
  }
  function steer(){manual=1.35}
- function step(p,dt){
+ function step(p,dt,visiting){
    manual=Math.max(0,manual-dt)
    const car=p.car,v=(car?.b||p.core).velocity
    const speed=Math.hypot(v.x,v.z)
    const looking=manual>0||p.holder||p.captive||p.limp||p.swim||p.haul||p.attraction||p.attack||p.weapon||car?.spray
    const scale=looking?0:Math.min(car ? .15 : .102,(car?2.16:.71)/(speed||1))
    const blend=1-Math.exp(-dt*5.4)
+   shoulder+=((visiting?.78:0)-shoulder)*blend
    lead.x+=(v.x*scale-lead.x)*blend
    lead.z+=(v.z*scale-lead.z)*blend
    extra+=((car?Math.min(3.35,speed*.18)+(car.jetliner?2.4:0):0)-extra)*blend
    // Snap in if a wall suddenly appears, ease back as it clears.
    clearance+=dt*8
  }
- function offset(aim,bay){
+ function offset(aim,bay,yaw){
+   // Move the player's head out of the centre while talking or sharing
+   // a meal. Clip the sideways movement against walls just like the boom.
+   if(shoulder>.01){
+     const dir=new Vector3(Math.cos(yaw),.44,-Math.sin(yaw)).normalize()
+     const room=bay.cameraDistance(aim,dir,shoulder+.42)
+     aim.addScaledVector(dir,Math.min(shoulder,Math.max(0,room-.42)))
+   }
    const length=lead.length()
    if(length<.01)return
    const dir=lead.clone().divideScalar(length)

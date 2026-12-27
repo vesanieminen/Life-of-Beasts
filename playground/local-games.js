@@ -65,9 +65,9 @@ export function localGames(deps){
      game.close?.()
      if(game.seeker)for(const p of roster)p.scene.visible=!p.out&&!!p.core.world
    },
-   input(p,x,z,jump,use,useHeld){
+   input(p,x,z,jump,use,useHeld,handbrake){
      const u=controls.get(p)
-     Object.assign(u,{x,z,jump,use,useHeld})
+     Object.assign(u,{x,z,jump,use,useHeld,handbrake})
      return game.manual
    },
    // All combat modes still resolve contacts in a single fixed-step world.

@@ -1,6 +1,6 @@
 import {pier} from './ocean.js'
 import {vehicleGround} from './vehicle-ground.js'
-import {propel,roadFeedback,resetHandling} from './vehicle-handling.js'
+import {propel,roadGrip,roadFeedback,resetHandling} from './vehicle-handling.js'
 import {suspension} from './vehicle-springs.js'
 import {luggageRack} from './vehicle-trunks.js'
 import {equipVehicle} from './vehicle-upgrades.js'
@@ -305,7 +305,7 @@ export function vehicles(options){
    car.landX=x;car.landZ=z;car.landY=spot.high
  }
 
- function drive(p,x,z,jump,dt,touch,action=false,aim){
+ function drive(p,x,z,jump,dt,touch,action=false,aim,handbrake=false){
    const car=p.car
    p.gait.advance(0,dt,true,0)
    if(car.driver!==p){
@@ -315,7 +315,7 @@ export function vehicles(options){
    car.blocked=Math.max(0,car.blocked-dt)
    car.aim=aim??car.yaw
    if(action)car.request=true
-   propel(car,x,z,jump,dt)
+   propel(car,x,z,jump,dt,handbrake,car.air||car.water?1:roadGrip(site,car.b.position))
    springs.orient(car,dt)
    const {speed}=car
    const key=p.controller!==null?'A':p.arrows?'Enter':touch?'Tap':'Space'
@@ -324,7 +324,7 @@ export function vehicles(options){
      car.air?car.airborne?'Land':'Fly':car.water?'Dock':car.turret?'Spray':'')
    const blocked=car.airborne?'Find clear land':car.water?'Approach shore or dock':'Move to clear ground to exit'
    const label=car.landing?'Landing…':car.exit?'Parking…':car.actionName?use+' '+car.actionName:key+' Brake'
-   const status=car.missing?' · Wheel off!':car.part.hp<car.part.max?' · '+Math.round(car.part.hp/car.part.max*100)+'%':''
+   const status=car.missing?' · Wheel off!':car.drift>.43?' · Drift':car.part.hp<car.part.max?' · '+Math.round(car.part.hp/car.part.max*100)+'%':''
    p.hint=car.blocked?blocked:(speed<-.25?'R · ':'')+Math.round(Math.abs(speed)*3.6)+' km/h · '+label+status
  }
  function contact(car,players,fx,wreck){

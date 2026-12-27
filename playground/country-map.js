@@ -75,6 +75,10 @@ export function countryMap(landscape,pier){
      else continue
      c.fillRect(x-cell/2,z-cell/2,cell,cell)
    }
+   const {plaza}=city
+   c.fillStyle='#ded1af';c.fillRect(plaza.x-plaza.w/2,plaza.z-plaza.d/2,plaza.w,plaza.d)
+   c.fillStyle='#596f89';c.fillRect(216,32,31,16)
+   c.fillStyle='#6eb65f';c.fillRect(256,30,23,20)
    for(const d of city.districts){
      if(Math.abs(d.x-focus.x)>range+d.w/2||Math.abs(d.z-focus.z)>range+d.d/2)continue
      c.fillStyle='#ded1af';c.fillRect(d.x-d.w/2,d.z-d.d/2,d.w,d.d)
@@ -95,6 +99,11 @@ export function countryMap(landscape,pier){
    }
    if(!mini&&scale>1){
      c.textAlign='center';c.font='900 4px Bay, sans-serif'
+     for(const {x,z,kind} of [...city.parks,{x:267,z:38,kind:'playground'}]){
+       if(kind!=='playground'&&kind!=='court')continue
+       c.strokeStyle=ink;c.lineWidth=1.1;c.fillStyle=cream
+       c.strokeText('Playground',x,z+1,24);c.fillText('Playground',x,z+1,24)
+     }
      for(const q of city.plots){
        if(!q.walls.some(p=>p.hp)||Math.abs(q.x-focus.x)>range||Math.abs(q.z-focus.z)>range)continue
        c.strokeStyle=ink;c.lineWidth=1.1;c.fillStyle=cream
@@ -116,15 +125,15 @@ export function countryMap(landscape,pier){
    const stopsOnScreen=[]
    let index=players.findIndex(p=>!inside(p.pos))
    let view=index<0?'harbor':'world'
-   if(index>=0&&city.districts.some(d=>Math.abs(players[index].pos.x-d.x)<d.w/2&&Math.abs(players[index].pos.z-d.z)<d.d/2))view='city'
+   if(index>=0&&city.areas.some(d=>Math.abs(players[index].pos.x-d.x)<d.w/2&&Math.abs(players[index].pos.z-d.z)<d.d/2))view='city'
    if(players.some(p=>Math.max(Math.abs(p.pos.x),Math.abs(p.pos.z+32))>400||
      Math.hypot(p.pos.x-pier.x,p.pos.z-pier.z)<18))view='ocean'
    if(index<0)index=0
    function redraw(){
      const ocean=view==='ocean',metro=view==='city',local=view==='harbor',wide=!local&&view!=='near'
      const stops=ocean?[pier]:metro?city.stops:wide?landscape.stops:all
-     const scale=ocean?(h-7)/span:metro?.487:wide?.248:local?1.09:1.55
-     const player=players[index],focus=local?harbor:metro?{x:0,z:-34}:wide?whole:player.pos
+     const scale=ocean?(h-7)/span:metro?.435:wide?.248:local?1.09:1.55
+     const player=players[index],focus=local?harbor:metro?{x:25,z:-34}:wide?whole:player.pos
      const project=p=>({x:120+(p.x-focus.x)*scale,y:h/2+(p.z-focus.z)*scale})
      stopsOnScreen.length=0
      c.setTransform(unit,0,0,unit,0,(canvas.height-canvas.width)/2)

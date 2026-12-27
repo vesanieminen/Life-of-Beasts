@@ -221,11 +221,13 @@ export function ruralScenery(district,landscape){
      ball(gold,u,y+2.17,divider+.26,.25,.25,.04)
      block(0x35a48c,u,y+1.73,divider+.27,1.44,.45,.05)
    }
+   const host=district.residences.cottage({x,y,z,w,d},fixture,true)
    const left=x-l+1.68,mid=b+1.91
    fixture('bed',left,y+.46,mid,2.03,.92,2.36,'wood',4)
    block(wood,left,y+.31,mid,2.1,.62,2.38)
    block(cream,left,y+.71,mid,2.05,.32,2.33)
-   block(roof,left,y+.86,mid+.34,2.08,.22,1.57)
+   block(host.accent,left,y+.86,mid+.34,2.08,.22,1.57)
+   for(let i=0;i<1+index%4;i++)block(cream,left,y+.98,mid+.92-i*.2,2.05,.029,.083)
    block(trim,left,y+1.15,mid-1.11,2.12,.91,.16)
    ball(cream,left,y+.92,mid-.65,.81,.21,.33)
    const shelf=x+l-1.55

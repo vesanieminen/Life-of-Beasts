@@ -119,5 +119,5 @@ export function west(options){
    }
    park.radar(c)
  }
- return {yard,park,reset,clear,leave,drive,before,update,pose,prompt,radar,riders}
+ return {yard,park,reset,clear,board,leave,drive,before,update,pose,prompt,radar,riders}
 }

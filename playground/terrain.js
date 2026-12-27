@@ -9,6 +9,7 @@ import {bounds,cell,side,inner,index,countryside,bridgeY,riverX,crossings,span} 
 function groundMaterial(city){
  // Compute curbs, sidewalk seams and paint directly on the heightfield.
  // They follow craters and never add wheel-catching collision seams.
+ const {plaza}=city
  const blocks=city.districts.map(({x,z,w,d,xs,zs})=>
    'if(all(lessThan(abs(p-vec2('+x+','+z+')),vec2('+w/2+','+d/2+'))))origin=vec2('+xs[0]+','+zs[0]+');'
  ).join('\n')
@@ -33,6 +34,12 @@ function groundMaterial(city){
        vec3 paving=mix(vec3(.115,.161,.226)*(1.+grain*.024),vec3(.99,.677,.142),stripe);
        paving=mix(paving,vec3(.99,.945,.748),sides);
        diffuseColor.rgb=mix(diffuseColor.rgb,paving,1.-smoothstep(3.53-aa,3.54+aa,edge));
+       vec2 lot=abs(p-vec2(${plaza.x},${plaza.z}));
+       if(lot.x<${plaza.w/2}. && lot.y<${plaza.d/2}.){
+         bool paved=p.y>31.8 && p.y<46.5 && p.x<254.;
+         diffuseColor.rgb=paved ? vec3(.118,.17,.23) : vec3(.676,.61,.48);
+         if(p.y>29. && p.x>255. || p.y>47.) diffuseColor.rgb=vec3(.21,.56,.14);
+       }
        vec2 origin=vec2(1000.);
        ${blocks}
        float pixel=clamp(length(fwidth(p))*.38,.015,.32);

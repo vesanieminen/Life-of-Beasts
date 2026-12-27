@@ -43,7 +43,7 @@ article{padding:16px}
 <div id="touch"><div id="stick" aria-label="Move"><div></div><button id="run" aria-pressed="false">Run</button></div><div id="actions">
 <button data-action="KeyZ" data-spin="Spin L">Jab</button><button data-action="KeyC">Kick</button><button data-action="KeyV">Push</button>
 <button data-action="KeyG">Fall</button><button data-action="KeyX" data-spin="Spin R">Cross</button><button data-action="KeyT">Throw</button>
-<button data-action="KeyQ">L grip</button><button data-action="KeyE">R grip</button><button data-action="Space">Jump</button>
+<button data-action="Drift" hidden>Drift</button><button data-action="KeyQ">L grip</button><button data-action="KeyE">R grip</button><button data-action="Space">Jump</button>
 </div></div>
 <header><svg style="width:56px;transform:rotate(-10deg)" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#ff6741" stroke="white" stroke-width="4"/><path d="M12 12L44 44M12 44L44 12" stroke="white" stroke-width="10"/><circle cx="28" cy="28" r="11" fill="#55c8e5" stroke="white"/></svg><div><b>Life of Beasts</b><small>Practice Pier</small></div></header>
 <style>
@@ -611,8 +611,8 @@ article:has(#contracts:not([hidden])) h2{text-align:left;margin-bottom:8px}
  #pay{font-size:12px;padding:4px 6px}
  #requests #pickWork{padding:0 5px;font-size:14px}
 }
-body[data-mode=touch].driving #actions:has([data-action=KeyT]:not([hidden])){display:flex;align-items:end;gap:12px}
-.driving #actions button[data-action=KeyT]:not([hidden]){display:block;background:#42dbcd}
+body[data-mode=touch].driving #actions:has(button:not([hidden]):is([data-action=KeyT],[data-action=Drift])){display:flex;align-items:end;gap:12px}
+.driving #actions button[data-action=Drift]:not([hidden]),.driving #actions button[data-action=KeyT]:not([hidden]){display:block;background:#42dbcd}
 @media(max-width:670px){
  #contracts:not([hidden]){grid-template-columns:1fr}
  article:has(#contracts:not([hidden])){padding:16px}
@@ -732,7 +732,8 @@ body:has(aside:not([hidden])) canvas:not(#fitting,#townMap){pointer-events:none}
 #travel button.marked{outline:2px solid #163651}
 #travel small{font-size:12px;letter-spacing:0;text-transform:none;line-height:1.16}
 #cityStops button{background:#e8e3ff;box-shadow:0 3px #aca2d2;min-height:67px}
-#cityStops button[data-stop="Bluewater Pier"]{grid-column:1/-1;background:#c1f3f5;box-shadow:0 3px #66c4cb}
+#cityStops button[data-stop="Harvest Hall"]{background:#ffdf91;box-shadow:0 3px #d5ae66}
+#cityStops button[data-stop="Bluewater Pier"]{background:#c1f3f5;box-shadow:0 3px #66c4cb}
 @media(max-width:480px){#travelTabs button,#chartViews button{font-size:12px;padding:3px}#chartViews button{font-size:11px}}
 #countryStops button{background:#def6df;box-shadow:0 3px #96c5a5;min-height:63px}
 :is(#countryStops,#cityStops) .ride{color:#11684f;display:flex;align-items:center;justify-content:center;gap:4px}
@@ -755,6 +756,7 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
 @media(max-height:510px) and (min-width:681px){
  article:has(#travel:not([hidden])){width:min(760px,96vw)}
  #travel .stops:not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr))}
+ #travel #cityStops:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
  #travel button{font-size:14px}
  #countryStops button{min-height:51px;padding:4px}
  article:has(#travel:not([hidden])){padding:10px 15px 14px}
@@ -958,8 +960,12 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
   Tap the objective, press Tab or use D-pad up to see the map and job board. Follow pink markers to play the featured job. Each win starts a different one. Next job skips the current activity. Pause jobs hides the pink markers and keeps your progress.
   <br><br>Find the gold parcel on the promenade. Bring it to the turquoise ring and release both grips to earn 25 coins. Every other delivery adds a 20-second express bonus worth 10 extra coins. Pause to recover lost cargo. Ride the ferry between the east and west docks or walk around the bay. Explore the footbridge, trampolines and rooftops for 15 stars. Returning to the main menu or resetting starts a fresh session.
   <h3>City streets</h3>
-  Open the map and choose Travel → City &amp; Sea. Visit Market Heights or South Beach to shop at Fresh Basket. Interact at a display to add or remove food, then pay at the front till. Each player has a basket. Leaving the store cancels unpaid items.
-  <br><br>Try the West End playground or walk upstairs at College Green. Use Nearby to see building names. Look for pedestrian lights before crossing. Mark a resident in People to follow their day, or carry an injured neighbor to the nearest clinic.
+  Choose Travel → City &amp; Sea → Harvest Hall for 32 groceries, four checkouts and a playground. Follow the road east from Market Heights to reach the parking lot. Fresh Basket is open in Market Heights and South Beach. Interact at a display to add or remove food, then pay at any working till. Each player has a basket. Leaving the store cancels unpaid items.
+  <br><br>Use Nearby to find the shops and parks. Watch the pedestrian lights. Mark a resident in People to follow their day, or carry an injured neighbor to the nearest clinic.
+  <h3>Visiting neighbors</h3>
+  Try the kitchen at Sunrise Flats in College Green, a harbor home or a country cottage. Interact to chat. Give your host time to set out milk and cookies, then interact at the table. Everyone can have a serving. Talk again to hear about your host’s favorite hobby.
+  <h3>Playgrounds</h3>
+  Visit West End, South Beach or the lawn beside Harvest Hall. Interact at a seat. Pump a swing by alternating forward and back in time with its motion. Move left or right to spin a roundabout with up to three friends. Jump or interact to hop off with momentum.
   <h3>Bluewater Pier</h3>
   Take a speedboat out to a gold ship on the Ocean chart. Interact beside the hull to board. Match crates, net fish when the ring turns green or race through mint lights. Interact at the stern to leave early. Each winning crew member earns 35 coins.
   <br><br>Watch for a leaping dolphin and steer through four mint rings before time runs out. Cross the edge of the chart to keep sailing on the opposite side. Use the boat’s Dock action to return home.
@@ -1028,6 +1034,7 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
   Tap Tumble while walking to roll, or while running to slide. Sprint and jump toward low cover to vault. Move into a wall with both grips to climb. Stop to cling, move sideways to shimmy, back up to descend or Jump to kick away. Hold a grip against a passing vehicle or under a ledge to hang on. Release the grip or jump to let go.
   <br><br>Shove while lifting a friend to launch them upward. Hold Tumble while still, then move to crawl. When there’s no room to stand, move to crawl out. A brief guard after standing blocks melee hits and grabs. Attacking or gripping ends the guard.
   <br><br>Open Settings to change the keyboard controls, harbor light or weather.
+  <br><br>Brake before turns. Grass and high snow have less grip than pavement. To drift in Open World or kart races, steer at speed and hold either grip (Q or E, J or L, LT or RT) or the touch Drift button. Release and steer gently into the slide to straighten out.
   <br><br>While driving, ease off or brake before reversing. The camera looks ahead at speed. Use the right stick or drag to look around. The camera waits briefly before following your steering again.
   <h3>Play together</h3>
   Press Start on each gamepad to join. Hold View to leave. Press 2 for a second keyboard player. Use arrows, comma / period to turn the camera, right Shift to toggle running, Enter to jump, J / L to grip, K to throw, M to fall, U / O to punch and P / Y to kick or shove.

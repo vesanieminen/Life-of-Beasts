@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {Vec3} from 'cannon-es'
+import {playgrounds} from './playgrounds.js'
 import {sound} from './audio.js'
 
 const iron=0x203955,cream=0xfff6d9,wood=0xb26b42,gold=0xffb629,red=0xe64448,blue=0x2084bc
@@ -7,7 +8,9 @@ const iron=0x203955,cream=0xfff6d9,wood=0xb26b42,gold=0xffb629,red=0xe64448,blue
 // Block fronts stay clear between the front doors and the crosswalks.
 // Park furnishings, street lights and trees use the same damage owners
 // and scenery batches as the surrounding buildings.
-export function cityStreets({site,solid,paint,block,tiltBlock,post,add,ball,sign,wreck},land){
+export function cityStreets(options,land,board){
+ const {site,solid,paint,block,tiltBlock,post,add,ball,sign,wreck}=options
+ const play=playgrounds(options,fixture,board)
  const leaves=new T.DodecahedronGeometry(1),springs=[],foundations=new Map()
  const earlier=land.refreshScenery
  land.refreshScenery=dirty=>{
@@ -134,6 +137,7 @@ export function cityStreets({site,solid,paint,block,tiltBlock,post,add,ball,sign
      sign(district.name.toUpperCase(),x+5,y+1.61,z-5.98,4.61,0x077979)
      if(kind==='square')fountain(x,z)
      if(kind==='playground'){
+       play.park(x-3.4,y,z-5.3,x+8.2,z+2)
        for(const s of [-1,1]){
          const a=x+s*3.1
          const part=fixture('trampoline',a,z,3.2,.37,3.2)
@@ -144,6 +148,7 @@ export function cityStreets({site,solid,paint,block,tiltBlock,post,add,ball,sign
        }
      }
      if(kind==='court'){
+       play.park(x-2.7,y,z-6,x+8.8,z+2)
        for(let j=-3;j<=3;j++)tile(x+j*2.4,z,2.4,6.6,0x62aebe)
        for(const s of [-1,1])ramp(x+s*5.2,z,s)
      }
@@ -153,8 +158,28 @@ export function cityStreets({site,solid,paint,block,tiltBlock,post,add,ball,sign
      }
    }
  }
+ // The through lane opens onto visitor parking and a raised sign.
+ const {plaza}=land.city
+ y=plaza.y
+ play.park(262,y,37,272,39)
+ play.reset()
+ for(const x of [224,228,232,236,240,244])tile(x,43,.12,5.55,cream)
+ for(const x of [224,229,234,239,244])tile(x,36,2.62,.16,gold)
+ for(const x of [218,228,238,248])for(const s of [-1,1])tile(x,36+s*3.58,10,.14,cream)
+ for(let i=-4;i<=4;i++)tile(250,35.9+i*.83,3.2,.43,cream)
+ for(const x of [225,231,237,243,257,263,269,275]){
+   if(x%3===0)lamp(x,27.44)
+   else flowers(x,27.44)
+ }
+ for(const x of [222,230,238,246,254,262,270,278])tree(x,49,0x52a855)
+ for(const x of [223,276])bench(x,30,1)
+ fixture('market sign',221,42,1.1,5.36,.91)
+ post(iron,221,y+2.55,42,.35,5.1)
+ block(red,221,y+4.93,42,6.43,1.74,.47)
+ block(gold,221,y+4.03,42,6.44,.21,.48)
+ sign('HARVEST HALL',221,y+4.94,42.244,6.21,red)
  paint(null)
- return {update(players,dt,fx){
+ return {playgrounds:play,update(players,dt,fx){
    for(const p of players)for(const pad of springs){
      if(!pad.part.hp||p.disabled||p.holder||p.core.velocity.y>=1||Math.abs(p.pos.y-pad.y-1.24)>.14||
        Math.hypot(p.pos.x-pad.x,p.pos.z-pad.z)>1.65)continue

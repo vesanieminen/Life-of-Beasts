@@ -1,0 +1,45 @@
+require('./browser-scenarios.cjs')(`
+{
+ $('explore').click()
+ const run=n=>{while(n-->0)tick()},check=(ok,m)=>{if(!ok)throw Error(m)}
+ const {swings,roundabouts}=bay.playgrounds,p=players[0]
+ const ride=(player,s)=>{
+   const {x,z}=s.point
+   player.spawn({x,z,h:bay.site.height(x,z)})
+   check(visit(player)&&player.attraction===s,'board '+s.mode+' '+player.pos+' '+interaction(player)?.label)
+ }
+ const steer=(code,n)=>{keys.add(code);run(n);keys.clear()}
+ window.gameScenarios={
+   swings(){
+     const q=join(null,true)
+     check(swings.length===6,'two per playground')
+     for(let i=0;i<6;i+=2){
+       const a=swings[i],b=swings[i+1],mask=p.core.collisionFilterMask
+       ride(p,a);ride(q,b)
+       steer('KeyW',72)
+       check(a.angle<-.35&&b.angle===0,'pump separately '+a.angle)
+       steer('KeyS',65)
+       check(a.speed>1&&p.pos.distanceTo(a.point)<.1,'wind up '+a.speed)
+       check(visit(p)&&p.core.velocity.z>2&&p.core.velocity.y>2&&p.core.collisionFilterMask===mask,'launch '+p.core.velocity)
+       wreck.hit(b.part.bodies[0],b.part.max,b.part.g.position);run(4)
+       check(!b.part.hp&&!q.attraction&&!bay.west.riders.size,'eject on damage')
+     }
+     leave(q);rebuild(true);run(3)
+     check(swings.every(s=>s.part.hp),'repair')
+   },
+   roundabouts(){
+     check(roundabouts.length===3,'three spinners')
+     const guests=[join(null,true),join(2),join(3)]
+     for(const r of roundabouts){
+       r.seats.forEach((s,i)=>ride(players[i],s))
+       steer('KeyD',90)
+       check(r.speed>1&&r.seats.every(s=>s.point.distanceTo(s.player.pos)<.11),'shared spin '+r.speed)
+       for(const q of players)check(visit(q)&&!q.attraction&&q.core.velocity.length()>6,'leave spinner')
+     }
+     guests.forEach(leave)
+     reset();run(2)
+     check(!bay.west.riders.size&&roundabouts.every(r=>!r.speed),'reset')
+   }
+ }
+}
+`)

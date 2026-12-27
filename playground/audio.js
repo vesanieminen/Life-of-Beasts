@@ -123,3 +123,51 @@ export function sound(name,volume=1,pitch=1,pan=0){
  voices++;node.connect(gain);node.onended=()=>{voices--;panner.disconnect()};node.start()
  if(stopAt)node.stop(stopAt)
 }
+
+// A short loop of uneven exhaust pulses follows each local driver's
+// throttle and wheel speed. The effects mixer owns its volume and mute.
+const motors=new Map()
+let exhaust
+function motor(){
+ if(!exhaust){
+   const period=Math.round(ctx.sampleRate/48)
+   exhaust=ctx.createBuffer(1,period*8,ctx.sampleRate)
+   const samples=exhaust.getChannelData(0)
+   for(let i=0;i<samples.length;i++){
+     const phase=(i%period)/period,cycle=Math.floor(i/period)
+     const pulse=Math.sin(phase*Math.PI*2)+.55*Math.sin(phase*Math.PI*6)
+     samples[i]=Math.exp(-phase*4)*(pulse+.19*(Math.random()-.5))*(cycle%2?.61:1)
+   }
+ }
+ const source=ctx.createBufferSource(),gain=ctx.createGain(),pan=ctx.createStereoPanner()
+ const filter=ctx.createBiquadFilter();filter.frequency.value=680
+ gain.gain.value=0;source.loop=true;source.buffer=exhaust
+ source.connect(filter).connect(gain).connect(pan).connect(fx)
+ source.start()
+ return {source,pan,gain}
+}
+export function mixMotors(players,race){
+ if(!ctx)return
+ const now=ctx.currentTime
+ for(const m of motors.values())m.active=false
+ if(!muted&&!document.hidden)for(const p of players){
+   const car=race?race.get(p):p.car
+   if(!car||!race&&(car.driver!==p||car.water||car.air||car.kind==='bike'))continue
+   const speed=Math.abs(car.speed)
+   if(speed<.35&&!car.pushing)continue
+   const m=motors.get(p)??motor()
+   if(!motors.has(p))motors.set(p,m)
+   m.active=true
+   const load=race?!car.brake:car.pushing
+   const gear=speed>12?3:speed>7?2:1
+   const revs=.66+speed*.22/(1+.38*(gear-1))+(load?.21:0)
+   m.source.playbackRate.setTargetAtTime(revs,now,.08)
+   m.gain.gain.setTargetAtTime((load?.108:.054)/Math.sqrt(players.length),now,.048)
+   m.pan.pan.setTargetAtTime(p.pan,now,.06)
+ }
+ for(const [p,m] of motors)if(!m.active){
+   m.gain.gain.setTargetAtTime(0,now,.042);m.source.stop(now+.22)
+   m.source.onended=()=>m.pan.disconnect()
+   motors.delete(p)
+ }
+}

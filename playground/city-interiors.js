@@ -37,7 +37,9 @@ export function furnish({district,plot,x,y,z,accent,trim,level,fl,partition,furn
    if(service)offer(q,product,price,service)
  }
  function shelf(a,c,title,price,product){
-   const low=['Apples','Oranges','Baguettes','Cheese','Cupcakes'].includes(title)
+   const fresh={Apples:red,Oranges:0xff8627,Pears:0x9aca38,Tomatoes:0xdc3324,Lemons:gold,
+     Peaches:0xff9876,Plums:0x804ba7,'Red onions':0xc05284}
+   const low=!!fresh[title]||['Baguettes','Cheese','Cupcakes','Cookies','Bagels','Salmon','Melons'].includes(title)
    const part=stand('shelves',a,c,2.36,low?1.32:2.22,1.13,low?'wood':'metal')
    const h=low?1.02:2.22,col=low?wood:ink
    B(col,a,h/2,c-.49,2.34,h,.13)
@@ -56,8 +58,21 @@ export function furnish({district,plot,x,y,z,accent,trim,level,fl,partition,furn
        }else if(title==='Cupcakes'){
          P(cream,u,1.1,v,.135,.18);O(0xff91b5,u,1.23,v,.17,.12,.17);O(red,u,1.37,v,.052)
        }else{
-         O(title==='Oranges'?0xff8627:i<3?red:leaf,u,1.18,v,.205)
-         O(0x32854e,u+.053,1.38,v,.084,.03,.044)
+         if(title==='Cookies'||title==='Bagels'){
+           P(title==='Cookies'?0xd68b4b:0xf7ba66,u,1.109,v,.19,.11)
+           for(let j=0;j<3;j++)P(title==='Cookies'?0x673117:wood,u+Math.cos(j*2.1)*.095,1.169,v+Math.sin(j*2.1)*.095,.032,.018)
+           if(title==='Bagels')P(wood,u,1.173,v,.071,.02)
+         }else if(title==='Salmon'){
+           O(0xff9273,u,1.125,v,.14,.071,.22)
+           for(let j=-1;j<=1;j++)B(white,u,1.19,v+j*.087,.21,.012,.02)
+         }else if(title==='Melons'){
+           O(teal,u,1.24,v,.204,.186,.214)
+           O(leaf,u,1.24,v,.132,.193,.219)
+         }else{
+           O(fresh[title],u,1.18,v,.205)
+           if(title==='Pears')O(fresh[title],u,1.32,v,.127)
+           O(0x32854e,u+.053,1.38,v,.084,.03,.044)
+         }
        }
      }
    }else{
@@ -66,9 +81,9 @@ export function furnish({district,plot,x,y,z,accent,trim,level,fl,partition,furn
        B(white,a,up,c,2.24,.088,1.07)
        for(let i=0;i<6;i++){
          const u=a+(i-2.5)*.346,color=colors[(row*2+i)%colors.length]
-         if(title==='Orange juice'||title==='Milk'){
-           if(title==='Orange juice'){
-             P(gold,u,up+.235,c+.17,.128,.39)
+         if(['Apple juice','Orange juice','Sparkling water','Milk'].includes(title)){
+           if(title!=='Milk'){
+             P(title==='Apple juice'?leaf:title==='Orange juice'?gold:0x75d3e2,u,up+.235,c+.17,.128,.39)
              P(white,u,up+.28,c+.17,.132,.14);P(leaf,u,up+.457,c+.17,.087,.08)
            }else{
              B(white,u,up+.274,c+.16,.284,.45,.34)
@@ -81,7 +96,7 @@ export function furnish({district,plot,x,y,z,accent,trim,level,fl,partition,furn
            B(0x72829a,u,up+.48,c+.21,.28,.14,.15)
          }else{
            const height=.41+(i%3)*.035
-           B(color,u,up+.047+height/2,c+.14,.29,height,.5)
+           B(plot.regional?colors[(i%2+title.charCodeAt(1))%colors.length]:color,u,up+.047+height/2,c+.14,.29,height,.5)
            B(white,u,up+.32,c+.399,.23,.081,.032)
            B(cream,u,up+.18,c+.4,.164,.035,.034)
          }
@@ -93,7 +108,7 @@ export function furnish({district,plot,x,y,z,accent,trim,level,fl,partition,furn
    if(product)offer(part,product,0,'read')
  }
  function table(a,c,food=false){
-   stand('table',a,c,2.2,1.03,1.2)
+   const part=stand('table',a,c,2.2,1.03,1.2)
    for(const s of sides)B(wood,a+s*.91,.48,c,.14,.96,1.06)
    B(cream,a,.965,c,2.24,.15,1.22)
    if(food){
@@ -104,6 +119,7 @@ export function furnish({district,plot,x,y,z,accent,trim,level,fl,partition,furn
        P(red,u,1.27,c-.44,.112,.39);P(white,u,1.48,c-.44,.121,.046)
      }
    }
+   return part
  }
  function seat(a,c,sign){
    stand('chair',a,c,1.13,.77,.91)
@@ -151,6 +167,71 @@ export function furnish({district,plot,x,y,z,accent,trim,level,fl,partition,furn
      P(steel,a+s*.46,1.102,c,.344,.055)
      O(trim,a+s*.46,.944,c+.57,.09)
    }
+ }
+ if(plot.regional){
+   // Products face south. Leave cross aisles between every pair of
+   // stands and a clear route from the door to the refrigerated cases.
+   const rows=[
+     ['ORCHARD',0x39885a,['Apples','Pears','Oranges','Lemons','Peaches','Plums','Red onions','Tomatoes']],
+     ['BAKERY',0xc45232,['Baguettes','Bagels','Cupcakes','Cookies','Melons','Orange juice','Apple juice','Sparkling water']],
+     ['PANTRY',0xb47020,['Pasta','Rice','Oats','Granola','Corn flakes','Flour','Cocoa','Coffee']],
+     ['CHILLED',0x137cb3,['Milk','Yogurt','Cheese','Butter','Salmon','Ice cream','Sorbet','Peas']]
+   ]
+   const prices=[2,2,2,1,3,2,2,2, 3,2,3,2,3,3,3,2, 3,2,2,3,2,2,4,4, 2,3,4,3,5,4,3,2]
+   rows.forEach(([title,color,names],r)=>{
+     const v=7-r*6.3
+     names.forEach((product,i)=>{
+       const u=(i-3.5)*5.11+(i<4?-1.35:1.35)
+       shelf(u,v,product,prices[r*8+i])
+       B(color,u,.08,v+.58,2.38,.15,.077)
+       if(r===3){
+         for(const s of sides)B(white,u+s*1.22,1.3,v,.14,2.6,1.26)
+         B(mint,u,2.47,v,2.44,.2,1.25)
+         B(0xffe379,u,2.35,v+.52,2.2,.055,.12)
+       }
+     })
+     for(const s of sides){
+       const u=s*4.04
+       paint(fl.pick(x+u,y,z+v))
+       B(color,u,3.21,v,4.14,.86,.15)
+       for(const j of sides)P(ink,u+j*1.44,3.86,v,.034,.45)
+       label((r+1)+'   '+title,u,3.21,v+.079,3.95,color)
+     }
+   })
+   for(const s of sides){
+     for(const i of [0,1]){
+       const u=s*(4.4+i*5.76)
+       counter(u,14.4,'checkout','Pay here')
+       B(gold,u,1.87,14.01,.57,.53,.1)
+       label(String(s<0?2-i:3+i),u,1.87,14.067,.47,accent)
+       // Long conveyor, bagging end and lane divider.
+       const lane=u+s*1.86
+       stand('conveyor',lane,13.07,1.03,.86,3.69,'metal')
+       B(steel,lane,.42,13.07,1.03,.84,3.69)
+       B(ink,lane,.85,13.07,.91,.08,3.62)
+       for(let n=-4;n<=4;n++)B(0x457087,lane,.9,13.07+n*.38,.87,.024,.048)
+     }
+     partition(s*14,-14.58,24.38,.23)
+     for(let i=0;i<5;i++){
+       const u=s*(4.8+i*4.62)
+       stand('pallet',u,-16.53,2.17,1.62,1.52)
+       for(let j=0;j<3;j++){
+         B(wood,u,.27+j*.545,-16.53,2.13,.53,1.5)
+         B(cream,u,.27+j*.545,-15.77,.25,.53,.02)
+       }
+     }
+     for(const v of [-10.3,-4,2.3,8.6]){
+       stand('freezer',s*24,v,1.52,1.17,4.52,'metal')
+       B(white,s*24,.56,v,1.52,1.12,4.51)
+       for(const j of [-1,0,1])B(0x89d7ee,s*24,1.115,v+1.5*j,1.39,.12,1.4)
+     }
+     // Café seating against the street windows.
+     for(const u of [17,21.6]){
+       table(s*u,14.5,true)
+       for(const j of sides)seat(s*u,14.5+j*1.22,j)
+     }
+   }
+   return
  }
  if(kind==='supermarket'){
    const groceries=[['Apples',2],['Oranges',2],['Baguettes',3],['Cheese',4],
@@ -221,10 +302,13 @@ export function furnish({district,plot,x,y,z,accent,trim,level,fl,partition,furn
  partition(6.46,0,.21,10.28)
  if(kind==='apartment'){
    bed(-6.65,-5.82);desk(-3.16,-6.53)
-   kitchen(-5.04,1.1);table(-5.13,5.12,true);seat(-5.13,6.39,1)
+   kitchen(-5.04,1.1)
+   const host=district.residences.flat(x,y,z,stand,table(-5.13,5.12))
+   if(level)host.slab=(a,c)=>fl.pick(a,y,c)
+   paint(host.table)
+   B(host.accent,-5.13,1.046,5.12,1.47,.014,1.24)
+   seat(-5.13,6.39,1)
    lounge(4.12,-2.77)
-   if(level)shelf(4.25,3.71,'Novels')
-   else desk(4.14,3.72)
  }else if(kind==='clinic'){
    for(const s of sides){
      bed(-7.3,s*4.05,true)
