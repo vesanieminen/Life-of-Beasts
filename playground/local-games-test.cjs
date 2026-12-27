@@ -125,7 +125,7 @@ const script=require('esbuild').buildSync({stdin:{contents:code,resolveDir:proce
    await p.setContent(fs.readFileSync('shell.html','utf8').replace('SCRIPT',''))
    await p.addScriptTag({content:script.replaceAll('requestAnimationFrame(frame)','void 0')})
    await p.click('#playMatch');await p.click('#localGames')
-   assert.equal(await p.locator('#sport option').count(),16)
+   assert.equal(await p.locator('#sport option').count(),26)
    assert.equal(await p.locator('#level option').count(),20)
    for(const [width,height,game] of [[320,568,'hide'],[844,390,'kart'],[920,600,'soccer']]){
      await p.setViewportSize({width,height})
@@ -136,6 +136,6 @@ const script=require('esbuild').buildSync({stdin:{contents:code,resolveDir:proce
    await p.click('#begin')
    await p.evaluate(()=>arcadeTests())
    assert.deepEqual(errors,[])
-   console.log('Passed 16-game picker, original eight local games, arena previews, scoring, CPU racing, co-op waves, joining and teardown')
+   console.log('Passed 26-game picker, original eight local games, arena previews, scoring, CPU racing, co-op waves, joining and teardown')
  }finally{await b.close()}
 })().catch(err=>{console.error(err);process.exitCode=1})

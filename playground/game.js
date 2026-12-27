@@ -26,6 +26,7 @@ import {crateDrops} from './drops.js'
 import {sound,enable,quiet,initSound} from './audio.js'
 import {makeDoll} from './doll.js'
 import {registerCourts,games} from './courts.js'
+import {makeCup} from './cup.js'
 import {localChoice} from './local-picker.js'
 import {localGames,botCount} from './local-games.js'
 import {battleKit} from './battle-kit.js'
@@ -808,7 +809,8 @@ function setMap(id){
  if(bay){bay.history.write();bay.mount(false)}
  bay=null
  const practice=id===0
- horizon.visible=id!==-1&&id!=='carts'
+ horizon.visible=id!==-1&&!['carts','trucks','robbery'].includes(id)
+ surface.visible=id!=='robbery'
  pier.visible=practice
  for(const b of pierBodies){
    if(practice&&!b.world)world.addBody(b)
@@ -863,6 +865,7 @@ function releaseBot(index){
  match.points[index]=0
 }
 function closeBattle(){
+ $('cupResult').hidden=true
  if(!match)return
  match.local?.close?.()
  for(const p of match.roster)p.team=0
@@ -910,11 +913,12 @@ function beginRound(){
  battles.reset(match,roster)
  $('result').textContent=titles[match.id]+' · Round '+match.round
 }
-function startMatch(){
+function startMatch(cup=null){
  closeBattle()
- const choice=localChoice(),options=choice||battles.settings()
+ const choice=cup?cup.rules():localChoice(),options=choice||battles.settings()
+ if(!cup&&choice)cup=makeCup(choice)
  if(!choice&&players.length===1&&!options.cpu&&!options.teams)join(null,true)
- match={...options,bots:[],teamPoints:[0,0,0],mode:choice?.mode||$('rules').value,level:+$('level').value,
+ match={...options,cup,bots:[],teamPoints:[0,0,0],mode:choice?.mode||$('rules').value,level:+$('level').value,
    goal:+$('goal').value,limit:choice?choice.limit:+$('limit').value,round:0,points:[0,0,0,0]}
  score=timer=0
  beginRound()
@@ -944,6 +948,7 @@ function localPhysics(active,strike,hit,broken,noCombat){
 function matchTick(){
  const m=match
  if(!m.local&&players.length<2&&!m.cpu&&!m.teams){freePlay();return}
+ if(m.cup&&m.winner)return
  if(players.length!==m.roster.length||players.some((p,i)=>m.roster[i]!==p)){
    if(m.winner)startMatch()
    else beginRound()
@@ -1033,7 +1038,12 @@ function leave(p){
  p.detach();players.splice(players.indexOf(p),1)
 }
 function reset(){
- if(match){startMatch();return}
+ if(match){
+   const {cup,winner}=match
+   if(cup&&(!winner||cup.advance()))startMatch(cup)
+   else startMatch()
+   return
+ }
  score=0
  rebuild(false)
 }
@@ -1107,7 +1117,7 @@ const menu=makeMenu({announce,getBay:()=>bay,getPlayers:()=>players,career,rende
 window.addEventListener('resize',menu.redraw)
 window.addEventListener('pagehide',()=>bay?.history.write())
 document.addEventListener('visibilitychange',()=>{if(document.hidden)bay?.history.write()})
-$('reset').onclick=reset
+$('cupNext').onclick=$('reset').onclick=reset
 
 // Only the player who pressed the button may use their nearest action.
 function interaction(p){
@@ -1263,7 +1273,7 @@ function poll(now){
        p=players[0];p.controller=i
      }else if(start)p=join(i)
      if(!p)return
-   }else if(start){if(match?.winner&&!paused)startMatch();else menu.show('Paused');return}
+   }else if(start){if(match?.winner&&!paused)reset();else menu.show('Paused');return}
    if(bay&&buttons[13]&&!prev[13]&&visit(p)){
      usingAction.add(i)
      if(menu.open())return
@@ -1386,7 +1396,7 @@ function frame(now){
  }
  let dt=Math.min(.09,(now-last)/1000);last=now
  if(paused)return
- acc+=dt
+ acc+=dt*(match?.local?match.speed||1:1)
  while(acc>=step){tick();acc-=step}
  bay?.pose(players)
  sky.update(bay,menu.daylight,menu.weather,players)
@@ -1399,7 +1409,7 @@ function frame(now){
  weapons.pose(actors)
  const first=players[0],label=match?.mode==='dodgeball'?(match.local.hands.get(first)?.ball?'Throw':'Catch'):match?.local?.action||first.car?.actionName|| (toolReady(first)?toolLabel(first):first.weapon&&!first.haul&&!first.captive&&!first.limbs.some(l=>l.item)?'Use':'Throw')
  useButton.hidden=!!first.car&&(first.car.driver!==first||!first.car.actionName)
- const driving=!!first.car,brake=driving||['kart','carts','derby'].includes(match?.mode)?'Brake':'Jump'
+ const driving=!!first.car,brake=match?.mode==='pirates'?'Anchor':driving||['kart','carts','derby','trucks'].includes(match?.mode)?'Brake':'Jump'
  document.body.classList.toggle('driving',driving)
  if(jumpButton.textContent!==brake)jumpButton.textContent=brake
  if(useButton.textContent!==label)useButton.textContent=label
@@ -1488,7 +1498,7 @@ function frame(now){
  if(match){
    const clock=match.limit?' · '+Math.max(0,Math.ceil(match.limit-match.time))+'s':''
    const event=party.status()
-   hud=match.local?match.local.status()+clock:titles[match.id]+(event?' · '+event:' · Round '+match.round)+clock+(drops.target?' · Crate incoming!':'')
+   hud=match.local?(match.cup?match.cup.progress()+' · ':'')+match.local.status()+clock:titles[match.id]+(event?' · '+event:' · Round '+match.round)+clock+(drops.target?' · Crate incoming!':'')
  }
  const board=$('points')
  const wallet=profiles[players[0].slot]

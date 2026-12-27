@@ -36,6 +36,10 @@ node islands-test.cjs
 node east-test.cjs
 node wrestling-test.cjs
 node local-games-test.cjs
+node cup-test.cjs
+node chase-games-test.cjs
+node chaos-games-test.cjs
+node stunt-games-test.cjs
 node district-render-test.cjs
 node work-vehicle-test.cjs
 node career-test.cjs
@@ -289,3 +293,7 @@ Expansion phase 3 adds household routines and memory in neighbors.js and routine
 ### Careers and train rescue
 
 Expansion phase 4 adds ten career routes in shift-routes.js, animated equipment in shift-props.js and a physical rail incident in derailment.js. shifts.js handles the clock, crew credit and objective markers. shifts-menu.js selects the leader and duty. Version 5 backups include per-slot shift counts and import versions 1 to 4. The 260-second rail deadline, 40–60 coin base pay, 90 coin emergency award and promotion thresholds are tuning choices. Rebuild ends the current shift without payment.
+
+### Ten more local games and tournaments
+
+Expansion phase 5 registers ten venues through courts.js and three game modules. local-picker.js controls the format, timing, scoring and hazard settings. cup.js keeps one session’s shuffled order and seat totals separate from match scores. Local co-op enemy waves never enter the standings. Timed games use the selected limit even if the opening game has no timer. A roster change during play retries the current round.

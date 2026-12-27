@@ -1,3 +1,4 @@
+import {timed} from './cup.js'
 import {games} from './courts.js'
 
 const $=id=>document.getElementById(id)
@@ -12,10 +13,14 @@ export function localPicker(preview,battle,hint){
  pane.id='sportOptions';pane.hidden=true
  pane.innerHTML=`
  <label>Local game<select id="sport"></select></label>
+ <label>Format<select id="cupLength"><option value="0">Single game</option><option value="3">3-game shuffle</option><option value="5">5-game shuffle</option><option value="10">10-game shuffle</option><option value="26">All 26 games</option><option value="-3">3 of this game</option><option value="-5">5 of this game</option></select></label>
+ <label>Scoring<select id="cupScore"><option value="points">3 win · 1 draw</option><option value="wins">Wins only</option><option value="double">6 for final win</option></select></label>
  <label>CPU rivals<select id="sportCPU"><option value="0">Auto</option><option value="1">Add 1 CPU</option>
  <option value="2">Add 2 CPUs</option><option value="3">Fill to four</option></select></label>
  <label>CPU skill<select id="sportSkill"><option value="0">Gentle</option><option value="1" selected>Regular</option><option value="2">Fierce</option></select></label>
  <label>Time<select id="sportTime"><option value="45">45 seconds</option><option value="90" selected>90 seconds</option><option value="180">3 minutes</option></select></label>
+ <label>Speed<select id="sportSpeed"><option value="0.85">Relaxed</option><option value="1" selected>Normal</option><option value="1.18">Turbo</option></select></label>
+ <label>Hazards<select id="sportPace"><option value="0.85">Slower</option><option value="1" selected>Standard</option><option value="1.18">Faster</option></select></label>
  <label>Seeker<select id="seeker"><option value="0">First player</option><option value="1">Last rival</option><option value="2">Random</option></select></label>
  <p id="sportNote"></p>`
  $('ruleTip').before(pane)
@@ -29,6 +34,9 @@ export function localPicker(preview,battle,hint){
  #setup #sportOptions{padding:0;border:0;margin:0;min-width:0}
  #setup #sportNote{font-size:13px;font-weight:700;color:#346180;min-height:0}
  #setup #sportOptions select{max-width:65%}
+ #setup #sportOptions label{margin:4px 0}
+ #setup #sportOptions select{height:34px;padding:4px 8px}
+ @media(max-height:700px){#setup #sportOptions select{height:29px;font-size:14px}}
  @media(max-height:430px) and (orientation:landscape){
    #setup #sportOptions select{height:26px}
    #setup #sportNote{margin:0;font-size:12px}
@@ -40,6 +48,9 @@ export function localPicker(preview,battle,hint){
  function update(){
    if(pane.hidden)return battle()
    const id=$('sport').value,g=games[id]
+   const rounds=+$('cupLength').value
+   $('cupScore').parentNode.hidden=!rounds
+   $('begin').textContent=rounds?'Start cup':'Start game'
    $('arenaName').textContent=g.venue
    $('arenaNo').textContent='Local · 1–4'
    $('arenaDrop').hidden=true
@@ -48,8 +59,10 @@ export function localPicker(preview,battle,hint){
    $('sportNote').textContent=g.team?'CPUs balance teams. Seats alternate red and blue.':
      id==='giant'?'CPUs fill the other seats for a 1 vs 3 showdown.':
      id==='survival'||id==='zombies'?'All local players fight together, including late arrivals.':'Auto adds a CPU when you play alone.'
-   $('sportCPU').parentNode.hidden=['survival','giant','zombies'].includes(id)
-   $('sportTime').parentNode.hidden=['survival','bowling','kart','carts'].includes(id)
+   if(rounds)$('sportNote').textContent=rounds>0?'Play this one first, then shuffle without repeats. Points follow seats.':'Keep the same game and score across rounds. Points follow seats.'
+   $('sportCPU').parentNode.hidden=rounds<=0&&['survival','giant','zombies'].includes(id)
+   $('sportTime').parentNode.hidden=rounds<=0&&!timed(id)
+   $('sportPace').parentNode.hidden=!['robbery','trucks','pirates','sumo','avalanche','wrecking','mayhem','chicken','potato','escape'].includes(id)
    $('seeker').parentNode.firstChild.nodeValue=id==='giant'?'Giant':'Seeker'
    $('seeker').parentNode.hidden=id!=='hide'&&id!=='giant'
    preview(id)
@@ -65,7 +78,7 @@ export function localPicker(preview,battle,hint){
    if(!on)$('rules').onchange()
    update();(on?$('sport'):$('level')).focus()
  }
- $('sport').onchange=update
+ $('sport').onchange=$('cupLength').onchange=update
  return ()=>{
    $('matchExtras').hidden=!pane.hidden
    update()
@@ -75,6 +88,7 @@ export function localChoice(){
  if($('sportOptions').hidden)return null
  const mode=$('sport').value
  return {mode,cpu:+$('sportCPU').value,skill:+$('sportSkill').value,seeker:+$('seeker').value,
-   limit:$('sportTime').parentElement.hidden?0:+$('sportTime').value,
+   limit:timed(mode)?+$('sportTime').value:0,seconds:+$('sportTime').value,
+   rounds:+$('cupLength').value,scoring:$('cupScore').value,speed:+$('sportSpeed').value,pace:$('sportPace').parentNode.hidden?1:+$('sportPace').value,
    gear:'off',decks:1,gravity:16,teams:0,danger:'off'}
 }

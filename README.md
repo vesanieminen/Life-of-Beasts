@@ -338,9 +338,9 @@ On the map choose **Heists**. At the bank west of Market, interact with the alar
 
 Open **My Bay**. Furnish Reef Flat or Dusk Loft above the North Quay arcade. In Garage, buy a vehicle and add power, brakes, handling or armor. The four professions in Jobs each equip a tool after five qualifying jobs. Under Shops, buy a business for regular income. You earn while your player is in the open world and the counter, floor and at least half the roof are intact. The browser remembers shared structural damage between visits. Rebuild clears that damage and keeps purchases.
 
-### Sixteen local games
+### Local games and cups
 
-From **Battle Mode → Local games**, choose any of 16 games. The action button is T, K or controller X. Hop crates in Shopping carts. Ram broadside in Demolition derby. Use Jump to brake in either game. Hold the golden hill alone for 15 seconds or survive the lava on blue stones. In Tug of war pull on green. In Dodgeball use the same action to throw and catch. In Giant vs three, stomp as the giant or jump the shockwave as a hunter. In Zombie survival, flash to repel zombies and use first aid to recover or revive a teammate.
+From **Battle Mode → Local games**, choose any of 26 games. The action button is T, K or controller X. Hop crates in Shopping carts. Ram broadside in Demolition derby. Use Jump to brake in either game. Hold the golden hill alone for 15 seconds or survive the lava on blue stones. In Tug of war pull on green. In Dodgeball use the same action to throw and catch. In Giant vs three, stomp as the giant or jump the shockwave as a hunter. In Zombie survival, flash to repel zombies and use first aid to recover or revive a teammate.
 
 ### Character, scenery and controller polish
 
@@ -373,3 +373,22 @@ Choose **Harbor map → Careers** and pick a leader. The leader’s rank sets th
 Everyone who contributes and finishes the shift earns 40, 50 or 60 coins. Promotions after one and three shifts add work and shorten deadlines. The timing window widens with rank. Ranks save per player, including in portable backups. The earlier rotating jobs and contracts remain available.
 
 For **Train rescue**, travel to Container port, follow the marker to the crossing and sound the alarm. Prime the hydrant and stay near each fire until it goes out. Carry the guard to first aid, replace the rail, pump the jack and reopen the crossing. A crew can share tasks, or one player can do them all. Each contributor gets 90 coins and credit for their own roles.
+
+### Ten more local games and tournaments
+
+In **Battle Mode → Local games**, choose a single game, repeat one for 3 or 5 rounds, or shuffle 3, 5, 10 or all 26 games. Your selection goes first. Timers apply to timed games only. Speed changes play speed. Hazards changes the pace of obstacles and objectives in the ten new games.
+
+Each win earns 3 points and a draw earns 1 by default. Choose Wins only for one point per win, or 6 for final win to double the last prize. Team winners each earn the full amount. Cup scores follow seats, including CPU replacements, and clear when you start a new cup or leave. Between games, press Start, R or the scorecard button. During play R retries the current round.
+
+| Game | How to win |
+|---|---|
+| Train robbery | Bank five bags on either green pad. Hits force drops. |
+| Monster truck racing | Steer through two laps, recharge Nitro on big landings and brake with Jump. |
+| Pirate ship battles | Fire over the bow. Anchor with Jump and repair with green barrels. |
+| Capture the chicken | Catch the hen and follow the arrow to the lit nest three times. |
+| Explosive hot potato | Pass it by touch. The fuse keeps burning. Two lives each. |
+| Prison escape | Touch three keycards in order, avoid the red patrols and reach the gate. |
+| Sumo | Stay in the shrinking ring. Push or throw your rivals out three times. |
+| Avalanche | Avoid the marked lanes or jump over small snowballs. |
+| Tower topple | Fire wrecking balls. Take a pillar for one point and bring down the crown for three more. |
+| Physics mayhem | Collect ten cells while the forces change. Falling costs a point. |

@@ -1,4 +1,7 @@
 import * as T from 'three'
+import {stuntGames,buildStunts,playStunts} from './stunt-games.js'
+import {chaseGames,buildChase,playChase} from './chase-games.js'
+import {chaosGames,buildChaos,playChaos} from './chaos-games.js'
 import {teamExtras,buildTeams,playTeams} from './tug-dodge.js'
 import {motorGames,buildMotors,playMotors} from './motor-games.js'
 import {monsterGames,buildMonsters,playMonsters} from './monster-games.js'
@@ -38,7 +41,10 @@ for(const [list,build,play] of [
  [motorGames,({id,a,...tools})=>buildMotors(a,tools,id),playMotors],
  [islandGames,buildIsland,playIsland],
  [teamExtras,buildTeams,playTeams],
- [monsterGames,buildMonsters,playMonsters]
+ [monsterGames,buildMonsters,playMonsters],
+ [stuntGames,buildStunts,playStunts],
+ [chaseGames,buildChase,playChase],
+ [chaosGames,buildChaos,playChaos]
 ]){
  for(const [id,g] of Object.entries(list))games[id]={...g,build,play}
 }

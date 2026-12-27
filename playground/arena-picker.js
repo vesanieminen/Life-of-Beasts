@@ -42,6 +42,7 @@ export function setupPicker(arenas,renderer,hint){
  scene.add(waves)
  const draw=makePreview(renderer,canvas)
  function preview(id){
+   water.visible=waves.visible=id!=='robbery'
    const {root,tiles}=arenas.load(id)
    const original=root.parent,visible=root.visible
    const bounds=new T.Box3()

@@ -43,7 +43,10 @@ export function localGames(deps){
    m.winner=winners[0]||true
    for(const p of winners)if(!p.cpu)p.profile.record('win')
    const text=message||(!winners.length?'Draw!':(g.team?end(winners[0].team)+' team':name(winners[0]))+' wins!')
-   result.textContent=text+'\nStart or R for a rematch'
+   if(m.cup){
+     result.textContent=''
+     m.cup.finish(roster,winners,text,name)
+   }else result.textContent=text+'\nStart or R for a rematch'
    sound('bell',.41,winners.length?1.27:.78)
    for(const p of winners)if(!p.out)fx.burst(p.pos,'score',1.2)
  }

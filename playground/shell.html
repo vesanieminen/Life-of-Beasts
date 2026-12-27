@@ -86,6 +86,24 @@ body.competition[data-mode=touch] #actions,body.competition[data-mode=touch] #st
 #setup #cancel,#setup #practice{background:#deebef}
 #result{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);background:#fffaf0;color:#163651;white-space:pre-line;text-align:center;border-radius:24px;padding:16px 27px;font-size:23px;box-shadow:0 6px #16365144;pointer-events:none}
 #result:empty{display:none}
+#cupResult{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#fffaf0;color:#163651;text-align:center;border-radius:26px;padding:20px 24px;border:4px solid #153554;box-shadow:0 6px #153554;width:min(420px,94vw);max-height:92dvh;overflow:auto;touch-action:pan-y;z-index:6}
+#cupResult h2{margin:7px auto 15px;font-size:clamp(20px,4vw,27px);overflow-wrap:anywhere}
+#cupResult small{display:block;color:#126560;font-size:14px}
+#cupTable{padding:0;margin:0}
+#cupTable li{display:grid;grid-template-columns:12px minmax(0,1fr) 42px 44px;align-items:center;text-align:left;background:#e3edf6;padding:8px 11px;gap:8px;border-radius:12px;margin:6px 0;font-size:17px}
+#cupTable li:first-child{background:#ffdf80}
+#cupTable li:before{content:'';border-radius:8px;height:20px;background:var(--swatch)}
+#cupTable span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cupTable span:nth-child(2){text-align:right;color:#07695e;font-size:14px}
+#cupTable span:last-child{text-align:right;font-size:20px}
+#cupResult p{font-size:14px;line-height:1.35;display:block;margin:11px auto}
+#cupNext{width:100%;border-radius:15px;min-height:44px;height:auto;padding:8px 10px;line-height:1.13;margin-bottom:13px;font-size:17px;background:#ffca3c;box-shadow:0 3px #d5982e}
+.home #cupResult,body:has(aside:not([hidden])) #cupResult{display:none}
+@media(max-height:450px){
+ #cupResult{padding:10px 15px}
+ #cupTitle{margin:3px!important}#cupTable li{padding:2px 6px;margin:3px 0}
+ #cupResult p{font-size:12px;margin:4px auto}#cupNext{height:34px;margin-bottom:6px}
+}
 @media(max-width:650px){header{display:none}#match{font-size:13px;padding:0 9px}#setup{font-size:14px}}
 </style>
 <dialog id="setup" aria-labelledby="matchTitle">
@@ -112,6 +130,11 @@ body.competition[data-mode=touch] #actions,body.competition[data-mode=touch] #st
  </form>
 </main>
 </dialog><div id="result"></div>
+<div id="cupResult" role="status" hidden>
+ <small id="cupRound"></small><h2 id="cupTitle"></h2>
+ <ol id="cupTable"></ol><p id="cupTip"></p>
+ <button id="cupNext"></button><small>Start or R to continue</small>
+</div>
 
 <nav><button id="match">Battle Mode</button><button id="sound" title="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path id="silent" d="M16 9l6 6m0-6-6 6"/></svg></button><button id="local" title="Toggle second keyboard player (2)">+ P2</button><button id="reset" title="Reset session (R)"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="help" title="Controls (H)"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5q-2 1-2 3M12 19h.01"/></svg></button><button id="pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M9 6v12m6-12v12" stroke-width="4"/></svg></button></nav>
 <style>
@@ -934,6 +957,12 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
   <h3>Controller menus</h3>
   Use the left stick or D-pad to move. Hold to repeat. Left and right change a setting. A selects and B goes back. Use LB or RB to change My Bay tabs or switch between Battle rules and Local games. Press Y to start from setup. In Player saves press A on your name to type, X to erase and Y to save.
   <h3>Local games</h3>
+  In Battle Mode choose Local games. Pick Single game, shuffle 3, 5, 10 or all 26, or repeat your favorite for a cup. Set CPU skill, round time and speed. For each of the ten new games, Hazards adjusts how fast the arena acts.
+  <br><br>Cup points stay with each seat. Choose 3 per win and 1 per draw, Wins only, or 6 for the final win. Press Start, R or the scorecard button between games. R during play restarts the current round.
+  <br><br>Bank five bags in Train robbery. In Monster truck racing, land jumps for Nitro. Brake with Jump. Pirate ship battles use Jump to anchor and Fire to shoot straight ahead.
+  <br><br>Carry the chicken to the glowing nest. Pass the hot potato by touch. In Prison escape, swipe all three keycards in order and dodge searchlights.
+  <br><br>Stay in the shrinking Sumo ring. Dodge snowball lanes in Avalanche. Fire at pillars in Tower topple. In Physics mayhem chase energy cells as the forces change.
+  <br><br>
   Open Battle Mode → Local games. Use T, K, gamepad X or the action button to shoot in football and basketball, bowl or boost a kart. Steer the kart through the gates and Jump to brake. In bowling, line up the arrow before rolling.
   <br><br>In Capture the flag, bring the other flag to your ring. In Hide &amp; seek, tag by touch. Team up against three waves in Co-op survival or break targets for points in Demolition.
   <br><br>Race downhill in Shopping carts. Hop over crates. In Demolition derby, ram the sides of cars. Use Jump to brake in either game. In King of the hill, hold the moving crown alone for 15 seconds. In Floor is lava, reach blue stones before the wave.
