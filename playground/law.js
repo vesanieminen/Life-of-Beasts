@@ -72,9 +72,12 @@ function prison({root,site,world,group,body,solid,setOwner,sign,box,cyl,egg}){
    if(!gate.hp)return
    if(!open&&door.position.y>1.39){
      // Don't close the gate on someone or loose cargo.
-     const busy=players.some(p=>distance(p.pos,gatePoint)<1.54)||world.bodies.some(q=>
-       q.type===Body.DYNAMIC&&q.position.y<3.6&&distance(q.position,gatePoint)<1.15+q.boundingRadius)
-     if(busy)open=.5
+     if(players.some(p=>distance(p.pos,gatePoint)<1.54))open=.5
+     else for(const q of world.broadphase.mobile||world.bodies){
+       if(q.type===Body.DYNAMIC&&q.position.y<3.6&&distance(q.position,gatePoint)<1.15+q.boundingRadius){
+         open=.5;break
+       }
+     }
    }
    const y=door.position.y-1.38
    slide(T.MathUtils.clamp(y+(open?1:-1)*dt*5.7,0,2.81))

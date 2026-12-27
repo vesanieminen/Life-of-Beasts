@@ -181,14 +181,17 @@ export function streetSignals({root,site,body,group,box,cyl,bake,block,paint,pow
      const u=(t+j.offset)%(j.single?20:32)
      const live=powerOn&&j.heads.length>0&&j.parts.every(part=>part.hp)
      j.live=live
-     j.xLight=!live?-1:u<(j.single?10:7.5)?2:u<(j.single?11:9)?1:0
-     j.zLight=j.single?j.xLight:!live?-1:u<10?0:u<17.5?2:u<19?1:0
+     const x=!live?-1:u<(j.single?10:7.5)?2:u<(j.single?11:9)?1:0
+     const z=j.single?x:!live?-1:u<10?0:u<17.5?2:u<19?1:0
      j.walk=!live||(j.single?u>=12&&u<15:u>=20&&u<27)
      j.remaining=(j.single?20:32)-u
      const flash=live&&!j.walk&&j.remaining<5&&u%1<.48
+     const pedestrian=!live||flash?'off':j.walk?'walk':'wait'
+     if(x===j.xLight&&z===j.zLight&&pedestrian===j.pedestrian)continue
+     j.xLight=x;j.zLight=z;j.pedestrian=pedestrian
      for(const h of j.heads){
-       h.motor.material=face(h.axis==='x'?j.xLight:j.zLight)
-       for(const m of h.walk)m.material=face(!live||flash?'off':j.walk?'walk':'wait')
+       h.motor.material=face(h.axis==='x'?x:z)
+       for(const m of h.walk)m.material=face(pedestrian)
      }
    }
  }

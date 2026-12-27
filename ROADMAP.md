@@ -190,6 +190,7 @@ Track the physical layout in the [city plan](CITY_PLAN.md) and the driving model
 
 - [x] Reduced split-screen harbor draw submissions and repeated minimap, shadow and repair work. See the latest measurements in PROGRESS.md.
 - [x] **M9 · Open World performance.** Reduce unused physics checks, scale solo resolution under sustained load, limit shadow and radar refresh and simplify distant geometry in Chromium.
+- [x] **M9 · Open World frame time.** Remove empty scene nodes, skip hidden box faces and separate off-camera shadow casters. Narrow searches for collisions, construction, explosions and traffic. Reuse unchanged structural surveys and track damaged pieces for crews, repairs and saves. Preserve visual settings and simulation frequency.
 - [ ] **Device checks.** Compare Chrome frame times on a hardware GPU in solo and four-way Open World. Try concurrent wardrobe changes with four physical controllers, including a disconnect, and playtest unaided basketball timing.
 
 ## On-foot movement and local games after 0f39f75

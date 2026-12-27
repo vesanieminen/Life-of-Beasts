@@ -114,9 +114,23 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
  }
  const ball=(c,x,y,z,r,h=r,d=r)=>add(round,c,x,y,z,r,h,d)
  const post=(c,x,y,z,r,h)=>add(pole,c,x,y,z,r,h,r)
+ // The batched surfaces have their own transforms. Their collision and
+ // repair anchors need no scene traversal until a crack, sign or other
+ // child is actually drawn. Keep local coordinates identical to the root.
+ class Anchor extends T.Group{
+   add(...objects){
+     if(!this.parent)root.add(this)
+     return super.add(...objects)
+   }
+ }
+ function anchor(x,y,z){
+   const g=new Anchor()
+   g.position.set(x,y,z)
+   return g
+ }
  function solid(kind,x,y,z,w,h,d,material='wood',hp=4,base){
    const b=body(0,x,y,z,w,h,d)
-   owner=site.add(kind,b,null,material,hp)
+   owner=site.add(kind,b,anchor(x,y,z),material,hp)
    if(base!==false)site.support(owner,base?.pick?.(x,y,z)||base)
    if(h>.4)blocks.push({part:owner,box:new T.Box3().setFromCenterAndSize(new T.Vector3(x,y,z),new T.Vector3(w,h,d))})
    return owner
@@ -126,7 +140,7 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
    const cols=Math.ceil(w/2),rows=Math.ceil(d/2),dx=w/cols,dz=d/rows
    for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
      const a=x-w/2+dx*(i+.5),b=z-d/2+dz*(j+.5)
-     const g=group(root,a,y,b),wooden=c===wood
+     const g=anchor(a,y,b),wooden=c===wood
      // Static collision groups remain addressable for repairs, while
      // their visible surfaces are already drawn in the district batches.
      g.updateMatrix();g.matrixAutoUpdate=false
@@ -948,7 +962,7 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
    if(part.floor)jobs.damage()
    if(part.floor&&part===site.at(goal.position.x,goal.position.z))goalDirty=true
  }
- return {rail,landscape,maritime,cityBuildings,hosts,playgrounds,districts,shifts,north,power,venues,transit,neighbors,rescue,build,sundries:small,highlands:mountain,downtown:metro,port:docks,valley:farms,site,town,homes,history,trade,work,law,bank,truck,get caper(){return caper()},structures,crews,events,rest,east:eastSide,west:westSide,haul,seaLife,trouble,buildings,lights,get time(){return time},shop,cars,repair,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
+ return {root,rail,landscape,maritime,cityBuildings,hosts,playgrounds,districts,shifts,north,power,venues,transit,neighbors,rescue,build,sundries:small,highlands:mountain,downtown:metro,port:docks,valley:farms,site,town,homes,history,trade,work,law,bank,truck,get caper(){return caper()},structures,crews,events,rest,east:eastSide,west:westSide,haul,seaLife,trouble,buildings,lights,get time(){return time},shop,cars,repair,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
    resume(players){
      const count=history.read()
      if(!count)return

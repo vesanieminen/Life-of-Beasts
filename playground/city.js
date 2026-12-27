@@ -142,12 +142,14 @@ export function city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wre
  // closing on either a person or cargo. Keep its camera blocker in sync.
  function slide(d,dt){
    if(!d.part.hp)return
-   if(!d.open&&d.offset>.01&&world.bodies.some(b=>{
-     if(b.type!==Body.DYNAMIC)return false
+   if(!d.open&&d.offset>.01)for(const b of world.broadphase.mobile||world.bodies){
+     if(b.type!==Body.DYNAMIC)continue
      if(b.aabbNeedsUpdate)b.updateAABB()
      const {lowerBound:l,upperBound:h}=b.aabb
-     return h.y>.1&&l.y<2.8&&l.x<d.x+.99&&h.x>d.x-.99&&l.z<d.z+.28&&h.z>d.z-.28
-   }))d.open=true
+     if(h.y>.1&&l.y<2.8&&l.x<d.x+.99&&h.x>d.x-.99&&l.z<d.z+.28&&h.z>d.z-.28){
+       d.open=true;break
+     }
+   }
    d.offset=T.MathUtils.clamp(d.offset+(d.open?dt:-dt)*4.7,0,2.07)
    d.b.velocity.x=(d.x-d.offset-d.b.position.x)/dt
  }

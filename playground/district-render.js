@@ -1,8 +1,30 @@
 import * as T from 'three'
 
+// The opaque unit boxes are orthogonal, untextured and single-sided.
+// At most one face of each opposing pair can face a perspective camera.
+// Draw the three positive faces and turn each pair toward the eye in the
+// vertex shader. These half-turns reproduce BoxGeometry's original corner
+// order, normal and diagonal. The light still gets all six original faces.
+function boxFaces(box,material){
+ const indices=box.index.array,order=[...indices]
+ for(const face of [0,2,4])order.push(...indices.subarray(face*6,face*6+6))
+ box.clearGroups();box.setIndex(order);box.setDrawRange(36,18)
+ material.onBeforeCompile=shader=>{
+   shader.vertexShader=shader.vertexShader
+     .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+       vec3 axis=mat3(instanceMatrix)*normal;
+       vec3 eye=cameraPosition-instanceMatrix[3].xyz;
+       vec3 turn=vec3(1.);
+       if(dot(axis,eye)<0.)turn=normal.y>.5?vec3(1.,-1.,-1.):vec3(-1.,1.,-1.);
+       objectNormal*=turn;`)
+     .replace('#include <begin_vertex>','#include <begin_vertex>\n transformed*=turn;')
+ }
+}
+
 // One batch per shape and lighting mode. Store a full, immutable copy of
 // each piece's transform so rebuilding a wall or changing views is lossless.
 function batch(root,geometry,capacity,material=new T.MeshStandardMaterial(),casts=true){
+ const box=geometry.type==='BoxGeometry'&&geometry.drawRange.count===18
  const mesh=new T.InstancedMesh(geometry,material,capacity)
  mesh.setColorAt(0,new T.Color())
  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -17,18 +39,33 @@ function batch(root,geometry,capacity,material=new T.MeshStandardMaterial(),cast
  twin.instanceMatrix=mesh.instanceMatrix;twin.instanceColor=mesh.instanceColor
  twin.castShadow=casts;twin.receiveShadow=true;twin.frustumCulled=twin.visible=false
  root.add(mesh,twin)
- mesh.select=second=>{
+ // The color pass reads a prefix. A contiguous tail is only needed by
+ // the sun. Include it for the depth draw, even when the prefix is empty.
+ mesh.shadowOnly=0
+ if(casts){
+   mesh.onBeforeShadow=twin.onBeforeShadow=function(){
+     this.count+=mesh.shadowOnly
+     if(box)geometry.setDrawRange(0,36)
+   }
+   mesh.onAfterShadow=twin.onAfterShadow=function(){
+     this.count-=mesh.shadowOnly
+     if(box)geometry.setDrawRange(36,18)
+   }
+ }
+ mesh.select=(second,shadow)=>{
    twin.count=mesh.count
-   mesh.visible=!second&&mesh.count>0
-   twin.visible=second&&mesh.count>0
+   const active=mesh.count>0||!!shadow&&mesh.shadowOnly>0
+   mesh.visible=!second&&active
+   twin.visible=second&&active
  }
  return mesh
 }
 function upload(mesh){
- if(!mesh.count)return
+ const count=mesh.count+mesh.shadowOnly
+ if(!count)return
  for(const attr of [mesh.instanceMatrix,mesh.instanceColor]){
    attr.clearUpdateRanges()
-   attr.addUpdateRange(0,mesh.count*attr.itemSize)
+   attr.addUpdateRange(0,count*attr.itemSize)
    attr.needsUpdate=true
  }
 }
@@ -41,6 +78,7 @@ export function sceneryBatches(root,batches,lamps,lit){
    if([...lamps.values()].includes(geo)){
      material.emissive.setHex(0xffad39);material.emissiveIntensity=0;lit.push(material)
    }
+   if(geo.type==='BoxGeometry')boxFaces(geo,material)
    const mesh=batch(root,geo,list.length,material)
    // Outside the immediate neighborhood, silhouettes need fewer segments.
    // Keep the original close-up geometry and every object's damage owner.
@@ -71,41 +109,57 @@ export function sceneryBatches(root,batches,lamps,lit){
    // The contents of most cells do not change between cameras. Cache
    // contiguous blocks, so a second view copies floats instead of walking
    // tens of thousands of individual scene objects.
-   function pack(tile){
-     const matrices=new Float32Array(tile.items.length*16),colors=new Float32Array(tile.items.length*3)
+   function pack(tile,level){
+     let count=0
+     for(const item of tile.items)if(item.visible&&item.maxLevel>=level)count++
+     const matrices=new Float32Array(count*16),colors=new Float32Array(count*3)
      let n=0
-     for(const item of tile.items)if(item.visible&&item.maxLevel>=tile.level){
+     for(const item of tile.items)if(item.visible&&item.maxLevel>=level){
        item.matrix.toArray(matrices,n*16)
        item.color.toArray(colors,n*3);n++
      }
-     return {matrices:matrices.subarray(0,n*16),colors:colors.subarray(0,n*3),count:n}
+     return {matrices,colors,count}
    }
-   groups.push((view,shadow,second,eye,detail,light)=>{
+   function append(draw,tile,level){
+     const cache=tile.cache??=[]
+     const key=level>tile.detail?level:0
+     const data=cache[key]??=pack(tile,level)
+     draw.instanceMatrix.array.set(data.matrices,draw.count*16)
+     draw.instanceColor.array.set(data.colors,draw.count*3)
+     draw.count+=data.count
+   }
+   const behind=[]
+   groups.push((view,shadow,second,eye,detail,light,clip)=>{
      for(const tile of tiles.values()){
-       // Reuse the last light volume between shadow refreshes so a
-       // stationary view never alternates between two detail levels.
+       // Exact camera clipping is separate from the existing fog limit.
+       // Never discard a caster just because it's behind the player.
        const caster=light?.intersectsBox(tile.box)
-       const included=shadow&&caster||view.intersectsBox(tile.box)
-       const d=included&&!caster?tile.box.distanceToPoint(eye):0
-       const level=!included?0:d>66*detail?4:d>44*detail?3:d>24*detail?2:1
+       let level=0
+       if(view.intersectsBox(tile.box)){
+         const d=caster?0:tile.box.distanceToPoint(eye)
+         level=d>66*detail?4:d>44*detail?3:d>24*detail?2:1
+         // Don't repack when only the nominal distance band changed.
+         if(level>1&&level<=tile.detail)level=2
+       }else if(caster){
+         level=!clip.intersectsBox(tile.box)?-1:shadow?1:0
+       }
        if(level!==tile.level){tile.level=level;dirty=true}
      }
      if(dirty){
-       mesh.count=distant.count=0
-       for(const tile of tiles.values())if(tile.level){
-         if(!tile.cache)tile.cache=[]
-         const k=tile.level>tile.detail?tile.level:0
-         const data=tile.cache[k]??=pack(tile)
-         const draw=tile.level>1?distant:mesh
-         draw.instanceMatrix.array.set(data.matrices,draw.count*16)
-         draw.instanceColor.array.set(data.colors,draw.count*3)
-         draw.count+=data.count
+       mesh.count=distant.count=behind.length=0
+       for(const tile of tiles.values()){
+         if(tile.level<0)behind.push(tile)
+         else if(tile.level)append(tile.level>1?distant:mesh,tile,tile.level)
        }
+       const visible=mesh.count
+       for(const tile of behind)append(mesh,tile,1)
+       mesh.shadowOnly=mesh.count-visible
+       mesh.count=visible
        upload(mesh)
        upload(distant)
        dirty=false
      }
-     mesh.select(second)
+     mesh.select(second,shadow)
      distant.select(second)
    })
  }
@@ -146,7 +200,7 @@ function coarseShell(geo){
 }
 export function renderDistricts(scene,root,scenery){
  const sun=scene.children.find(m=>m.isDirectionalLight&&m.castShadow)
- const view=new T.Frustum(),pv=new T.Matrix4(),sphere=new T.Sphere(),matrix=new T.Matrix4()
+ const view=new T.Frustum(),clip=new T.Frustum(),pv=new T.Matrix4(),sphere=new T.Sphere(),matrix=new T.Matrix4()
  const shapes=new Map(),restored=[]
  const candidates=[],simplified=new Map(),changed=[]
  const bulb=new T.SphereGeometry(1,8,6)
@@ -183,7 +237,8 @@ export function renderDistricts(scene,root,scenery){
  scene.onBeforeRender=function(renderer,scene,camera,target){
    previous.call(this,renderer,scene,camera,target)
    if(!root.visible)return
-   view.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+   clip.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+   view.copy(clip)
    // Linear fog uses camera-space depth. A radial cutoff would make
    // scenery pop at the left and right edges of wide split-screen views.
    if(scene.fog?.isFog){
@@ -202,7 +257,7 @@ export function renderDistricts(scene,root,scenery){
    const detail=scene.userData.sceneryDetailScale||1
    const area=detail*detail
    const light=map.enabled&&sun?.shadow.map?sun.shadow.getFrustum():shadow
-   for(const pack of scenery)pack(view,shadow,second,camera.position,detail,light)
+   for(const pack of scenery)pack(view,shadow,second,camera.position,detail,light,clip)
    box.count=round.count=distant.count=pole.count=0
    for(const m of candidates){
      if(!m.visible||!m.material.fog)continue

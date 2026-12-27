@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {swingStep,swingLaunch} from './swing-motion.js'
-import {Vec3} from 'cannon-es'
+import {Body,Vec3} from 'cannon-es'
 import {sound} from './audio.js'
 
 export function freight(o){
@@ -127,7 +127,11 @@ export function freight(o){
  reset()
  function before(dt){
    const move=(m,y,speed)=>{m.b.velocity.y=T.MathUtils.clamp((y-m.b.position.y)/dt,-speed,speed)}
-   if(!open&&gate.b.position.y>2.28&&world.bodies.some(b=>b.type===1&&Math.abs(b.position.z+9.46)<.91&&Math.abs(b.position.x+73.84)<3.05))open=true
+   if(!open&&gate.b.position.y>2.28)for(const b of world.broadphase.mobile||world.bodies){
+     if(b.type===Body.DYNAMIC&&Math.abs(b.position.z+9.46)<.91&&Math.abs(b.position.x+73.84)<3.05){
+       open=true;break
+     }
+   }
    move(gate,open?6.63:2.27,3.2)
    move(lift,high?4.06:.09,2.37)
  }

@@ -37,19 +37,20 @@ export function repairs({root,site,recycle,world,group}){
    const {lowerBound:l,upperBound:u}=bounds(part.bodies[0])
    // Permit resting contact but never insert a solid into a player, ragdoll,
    // parcel, car or loose prop. Check again at the actual button press.
-   return world.bodies.some(b=>{
-     if(b.type===Body.STATIC)return false
+   for(const b of world.broadphase.mobile||world.bodies){
+     if(b.type===Body.STATIC)continue
      const {lowerBound:a,upperBound:c}=bounds(b)
-     return c.x>l.x+.01&&a.x<u.x-.01&&c.y>l.y+.01&&a.y<u.y-.01&&c.z>l.z+.01&&a.z<u.z-.01
-   })
+     if(c.x>l.x+.01&&a.x<u.x-.01&&c.y>l.y+.01&&a.y<u.y-.01&&c.z>l.z+.01&&a.z<u.z-.01)return true
+   }
+   return false
  }
  // Automatic crews use the same last-moment checks as a manual fix.
  function canRestore(part){
    const supported=supportedBy(part)
    return !!supported&&!!(part.hp||!occupied(part))
  }
- function inspect(p,pieces=site.pieces){
-   const target=nearest(p,pieces)
+ function inspect(p){
+   const target=nearest(p,site.damaged)
    if(!target)return
    const {part,supported}=target
    const name=part.kind==='land'?'ground':part.kind
@@ -99,11 +100,8 @@ export function repairs({root,site,recycle,world,group}){
  function pose(players,time){
    reset()
    const seen=new Set()
-   // Each view needs its own range and aim check. Share the intact-piece
-   // scan across players, and still recheck the full site on a repair input.
-   const candidates=players.length>1?site.pieces.filter(part=>part.hp!==part.max):site.pieces
    for(const p of players){
-     const t=inspect(p,candidates)
+     const t=inspect(p)
      labels.set(p,label(t))
      if(t&&!t.reason)claimed.add(t.part)
      if(!t||seen.has(t.part))continue

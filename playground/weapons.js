@@ -147,14 +147,16 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
  // protects the contents of the room on the tick that it breaks.
  function blastScenery(center,direct,pan){
    const touched=new Set([direct]),target=new C.Vec3(),result=new C.RaycastResult()
-   for(const b of world.bodies){
+   const bounds=new C.AABB(),{x,y,z}=center,radius=3.6
+   bounds.lowerBound.set(x-radius,y-radius,z-radius)
+   bounds.upperBound.set(x+radius,y+radius,z+radius)
+   for(const b of world.broadphase.aabbQuery(world,bounds)){
      if(!b.piece||touched.has(b.piece))continue
-     if(b.aabbNeedsUpdate)b.updateAABB()
      const {lowerBound:l,upperBound:u}=b.aabb
      for(const axis of ['x','y','z'])target[axis]=Math.min(u[axis],Math.max(l[axis],center[axis]))
-     if(target.distanceSquared(center)>3.6**2)continue
+     if(target.distanceSquared(center)>radius**2)continue
      target.lerp(b.position,.04,target)
-     if(!world.raycastClosest(center,target,{collisionFilterMask:1},result)||result.body!==b||result.distance>3.6)continue
+     if(!world.raycastClosest(center,target,{collisionFilterMask:1},result)||result.body!==b||result.distance>radius)continue
      touched.add(b.piece)
      wreck.hit(b,result.distance<1.6?6:result.distance<2.6?3:1,result.hitPointWorld,pan)
    }

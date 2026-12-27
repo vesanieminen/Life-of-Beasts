@@ -6,7 +6,7 @@ import {unlink} from './combat.js'
 // A roof span is the number of joined panels between a piece and a load
 // bearing wall. Derive the designed span from the intact building itself.
 // Connect edges, never diagonals. A single missing bay can be bridged.
-function framing(buildings){
+function framing(buildings,probes){
  const groups=new Map()
  for(const {part,x,z,w,d,c} of buildings){
    if(!part.supports)continue
@@ -33,6 +33,9 @@ function framing(buildings){
      // A crew may rebuild outward from a supported edge. A fully repaired
      // wall elsewhere cannot anchor a detached roof over an empty wing.
      a.part.canSupport=()=>{
+       // A hypothetical repair changes the cached spans. Survey the
+       // actual load path next time even if the player cancels.
+       probes.add(frame)
        measure(frame,a)
        return Number.isFinite(a.span)&&!a.overload
      }
@@ -77,15 +80,16 @@ function measure(frame,repair){
  }
 }
 
-export function structuralSupport({root,world,wreck,buildings}){
- const frames=framing(buildings),panels=new Map(),strained=new Set()
+export function structuralSupport({root,world,wreck,buildings,site}){
+ const probes=new Set(),frames=framing(buildings,probes),panels=new Map(),strained=new Set()
  for(const frame of frames)for(const a of frame)panels.set(a.part,a)
  const rubble=fallingPanels(root,world)
  const stripes=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial({transparent:true,opacity:.8,depthWrite:false}),480)
  stripes.frustumCulled=false;stripes.visible=false;root.add(stripes)
  const pen=new T.Object3D(),color=new T.Color()
- let time=0,next=0,lastWarning=-5
+ let time=0,next=0,lastWarning=-5,surveyed=-1
  function reset(){
+   surveyed=-1;probes.clear()
    for(const a of strained)a.strain=0
    strained.clear();rubble.reset();stripes.visible=false
    time=next=0;lastWarning=-5
@@ -106,13 +110,18 @@ export function structuralSupport({root,world,wreck,buildings}){
    rubble.update(dt,players,fx)
    if(time>=next){
      next=time+.16
-     for(const frame of frames){
+     // Geometry and support links are fixed. Only a health change or
+     // a repair probe can change the previous survey. Existing strain
+     // still advances below on every fixed tick, even between surveys.
+     for(const frame of surveyed===site.damageVersion?probes:frames){
        measure(frame)
        for(const a of frame){
          if(a.part.hp&&a.overload)strained.add(a)
          else {strained.delete(a);a.strain=0}
        }
      }
+     surveyed=site.damageVersion
+     probes.clear()
    }
    stripes.visible=!!strained.size
    if(!strained.size)return

@@ -63,6 +63,23 @@ require('./browser-scenarios.cjs')(`
        for(const activity of ['At home','Shopping','On break','Restocking','Baking','Teaching','Serving'])
          assert(states.has(activity),'missing daily activity '+activity)
      },
+     crossBoundary(){
+       reset()
+       // Place a pedestrian immediately in front of a driver on the other
+       // side of a traffic band. The adjacent band must brake as well.
+       const k=fleet.find(car=>car.track.gates.some(g=>g.axis==='x'))
+       let found=false
+       for(let t=0;t<k.track.length;t++){
+         const v=k.track.at(t),q=k.track.at(t+2)
+         if(Math.floor(v.x/20)===Math.floor(q.x/20)||Math.abs(v.z-q.z)>.01)continue
+         k.travel=t;k.b.position.set(v.x,k.y+.78,v.z);k.speed=4
+         locals[0].g.position.set(q.x,k.y,q.z)
+         town.streets.before(1/90,1)
+         assert(k.waiting==='Pedestrian'&&k.speed===0,'brake across the band boundary')
+         found=true;break
+       }
+       assert(found,'test route crosses a band boundary')
+     },
      outages(){
        reset();stepCity()
        const j=signals.junctions.find(q=>q.full),other=signals.junctions.find(q=>q.full&&q!==j)

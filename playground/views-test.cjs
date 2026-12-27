@@ -22,6 +22,25 @@ const source=fs.readFileSync('game.js','utf8')+`
    for(let i=0;i<360;i++)tick()
    return {views:players.length,msPerTick:(performance.now()-start)/360}
  }
+ // Measure frame preparation independently of GPU speed. Keep traversal,
+ // per-camera packing, projection and HUD work, with no simulation steps,
+ // shadow refreshes or draw calls. The real WebGL checks run unmodified.
+ window.preparationTrial=()=>{
+   const draw=renderer.renderBufferDirect,pixel=new Uint8Array(4)
+   gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
+   renderer.renderBufferDirect=()=>{}
+   try{
+     shadowTime=last
+     for(let i=0;i<5;i++)frame(last)
+     const times=[]
+     for(let i=0;i<5;i++){
+       const start=performance.now()
+       for(let j=0;j<10;j++)frame(last)
+       times.push((performance.now()-start)/10)
+     }
+     return {views:players.length,msPerPreparation:times.sort((a,b)=>a-b)[2]}
+   }finally{renderer.renderBufferDirect=draw}
+ }
  window.resolutionTrial=()=>{
    const initial=renderer.getPixelRatio()
    for(let i=0;i<120;i++)tuneResolution(true,50)
@@ -57,6 +76,11 @@ const script=require('esbuild').buildSync({stdin:{contents:source,resolveDir:pro
    p.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,200))})
    const url='http://127.0.0.1:3000/'
    await p.route(url,r=>r.fulfill({contentType:'text/html',body:fs.readFileSync('shell.html','utf8').replace('SCRIPT','')}))
+   // Reproduce the same starting job, props and city on each run.
+   await p.addInitScript(()=>{
+     let seed=677
+     Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+   })
    await p.goto(url)
    await p.addScriptTag({content:script})
    for(const n of [1,4]){
@@ -73,7 +97,10 @@ const script=require('esbuild').buildSync({stdin:{contents:source,resolveDir:pro
        assert(await p.locator('#job').isVisible())
      }
      if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+n+'.png'})
-     if(process.argv.includes('--profile'))console.log(await p.evaluate(()=>physicsTrial()))
+     if(process.argv.includes('--profile')){
+       console.log(await p.evaluate(()=>preparationTrial()))
+       console.log(await p.evaluate(()=>physicsTrial()))
+     }
    }
    const scales=await p.evaluate(()=>resolutionTrial())
    assert(Math.abs(scales[0]-.7)<.001&&scales[1]>.99&&scales[2]===1,'adaptive Open World resolution '+scales)

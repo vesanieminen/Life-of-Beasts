@@ -115,7 +115,29 @@ export function streetTraffic({site,shuttle,box,cars,signals}){
      for(const m of k.lights)m.visible=false
    }
  }
- function drive(k,dt,time,walkers){
+ // Nearby vehicles and people are read from the same world positions
+ // until the next physics step. Gather them once in braking priority order.
+ // A 10 m window overlaps at most two of these 20 m bands.
+ const bands=new Map()
+ function register(q,width,reach,why){
+   const left=Math.floor((q.x-10)/20)
+   for(let side=0;side<2;side++){
+     const i=left+side
+     let band=bands.get(i)
+     if(!band){band={items:[],count:0};bands.set(i,band)}
+     const item=band.items[band.count++]??={}
+     item.q=q;item.width=width;item.reach=reach;item.why=why
+   }
+ }
+ function before(dt,time,walkers){
+   for(const band of bands.values())band.count=0
+   for(const p of players)if(!p.car&&!p.ride)register(p.pos,1.45,3.54,'Pedestrian')
+   for(const w of walkers)if(w.g.visible)register(w.g.position,1.29,3.1,'Pedestrian')
+   for(const k of fleet)if(k.part.hp)register(k.b.position,1.85,4.76,'Queue')
+   for(const c of cars.fleet)if(c.b.world&&c.part.hp)register(c.b.position,1.94,4.67,'Obstacle')
+   for(const k of fleet)drive(k,dt,time)
+ }
+ function drive(k,dt,time){
    const {b,track}=k
    if(!k.part.hp){
      if(k.crossing)k.crossing.j.owner=null
@@ -129,17 +151,15 @@ export function streetTraffic({site,shuttle,box,cars,signals}){
    const road=site.height(ahead.x,ahead.z)
    if(!Number.isFinite(road)||Math.abs(road-k.y)>.49||!site.at(v.x,v.z)?.hp)brake(0,'Road closed')
    const look=track.at(k.travel+1.72),dx=(look.x-v.x)/1.72,dz=(look.z-v.z)/1.72
-   function avoid(q,width,reach,why){
+   const band=bands.get(Math.floor(v.x/20))
+   for(let i=0;i<band.count;i++){
+     const {q,width,reach,why}=band.items[i]
      const a=q.x-v.x,c=q.z-v.z
-     if(Math.abs(a)>10||Math.abs(c)>10||Math.abs(q.y-v.y)>2.38)return
+     if(Math.abs(a)>10||Math.abs(c)>10||Math.abs(q.y-v.y)>2.38)continue
      const fwd=dx*a+dz*c
-     if(fwd<.3||Math.abs(a*dz-c*dx)>width)return
+     if(fwd<.3||Math.abs(a*dz-c*dx)>width)continue
      brake(Math.sqrt(17*Math.max(0,fwd-reach)),why)
    }
-   for(const p of players)if(!p.car&&!p.ride)avoid(p.pos,1.45,3.54,'Pedestrian')
-   for(const w of walkers)if(w.g.visible)avoid(w.g.position,1.29,3.1,'Pedestrian')
-   for(const other of fleet)if(other!==k&&other.part.hp)avoid(other.b.position,1.85,4.76,'Queue')
-   for(const c of cars.fleet)if(c.b.world&&c.part.hp)avoid(c.b.position,1.94,4.67,'Obstacle')
    let allowed=Infinity
    if(k.crossing){
      if(k.crossing.turn)brake(4.85,'')
@@ -200,5 +220,5 @@ export function streetTraffic({site,shuttle,box,cars,signals}){
      }
    }
  }
- return {fleet,populate,reset,update,before(dt,time,walkers){for(const k of fleet)drive(k,dt,time,walkers)}}
+ return {fleet,populate,reset,update,before}
 }

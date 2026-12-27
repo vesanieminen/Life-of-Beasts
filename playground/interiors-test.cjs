@@ -1,7 +1,7 @@
 require('./browser-scenarios.cjs')(`
 {
  $('explore').click()
- const root=bay.shop.till.g.parent,check=(ok,msg)=>{if(!ok)throw Error(msg)}
+ const root=bay.root,check=(ok,msg)=>{if(!ok)throw Error(msg)}
  const draw=(x,y,z)=>{
    camera.position.set(x,y+1,z+4);camera.lookAt(x,y,z)
    renderer.shadowMap.enabled=false;renderer.setSize(300,192)

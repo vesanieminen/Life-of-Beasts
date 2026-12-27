@@ -6,7 +6,7 @@ const {chromium}=require('playwright')
 // camera and a swimmer who sees a different foreground and fog distance.
 const source=fs.readFileSync('game.js','utf8')+`
  $('explore').click()
- const root=bay.site.pieces[0].g.parent
+ const root=bay.root
  camera.aspect=1.6;camera.updateProjectionMatrix()
  sky.update(bay,'noon',false)
  bay.pose(players)
@@ -33,6 +33,19 @@ const source=fs.readFileSync('game.js','utf8')+`
    for(const v of buffer)pixels=(pixels*31+v)>>>0
    return {calls,triangles,pixels,intact}
  }
+ // Cross-check the optimized color pass against the original six faces
+ // with the very same pose, lighting and instance data. Depth stays full.
+ window.fullFaces=()=>{
+   let batches=0
+   root.traverse(m=>{
+     if(!m.isInstancedMesh||m.geometry.type!=='BoxGeometry'||m.geometry.drawRange.count!==18)return
+     batches++
+     m.geometry.setDrawRange(0,36)
+     m.material.onBeforeCompile=T.Material.prototype.onBeforeCompile
+     m.material.needsUpdate=true
+   })
+   return batches
+ }
  window.removeTile=()=>{
    wreck.hit(tile.bodies[0],tile.max,tile.g.position)
    wreck.flush(activeProps,players,bay.broken)
@@ -50,6 +63,7 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','')
    const p=await b.newPage({viewport:{width:480,height:300}})
    const errors=[]
    p.on('pageerror',e=>errors.push(e.message))
+   p.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,240))})
    await p.setContent(body);await p.addScriptTag({content:script})
    const draw=(name,shadow=false)=>p.evaluate(([name,shadow])=>pass(name,shadow),[name,shadow])
    const views={}
@@ -65,6 +79,12 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','')
    await p.evaluate(()=>restoreTile())
    assert.deepEqual(await draw('town',true),views.town,'incorrect rebuild')
    assert.equal(new Set(Object.values(views).map(v=>v.pixels)).size,5,'duplicated view')
+   assert(await p.evaluate(()=>fullFaces()),'no optimized scenery')
+   for(const name of Object.keys(views)){
+     const full=await draw(name)
+     assert.equal(full.pixels,views[name].pixels,'box face mismatch in '+name)
+     if(name==='east'||name==='west')assert(full.triangles>views[name].triangles,'no back faces saved in '+name)
+   }
    assert.deepEqual(errors,[])
    console.log('Split views, shadow pass, underwater rendering and rebuilt scenery passed',views)
  }finally{await b.close()}

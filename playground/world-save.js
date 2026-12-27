@@ -14,13 +14,13 @@ export function worldSave(site,homes,crews,wreck){
    const base=p.kind+':'+b.position.toArray().map(n=>Math.round(n*100)).join(',')
    let id=base,n=1
    while(index.has(id))id=base+'#'+n++
-   index.set(id,p)
+   index.set(id,p);p.saveId=id
  }
  let delay=0,previous='',ok=true
  function write(){
    delay=0
    live.clear()
-   for(const [id,p] of index)if(p.hp<p.max)live.set(id,p.hp)
+   for(const p of site.damaged)if(p.saveId&&p.hp<p.max)live.set(p.saveId,p.hp)
    for(const [q,depth] of site.countryside.edits)live.set('earth:'+q,depth)
    const next=JSON.stringify([...live])
    if(previous===next&&ok)return

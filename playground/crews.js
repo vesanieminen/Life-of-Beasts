@@ -37,11 +37,11 @@ export function constructionCrews({site,repair,work,jobs,trouble,busy,...art}){
  }
  function update(dt,players,fx){
    clock+=dt
-   // Cracks don't produce break events. Scan at city maintenance cadence,
-   // not simulation cadence, and keep the fast path proportional to damage.
+   // Cracks don't produce break events. The damaged index includes
+   // partial hits in the same site order as the original maintenance scan.
    if(clock>=scan){
      scan=clock+1.5
-     for(const p of site.pieces){
+     for(const p of site.damaged){
        if(p.hp>0&&p.hp<p.max&&eligible(p)&&pending.get(p)?.hp!==p.hp)broken(p)
      }
      for(const p of pending.keys())if(p.hp===p.max)pending.delete(p)

@@ -65,11 +65,14 @@ export class SceneryBroadphase extends NaiveBroadphase{
    // Cannon appends new bodies and keeps the remaining order on removal.
    // Mirror just the unindexed bodies, including new player constructions.
    world.addEventListener('addBody',({body})=>{
-     if(this.mobile&&!this.fixed.has(body))this.mobile.add(body)
+     if(this.mobile&&!this.fixed.has(body)){this.mobile.add(body);this.sweep=null}
    })
-   world.addEventListener('removeBody',({body})=>this.mobile?.delete(body))
+   world.addEventListener('removeBody',({body})=>{
+     if(this.mobile?.delete(body))this.sweep=null
+   })
  }
  setHarbor(bodies){
+   this.sweep=null
    this.fixed=new Set()
    this.grid=new Map()
    for(const b of bodies)if(b.type===Body.STATIC){
@@ -131,27 +134,34 @@ export class SceneryBroadphase extends NaiveBroadphase{
    const listeners=world._listeners
    const events=listeners&&(listeners.beginContact?.length||listeners.endContact?.length||
      listeners.beginShapeContact?.length||listeners.endShapeContact?.length)
-   const moving=[],dynamic=[],hi=[],lo=[]
+   // Sweep the mobile sphere intervals only. This includes sleeping loads
+   // and new static construction, without testing pairs across the island.
+   // Resort the nearly ordered copy, never the integration or query order.
+   const moving=this.mobile?(this.sweep??=[...this.mobile]):world.bodies.filter(b=>!this.fixed.has(b))
+   moving.sort((a,b)=>(a.position.x-a.boundingRadius)-(b.position.x-b.boundingRadius))
+   const hi=[],lo=[]
    // A fixed body keeps its index in the complete scene even while
    // SceneryWorld is integrating only the much smaller mobile set.
    const size=this.mobile?this.fixed.size+this.mobile.size:world.bodies.length
    if(!this.seen||this.seen.length<size)this.seen=new Uint32Array(size+64)
    const seen=this.seen.fill(0)
-   for(const a of this.mobile||world.bodies){
-     if(!this.mobile&&this.fixed.has(a))continue
-     const active=a.type===Body.DYNAMIC
-     for(const b of active||events?moving:dynamic){
-       if(this.needBroadphaseCollision(a,b))this.intersectionTest(a,b,hi,lo)
+   for(let i=0;i<moving.length;i++){
+     const a=moving[i],active=a.type===Body.DYNAMIC
+     const end=a.position.x+a.boundingRadius
+     for(let j=i+1;j<moving.length;j++){
+       const b=moving[j]
+       if(b.position.x-b.boundingRadius>end)break
+       if(!active&&!events&&b.type!==Body.DYNAMIC||!this.needBroadphaseCollision(a,b))continue
+       if(a.index>b.index)this.intersectionTest(a,b,hi,lo)
+       else this.intersectionTest(b,a,hi,lo)
      }
-     moving.push(a)
-     if(active)dynamic.push(a)
      if(!active&&!events||a.type===Body.STATIC||a.sleepState===Body.SLEEPING)continue
      cells(a,key=>{
        const list=this.grid.get(key)
        if(!list)return
        for(const b of list){
-         if(b.world!==world||seen[b.index]===moving.length)continue
-         seen[b.index]=moving.length
+         if(b.world!==world||seen[b.index]===i+1)continue
+         seen[b.index]=i+1
          if(!this.needBroadphaseCollision(a,b))continue
          if(a.index>b.index)this.intersectionTest(a,b,hi,lo)
          else this.intersectionTest(b,a,hi,lo)
@@ -182,11 +192,38 @@ export class SceneryBroadphase extends NaiveBroadphase{
 // separately from the live bodies so an area can always be rebuilt.
 export function breakables(world,root,body){
  const pieces=[],land=[],loose=[],ground=new Map()
+ // Damage can come from saved worlds and upgrades as well as a hit.
+ // Track transitions here so all readers see them, including direct writes.
+ const changed=new Set()
+ let damageVersion=0,ordered=[]
+ class Piece{
+   constructor(kind,g,b,material,hp){
+     this.kind=kind;this.g=g;this.bodies=[b];this.material=material
+     this.health=this.capacity=hp;this.extras=[];this.order=pieces.length
+   }
+   get hp(){return this.health}
+   set hp(value){
+     if(value===this.health)return
+     this.health=value;this.track()
+   }
+   get max(){return this.capacity}
+   set max(value){
+     if(value===this.capacity)return
+     this.capacity=value;this.track()
+   }
+   track(){
+     damageVersion++
+     const size=changed.size
+     if(this.health===this.capacity)changed.delete(this)
+     else changed.add(this)
+     if(changed.size!==size)ordered=null
+   }
+ }
  function add(kind,b,g,material='wood',hp=4){
    if(!g){
      g=new T.Group();root.add(g);g.position.copy(b.position)
    }
-   const part={kind,g,bodies:[b],material,hp,max:hp,extras:[]}
+   const part=new Piece(kind,g,b,material,hp)
    b.piece=part;pieces.push(part)
    return part
  }
@@ -299,6 +336,10 @@ export function breakables(world,root,body){
      }
    }
  }
- const site={pieces,land,add,floor,at,height,support,cargo,cloud,restore,reset,safe,occupied,replenish}
+ const site={pieces,land,add,floor,at,height,support,cargo,cloud,restore,reset,safe,occupied,replenish,
+   get damageVersion(){return damageVersion},
+   // Preserve the original tie-breaks for repairs and stable save order.
+   get damaged(){return ordered??=[...changed].sort((a,b)=>a.order-b.order)}
+ }
  return site
 }

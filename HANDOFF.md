@@ -61,6 +61,7 @@ node chaos-games-test.cjs
 node stunt-games-test.cjs
 node district-render-test.cjs
 node views-test.cjs
+node physics-grid-test.cjs
 node camera-test.cjs
 node movement-test.cjs
 node driving-test.cjs
@@ -386,8 +387,12 @@ Read [CITY_PLAN.md](CITY_PLAN.md) for coordinates and [Motion.md](Motion.md) for
 
 ### Open World performance
 
-Open World uses the same fixed 90 Hz simulation for all views. Cannon checks kinematic objects against static scenery and other kinematic objects only for overlap events. The harbor grid skips those checks when there are no contact subscribers. Preserve dynamic pairs and their ordering, including sleeping actors, construction and damaged scenery. Run `npm test` for comparisons with the full collision list both with and without listeners.
+Open World uses the same fixed 90 Hz simulation for all views. Cannon checks kinematic objects against static scenery and other kinematic objects only for overlap events. The harbor grid skips those checks when there are no contact subscribers. Preserve dynamic pairs and their ordering, including sleeping actors, construction and damaged scenery. Within the mobile set, sort a copy by the left edge of each bounding sphere. Test overlapping intervals and restore Cannon's body order before solving. Run `node physics-grid-test.cjs` for a moving cluster, sleeping actors, construction and body replacement. Run `npm test` for comparisons with the full collision list both with and without listeners.
 
-In game.js, the sun shadow refresh intervals are 33 ms solo and 66 ms in split screen. Radar intervals are 50 and 80 ms respectively. district-render.js caches detail by distance and excludes distant batches outside the light volume from shadow rendering. repairs.js shares the damage scan and rechecks the target on interaction. The Open World framebuffer can scale from 70% to 100% of normal width and height in response to sustained slow frames. DOM controls, text and camera layout keep their CSS size. Leaving Open World restores the normal resolution.
+In game.js, the sun shadow refresh intervals are 33 ms solo and 66 ms in split screen. Radar intervals are 50 and 80 ms respectively. district-render.js caches detail by distance and excludes distant batches outside the light volume from shadow rendering. The collision anchors for batched scenery join bay.root when they acquire a rendered child such as a crack. Static, opaque boxes use their three potentially visible faces in the perspective pass and all six in the shadow pass. Keep the instance matrices orthogonal and the root at identity. The color pass skips scenery wholly behind the camera even when it casts a shadow.
 
-Run `node views-test.cjs`, `node district-render-test.cjs`, `node camera-test.cjs` and `node repair-test.cjs` from playground. Use `node views-test.cjs --profile` to time 360 simulation ticks after warmup in one and four views. See PROGRESS.md for Chromium measurements. Check frame rates on target GPUs separately.
+Write through part.hp and part.max so site.damaged stays in creation order for repairs, crews and world saves. site.damageVersion invalidates roof surveys. A repair preview also invalidates the tested roof because the support check models a hypothetical repair. The game still advances strain every fixed tick.
+
+The Open World framebuffer can scale from 70% to 100% of normal width and height in response to sustained slow frames. DOM controls, text and camera layout keep their CSS size. Leaving Open World restores the normal resolution.
+
+Run `node views-test.cjs`, `node district-render-test.cjs`, `node camera-test.cjs` and `node repair-test.cjs` from playground. Use `node views-test.cjs --profile` to measure a seeded 960 × 600 scene in one and four views. It counts triangles in real WebGL, then measures CPU frame preparation with draws disabled and simulation time held still. It reports the median of five ten-frame batches and separately times 360 simulation ticks after warmup. The district render test compares pixels against six-face boxes and checks switching cameras after shadow updates. See PROGRESS.md for Chromium measurements. Check frame rates on target GPUs separately.

@@ -472,3 +472,38 @@ An immediate center release knocked down eight pins compared with five before th
 ## Public Sites release of d39f40b
 
 Published GitHub main revision d39f40b48c832d02affa5cc709da60f24535c1c7 using its committed standalone HTML for both / and /preview.html. Sites confirmed version appgprj_6b2fc99b312481918955cddbfb53f2b3~appgver_3cf5c27f1e308191bc69e89fc365de0e from source aeb8fc6ed897c64e10d67466e472147d2794b57b. Skipped release tests at the owner's request. Preserved the earlier uncommitted wardrobe and battle edits in a local stash outside this release.
+
+## Open World performance after f1f08fe
+
+The request was to make the main Open World mode run better while preserving quality. The existing resolution policy, shadow and radar intervals, fog, visibility distances, terrain, weather, lighting, population, camera layout and 90 Hz physics are unchanged.
+
+**What changed and why**
+
+- The harbor was visiting 26,918 empty groups every frame. Their scenery was already in instanced draws. Keep the physics records and attach a group when it gains a visible child, including the first crack. Preserve the local transform for repairs.
+- Pack off-camera casters behind the visible instances and submit them only for the sun. For opaque, orthogonal scenery boxes, draw the potential front face of each opposing pair. Keep the original corners, diagonals and normals, all six faces for shadow depth and the full mesh for moving props. An experimental water draw order was discarded after it changed shoreline pixels.
+- Sweep moving candidates by their sphere bounds and restore Cannon's pair order. Use the existing spatial index for construction and explosions. Check nearby traffic in the same braking order, avoid redundant signal and pose updates, and restrict sliding door checks to possible obstructions.
+- Track changes to piece health and capacity. Maintain a damage list in creation order for repair targets, maintenance and saving. Reuse unchanged roof surveys, with explicit invalidation for canceled repair previews. Existing strain and failure timers still advance on each physics tick.
+
+**Comparison with f1f08fe**
+
+Ran the same seeded `views-test.cjs --profile` harness on both versions in Chromium 156.0.8078.79 at 960 × 600. CPU preparation uses the median of five ten-frame batches with draw calls disabled, the simulation paused in place and the shadow map reused. Tick time is a separate average over 360 warmed-up simulation steps. Triangle counts come from real WebGL color passes across all active views.
+
+| Measurement | Solo before | Solo after | Four before | Four after |
+| --- | ---: | ---: | ---: | ---: |
+| CPU preparation per frame | 21.04 ms | 7.21 ms | 40.69 ms | 22.29 ms |
+| Simulation per tick | 1.43 ms | 1.00 ms | 1.83 ms | 1.31 ms |
+| Submitted triangles | 338,388 | 261,462 | 1,354,314 | 1,092,576 |
+| Draw calls | 279 | 279 | 1,052 | 1,052 |
+
+**Verification**
+
+- `npm run build` and `npm test` passed. The main suite covered ordered contacts, all 18 arenas, destruction and restoration of 143 pier and 28,006 harbor pieces, rocket cover, all 20 job layouts, independent outfits and four controllers.
+- Additional Chromium checks passed in physics-grid-test, views-test, district-render-test, repair-test, construction-test, structures-test, crews-test, reload-test, saves-test, city-buildings-test, interiors-test, households-test, camera-test, lighting-test, street-life-test, traffic-test, world-test, islands-test, law-test, routines-test and vehicle-test. The new tests cover collision order and candidate counts, a repaired crack, damage ordering, abandoned roof work, braking across a band boundary and comparison with all six box faces.
+- Seeded 640 × 400 WebGL readbacks at the pier, reverse view, market, valley, store, sea and high railway compared both fresh and reused shadows. Twelve of fourteen images matched byte for byte. The two high railway images each differed in three distant pixels by at most 2 of 255 per color channel. The five additional district test views matched the full-face reference exactly. The comparison used the same random job for both builds.
+- The standalone HTML served on the private preview matched the build byte for byte. Tested all 28 travel listings, city and ocean maps, Harvest Hall and two-player travel to Bluewater Pier with no external asset requests.
+
+**Limits and release**
+
+SwiftShader rendered every frame on the cloud CPU. A separate 960 × 600 trial advanced the game by 17 ms per frame and blocked for a pixel readback after each render. A short four-frame trial went from 1,039 to 1,139 ms solo and from 1,826 to 1,873 ms with four views. Reversing the run order, warming up for four frames and holding W for twelve frames went from 1,054 to 915 ms solo and from 1,901 to 1,861 ms with four views. This software renderer was slow and variable. The CPU and geometry savings are measurable, but hardware frame rates remain unverified.
+
+Rebuilt the standalone game for GitHub and the private preview. The public Site remains on d39f40b. Next, measure hardware-accelerated Chrome frame times on a walk and a drive through town, then repeat with four players in different districts and during a building collapse.

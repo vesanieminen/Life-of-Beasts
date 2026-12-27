@@ -34,6 +34,18 @@ require('./browser-scenarios.cjs')(`
      run(20)
      check(siteFrame.every(n=>n.part.hp)&&!strained.size,'crew restores wall to roof paths')
    },
+   canceledRepair(){
+     reset()
+     const tile=siteFrame.find(a=>a.anchors.length)
+     const survey=()=>structures.update(.17,players,fxPool)
+     hit(tile.part);wreck.flush(activeProps,players,bay.broken);survey()
+     check(!tile.part.hp&&tile.span===Infinity,'missing panel leaves no load path')
+     check(tile.part.canSupport()&&tile.span===0,'preview tests a replacement panel')
+     survey()
+     check(tile.span===Infinity,'abandoned repair does not leave a phantom support')
+     site.restore(tile.part);survey()
+     check(tile.span===0,'restoration invalidates cached spans')
+   },
    falling(){
      reset()
      const tile=siteFrame.find(n=>!n.anchors.length&&Math.abs(n.x)<1.9)

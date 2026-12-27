@@ -174,10 +174,10 @@ export function streetLife(ctx){
      w.seat=0
      while(goal.seats.has(w.seat))w.seat++
      goal.seats.add(w.seat)
+     w.location=goal.name+' · '+w.district
    }
    w.errand=!closed&&shop
    w.duty=closed?'On break':work?w.assignment[0]:shop?errands[goal.kind]:park?'On break':'At home'
-   w.location=goal.name+' · '+w.district
  }
  // Leave time for the last pedestrian to clear the far lane. At dark
  // signals and minor roads, actually check the oncoming traffic for a gap.
@@ -203,15 +203,15 @@ export function streetLife(ctx){
      const park=leisure[w.goal.kind]
      x+=park?(w.seat%5-2)*1.24:w.seat%2?.61:-.61
      z-=Math.floor(w.seat/(park?5:2))*1.12
-     if(Math.hypot(x-v.x,z-v.z)<.06){
-       if(w.station!==w.goal)w.arrivals++
-       w.station=w.goal;return false
-     }
    }else{
      x+=w.side*.59;z+=(w.n%3-1)*.29
    }
-   w.station=null
    const dx=x-v.x,dz=z-v.z,r=Math.hypot(dx,dz)
+   if(w.next===target&&r<.06){
+     if(w.station!==w.goal)w.arrivals++
+     w.station=w.goal;return false
+   }
+   w.station=null
    if(r<.06){
      w.crossing=null
      const hop=nextHop(w.next,target)
@@ -255,32 +255,35 @@ export function streetLife(ctx){
      w.duty==='At home'?'Going home':w.errand?'On an errand':w.duty==='On break'?'Out walking':'To work'
    const swing=moving?Math.sin(w.phase)*.56:0,beat=Math.sin(time*3.4+w.i)
    v.y=w.y+.06+Math.abs(swing)*.1
-   legs[0].rotation.x=arms[1].rotation.x=swing
-   legs[1].rotation.x=arms[0].rotation.x=-swing
-   arms[0].rotation.z=w.fright?-2.46:-.07
-   arms[1].rotation.z=w.fright?2.46:greet?2.31+beat*.23:.07
+   if(legs[0].rotation.x!==swing)legs[0].rotation.x=swing
+   if(legs[1].rotation.x!==-swing)legs[1].rotation.x=-swing
+   let left=-swing,right=swing
    tool.visible=working&&!greet
    bag.visible=at&&w.errand
    const breakTime=at&&w.duty==='On break'&&!greet
    w.ball.visible=breakTime&&(w.goal.kind==='court'||w.goal.kind==='playground')
    book.visible=at&&w.duty==='At home'&&!greet||breakTime&&!w.ball.visible
    if(at){
-     g.rotation.y=v.x>w.goal.inside.x?-1.35:1.35
+     const yaw=greet?Math.atan2(near.pos.x-v.x,near.pos.z-v.z):v.x>w.goal.inside.x?-1.35:1.35
+     if(g.rotation.y!==yaw)g.rotation.y=yaw
      if(w.ball.visible){
        const bounce=Math.abs(Math.sin(time*4.21+w.i))
        w.ball.position.set(-.36,.22+.52*bounce,.38)
-       w.ball.rotation.z=time*3;arms[0].rotation.x=-.44-.58*bounce
+       w.ball.rotation.z=time*3;left=-.44-.58*bounce
      }
      const item=tool.visible?tool:book.visible?book:bag.visible?bag:null
      if(item){
        const hammer=working&&w.assignment[1]==='tool'
        item.position.set(0,.74+beat*(hammer?.19:.05),.47)
        item.rotation.x=hammer?.57+beat*.86:book.visible?.52:beat*.11
-       arms[0].rotation.x=-1.24-beat*(hammer?.72:.16)
-       if(!greet)arms[1].rotation.x=arms[0].rotation.x
+       left=-1.24-beat*(hammer?.72:.16)
+       if(!greet)right=left
      }
-     if(greet)g.rotation.y=Math.atan2(near.pos.x-v.x,near.pos.z-v.z)
    }
+   // Each Euler write rebuilds the quaternion. Apply the final pose
+   // once, including the walk cycle, wave and carried item offsets.
+   arms[0].rotation.set(left,0,w.fright?-2.46:-.07)
+   arms[1].rotation.set(right,0,w.fright?2.46:greet?2.31+beat*.23:.07)
    sign.visible=!!near
    if(near)sign.material=label(greet?w.name:w.activity)
  }

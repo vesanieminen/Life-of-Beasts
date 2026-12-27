@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {Body,RaycastResult,Vec3} from 'cannon-es'
+import {AABB,Body,RaycastResult,Vec3} from 'cannon-es'
 import {sound} from './audio.js'
 
 // The same grid fits bridges, stepped ramps and two storeys of wall.
@@ -56,8 +56,11 @@ export function construction({root,world,body,group,box,blocks,wreck,site}){
  }
  // Check the whole footprint against players, cargo and scenery. Ramps
  // reserve their swept volume so the builder can't wedge a body inside.
+ const footprint=new AABB()
  function occupied({x,y,z,half}){
-   for(const b of world.bodies){
+   footprint.lowerBound.set(x-half.x,y-half.y,z-half.z)
+   footprint.upperBound.set(x+half.x,y+half.y,z+half.z)
+   for(const b of world.broadphase.aabbQuery(world,footprint)){
      if(!b.collisionFilterMask||b.terrain)continue
      const {lowerBound:l,upperBound:u}=bounds(b)
      if(l.x>=x+half.x||u.x<=x-half.x||l.z>=z+half.z||u.z<=z-half.z||
