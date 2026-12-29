@@ -37,6 +37,10 @@ const source=fs.readFileSync('game.js','utf8')+`
    for(const v of buffer)pixels=(pixels*31+v)>>>0
    return {calls,triangles,pixels,intact}
  }
+ // Compare the grouped pass with individual mesh culling.
+ window.ungroup=()=>{
+   for(const g of root.children)delete g.userData.viewRadius
+ }
  window.fullUpload=()=>{
    const before=scene.onBeforeRender
    scene.onBeforeRender=function(...args){
@@ -103,6 +107,9 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','')
    assert.deepEqual(await draw('town',true),views.town,'incorrect rebuild')
    assert.deepEqual(await draw('town',true,3),views.town,'stale rebuild in fourth view')
    assert.equal(new Set(Object.values(views).map(v=>v.pixels)).size,5,'duplicated view')
+   await p.evaluate(()=>ungroup())
+   for(const name of Object.keys(views))
+     assert.deepEqual(await draw(name,name==='town'),views[name],'model culling mismatch '+name)
    await p.evaluate(()=>fullUpload())
    for(const [name,slot] of [['west',3],['east',3],['north',2],['town',1]])
      assert.deepEqual(await draw(name,name==='town',slot),views[name],'partial upload mismatch '+name)

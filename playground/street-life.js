@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {labels} from './routines.js'
+import {labels,within} from './routines.js'
 import {streetSignals} from './street-signals.js'
 import {streetTraffic} from './street-traffic.js'
 
@@ -245,7 +245,7 @@ export function streetLife(ctx){
    }
    schedule(w,time)
    const moving=w.walking=walk(w,dt)
-   const near=players.find(p=>Math.abs(p.pos.y-v.y-1)<2&&Math.hypot(p.pos.x-v.x,p.pos.z-v.z)<6)
+   const near=players.find(p=>Math.abs(p.pos.y-v.y-1)<2&&within(v.x,v.z,p.pos,6))
    if(near&&!w.met)w.wave=1.35
    w.met=!!near;w.wave=Math.max(0,w.wave-dt)
    w.fright=Math.max(0,w.fright-dt)

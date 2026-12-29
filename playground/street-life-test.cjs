@@ -76,6 +76,24 @@ require('./browser-scenarios.cjs')(`
          locals[0].g.position.set(q.x,k.y,q.z)
          town.streets.before(1/90,1)
          assert(k.waiting==='Pedestrian'&&k.speed===0,'brake across the band boundary')
+         // Moving within a band changes braking immediately. A different
+         // visible pedestrian can also take over the same slot and band.
+         const first=locals[0].g,second=locals[1].g
+         second.visible=false
+         second.position.copy(first.position)
+         town.streets.before(1/90,1)
+         first.position.z+=20
+         town.streets.before(1/90,1)
+         assert(k.waiting!=='Pedestrian','cleared lane stayed blocked')
+         first.visible=false;second.visible=true
+         town.streets.before(1/90,1)
+         assert(k.waiting==='Pedestrian'&&k.speed===0,'same-band replacement missed')
+         second.position.x+=60
+         town.streets.before(1/90,1)
+         assert(k.waiting!=='Pedestrian','old band still occupied')
+         second.position.x=q.x
+         town.streets.before(1/90,1)
+         assert(k.waiting==='Pedestrian'&&k.speed===0,'return to band missed')
          found=true;break
        }
        assert(found,'test route crosses a band boundary')

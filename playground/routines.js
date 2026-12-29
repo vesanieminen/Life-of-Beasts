@@ -41,6 +41,11 @@ export function labels(){
    return materials.get(title)
  }
 }
+// Reject distant lanes before measuring exact clearance at a threshold.
+export function within(x,z,v,r){
+ const dx=x-v.x,dz=z-v.z
+ return Math.abs(dx)<r&&Math.abs(dz)<r&&Math.hypot(dx,dz)<r
+}
 // Check the vehicle's actual width. A bus passing parallel to the
 // pavement must not immobilize everyone within half its length.
 function inLane(car,x,z){
@@ -126,7 +131,7 @@ export function routines({people,walker,doors,group,box,egg,bake,site,traffic}){
      const [x,z]=points[w.next],d=Math.hypot(x-v.x,z-v.z)
      const at=w.next===goal&&d<.07
      let moving=false
-     const nearby=players.find(p=>Math.abs(p.pos.y-1)<2&&Math.hypot(v.x-p.pos.x,v.z-p.pos.z)<1.8)
+     const nearby=players.find(p=>Math.abs(p.pos.y-1)<2&&within(v.x,v.z,p.pos,1.8))
      const attitude=nearby&&w.relation?.(nearby)
      if(!w.met&&nearby)w.wave=attitude==='Friend'?1.65:1.2
      w.met=!!nearby
@@ -171,22 +176,22 @@ export function routines({people,walker,doors,group,box,egg,bake,site,traffic}){
      const swing=w.fright?Math.sin(w.phase)*.83:moving?Math.sin(w.phase)*.5:0
      const beat=Math.sin(time*3.7+i)
      v.y=.05+Math.abs(swing)*.08
-     legs[0].rotation.x=arms[1].rotation.x=swing
-     legs[1].rotation.x=arms[0].rotation.x=-swing
-     arms[0].rotation.z=w.fright?-2.5:-.1
-     arms[1].rotation.z=w.fright?2.5:wave?2.3+Math.sin(time*8)*.21:.1
+     if(legs[0].rotation.x!==swing)legs[0].rotation.x=swing
+     if(legs[1].rotation.x!==-swing)legs[1].rotation.x=-swing
+     let left=-swing,right=swing
+     let leftZ=w.fright?-2.5:-.1,rightZ=w.fright?2.5:wave?2.3+Math.sin(time*8)*.21:.1
      bag.visible=!w.fright&&(buying&&at||home)
      if(bag.visible){
        const browse=buying&&at
-       arms[0].rotation.x=browse?-.92+beat*.34:-.35-swing*.7
-       bag.position.set(-.37,browse?.56+.11*beat:.34,.17-Math.sin(arms[0].rotation.x)*.29)
+       left=browse?-.92+beat*.34:-.35-swing*.7
+       bag.position.set(-.37,browse?.56+.11*beat:.34,.17-Math.sin(left)*.29)
      }
      tool.visible=!w.fright&&!wave&&!home&&!buying&&at
      if(tool.visible){
        const hammer=w.job==='Garage',board=w.job==='Surf club'
        const lift=w.job==='Harbor'?Math.sin(time*1.95+i):beat
-       arms[0].rotation.x=-1.24-(hammer?.74:.38)*lift
-       arms[1].rotation.x=hammer?-.25:board?-1.26+.73*beat:arms[0].rotation.x
+       left=-1.24-(hammer?.74:.38)*lift
+       right=hammer?-.25:board?-1.26+.73*beat:left
        tool.position.set(hammer?-.3:0,.74+(board?0:.16)*lift,.47)
        tool.rotation.x=hammer?.82+beat*.79:.15*beat
        g.rotation.y+=Math.sin(time*1.95+i)*(w.job==='Harbor'?.69:.16)
@@ -198,15 +203,18 @@ export function routines({people,walker,doors,group,box,egg,bake,site,traffic}){
          w.book.visible=true
          w.book.position.set(0,.82+.025*beat,.379)
          w.book.rotation.x=.52-.08*beat
-         arms[0].rotation.x=arms[1].rotation.x=-1.24-.08*beat
+         left=right=-1.24-.08*beat
        }
      }
      if(greeting&&attitude==='Rival'){
-       arms[0].rotation.x=arms[1].rotation.x=-1.32
-       arms[0].rotation.z=.62;arms[1].rotation.z=-.62
+       left=right=-1.32
+       leftZ=.62;rightZ=-.62
        g.rotation.y+=.36*beat
      }
-     sign.visible=players.some(p=>Math.hypot(v.x-p.pos.x,v.z-p.pos.z)<7)
+     // Each Euler write rebuilds the quaternion. Apply the final pose once.
+     arms[0].rotation.set(left,arms[0].rotation.y,leftZ)
+     arms[1].rotation.set(right,arms[1].rotation.y,rightZ)
+     sign.visible=players.some(p=>within(v.x,v.z,p.pos,7))
      if(sign.visible){
        const cue=w.fright?'Help!':greeting?attitude==='Rival'?'Back off':attitude==='Friend'?'Hi, friend!':'Hello!':w.activity
        sign.material=label(w.name?w.name+' · '+cue:cue)

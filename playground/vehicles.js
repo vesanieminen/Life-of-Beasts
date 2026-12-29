@@ -29,6 +29,7 @@ export function vehicles(options){
  const {exitPoint,parking,cruise,drop}=vehicleGround(options)
  function kart(x,z,paint){
    const b=body(32,x,.53,z,1.88,.94,2.48),g=group(root,x,.53,z)
+   g.userData.viewRadius=6
    b.fixedRotation=true;b.updateMassProperties()
    const part=site.add('kart',b,g,'metal',6)
    const shell=group(g),wheels=[]

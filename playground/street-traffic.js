@@ -115,26 +115,34 @@ export function streetTraffic({site,shuttle,box,cars,signals}){
      for(const m of k.lights)m.visible=false
    }
  }
- // Nearby vehicles and people are read from the same world positions
- // until the next physics step. Gather them once in braking priority order.
- // A 10 m window overlaps at most two of these 20 m bands.
- const bands=new Map()
+ // Keep braking priority in registration order. Each slot points at a
+ // live position, so only a change of band or count needs a new index.
+ const bands=new Map(),slots=[]
+ let count=0,dirty=false
  function register(q,width,reach,why){
+   const slot=slots[count++]??={}
    const left=Math.floor((q.x-10)/20)
-   for(let side=0;side<2;side++){
-     const i=left+side
+   if(slot.left!==left){slot.left=left;dirty=true}
+   slot.q=q;slot.width=width;slot.reach=reach;slot.why=why
+ }
+ function rebuildBands(){
+   for(const band of bands.values())band.count=0
+   // A 10 m window overlaps at most two of these 20 m bands.
+   for(const slot of slots)for(let side=0;side<2;side++){
+     const i=slot.left+side
      let band=bands.get(i)
      if(!band){band={items:[],count:0};bands.set(i,band)}
-     const item=band.items[band.count++]??={}
-     item.q=q;item.width=width;item.reach=reach;item.why=why
+     band.items[band.count++]=slot
    }
+   dirty=false
  }
  function before(dt,time,walkers){
-   for(const band of bands.values())band.count=0
+   count=0
    for(const p of players)if(!p.car&&!p.ride)register(p.pos,1.45,3.54,'Pedestrian')
    for(const w of walkers)if(w.g.visible)register(w.g.position,1.29,3.1,'Pedestrian')
    for(const k of fleet)if(k.part.hp)register(k.b.position,1.85,4.76,'Queue')
    for(const c of cars.fleet)if(c.b.world&&c.part.hp)register(c.b.position,1.94,4.67,'Obstacle')
+   if(dirty||count!==slots.length){slots.length=count;rebuildBands()}
    for(const k of fleet)drive(k,dt,time)
  }
  function drive(k,dt,time){

@@ -17,6 +17,7 @@ function junction({root,site,group,body,box,egg,cyl,buildings}){
  function tie(x,z){
    const part=site.at(x,z)
    const g=group(root,x,0,z)
+   g.userData.viewRadius=5
    part.extras.push(g);track.add(part)
    return g
  }
@@ -77,6 +78,7 @@ function junction({root,site,group,body,box,egg,cyl,buildings}){
 
 function stock({root,site,group,body,box,egg,cyl},coach){
  const g=group(root),h=1.38,x=coach?74.35:68.28
+ g.userData.viewRadius=10
  const b=body(0,x,h,rail,5.69,2.63,2.41)
  b.type=Body.KINEMATIC;b.updateMassProperties()
  const part=site.add(coach?'rescue coach':'locomotive',b,g,'metal',10)

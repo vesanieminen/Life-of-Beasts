@@ -309,13 +309,14 @@ function coarseShell(geo){
 export function renderDistricts(scene,root,scenery){
  const sun=scene.children.find(m=>m.isDirectionalLight&&m.castShadow)
  const view=new T.Frustum(),clip=new T.Frustum(),pv=new T.Matrix4(),matrix=new T.Matrix4()
- const shapes=new Map(),bounds=new Map()
- const candidates=[],simplified=new Map(),changed=[]
+ const bounds=new Map()
+ const simplified=new Map(),changed=[]
  const bulb=new T.SphereGeometry(1,8,6)
  let boxes=0,balls=0,poles=0
  root.traverse(m=>{
    if(!m.isMesh||m.isInstancedMesh||m.children.length||!m.frustumCulled)return
-   bounds.set(m,{m,sphere:new T.Sphere()})
+   const item={m,sphere:new T.Sphere(),shape:null}
+   bounds.set(m,item)
    const geo=m.geometry,{width,height,depth,radius,radiusTop,radiusBottom}=geo.parameters||{}
    // Repeated props such as serving trays share the same source geometry.
    if(!geo.index&&m.material.vertexColors&&geo.attributes.color&&geo.attributes.position.count>420&&!simplified.has(geo))
@@ -325,15 +326,15 @@ export function renderDistricts(scene,root,scenery){
      return
    }
    if(geo.type==='CylinderGeometry'&&radiusTop===radiusBottom&&geo.parameters.radialSegments===32){
-     shapes.set(m,{pole:true,scale:new T.Vector3(radiusTop,height,radiusTop)})
+     item.shape={pole:true,scale:new T.Vector3(radiusTop,height,radiusTop)}
      poles++
    }
    if(geo.type==='BoxGeometry'||geo.type==='RoundedBoxGeometry'){
-     shapes.set(m,{scale:new T.Vector3(width,height,depth),rounded:geo.type==='RoundedBoxGeometry'})
+     item.shape={scale:new T.Vector3(width,height,depth),rounded:geo.type==='RoundedBoxGeometry'}
      boxes++
    }
    if(geo.type==='SphereGeometry'&&radius===1&&geo.parameters.widthSegments===24){
-     shapes.set(m,{ball:true})
+     item.shape={ball:true}
      balls++
    }
  })
@@ -344,11 +345,36 @@ export function renderDistricts(scene,root,scenery){
  // Collect the current pose once for all local cameras. The scene graph
  // remains the source of visibility, including newly spawned debris, broken
  // parts and passengers. Underwater draws change the visible set mid-frame.
- const direct=[],fields=[],parents=[],draws=[],empty=[]
+ const fields=[],parents=[],draws=[],empty=[]
  let original,second=false,pose,fog
- function collect(m,update){
+ // A viewRadius covers every pose, attachment and shadow caster of a
+ // model directly under the fixed district root. Keep the scene order
+ // by grouping the other children into consecutive runs between models.
+ const runs=[],selected=[],region=new T.Sphere()
+ let count=0
+ function nextRun(model){
+   const r=runs[count]??={direct:[],candidates:[]}
+   r.model=model;r.ready=false
+   r.direct.length=r.candidates.length=0
+   count++
+   return r
+ }
+ function prepare(update){
+   count=fields.length=parents.length=0
+   if(update)root.updateWorldMatrix(false,false)
+   let common
+   for(const m of root.children){
+     if(m.userData.viewRadius){
+       if(!m.visible)continue
+       nextRun(m)
+       common=null
+     }else collect(m,update,common??=nextRun(null))
+   }
+   runs.length=count
+ }
+ function collect(m,update,run){
    // Static batch twins alternate after a shadow draw, even within a frame.
-   if(m.userData.districtBatch){direct.push(m);return}
+   if(m.userData.districtBatch){run.direct.push(m);return}
    if(!m.visible)return
    // The terrain patch and grass share fixed identity transforms. Keep
    // them together unless another child (for example a crack) was added.
@@ -362,11 +388,11 @@ export function renderDistricts(scene,root,scenery){
      if(item&&m.material.fog){
        if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere()
        item.sphere.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld)
-       candidates.push(item)
-     }else direct.push(m)
+       run.candidates.push(item)
+     }else run.direct.push(m)
      if(m.children.length)parents.push(m,m.children)
    }
-   for(const child of m.children)collect(child,update)
+   for(const child of m.children)collect(child,update,run)
  }
  const previous=scene.onBeforeRender,after=scene.onAfterRender
  scene.onBeforeRender=function(renderer,scene,camera,target){
@@ -397,33 +423,43 @@ export function renderDistricts(scene,root,scenery){
    // Normal standalone renderer calls already updated every matrix.
    // In the game loop, walk only the visible district tree for this pose.
    if(scene.matrixWorldAutoUpdate||pose!==scene.userData.pose||fog!==scene.fog){
-     direct.length=fields.length=candidates.length=parents.length=0
-     collect(root,!scene.matrixWorldAutoUpdate)
+     prepare(!scene.matrixWorldAutoUpdate)
      pose=scene.userData.pose;fog=scene.fog
    }
-   draws.length=0
-   for(const m of direct)draws.push(m)
+   draws.length=selected.length=0
+   for(let i=0;i<count;i++){
+     const run=runs[i],model=run.model
+     if(model){
+       region.set(model.position,model.userData.viewRadius)
+       if(!clip.intersectsSphere(region)&&!shadow?.intersectsSphere(region))continue
+       // A later split camera can be the first to see this model.
+       if(!run.ready){collect(model,!scene.matrixWorldAutoUpdate,run);run.ready=true}
+     }
+     for(const m of run.direct)draws.push(m)
+     if(run.candidates.length)selected.push(run.candidates)
+   }
    for(const field of fields)if(clip.intersectsSphere(field.userData.fieldBounds))draws.push(field)
-   for(const {m,sphere} of candidates){
-     // The sea follows each local camera independently of the shared pose.
-     if(m.name==='Lagoon')sphere.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld)
-     const d=sphere.center.distanceToSquared(camera.position),r=sphere.radius*sphere.radius
-     if((view.intersectsSphere(sphere)||m.castShadow&&shadow?.intersectsSphere(sphere))&&
-        (d<19*19*area||d<r*34000*area)){
-       const shape=shapes.get(m)
-       if(!shape||!plain(m)){
-         const lod=simplified.get(m.geometry)
-         if(lod&&d>24*24*area){changed.push([m,m.geometry]);m.geometry=lod}
-         draws.push(m)
-         continue
+   for(const candidates of selected){
+     for(const {m,sphere,shape} of candidates){
+       // The sea follows each local camera independently of the shared pose.
+       if(m.name==='Lagoon')sphere.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld)
+       const d=sphere.center.distanceToSquared(camera.position),r=sphere.radius*sphere.radius
+       if((view.intersectsSphere(sphere)||m.castShadow&&shadow?.intersectsSphere(sphere))&&
+          (d<19*19*area||d<r*34000*area)){
+         if(!shape||!plain(m)){
+           const lod=simplified.get(m.geometry)
+           if(lod&&d>24*24*area){changed.push([m,m.geometry]);m.geometry=lod}
+           draws.push(m)
+           continue
+         }
+         const far=d>Math.max(13*13,r*880)*area
+         if(shape.rounded&&!far){draws.push(m);continue}
+         const draw=shape.pole?pole:shape.ball?(far?distant:round):box
+         matrix.copy(m.matrixWorld)
+         if(shape.scale)matrix.scale(shape.scale)
+         draw.setMatrixAt(draw.count,matrix)
+         draw.setColorAt(draw.count++,m.material.color)
        }
-       const far=d>Math.max(13*13,r*880)*area
-       if(shape.rounded&&!far){draws.push(m);continue}
-       const draw=shape.pole?pole:shape.ball?(far?distant:round):box
-       matrix.copy(m.matrixWorld)
-       if(shape.scale)matrix.scale(shape.scale)
-       draw.setMatrixAt(draw.count,matrix)
-       draw.setColorAt(draw.count++,m.material.color)
      }
    }
    for(const mesh of [box,round,distant,pole]){upload(mesh);mesh.select(second)}

@@ -91,6 +91,7 @@ function prison({root,site,world,group,body,solid,setOwner,sign,box,cyl,egg}){
 // Park inactive bodies below the map so they can't obstruct a road or ray.
 function patrol({root,body,site,group,box,cyl,egg},slot){
  const g=group(root),b=body(0,0,-89,0,1.95,1.52,2.45)
+ g.userData.viewRadius=8
  b.type=Body.KINEMATIC;b.updateMassProperties()
  const part=site.add('patrol',b,g,'metal',6),hull=group(g)
  const badge=new T.MeshStandardMaterial()

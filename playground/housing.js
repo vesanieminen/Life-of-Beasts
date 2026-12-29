@@ -19,6 +19,7 @@ export function housing({residences,solid,root,world,site,blocks=[],buildings=[]
  // frame, so holes can undermine the upstairs walls and their roof.
  function panel(kind,x,y,z,w,h,d,color,base){
    const b=body(0,x,y,z,w,h,d),g=group(root,x,y,z)
+   g.userData.viewRadius=6
    const part=site.add(kind,b,g,'stone',6)
    if(Array.isArray(base)){
      part.supports=base
@@ -142,6 +143,7 @@ export function housing({residences,solid,root,world,site,blocks=[],buildings=[]
  function furnishing(home,id,dx,dz,w,h,d,y=home.floor||0){
    const x=home.x+dx,z=home.z+dz
    const b=body(0,x,h/2+y,z,w,h,d),g=group(root,x,h/2+y,z)
+   g.userData.viewRadius=8
    const support=y?slabAt(y===home.floor?'balcony':'roof',x,z):undefined
    const part=site.support(site.add(id,b,g,'wood',4),support)
    rooms.push({home,id,part,base:part.base,b,active:false})
@@ -258,6 +260,7 @@ export function housing({residences,solid,root,world,site,blocks=[],buildings=[]
  // buildings each section can also be knocked out or repaired.
  function hedge(x,z,w,d){
    const b=body(0,x,.79,z,w,1.58,d),g=group(root,x,.79,z)
+   g.userData.viewRadius=6
    site.support(site.add('hedge',b,g,'wood',3))
    box(g,0x238750,0,0,0,w,1.58,d,.24)
    box(g,0x5bc555,0,.598,0,w+.022,.47,d+.022,.21)

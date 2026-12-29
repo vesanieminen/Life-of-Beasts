@@ -641,3 +641,48 @@ To check the solo slowdown, ran a second seeded comparison with both builds load
 **Limits and release**
 
 These measurements do not establish a hardware FPS gain. The 10× whole-game goal remains open. Next, measure sustained frame pacing and CPU and GPU memory on a hardware Chrome GPU with four local players driving through a storm and returning after large-scale demolition. The changes are for GitHub main and the private preview. The public Sites build remains at 1270a29.
+
+## Rendering and city simulation after 38282d4
+
+**Request.** Make another optimization pass while preserving the previous quality. Keep the repository and private build current.
+
+**Changes**
+
+- Profiled moving Open World cameras in Chromium. Collecting district models took about 22% of the solo sample. The renderer now checks a whole model against the camera and sun before updating its parts. Selected conservative bounds for vehicles, people, railway props, traffic signals and housing. Preserved the original draw order. A later camera can be the first to need the model.
+- In Practice Pier and Battle Mode, combined scenery matrices into one WebGL update per visible batch. Sent only the active part of the color and shadow buffers, each with its own count. Shared world bounds across cameras for the same pose. Character rigs keep independent buffers.
+- Kept the traffic index between ticks while its spatial bands and registration count stay unchanged. Look up live positions, preserve braking priority and reject distant objects before exact clearance checks. Apply resident arm rotations once after deciding the final pose.
+- Added automated tests for model bounds, second cameras, off-screen shadows, individual mesh rendering, WebGL update ranges, moving and replaced pedestrians and diagonal obstacle clearance. Added `node performance.cjs --transforms` for repeatable Open World counters. Kept the 90 Hz step, contact rules, graphics settings, detail distances, map, controls and content unchanged.
+
+**Focused comparisons**
+
+- In a seeded 120-frame camera turn, Three's updateWorldMatrix calls fell from 666,439 to 380,843 solo and from 678,031 to 510,729 in four views. Both runs submitted the same draw calls and triangles, with 29,188 calls and 36,506,562 triangles solo and 62,439 calls and 80,844,646 triangles in four views.
+- A separate Practice Pier and Battle Mode comparison matched every RGBA byte and draw, triangle and shadow counts in 13 views, including moving cameras, damaged panels and a rematch. The WebGL regression checked 118 color and 28 shadow updates, including 71 partial uploads.
+- A paired run isolating the simulation changes matched sampled state over 54,000 traffic steps, 30,000 city steps and 1,920 driving ticks each for one and four players. Across 900 four-player city steps, Math.hypot calls fell from 278,100 to 40,500, Map.get calls from 349,266 to 179,718 and Euler-to-quaternion updates from 255,511 to 212,874.
+- The committed 70-frame transform benchmark uses a shorter route with a different warm-up. It recorded 387,839 → 242,666 calls solo and 394,867 → 324,910 with four players. Draws and triangles matched throughout the moving sample (18,172 and 18,387,064 solo, 44,178 and 52,449,466 with four players).
+
+**Verification**
+
+- Passed `npm run build` and all 14 groups in `npm test`, including demolition and rebuilding of 143 pier and 28,006 harbor pieces. Passed lighting-test, district-render-test, district-models-test, arena-render-test, views-test, derailment-test, law-test, vehicle-test, vehicle-damage-test, households-test and world-test. Also passed all 12 scenarios in street-life-test, traffic-test and routines-test.
+- Rechecked the final build against 38282d4 in Chromium with SwiftShader. All 14 Open World images matched byte for byte at 640 × 400 across seven locations, each with a fresh and reused sun map. Compared the grouped and individual mesh paths in five views, including a swimmer, and checked damage and restoration. The private preview served the same bytes as the rebuilt standalone file.
+
+**Browser timings and WebGL transfers**
+
+Ran the same `performance.cjs` sequentially against 38282d4 and this checkout. The five reference views matched in draw calls and triangles. Open World entry took 4,584 ms before and 3,958 ms after. All 200 placement checks yielded the same blocked total (50) and the impact queue removed 836 bodies in both builds. The following counts cover 70 moving frames. Timings include CPU preparation, uploads and simulation with rasterization skipped.
+
+| Scene | Players | Buffer updates before → after | Updated bytes before → after | CPU ms per moving frame before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Open World | 1 | 1,501 → 1,501 | 37,053,424 → 37,053,424 | 13.65 → 14.98 |
+| Open World | 4 | 6,053 → 6,053 | 102,721,788 → 102,721,788 | 22.09 → 26.80 |
+| Practice Pier | 4 | 19,633 → 9,671 | 38,314,032 → 23,137,472 | 8.89 → 8.51 |
+| Lantern Heights | 4 | 26,257 → 11,603 | 48,304,396 → 33,686,804 | 7.26 → 11.52 |
+| Tidal Works | 4 | 21,369 → 10,075 | 41,058,380 → 24,938,956 | 7.48 → 8.52 |
+
+Four-player Pier and Battle Mode buffer updates fell by 51–56% and bytes by 30–40%. The sequential CPU sample was slower in four scenes. Open World camera preparation alone went from 11.34 to 8.10 ms solo and 19.48 to 17.45 ms in four views.
+
+To check timing variability, loaded both builds together and alternated which page ran first over 12 batches of 20 moving frames. Repeated with the page creation order reversed. Each page had a 35-frame warm-up. For solo Open World the paired medians were 16.07 → 11.69 ms and 12.72 → 10.52 ms. For four views they were 31.53 → 23.54 ms and 22.54 → 20.67 ms. The combined median of all 24 batch averages fell from 15.13 to 11.46 ms solo (21 of 24 improved) and from 24.89 to 23.31 ms with four players (17 of 24 improved). The four-player results fluctuated more, including a slower mean in the reversed run.
+
+One paired four-player run over 12 batches per scene gave 6.46 → 6.47 ms on Practice Pier, 9.31 → 7.29 ms on Lantern Heights and 8.79 → 8.00 ms on Tidal Works. Pier timing was essentially flat. The differences between these runs and the sequential sample make buffer and transform counts the more reliable measures of saved work.
+
+**Limits and release**
+
+These samples use software WebGL. They establish the changes in CPU work and transfers for these scenes only. The 10× whole-game target remains open. Next, measure sustained frame pacing and GPU memory on a hardware Chrome GPU and a phone, including four cameras switching to first person and returning to an arena after demolition. This build is for GitHub main and the private preview. The public Sites build remains at 1270a29.

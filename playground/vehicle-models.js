@@ -61,6 +61,7 @@ export function workVehicles({root,site,group,body,box,cyl,egg},batch){
    const b=body(two?11:air?27:40,x,water?-.38:h/2+.06,z,w,h,d)
    b.fixedRotation=true;b.updateMassProperties()
    const g=group(root,x,b.position.y,z),shell=group(g)
+   g.userData.viewRadius=12
    const part=site.add(kind,b,g,'metal',two?5:air?8:10)
    const wheels=[],seats=[]
    const car={kind,name,x,z,paint,w,h,d,maxSpeed,heading,region,water,air,b,part,g,shell,wheels,seats}

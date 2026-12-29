@@ -24,7 +24,15 @@ function plain(a){
  return a.isMeshStandardMaterial&&!a.transparent&&!a.map&&!a.vertexColors&&
    !a.emissive.r&&!a.emissive.g&&!a.emissive.b&&a.side===T.FrontSide&&!a.flatShading&&a.fog
 }
-function prepare(root,depth){
+// Upload only the prefix consumed by this camera. Each upload starts at
+// zero, so it supersedes the last range even if a hidden draw skipped it.
+function upload(attribute,count){
+ attribute.clearUpdateRanges()
+ attribute.addUpdateRange(0,count)
+ attribute.needsUpdate=true
+}
+const stride=16+16+9 // world, model-view, normal
+function prepare(root,depth,scenery){
  const group=new T.Group(),buckets=new Map(),packs=[]
  root.traverse(m=>{
    if(!m.isMesh||m.isInstancedMesh||m.children.length||!m.frustumCulled||!m.receiveShadow||
@@ -38,7 +46,14 @@ function prepare(root,depth){
    const {geometry,castShadow,material:source}=members[0].m
    if(!geometry.boundingSphere)geometry.computeBoundingSphere()
    const attribute=size=>new T.InstancedBufferAttribute(new Float32Array(size*members.length),size).setUsage(T.DynamicDrawUsage)
-   const view=attribute(16),normal=attribute(9),shadow=castShadow?attribute(16):null
+   // Scenery can contain hundreds of parts, of which only a handful
+   // enter a split-screen camera. Pack their three color matrices in one
+   // upload. Small, independently animated rigs retain their own buffers.
+   const stream=scenery?new T.InstancedInterleavedBuffer(new Float32Array(stride*members.length),stride).setUsage(T.DynamicDrawUsage):null
+   const view=stream?new T.InterleavedBufferAttribute(stream,16,16):attribute(16)
+   const normal=stream?new T.InterleavedBufferAttribute(stream,9,32):attribute(9)
+   const shadow=castShadow?attribute(16):null
+   if(stream)for(const item of members)item.bound=new T.Sphere()
    function shape(){
      const g=new T.BufferGeometry()
      g.index=geometry.index
@@ -48,14 +63,17 @@ function prepare(root,depth){
    }
    const copy=source.clone()
    copy.onBeforeCompile=shade
-   const draw=new T.InstancedMesh(shape(),copy,members.length)
-   draw.instanceMatrix.setUsage(T.DynamicDrawUsage)
+   const draw=new T.InstancedMesh(shape(),copy,stream?0:members.length)
+   if(stream)draw.instanceMatrix=new T.InterleavedBufferAttribute(stream,16,0)
+   else draw.instanceMatrix.setUsage(T.DynamicDrawUsage)
    // Three marks casters as updated in the *next* render frame. Alternate
    // draw objects over the same buffers so each split view gets a fresh upload.
    const twin=new T.InstancedMesh(shape(),copy,0)
    twin.instanceMatrix=draw.instanceMatrix
-   const pack={members,source,geometry,draw,twin,view,normal,shadow,colors:0,depths:0}
+   const pack={members,source,geometry,draw,twin,stream,view,normal,shadow,colors:0,depths:0}
    for(const mesh of [draw,twin]){
+     // The CPU bounding sphere also reads world matrices for depth sorting.
+     if(stream)mesh.getMatrixAt=(i,target)=>target.fromArray(stream.array,i*stride)
      mesh.arenaSource=source
      mesh.receiveShadow=true;mesh.frustumCulled=false
      mesh.customDepthMaterial=depth
@@ -72,18 +90,19 @@ export function batchArena(scene,surface,horizon,pier,arenas,rigs){
  const cache=new WeakMap(),depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
  depth.onBeforeCompile=shader=>projection(shader,'arenaShadow')
  const mv=new T.Matrix4(),normal=new T.Matrix3(),pv=new T.Matrix4()
- const view=new T.Frustum(),sphere=new T.Sphere()
+ const view=new T.Frustum(),sphere=new T.Sphere(),projected=new T.Vector3()
  const sun=scene.children.find(m=>m.isDirectionalLight&&m.castShadow)
  const hidden=[],mounted=[],visible=[]
  const before=scene.onBeforeRender,after=scene.onAfterRender
- function project(root,camera,shadow){
+ function project(root,camera,shadow,scenery=true){
    if(!root.visible||root.parent!==scene)return
-   if(!cache.has(root))cache.set(root,prepare(root,depth))
+   if(!cache.has(root))cache.set(root,prepare(root,depth,scenery))
+   const pose=scene.matrixWorldAutoUpdate?null:scene.userData.pose
    const batch=cache.get(root)
    scene.add(batch.group);mounted.push(batch.group)
    batch.second=!batch.second
    for(const pack of batch.packs){
-     const {members,draw,twin,source,geometry}=pack
+     const {members,draw,twin,source,geometry,stream}=pack
      const mesh=batch.second?twin:draw
      draw.visible=twin.visible=false
      if(!source.visible||!plain(source))continue
@@ -98,12 +117,18 @@ export function batchArena(scene,surface,horizon,pier,arenas,rigs){
        let p=m.parent
        while(p&&p!==root&&p.visible)p=p.parent
        if(p!==root)continue
-       sphere.copy(geometry.boundingSphere).applyMatrix4(m.matrixWorld)
-       if(pack.shadow&&shadow?.intersectsSphere(sphere)){
+       // Local cameras share a pose. Standalone renders can change the
+       // transforms at any time and always need a fresh bound.
+       const bound=item.bound||sphere
+       if(!stream||pose==null||pose!==item.pose){
+         bound.copy(geometry.boundingSphere).applyMatrix4(m.matrixWorld)
+         item.pose=pose
+       }
+       if(pack.shadow&&shadow?.intersectsSphere(bound)){
          mv.multiplyMatrices(sun.shadow.camera.matrixWorldInverse,m.matrixWorld).toArray(pack.shadow.array,16*d++)
        }
-       if(view.intersectsSphere(sphere)){
-         item.z=sphere.center.applyMatrix4(pv).z
+       if(view.intersectsSphere(bound)){
+         item.z=projected.copy(bound.center).applyMatrix4(pv).z
          visible.push(item)
        }
        m.visible=false;hidden.push(m)
@@ -112,16 +137,29 @@ export function batchArena(scene,surface,horizon,pier,arenas,rigs){
      const n=visible.length
      for(let i=0;i<n;i++){
        const {matrixWorld}=visible[i].m
-       mv.multiplyMatrices(camera.matrixWorldInverse,matrixWorld).toArray(pack.view.array,16*i)
-       normal.getNormalMatrix(mv).toArray(pack.normal.array,9*i)
-       mesh.setMatrixAt(i,matrixWorld)
+       mv.multiplyMatrices(camera.matrixWorldInverse,matrixWorld)
+       normal.getNormalMatrix(mv)
+       if(stream){
+         matrixWorld.toArray(stream.array,i*stride)
+         mv.toArray(stream.array,i*stride+16)
+         normal.toArray(stream.array,i*stride+32)
+       }else{
+         mv.toArray(pack.view.array,16*i)
+         normal.toArray(pack.normal.array,9*i)
+         mesh.setMatrixAt(i,matrixWorld)
+       }
      }
      visible.length=0
      // The shared sun and the current player have independent frusta.
      mesh.count=pack.colors=n;pack.depths=d
      mesh.castShadow=d>0;mesh.visible=n+d>0
-     if(d)pack.shadow.needsUpdate=true
-     if(n)pack.view.needsUpdate=pack.normal.needsUpdate=mesh.instanceMatrix.needsUpdate=true
+     if(stream){
+       if(d)upload(pack.shadow,d*16)
+       if(n)upload(stream,n*stride)
+     }else{
+       if(d)pack.shadow.needsUpdate=true
+       if(n)pack.view.needsUpdate=pack.normal.needsUpdate=mesh.instanceMatrix.needsUpdate=true
+     }
    }
  }
  scene.onBeforeRender=function(renderer,scene,camera,target){
@@ -142,7 +180,7 @@ export function batchArena(scene,surface,horizon,pier,arenas,rigs){
    }
    // The independently posed limbs of each active rig share a material.
    // First-person cameras hide their own rig before this pass.
-   for(const rig of rigs)project(rig,camera,shadow)
+   for(const rig of rigs)project(rig,camera,shadow,false)
    if(mounted.length)renderer.setOpaqueSort(order)
  }
  scene.onAfterRender=function(renderer,scene,camera){

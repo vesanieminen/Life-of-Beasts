@@ -13,6 +13,19 @@ require('./browser-scenarios.cjs')(`
    return record
  }
  window.gameScenarios={
+   bumper(){
+     reset()
+     const bus=town.traffic[0],v=bus.b.position,car=bay.cars.fleet[0].b
+     function test(offset){
+       car.position.set(v.x+bus.len*.5+.58+offset,car.position.y,v.z+offset)
+       car.aabbNeedsUpdate=true
+       town.before(1/90)
+       return bus.speed
+     }
+     // Both corners are inside the 1.15 m square. Only the first is
+     // inside the actual circular braking distance.
+     check(test(.80)===0&&test(.84)>0&&test(.80)===0,'diagonal bumper clearance')
+   },
    pursuit(){
      const r=begin('robbery',{x:-18,z:-5})
      check(town.traffic.every(k=>k.driver.parent===k.g),'empty traffic')

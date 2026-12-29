@@ -1,5 +1,5 @@
 import {streetLife} from './street-life.js'
-import {routines} from './routines.js'
+import {routines,within} from './routines.js'
 import {responses,occupant} from './response.js'
 import * as T from 'three'
 import {Body,Vec3} from 'cannon-es'
@@ -17,6 +17,7 @@ export function city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wre
  const wheelShape=new T.CylinderGeometry(.405,.405,.21,12)
  function shuttle(x,z,yaw,bus,color,role){
    const g=group(root),len=bus?5:3.27
+   g.userData.viewRadius=10
    const b=body(0,x,bus?1.18:.78,z,1.86,bus?2.36:1.55,len)
    b.type=Body.KINEMATIC;b.updateMassProperties()
    const part=site.add(role||(bus?'bus':'traffic'),b,g,'metal',bus?9:5)
@@ -77,6 +78,7 @@ export function city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wre
      const m=mesh(p,simple,c,x,y,z);m.scale.set(a,b,d);return m
    }
    const g=group(root),coat=group(g),color=colors[i%colors.length]
+   g.userData.viewRadius=5
    const skin=[0xffb840,0xffcf75,0xf7a654][i%3]
    // Only rigid clothing is shared. Each walker keeps independent joints.
    const key=color+':'+skin+':'+i%2
@@ -145,9 +147,15 @@ export function city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wre
    d.offset=T.MathUtils.clamp(d.offset+(d.open?dt:-dt)*4.7,0,2.07)
    d.b.velocity.x=(d.x-d.offset-d.b.position.x)/dt
  }
- const right=Math.PI/2
+ const right=Math.PI/2,up=new Vec3(0,1,0)
+ function blocked(car,x,z){
+   for(const w of people)if(w.g.visible&&Math.abs(w.g.position.x-x)<1.17&&Math.abs(w.g.position.z-z)<1.28)return true
+   for(const other of traffic)if(other!==car&&other.part.hp&&within(x,z,other.b.position,other.len*.5+.63))return true
+   for(const {b} of cars.fleet)if(b.world&&within(x,z,b.position,1.15))return true
+   return false
+ }
  function drive(car,dt){
-   const {part,b,rate,bus}=car
+   const {part,b,rate}=car
    if(!part.hp)return
    const v=b.position
    let dx=0,dz=0
@@ -165,14 +173,10 @@ export function city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wre
    const x=v.x+dx*distance,z=v.z+dz*distance
    const gate=dx>0?streets.signals.harbor:streets.signals.north
    const stop=dx&&dx*(x-gate.x)> -3.8&&dx*(x-gate.x)< -2.6&&gate.live&&gate.xLight!==2
-   const walker=people.some(w=>w.g.visible&&Math.abs(w.g.position.x-x)<1.17&&Math.abs(w.g.position.z-z)<1.28)
-   const gap=!site.at(x,z)?.hp
-   const blocked=traffic.some(other=>other!==car&&other.part.hp&&Math.hypot(x-other.b.position.x,z-other.b.position.z)<other.len*.5+.63)
-   const obstacle=cars.fleet.some(({b})=>b.world&&Math.hypot(x-b.position.x,z-b.position.z)<1.15)
-   const target=stop||gap||blocked||walker||obstacle||car.stranded||car.transitStop?0:rate
+   const target=stop||car.stranded||car.transitStop||!site.at(x,z)?.hp||blocked(car,x,z)?0:rate
    car.speed+=T.MathUtils.clamp(target-car.speed,-dt*22,dt*4.3)
    b.velocity.set(dx*car.speed,0,dz*car.speed)
-   b.quaternion.setFromAxisAngle(new Vec3(0,1,0),dx?right*dx:dz<0?Math.PI:0)
+   b.quaternion.setFromAxisAngle(up,dx?right*dx:dz<0?Math.PI:0)
    b.aabbNeedsUpdate=true
  }
  function before(dt){

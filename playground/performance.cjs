@@ -52,7 +52,7 @@ const source=fs.readFileSync('game.js','utf8')+`
    result.removed=before-world.bodies.length
    return result
  }
- window.trial=(name,n)=>{
+ window.trial=(name,n,countTransforms)=>{
    while(players.length<n)join(null,players.length===1)
    if(name==='World'){
      const targets=[[0,21],[-16,4],[67,-60],[62,-95]]
@@ -78,6 +78,7 @@ const source=fs.readFileSync('game.js','utf8')+`
    // Keep projection, matrices, per-view culling, HUD and WebGL buffer
    // updates. Skip rasterization only inside this timed CPU sample.
    const clear=renderer.clear,draws=new Map(),sub=gl.bufferSubData
+   const proto=T.Object3D.prototype,update=proto.updateWorldMatrix
    renderer.clear=()=>{}
    for(const method of ['drawArrays','drawArraysInstanced','drawElements','drawElementsInstanced']){
      draws.set(method,gl[method])
@@ -104,9 +105,22 @@ const source=fs.readFileSync('game.js','utf8')+`
        }
        return sub.apply(this,arguments)
      }
+     // Instrumentation changes CPU timings. Use a separate run to count
+     // individual matrix updates and check all 70 moving submissions.
+     if(countTransforms){
+       calls=triangles=result.transforms=0
+       proto.updateWorldMatrix=function(...args){
+         result.transforms++
+         return update.apply(this,args)
+       }
+       for(let i=0;i<70;i++)play()
+       result.movingCalls=calls;result.movingTriangles=triangles
+       return result
+     }
      result.activeMs=median(play,10)
      result.tickMs=median(tick,20)
    }finally{
+     if(countTransforms)proto.updateWorldMatrix=update
      gl.bufferSubData=sub
      renderer.clear=clear
      for(const [method,draw] of draws)gl[method]=draw
@@ -146,13 +160,18 @@ const script=require('esbuild').buildSync({stdin:{contents:source,resolveDir:pro
      assert.deepEqual(errors,[])
      return
    }
-   for(const [name,n] of [['World',1],['World',4],['Pier',4],['Lantern Heights',4],['Tidal Works',4]]){
-     const result=await p.evaluate(([name,n])=>trial(name,n),[name,n])
+   const count=process.argv.includes('--transforms')
+   const route=[['World',1],['World',4]]
+   if(!count)route.push(['Pier',4],['Lantern Heights',4],['Tidal Works',4])
+   for(const [name,n] of route){
+     const result=await p.evaluate(args=>trial(...args),[name,n,count])
      assert.deepEqual(errors,[])
      assert.equal(result.views,n)
      assert(result.calls>0&&result.triangles>0)
+     if(count)assert(result.transforms>0&&result.movingCalls>0&&result.movingTriangles>0)
      console.log(JSON.stringify(result))
    }
+   if(count)return
    const costs=await p.evaluate(()=>cityCosts())
    assert.deepEqual(errors,[])
    assert(costs.removed>0&&costs.blocked>0)

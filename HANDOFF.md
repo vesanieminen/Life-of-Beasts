@@ -60,6 +60,7 @@ node chase-games-test.cjs
 node chaos-games-test.cjs
 node stunt-games-test.cjs
 node district-render-test.cjs
+node district-models-test.cjs
 node arena-render-test.cjs
 node views-test.cjs
 node physics-grid-test.cjs
@@ -444,3 +445,13 @@ Build static cell bounds before converting transforms to their original GPU prec
 The combined field bound covers a terrain patch and its grass in world coordinates. On excavation or restoration, rebuild it with all grass instances even when the previous camera hid them. Run `node terrain-test.cjs` for distant regrowth and seams. Use `node country-map-test.cjs` and `node city-rail-test.cjs` for the map and broken decks.
 
 The rigid model builder accepts single-color primitives with positions, normals and UVs. Share matching wheels and coats only. Mutable chassis paint, dent data, moving joints and individual axles stay separate. Check `node rigid-model-test.cjs`, `node vehicle-damage-test.cjs` and `node vehicle-upgrades-test.cjs` before changing the model builder.
+
+### Camera, arena and traffic checks after 38282d4
+
+In district-render.js only direct children of the fixed district root can opt into whole-model culling. Set `userData.viewRadius` in metres from the group's origin. Include every child bounding sphere, moving part, attachment and shadow caster in every pose. Leave it unset for models with unlimited reach. The first camera or sunlight pass that needs a model updates its matrices. Other local cameras reuse that pose and make their own visibility decisions. Run `node district-models-test.cjs` to check bounds, off-camera shadows and a model first seen by the second camera. Run `node district-render-test.cjs` to compare with individual mesh culling, including underwater views.
+
+Use `node performance.cjs --transforms` on both revisions with the same benchmark file. It counts calls to Three's updateWorldMatrix, draw calls and triangles over 70 moving Open World frames. Use the regular benchmark for timing because counting changes the cost of each call.
+
+In arena-render.js, each visible scenery instance uses 41 floats for the world, model-view and normal matrices. Its shadow pass uses an independent list of 16-float matrices. Each update starts at zero and covers the active instances in that pass. Keep the CPU matrix reader in sync with the stride. Run `node arena-render-test.cjs` for WebGL range checks, damage, lighting, split cameras and rematches.
+
+Street traffic uses ordered slots pointing at current positions. Rebuild the spatial index when the number of slots changes or a slot crosses a band boundary. Preserve registration order for braking priority. Check `node street-life-test.cjs`, `node traffic-test.cjs` and `node routines-test.cjs` for pedestrian replacement, diagonal clearances and resident schedules.

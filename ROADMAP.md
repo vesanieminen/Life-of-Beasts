@@ -231,3 +231,10 @@ Track the physical layout in the [city plan](CITY_PLAN.md) and the driving model
 - [x] **M5 · Camera turns.** Avoid uploading unchanged scenery prefixes. Share sunlight tests across local views and reject distant ground and grass together. Verify visibility after off-screen edits.
 - [x] **M5 · Minimap.** Cache roof colors and damage gaps, skip distant railway drawing and handle broken ship decks without floor records.
 - [ ] **Device checks.** Compare hardware frame times and memory over a long driving session with all four cameras moving. Check fresh shadows and reuse on wet roads, approaches to the supermarket and rebuilding damaged countryside.
+
+## Camera and simulation work after 38282d4
+
+- [x] **M5 · Open World.** Skip the parts of unseen models until a camera or the sun needs them. Compare single and split views with individual mesh culling.
+- [x] **M4 · Battle Mode and Practice Pier.** Send only the active scenery matrices to WebGL. Check shadows and camera changes against the original images.
+- [x] **M5 · Traffic.** Reuse the braking index while objects stay in the same bands. Check that moving obstacles, pedestrian reactions and character poses still agree with the prior simulation.
+- [ ] **Device checks.** Measure frame pacing and graphics memory on hardware during four-player camera turns, first-person switches and a return to Battle Mode after demolition. Continue the 10× target and phone checks above.

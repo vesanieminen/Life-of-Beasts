@@ -14,7 +14,26 @@ const source=fs.readFileSync('game.js','utf8').replace(install,
  for(const p of fighters())p.pose()
  const direct=renderer.renderBufferDirect
  let casts=0,depth=0
+ const uploads=new Map(),sub=gl.bufferSubData
+ const verified={color:0,depth:0,partial:0}
+ gl.bufferSubData=function(target,offset,array,start=0,count=0){
+   if(target===gl.ARRAY_BUFFER)uploads.set(array,count||array.length-start)
+   return sub.apply(this,arguments)
+ }
+ window.checkRanges=()=>verified
  renderer.renderBufferDirect=function(camera,scene,geometry,material,obj,...rest){
+   // Compare actual WebGL update lengths with the instance count of
+   // each pass. Initial allocations use bufferData and have no range.
+   if(obj.arenaSource&&obj.instanceMatrix?.isInterleavedBufferAttribute&&obj.count){
+     const key=material.isMeshDepthMaterial?'depth':'color'
+     const attr=key==='depth'?geometry.attributes.arenaShadow:obj.instanceMatrix.data
+     const count=uploads.get(attr.array)
+     if(count!==undefined){
+       if(count!==obj.count*(attr.stride||attr.itemSize))throw Error(key+' upload exceeds live instances')
+       verified[key]++
+       if(count<attr.array.length)verified.partial++
+     }
+   }
    if(material.isMeshDepthMaterial){
      casts++
      depth+=(geometry.index?.count||geometry.attributes.position.count)/3*(obj.isInstancedMesh?obj.count:1)
@@ -25,6 +44,7 @@ const source=fs.readFileSync('game.js','utf8').replace(install,
    camera.position.set(...position);camera.lookAt(0,0,0);sky.center(camera)
    renderer.shadowMap.needsUpdate=shadow
    casts=depth=0
+   uploads.clear()
    renderer.render(scene,camera)
    const {calls,triangles}=renderer.info.render
    const pixels=new Uint8Array(gl.drawingBufferWidth*gl.drawingBufferHeight*4)
@@ -52,7 +72,13 @@ const source=fs.readFileSync('game.js','utf8').replace(install,
      scene.onBeforeRender=hooks[0];scene.onAfterRender=hooks[1]
      return positions.map((position,i)=>renderView(position,i===0))
    }
-   const a=capture(original),b=capture(batched)
+   const a=capture(original)
+   // The game updates one shared world pose for all split cameras.
+   scene.updateMatrixWorld()
+   scene.userData.pose=(scene.userData.pose||0)+1
+   scene.matrixWorldAutoUpdate=false
+   const b=capture(batched)
+   scene.matrixWorldAutoUpdate=true
    scene.traverse(m=>{if(visible.get(m)!==m.visible)throw Error('Leaked scene state')})
    if(gl.getError()!==gl.NO_ERROR)throw Error('WebGL error')
    return b.map(({pixels,...stats},i)=>{
@@ -103,6 +129,9 @@ const script=require('esbuild').buildSync({stdin:{contents:source,resolveDir:pro
    await check('Bowling','bowling',[front])
    const reset=await check('Rematch',1,[front],1)
    assert.equal(reset.triangles,full.triangles)
+   const ranges=await p.evaluate(()=>checkRanges())
+   assert(ranges.color&&ranges.depth&&ranges.partial,'bounded color and shadow uploads')
+   console.log('Verified WebGL upload ranges',ranges)
    assert.deepEqual(errors,[])
  }finally{await b.close()}
 })()
