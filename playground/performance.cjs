@@ -77,7 +77,7 @@ const source=fs.readFileSync('game.js','utf8')+`
    if(name==='World'&&n===1)result.buildMs=Math.round(create)
    // Keep projection, matrices, per-view culling, HUD and WebGL buffer
    // updates. Skip rasterization only inside this timed CPU sample.
-   const clear=renderer.clear,draws=new Map()
+   const clear=renderer.clear,draws=new Map(),sub=gl.bufferSubData
    renderer.clear=()=>{}
    for(const method of ['drawArrays','drawArraysInstanced','drawElements','drawElementsInstanced']){
      draws.set(method,gl[method])
@@ -94,9 +94,20 @@ const source=fs.readFileSync('game.js','utf8')+`
        frame(last+1000/60)
      }
      for(let i=0;i<10;i++)play()
+     // Count dynamic vertex and instance buffer updates across the 70
+     // moving frames. Initial allocations, indices and textures are separate.
+     result.updateBytes=result.updates=0
+     gl.bufferSubData=function(target,offset,data,start=0,count=0){
+       if(target===gl.ARRAY_BUFFER){
+         result.updates++
+         result.updateBytes+=(count||data.length-start)*data.BYTES_PER_ELEMENT
+       }
+       return sub.apply(this,arguments)
+     }
      result.activeMs=median(play,10)
      result.tickMs=median(tick,20)
    }finally{
+     gl.bufferSubData=sub
      renderer.clear=clear
      for(const [method,draw] of draws)gl[method]=draw
    }
@@ -125,6 +136,16 @@ const script=require('esbuild').buildSync({stdin:{contents:source,resolveDir:pro
    })
    await p.goto(url)
    await p.addScriptTag({content:script})
+   // Optional post-GC memory snapshot at the same point on entry. Keep
+   // forced collection separate from the normal timing benchmark.
+   if(process.argv.includes('--memory')){
+     const cdp=await p.context().newCDPSession(p)
+     await cdp.send('HeapProfiler.collectGarbage')
+     const {usedSize,backingStorageSize}=await cdp.send('Runtime.getHeapUsage')
+     console.log(JSON.stringify({heapBytes:usedSize,backingBytes:backingStorageSize}))
+     assert.deepEqual(errors,[])
+     return
+   }
    for(const [name,n] of [['World',1],['World',4],['Pier',4],['Lantern Heights',4],['Tidal Works',4]]){
      const result=await p.evaluate(([name,n])=>trial(name,n),[name,n])
      assert.deepEqual(errors,[])

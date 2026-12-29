@@ -53,6 +53,9 @@ export function verges(land){
    }
    if(!blades.length)return
    const mesh=new T.InstancedMesh(geo,material,blades.length)
+   // These vertices and their parent hillside are in world coordinates.
+   // Keep one conservative bound for rejecting the pair before projection.
+   const bounds=g.userData.fieldBounds=new T.Sphere()
    mesh.onBeforeRender=(renderer,scene,camera)=>{
      mesh.count=mesh.boundingSphere.distanceToPoint(camera.position)<48?blades.length:0
    }
@@ -67,7 +70,11 @@ export function verges(land){
        pen.rotation.y=r;pen.updateMatrix();mesh.setMatrixAt(i,pen.matrix)
      }
      mesh.instanceMatrix.needsUpdate=true
+     // The last camera may have suppressed distant blades. Recompute the
+     // sphere from all instances on regrowth, including off-screen edits.
+     mesh.count=blades.length
      mesh.computeBoundingSphere()
+     bounds.copy(g.geometry.boundingSphere).union(mesh.boundingSphere)
    }
  }
  land.wind=(t,wind)=>{time.value=t;gust.value=wind}

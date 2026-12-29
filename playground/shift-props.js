@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import {rigidGeometry} from './rigid-model.js'
 
 const ink=0x172b48,steel=0x7994ae,silver=0xd4e4e9,cream=0xfff6dc,gold=0xffca24,
  red=0xf04338,blue=0x126ad9,sky=0x48deff,mint=0x46edab,green=0x249451,
@@ -8,19 +8,7 @@ const half=Math.PI/2,turn=Math.PI*2
 
 // Bake the handheld parts once. Four hands can share the same geometry,
 // even when all players work on the same station in split screen.
-function handheld(g){
- const parts=[]
- g.updateMatrixWorld()
- g.traverse(o=>{
-   if(!o.isMesh)return
-   const geo=o.geometry.index?o.geometry.toNonIndexed():new T.BufferGeometry().copy(o.geometry)
-   geo.applyMatrix4(o.matrixWorld)
-   const colors=new Float32Array(geo.attributes.position.count*3)
-   for(let i=0;i<colors.length;i+=3)o.material.color.toArray(colors,i)
-   geo.setAttribute('color',new T.BufferAttribute(colors,3));parts.push(geo)
- })
- return mergeGeometries(parts)
-}
+function handheld(g){return rigidGeometry(g,true)}
 
 export function shiftProps({root,box,egg,cyl,mesh,group}){
  const layer=group(root),jobs={},hands=[]

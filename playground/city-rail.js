@@ -236,16 +236,21 @@ export function cityRail({site,root,group,body,solid,block,tiltBlock,post,sign,b
    const queued=waiting.has(p),eta=Math.ceil(period-clock%period)
    return {label:(queued?'Cancel · waiting for train':'Wait for City Line')+' · '+eta+' s',use:()=>queued?waiting.delete(p):waiting.set(p,s)}
  }
- function radar(c,scale){
+ function radar(c,scale,visible){
    if(scale<=.12)return
    c.save()
    for(const {nodes} of [loop,spur]){
+     // Stations and trains are drawn separately. Rail nodes are at most
+     // 3.6 m apart. Include the stroke and draw a whole visible route so
+     // the dashed line always starts at the same point.
+     if(visible&&!nodes.some(p=>visible(p.x,p.z,12,12)))continue
      c.beginPath()
      for(const {x,z} of nodes)c.lineTo(x,z)
      c.lineWidth=Math.max(1.7,.97/scale);c.strokeStyle=closed?'#d43440':'#233957';c.stroke()
      c.setLineDash([1.66,1.66]);c.strokeStyle='#ffcd4b';c.lineWidth*=.52;c.stroke();c.setLineDash([])
    }
    for(const {x,z} of stops){
+     if(visible&&!visible(x,z,10,10))continue
      c.fillStyle='#153458';c.beginPath();c.arc(x,z,Math.max(3,3.7/scale),0,Math.PI*2);c.fill()
      c.fillStyle='white';c.font='900 '+Math.max(4,5/scale)+'px sans-serif';c.textAlign='center';c.fillText('R',x,z+Math.max(1.4,1.8/scale))
    }

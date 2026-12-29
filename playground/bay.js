@@ -710,6 +710,7 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
  const history=worldSave(site,homes,crews,wreck)
  const events=cityEvents({...district,power,town,work,trouble,crews})
  const scenery=sceneryBatches(root,batches,lamps,lit)
+ batches.clear() // The renderer now owns immutable, per-cell copies.
  signs.build()
  renderDistricts(scene,root,scenery)
  const rest=restLoads(world,cargo,work.works.seat,westSide.park.bumpers)
@@ -876,7 +877,12 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
  }
  const chart=countryMap(landscape,maritime.stop)
  // The countryside layer draws outlying roofs at lot granularity.
- const harborRoofs=buildings.filter(q=>!q.rural)
+ // Keep each roof panel independent for damage. Consecutive panels
+ // commonly share a paint color, so change canvas state once per run.
+ const tint=c=>'#'+c.toString(16).padStart(6,'0')
+ const harborRoofs=buildings.filter(q=>!q.rural).map(({x,z,w,d,c,part})=>({x,z,w,d,paint:tint(c),part}))
+ const gaps=[]
+ let gapVersion=-1
  function radar(c,large=false,focus={x:0,z:large?-37:0},scale=large?1.09:2.35){
    c.fillStyle='#208eb0';c.fillRect(0,0,240,240)
    c.translate(120,120)
@@ -889,26 +895,40 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
    const visible=(x,z,w,d)=>Math.abs(x-focus.x)<=range+w/2&&Math.abs(z-focus.z)<=range+d/2
    // Paint continuous coastlines first to avoid seams on the small map.
    for(const {x,z,w,d,c:color} of regions)if(visible(x,z,w,d)){
-     c.fillStyle='#'+color.toString(16).padStart(6,'0');c.fillRect(x-w/2,z-d/2,w,d)
+     c.fillStyle=tint(color);c.fillRect(x-w/2,z-d/2,w,d)
    }
-   for(const {x,z,w,d,c:color,part} of harborRoofs)if(visible(x,z,w,d)&&part.hp){
-     c.fillStyle='#'+color.toString(16).padStart(6,'0');c.fillRect(x-w/2,z-d/2,w,d)
+   let paint
+   for(const {x,z,w,d,paint:color,part} of harborRoofs)if(visible(x,z,w,d)&&part.hp){
+     if(paint!==color)c.fillStyle=paint=color
+     c.fillRect(x-w/2,z-d/2,w,d)
    }
    c.fillStyle='#809ba3'
    for(const [x,z,w,d] of streets)if(visible(x,z,w,d))c.fillRect(x-w/2,z-d/2,w,d)
    c.fillStyle='#208eb0'
-   for(const part of site.damaged){
-     if(part.hp||!(part.kind==='land'||part.kind==='dock')||part.floor.pier)continue
-     const {x,z}=part.g.position,{w,d}=part.floor
+   // Port ship decks are also named dock. They have no floor metadata
+   // and disappear with their own colored deck panels above.
+   if(gapVersion!==site.damageVersion){
+     gaps.length=0
+     for(const part of site.damaged){
+       if(part.hp||!part.floor||part.floor.pier)continue
+       if(part.kind==='land'||part.kind==='dock')gaps.push(part.floor)
+     }
+     gapVersion=site.damageVersion
+   }
+   for(const {g,w,d} of gaps){
+     const {x,z}=g.position
      if(visible(x,z,w,d))c.fillRect(x-w/2,z-d/2,w,d)
    }
    maritime.radar(c,large,focus,scale)
-   rail.radar(c,scale)
+   rail.radar(c,scale,large?null:visible)
    if(scale<1)return
    c.fillStyle='#ffdd75'
    for(const {x,z,part} of pads)if(part.hp)c.fillRect(x-1.6,z-1.6,3.2,3.2)
    c.fillStyle='#fffef4';if(boat.hp)c.fillRect(hull.position.x-3,hull.position.z-2.5,6,5)
-   const dot=(p,r,color)=>{c.fillStyle=color;c.beginPath();c.arc(p.x,p.z,r,0,Math.PI*2);c.fill()}
+   const dot=(p,r,color)=>{
+     if(!visible(p.x,p.z,2*r,2*r))return
+     c.fillStyle=color;c.beginPath();c.arc(p.x,p.z,r,0,Math.PI*2);c.fill()
+   }
    for(const {x,z,m} of stars)if(m.visible){
      if(large){
        c.font='bold 4.5px sans-serif';c.textAlign='center'

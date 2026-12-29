@@ -1,27 +1,11 @@
 import * as T from 'three'
-import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import {bakeRigid as bake} from './rigid-model.js'
 import {sound} from './audio.js'
 import {clearReach} from './combat.js'
 
 const white=0xfff8dd,navy=0x203754,red=0xe84534,gold=0xffb521,glass=0x38b8dc
 const road=0x647289,steel=0x9cb5c9,wood=0xb06a36,grass=0x41ae55,sea=0x009d9b
 const orange=0xf27626
-
-// Bake moving scenery separately from the city's static instance batches.
-function bake(g){
- const data=g.children.map(m=>{
-   m.updateMatrix()
-   const geo=m.geometry.index?m.geometry.toNonIndexed():new T.BufferGeometry().copy(m.geometry)
-   geo.applyMatrix4(m.matrix)
-   const colors=new Float32Array(geo.attributes.position.count*3)
-   for(let i=0;i<colors.length;i+=3)m.material.color.toArray(colors,i)
-   geo.setAttribute('color',new T.BufferAttribute(colors,3))
-   return geo
- })
- const model=new T.Mesh(mergeGeometries(data),new T.MeshStandardMaterial({vertexColors:true}))
- model.castShadow=model.receiveShadow=true
- g.clear().add(model)
-}
 
 export function east({root,site,group,box,egg,cyl,block,solid,ball,post,tree,paint,sign,streets,buildings}){
  const roadways=[[71.5,0,39,6.12],[68.2,-4.25,4.7,34],[68.2,15.1,4.7,12.4],[72,-37,37.2,8.35]]

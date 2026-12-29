@@ -434,3 +434,13 @@ The benchmark takes about a minute on software WebGL. Use one browser run at a t
 The first two frames per scene draw normally at 640 × 400. Calls and triangles are totals across the color views. After a readback the benchmark suppresses rasterization, retaining the renderer's CPU setup, shader selection and buffer uploads. It records seven batches each of ten frozen frames, ten moving frames and twenty simulation ticks. The output gives median milliseconds per unit. Moving frames step time by 1/60 s, turn the cameras and include the normal simulation, radar and shadow schedules. Do not convert these CPU times to a hardware frame rate.
 
 The last benchmark row measures 200 location checks, first rain and a 450-piece hit queue after re-entering the city. Compare the blocked and removed totals along with the time. This uses a temporary browser profile with no player saves.
+
+### Open World memory and upload checks after e671ac9
+
+Run `node performance.cjs --memory` from playground for the Chromium heap and backing storage on Open World entry. This forces garbage collection before sampling, so run it separately from the normal timing benchmark. The result excludes GPU and browser-process memory. In the regular benchmark, `updateBytes` and `updates` record WebGL ARRAY_BUFFER sub-updates across the 70 moving frames. Initial allocations, textures and index buffers are outside these counters. Compare the same benchmark script in both checkouts.
+
+Build static cell bounds before converting transforms to their original GPU precision. A signed detail band records each member's visibility, keeping the full block available for restoration. The buffer update skips unchanged leading blocks and includes any earlier pending range when a shadow-only stream becomes visible again. Recheck interleaved views with `node district-render-test.cjs`. It compares partial uploads with forced full uploads, including a camera change after the shadow pass.
+
+The combined field bound covers a terrain patch and its grass in world coordinates. On excavation or restoration, rebuild it with all grass instances even when the previous camera hid them. Run `node terrain-test.cjs` for distant regrowth and seams. Use `node country-map-test.cjs` and `node city-rail-test.cjs` for the map and broken decks.
+
+The rigid model builder accepts single-color primitives with positions, normals and UVs. Share matching wheels and coats only. Mutable chassis paint, dent data, moving joints and individual axles stay separate. Check `node rigid-model-test.cjs`, `node vehicle-damage-test.cjs` and `node vehicle-upgrades-test.cjs` before changing the model builder.

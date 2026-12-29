@@ -597,3 +597,47 @@ World setup took 6,351 ms before and 3,463 ms after. The following one-off timin
 **Limits and release**
 
 The whole-game 10× target remains open. Shared cloud CPU times vary, and SwiftShader cannot establish frame rates on a hardware GPU. Use a hardware Chrome GPU and a phone next to test frame pacing and memory over a long four-player session with rain, travel and demolition. This update is for GitHub main and the private preview. The public Sites build remains at 1270a29.
+
+## Further Open World optimizations after e671ac9
+
+**Request.** Find further opportunities to improve performance after the previous pass. Keep the same gameplay and graphics quality.
+
+**Changes**
+
+- Profiled moving solo and four-player views in Chromium. The renderer still visited 353 terrain and grass pairs before checking camera visibility. It also resent unchanged leading blocks of instance transforms and colors when distant scenery changed.
+- Grouped the terrain and grass bounds, cached static sunlight coverage until refresh and limited buffer updates to changed data and the following blocks. Kept any pending shadow-only updates. Rebuilt field bounds using all instances after excavation so grass returns even if the previous camera hid it.
+- Replaced retained scenery matrices, colors and individual visibility closures with the exact packed float values and references to signed detail levels. Kept original construction precision for world bounds. The intact cell doubles as its full-detail render block.
+- Shared repeated wheels, pedestrian coats and coarse indices. Baked rigid triangles directly into the final arrays and kept chassis edits private. Skipped redundant canvas changes and off-screen railway painting on the minimap. Fixed a crash when a destroyed ship deck named dock has no floor record.
+- Added buffer update counters and a separate memory option to `performance.cjs`. An experiment caching every moving object's transform offered little benefit even in a still pose, so it was left out. No changes to the fixed step, controls, city layout, graphics settings or visibility ranges.
+
+**Focused comparisons**
+
+- The entry snapshot from `node performance.cjs --memory` after garbage collection went from 306,016,876 to 253,908,764 JavaScript heap bytes. Backing storage grew from 157,841,394 to 160,366,595 bytes. The two counters together fell by 49,582,911 bytes (10.7%). They exclude GPU and browser-process memory.
+- All 852 sampled models matched their original vertex attributes. Unique geometries in the sample fell from 542 to 403, saving 11,913,264 bytes of geometry data. This contributes to the memory result above. Four alternating comparisons of rigid baking and distance indices gave a combined median of 805.85 ms before and 317.05 ms after, with 2,575,608 vertices and 796,050 indices matching exactly.
+- All 252 radar and chart comparisons matched pixel for pixel across pristine, damaged and restored city states. Median CPU time per moving minimap on the mixed route fell from 0.415 to 0.323 ms intact and 0.704 to 0.450 ms damaged.
+
+**Verification**
+
+- Passed `npm run build` and `npm test` (14 groups), plus country-map-test, city-rail-test, rigid-model-test, vehicle-damage-test, vehicle-upgrades-test, east-test, street-life-test, shifts-test, vehicle-test, views-test, terrain-test, lighting-test and district-render-test. The render test compared interleaved views with full buffer uploads and full-face geometry. The terrain test excavated and restored a field after a distant view set its visible blade count to zero.
+- Repeated `node local.cjs --demolition` with compact storage, including destruction and rebuilding of all 143 pier and 28,006 harbor pieces. Compared 14 final 640 × 400 WebGL frames with e671ac9 across seven locations with refreshed and reused shadows. All PNGs matched byte for byte.
+- Rebuilt the standalone game and verified that the private preview serves the same bytes.
+
+**Browser route**
+
+Ran the updated `performance.cjs` in sequence from e671ac9 and this checkout using Chromium 156 and SwiftShader at 640 × 400. Calls and triangles matched in all five rendered scenes. Open World entry took 5,691 ms before and 5,137 ms after. For the 70 moving frames, the counters measure vertex and instance buffer sub-updates. The CPU times include simulation, camera turns and renderer setup with pixel drawing disabled.
+
+| Scene | Players | Updated bytes before | Updated bytes after | CPU ms per moving frame before | After |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Open World | 1 | 66,597,436 | 37,053,424 | 14.62 | 16.76 |
+| Open World | 4 | 179,131,580 | 102,721,788 | 31.90 | 30.01 |
+| Practice Pier | 4 | 38,314,032 | 38,314,032 | 13.93 | 9.96 |
+| Lantern Heights | 4 | 48,304,396 | 48,304,396 | 10.63 | 9.59 |
+| Tidal Works | 4 | 41,058,380 | 41,058,380 | 13.93 | 8.73 |
+
+Open World sub-update bytes fell by 44.4% solo and 42.7% in four views. CPU timings varied even in the three scenes with unchanged buffer totals. The separate solo physics sample varied from 0.765 to 1.48 ms per tick despite no solver changes.
+
+To check the solo slowdown, ran a second seeded comparison with both builds loaded and alternated which page ran first over twelve batches of 20 moving frames per build. Solo median CPU time was 13.87 ms before and 13.56 ms after, with means of 14.17 and 14.33 ms. The four-view median went from 23.98 to 20.34 ms, with means of 24.72 and 21.11 ms. Solo CPU results are inconclusive. The clearest gains are lower city memory, less upload traffic and reduced four-view CPU time.
+
+**Limits and release**
+
+These measurements do not establish a hardware FPS gain. The 10× whole-game goal remains open. Next, measure sustained frame pacing and CPU and GPU memory on a hardware Chrome GPU with four local players driving through a storm and returning after large-scale demolition. The changes are for GitHub main and the private preview. The public Sites build remains at 1270a29.

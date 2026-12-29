@@ -44,6 +44,7 @@ const specs=[
 // The rigid chassis stays in Cannon. Only articulated parts (wheels, prop,
 // turret, fork carriage) need their own draw calls in split screen.
 export function workVehicles({root,site,group,body,box,cyl,egg},batch){
+ const tires=new Map()
  function ring(g,color,x,y,z,r,w){
    const m=new T.Mesh(new T.TorusGeometry(r,w,8,24),new T.MeshStandardMaterial({color}))
    g.add(m);m.position.set(x,y,z);return m
@@ -77,17 +78,25 @@ export function workVehicles({root,site,group,body,box,cyl,egg},batch){
    }
    function wheel(x,z,r,width){
      const front=Math.sign(z),axle=group(g,x,r-h/2,z),wheel=group(axle)
-     const tire=(color,rad,len)=>cyl(wheel,color,0,0,0,rad,len).rotation.z=Math.PI/2
-     if(bike){
-       ring(wheel,ink,0,0,0,r-.049,.049).rotation.y=Math.PI/2
-       ring(wheel,cream,0,0,0,r-.092,.016).rotation.y=Math.PI/2
-       for(let i=0;i<5;i++)box(wheel,steel,0,0,0,.022,(r-.075)*2,.024).rotation.x=i*Math.PI/5
-     }else{
-       tire(ink,r,width);tire(cream,r*.63,width+.025);tire(steel,r*.48,width+.056)
-       box(wheel,ink,0,r*.39,0,width+.085,r*.14,r*.126)
+     // Wheels never take paint or dents. Keep the hub and axle transforms
+     // independent, sharing only the rigid model for a given tread.
+     const key=(bike?'spokes':'solid')+':'+r+':'+width
+     if(tires.has(key))wheel.add(tires.get(key).clone(false))
+     else{
+       const tire=(color,rad,len)=>cyl(wheel,color,0,0,0,rad,len).rotation.z=Math.PI/2
+       if(bike){
+         ring(wheel,ink,0,0,0,r-.049,.049).rotation.y=Math.PI/2
+         ring(wheel,cream,0,0,0,r-.092,.016).rotation.y=Math.PI/2
+         for(let i=0;i<5;i++)box(wheel,steel,0,0,0,.022,(r-.075)*2,.024).rotation.x=i*Math.PI/5
+       }else{
+         tire(ink,r,width);tire(cream,r*.63,width+.025);tire(steel,r*.48,width+.056)
+         box(wheel,ink,0,r*.39,0,width+.085,r*.14,r*.126)
+       }
+       tire(gold,r*.2,width+.092)
+       batch(wheel)
+       tires.set(key,wheel.children[0])
      }
-     tire(gold,r*.2,width+.092)
-     batch(wheel);wheels.push({front,axle,wheel,r,width})
+     wheels.push({front,axle,wheel,r,width})
    }
    function headlights(x,z,y){
      for(const s of [-1,1]){

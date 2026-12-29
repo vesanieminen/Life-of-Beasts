@@ -11,15 +11,19 @@ const inside=p=>Math.abs(p.x)<102&&p.z>=-120&&p.z<=58
 // readable at both scales. Draw the continuous road paths over the water
 // after sampling, so bridges don't disappear along a riverbank.
 function terrainImage(landscape){
- const image=document.createElement('canvas'),n=400,step=800/n
+ const image=document.createElement('canvas'),n=side-1,step=cell
  image.width=image.height=n
  const c=image.getContext('2d'),texture=c.createImageData(n,n),d=texture.data
  const h=new Float32Array(n*n)
  for(let row=0;row<n;row++)for(let col=0;col<n;col++){
    const x=(col+.5)*step-400,z=(row+.5)*step-432,i=row*n+col
-   const color=landscape.color(x,z)
-   if(color==null)continue
-   h[i]=landscape.height(x,z)||0
+   const y=landscape.height(x,z)
+   if(y==null)continue
+   // Each pixel samples the center of a cell. Rounding the position to
+   // its nearest vertex selects the southeast corner, even west of zero.
+   // Read that tint directly to avoid a second height and shore test.
+   const color=landscape.colors[(row+1)*side+col+1]
+   h[i]=y
    d[i*4]=color>>16;d[i*4+1]=(color>>8)&255;d[i*4+2]=color&255;d[i*4+3]=255
  }
  for(let i=0;i<h.length;i++){

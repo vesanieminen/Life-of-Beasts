@@ -3,28 +3,14 @@ import {routines} from './routines.js'
 import {responses,occupant} from './response.js'
 import * as T from 'three'
 import {Body,Vec3} from 'cannon-es'
-import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import {bakeRigid} from './rigid-model.js'
 import {sound} from './audio.js'
 
 const navy=0x203758,white=0xfff9df,blue=0x4abadd,gold=0xffc326,red=0xe74736
 const colors=[0xff672d,0x019580,0x9273ec,0xff6497,0x228bdb,0x6da332]
 // Bake rigid model pieces into one draw call. Leave walks, heads and
 // traffic light lenses separate so they can be animated independently.
-function bake(g){
- const data=[]
- g.updateMatrixWorld(true)
- g.traverse(o=>{
-   if(!o.isMesh)return
-   const geom=o.geometry.index?o.geometry.toNonIndexed():new T.BufferGeometry().copy(o.geometry)
-   geom.applyMatrix4(o.matrixWorld)
-   const colors=new Float32Array(geom.attributes.position.count*3)
-   for(let i=0;i<colors.length;i+=3)o.material.color.toArray(colors,i)
-   geom.setAttribute('color',new T.BufferAttribute(colors,3));data.push(geom)
- })
- const model=new T.Mesh(mergeGeometries(data),new T.MeshStandardMaterial({vertexColors:true}))
- model.castShadow=model.receiveShadow=true
- g.clear().add(model)
-}
+function bake(g){bakeRigid(g,true)}
 
 export function city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wreck,districts=[],power,block,paint}){
  const traffic=[],people=[]
@@ -85,21 +71,27 @@ export function city({root,site,world,cars,group,body,box,egg,cyl,mesh,doors,wre
  const dispatch=responses({root,site,world,cars,shuttle,traffic,group,box,egg,wreck})
  // Same toy proportions and simple face as the player, with a shorter
  // silhouette, small shoes, hats and a visible walk cycle.
- const simple=new T.SphereGeometry(1,12,8)
+ const simple=new T.SphereGeometry(1,12,8),coats=new Map()
  function walker(points,i,list=people){
    function egg(p,c,x,y,z,a,b=a,d=a){
      const m=mesh(p,simple,c,x,y,z);m.scale.set(a,b,d);return m
    }
    const g=group(root),coat=group(g),color=colors[i%colors.length]
    const skin=[0xffb840,0xffcf75,0xf7a654][i%3]
-   egg(coat,color,0,.72,0,.323,.383,.27)
-   egg(coat,skin,0,1.25,0,.4,.405,.407)
-   for(const s of [-1,1])egg(coat,0x191724,s*.142,1.28,.383,.04)
-   box(coat,navy,0,1.168,.405,.126,.024,.021)
-   cyl(coat,color,0,1.53,0,.393,.13,.325)
-   if(i%2)egg(coat,color,0,1.58,0,.328,.14,.328)
-   else cyl(coat,white,0,1.508,0,.432,.048)
-   bake(coat)
+   // Only rigid clothing is shared. Each walker keeps independent joints.
+   const key=color+':'+skin+':'+i%2
+   if(coats.has(key))coat.add(coats.get(key).clone(false))
+   else{
+     egg(coat,color,0,.72,0,.323,.383,.27)
+     egg(coat,skin,0,1.25,0,.4,.405,.407)
+     for(const s of [-1,1])egg(coat,0x191724,s*.142,1.28,.383,.04)
+     box(coat,navy,0,1.168,.405,.126,.024,.021)
+     cyl(coat,color,0,1.53,0,.393,.13,.325)
+     if(i%2)egg(coat,color,0,1.58,0,.328,.14,.328)
+     else cyl(coat,white,0,1.508,0,.432,.048)
+     bake(coat)
+     coats.set(key,coat.children[0])
+   }
    const legs=[],arms=[]
    for(const s of [-1,1]){
      const leg=group(g,s*.138,.48,0),arm=group(g,s*.312,.91,0)

@@ -224,3 +224,10 @@ Track the physical layout in the [city plan](CITY_PLAN.md) and the driving model
 - [x] **M5 · World simulation.** Reduce placement, collision and demolition work. Preserve contact order, terrain, roads, fire spread, rainfall and map details.
 - [x] **Benchmark.** Compare a seeded route across Open World, Practice Pier and Battle Mode. Keep the 90 Hz step, visibility, pixel ratios and shadows unchanged.
 - [ ] **10× target and device checks.** Measure end-to-end frame times, long frames and GPU memory on a hardware Chrome GPU and a phone. Include four players at the market, a storm, a large collapse and travel back to an arena. Individual operations exceeded 10× here. The whole-game target remains open.
+
+## Open World follow-up after e671ac9
+
+- [x] **M5 · City memory.** Keep compact static cell data, reuse rigid models and avoid repeated simplification of the same geometry. Measure memory after entering Open World.
+- [x] **M5 · Camera turns.** Avoid uploading unchanged scenery prefixes. Share sunlight tests across local views and reject distant ground and grass together. Verify visibility after off-screen edits.
+- [x] **M5 · Minimap.** Cache roof colors and damage gaps, skip distant railway drawing and handle broken ship decks without floor records.
+- [ ] **Device checks.** Compare hardware frame times and memory over a long driving session with all four cameras moving. Check fresh shadows and reuse on wet roads, approaches to the supermarket and rebuilding damaged countryside.

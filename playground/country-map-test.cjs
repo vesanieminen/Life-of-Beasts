@@ -23,8 +23,8 @@ require('./browser-scenarios.cjs')(`
      const tile=site.at(7,1)
      const el=document.createElement('canvas'),c=el.getContext('2d',{willReadFrequently:true})
      el.width=el.height=240
-     function view(){
-       c.resetTransform();bay.radar(c,false,tile.g.position)
+     function view(part=tile){
+       c.resetTransform();bay.radar(c,false,part.g.position)
        return el.toDataURL()
      }
      const intact=view()
@@ -36,6 +36,12 @@ require('./browser-scenarios.cjs')(`
      assertMap(pixel[0]===32&&pixel[1]===142&&pixel[2]===176,'water in the gap')
      site.restore(tile)
      assertMap(view()===intact,'the road returns immediately after repair')
+     const deck=site.pieces.find(p=>p.kind==='dock'&&!p.floor)
+     const ship=view(deck)
+     deck.hp=0
+     assertMap(view(deck)!==ship,'ship deck disappears without a road overlay')
+     site.restore(deck)
+     assertMap(view(deck)===ship,'ship deck returns immediately after repair')
    },
    charts(){
      reset();chart()

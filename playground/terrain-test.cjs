@@ -25,6 +25,29 @@ require('./browser-scenarios.cjs')(`
      }
      check(shared>0,'found matching terrain patches')
    },
+   distantRegrowth(){
+     const p=site.pieces.find(p=>p.floor?.terrain&&p.g.children[0]?.count>70)
+     const grass=p.g.children[0],bound=p.g.userData.fieldBounds
+     const m=new T.Matrix4()
+     grass.getMatrixAt(0,m)
+     const center=new T.Vector3().setFromMatrixPosition(m)
+     function distant(){
+       grass.onBeforeRender(null,null,{position:new T.Vector3(1300,50,1300)})
+       check(!grass.count,'distant grass hidden')
+     }
+     function nearby(){
+       grass.onBeforeRender(null,null,{position:center})
+       check(grass.count===grass.instanceMatrix.count,'all blades reconsidered up close')
+       for(const s of [grass.boundingSphere,p.g.geometry.boundingSphere])
+         check(s.radius>0&&bound.center.distanceTo(s.center)+s.radius<=bound.radius+.0001,'combined field bound')
+     }
+     distant()
+     p.dig(center,7)
+     nearby()
+     distant()
+     land.reset()
+     nearby()
+   },
    acreage(){
      const links=20*7*2+16*7+36*7+40*8*2
      const old=site.land.reduce((n,p)=>n+p.floor.w*p.floor.d,0)-links

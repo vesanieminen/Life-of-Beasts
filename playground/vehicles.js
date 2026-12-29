@@ -12,7 +12,7 @@ import {workVehicles} from './vehicle-models.js'
 import {hauling,hose,garages} from './vehicle-tools.js'
 import {taxi} from './taxi.js'
 import * as T from 'three'
-import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import {bakeRigid as batch} from './rigid-model.js'
 import {Vec3,Material,ContactMaterial,Body} from 'cannon-es'
 import {sound} from './audio.js'
 import {clearReach,unlink} from './combat.js'
@@ -22,20 +22,7 @@ const ink=0x172842,cream=0xfff3d9,gold=0xffc42d
 
 // Batch the painted shell and each wheel separately. Each moving kart uses
 // five draws plus a brake lamp, even in four-player split screen.
-export function batch(g){
- const data=g.children.map(m=>{
-   m.updateMatrix()
-   const geo=m.geometry.index?m.geometry.toNonIndexed():new T.BufferGeometry().copy(m.geometry)
-   geo.applyMatrix4(m.matrix)
-   const colors=new Float32Array(geo.attributes.position.count*3)
-   for(let i=0;i<colors.length;i+=3)m.material.color.toArray(colors,i)
-   geo.setAttribute('color',new T.BufferAttribute(colors,3))
-   return geo
- })
- const model=new T.Mesh(mergeGeometries(data),new T.MeshStandardMaterial({vertexColors:true}))
- model.castShadow=model.receiveShadow=true
- g.clear().add(model)
-}
+export {batch}
 
 export function vehicles(options){
  const {root,site,world,group,body,box,cyl,egg,seaLife}=options
