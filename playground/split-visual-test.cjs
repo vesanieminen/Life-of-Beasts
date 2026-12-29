@@ -125,7 +125,17 @@ async function capture(browser,dir,reference){
      rendered.set(scene,{result,images})
      if(reference){
        const expected=reference.get(scene)
-       assert.deepEqual(result,expected.result,'Draw counts changed in '+scene)
+       if(process.argv.includes('--culling')){
+         // Clipped terrain and water can submit fewer triangles. Still
+         // check every pixel, shadow submission and non-triangle primitive.
+         for(const [i,r] of result.draws.entries()){
+           const prev=expected.result.draws[i]
+           assert(r.calls<=prev.calls&&r.triangles<=prev.triangles,'More geometry in '+scene+' P'+(i+1))
+           for(const key of ['casters','points','lines'])assert.equal(r[key],prev[key],scene+' '+key)
+         }
+         assert.equal(result.width,expected.result.width)
+         assert.equal(result.height,expected.result.height)
+       }else assert.deepEqual(result,expected.result,'Draw counts changed in '+scene)
        for(const [i,image] of images.entries()){
          const layer=i?'P'+i+' radar':'split view'
          assert(image.equals(expected.images[i]),layer+' changed in '+scene)
@@ -133,13 +143,13 @@ async function capture(browser,dir,reference){
        }
      }
    }
-   if(reference)console.log('Matched',rendered.size,'four-player frames including all radars and draw counts,',bytes,'RGBA bytes')
+   if(reference)console.log('Matched',rendered.size,'four-player frames including all radars,',bytes,'RGBA bytes')
    return rendered
  }finally{await p.close()}
 }
 
 ;(async()=>{
- assert(process.argv[2],'Usage: node split-visual-test.cjs /path/to/previous/playground')
+ assert(process.argv[2],'Usage: node split-visual-test.cjs /path/to/previous/playground [--culling]')
  const b=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
  try{
    const reference=await capture(b,path.resolve(process.argv[2]))

@@ -25,6 +25,39 @@ require('./browser-scenarios.cjs')(`
      }
      check(shared>0,'found matching terrain patches')
    },
+   patchViews(){
+     const p=site.at(144,0),g=p.g,geo=g.geometry,pos=geo.attributes.position
+     const centre=geo.boundingBox.getCenter(new T.Vector3())
+     const eye=new T.OrthographicCamera(-32,32,1,-1,.1,200)
+     const test={info:{render:{frame:0}}}
+     function draw(){
+       test.info.render.frame++
+       eye.updateMatrixWorld()
+       g.onBeforeRender(test,scene,eye)
+       const {start,count}=geo.drawRange
+       g.onAfterRender()
+       check(!geo.drawRange.start&&geo.drawRange.count===Infinity,'restore terrain range')
+       return {start,count}
+     }
+     eye.position.copy(centre);eye.position.y+=80
+     eye.up.set(0,0,-1);eye.lookAt(centre)
+     const slice=draw()
+     check(slice.start>0&&slice.count>0&&slice.start+slice.count<geo.index.count,'trim both ends of a patch')
+     eye.top=32;eye.bottom=-32;eye.updateProjectionMatrix()
+     check(draw().count===geo.index.count,'second view sees all rows')
+     // Look just below the current low point. Digging must expose the
+     // new slope even if the previous view omitted the whole patch.
+     let low=0
+     for(let i=1;i<pos.count;i++)if(pos.getY(i)<pos.getY(low))low=i
+     const at=new T.Vector3().fromBufferAttribute(pos,low)
+     eye.position.set(centre.x,at.y-.5,centre.z+80)
+     eye.rotation.set(0,0,0);eye.top=.1;eye.bottom=-.1;eye.updateProjectionMatrix()
+     check(!draw().count,'patch above camera')
+     p.dig(at,7)
+     check(draw().count>0,'crater enters view')
+     land.reset()
+     check(!draw().count,'restored patch above camera')
+   },
    distantRegrowth(){
      const p=site.pieces.find(p=>p.floor?.terrain&&p.g.children[0]?.count>70)
      const grass=p.g.children[0],bound=p.g.userData.fieldBounds

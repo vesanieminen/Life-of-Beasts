@@ -1,18 +1,39 @@
 import * as T from 'three'
 
+// A single instanced matrix carries 16 indices into the box table.
+// Repeating the unit cube in the source geometry lets the vertex shader
+// select one index per cube, including in the shared sun pass.
+const packet=16
+function repeatBoxes(box){
+ for(const key of ['position','normal','uv']){
+   const {array,itemSize}=box.attributes[key]
+   const copies=new Float32Array(array.length*packet)
+   for(let i=0;i<packet;i++)copies.set(array,i*array.length)
+   box.setAttribute(key,new T.BufferAttribute(copies,itemSize))
+ }
+ const indices=[]
+ for(let i=0;i<packet;i++)for(const n of box.index.array)indices.push(i*24+n)
+ box.setIndex(indices)
+}
+
 // The opaque unit boxes are orthogonal, untextured and single-sided.
 // At most one face of each opposing pair can face a perspective camera.
 // Draw the three positive faces and turn each pair toward the eye in the
 // vertex shader. These half-turns reproduce BoxGeometry's original corner
 // order, normal and diagonal. The light still gets all six original faces.
 function boxFaces(box,material,map){
+ const size=map?packet:1
+ if(map)repeatBoxes(box)
  const indices=box.index.array,order=[...indices]
- for(const face of [0,2,4])order.push(...indices.subarray(face*6,face*6+6))
- box.clearGroups();box.setIndex(order);box.setDrawRange(36,18)
+ for(let i=0;i<size;i++)for(const face of [0,2,4]){
+   const start=i*36+face*6
+   order.push(...indices.subarray(start,start+6))
+ }
+ box.clearGroups();box.setIndex(order);box.setDrawRange(36*size,18*size)
  material.customProgramCacheKey=()=>'boxFaces'+!!map+box.drawRange.count
  material.onBeforeCompile=shader=>{
    if(map)readBoxes(shader,map)
-   if(box.drawRange.count!==18)return
+   if(box.drawRange.count!==18*size)return
    shader.vertexShader=shader.vertexShader
      .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
        vec3 axis=mat3(instanceMatrix)*normal;
@@ -26,12 +47,14 @@ function boxFaces(box,material,map){
 
 // The largest static batches store one affine transform per four float
 // texels. The three unused entries in the last row carry the tint. A
-// camera sends one exact index per visible box via the color attribute.
+// camera sends one exact index per visible box via the matrix attribute.
 // Restore the original values before lighting, face selection and shadows.
 function readBoxes(shader,map){
  shader.uniforms.boxTable={value:map}
  shader.vertexShader='uniform highp sampler2D boxTable;\n'+shader.vertexShader.replace('void main() {',`void main() {
-     int id=int(instanceColor.x);
+     int slot=gl_VertexID/24;
+     int id=int(instanceMatrix[slot/4][slot%4]);
+     if(id<0){gl_Position=vec4(0.,0.,0.,1.);return;}
      ivec2 base=ivec2((id%512)*4,id/512);
      vec4 x=texelFetch(boxTable,base,0);
      vec4 y=texelFetch(boxTable,base+ivec2(1,0),0);
@@ -46,7 +69,8 @@ function readBoxes(shader,map){
 // One batch per shape and lighting mode. Store a full, immutable copy of
 // each piece's transform so rebuilding a wall or changing views is lossless.
 function batch(root,geometry,capacity,material=new T.MeshStandardMaterial(),casts=true,map){
- const box=geometry.type==='BoxGeometry'&&geometry.drawRange.count===18
+ const size=map?packet:1
+ const box=geometry.type==='BoxGeometry'&&geometry.drawRange.count===18*size
  const mesh=new T.InstancedMesh(geometry,material,capacity)
  mesh.setColorAt(0,new T.Color())
  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -67,14 +91,17 @@ function batch(root,geometry,capacity,material=new T.MeshStandardMaterial(),cast
    const depth=casts?new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}):null
    if(depth)depth.onBeforeCompile=shader=>readBoxes(shader,map)
    for(const m of [mesh,twin]){
+     m.userData.boxPacket=packet
      if(depth)m.customDepthMaterial=depth
+     m.onBeforeRender=function(){this.count=Math.ceil(mesh.logicalCount/packet)}
+     m.onAfterRender=function(){this.count=mesh.logicalCount}
      m.getMatrixAt=function(i,out){
-       out.fromArray(data,this.instanceColor.getX(i)*16)
+       out.fromArray(data,this.instanceMatrix.array[i]*16)
        out.elements[3]=out.elements[7]=out.elements[11]=0
        return out
      }
      m.getColorAt=function(i,out){
-       const j=this.instanceColor.getX(i)*16
+       const j=this.instanceMatrix.array[i]*16
        return out.setRGB(data[j+3],data[j+7],data[j+11])
      }
    }
@@ -84,12 +111,12 @@ function batch(root,geometry,capacity,material=new T.MeshStandardMaterial(),cast
  mesh.shadowOnly=0
  if(casts){
    mesh.onBeforeShadow=twin.onBeforeShadow=function(){
-     this.count+=mesh.shadowOnly
-     if(box)geometry.setDrawRange(0,36)
+     this.count=Math.ceil((mesh.logicalCount+mesh.shadowOnly)/size)
+     if(box)geometry.setDrawRange(0,36*size)
    }
    mesh.onAfterShadow=twin.onAfterShadow=function(){
-     this.count-=mesh.shadowOnly
-     if(box)geometry.setDrawRange(36,18)
+     this.count=mesh.logicalCount
+     if(box)geometry.setDrawRange(36*size,18*size)
    }
  }
  mesh.bind=stream=>{
@@ -99,7 +126,7 @@ function batch(root,geometry,capacity,material=new T.MeshStandardMaterial(),cast
    mesh.shadowOnly=stream.shadowOnly
  }
  mesh.select=(second,shadow)=>{
-   twin.count=mesh.count
+   mesh.logicalCount=twin.count=mesh.count
    const active=mesh.count>0||!!shadow&&mesh.shadowOnly>0
    mesh.visible=!second&&active
    twin.visible=second&&active
@@ -128,15 +155,24 @@ function writeStream(mesh,stream,blocks,shadowOnly,limit,indexed=false){
  while(first<blocks.length&&blocks[first]===previous[first])total+=blocks[first++].count
  let offset=total
  for(let i=first;i<blocks.length;i++)total+=blocks[i].count
- if(total&&(!stream.color||total>stream.color.count)){
+ if(total&&(!stream.matrix||total>(indexed?stream.matrix.array.length:stream.matrix.count))){
    first=offset=0
-   const size=Math.min(limit,T.MathUtils.ceilPowerOfTwo(total))
+   let size=Math.min(indexed?limit+packet-1:limit,T.MathUtils.ceilPowerOfTwo(total))
+   if(indexed)size=Math.ceil(size/packet)*packet
    const attr=n=>new T.InstancedBufferAttribute(new Float32Array(size*n),n).setUsage(T.DynamicDrawUsage)
-   if(!indexed)stream.matrix=attr(16)
-   stream.color=attr(indexed?1:3)
+   if(indexed)stream.matrix=new T.InstancedBufferAttribute(new Float32Array(size),packet).setUsage(T.DynamicDrawUsage)
+   else{stream.matrix=attr(16);stream.color=attr(3)}
  }
- if(total>offset){
-   for(const attr of indexed?[stream.color]:[stream.matrix,stream.color]){
+ if(indexed&&total){
+   const end=Math.ceil(total/packet)*packet
+   // End the last packet with clipped slots, even on a prefix-only shrink.
+   if(total!==end)stream.matrix.array.fill(-1,total,end)
+   if(total>offset||total!==end){
+     const attr=stream.matrix,start=Math.min(offset,attr.updateRanges[0]?.start??Infinity)
+     attr.clearUpdateRanges();attr.addUpdateRange(start,end-start);attr.needsUpdate=true
+   }
+ }else if(total>offset){
+   for(const attr of [stream.matrix,stream.color]){
      // A stream containing only casters can skip several frames. Include
      // any range Three hasn't uploaded yet when it becomes visible again.
      const start=Math.min(offset*attr.itemSize,attr.updateRanges[0]?.start??Infinity)
@@ -148,7 +184,7 @@ function writeStream(mesh,stream,blocks,shadowOnly,limit,indexed=false){
  for(let i=first;i<blocks.length;i++){
    const block=previous[i]=blocks[i]
    if(!block.count)continue
-   if(indexed)stream.color.array.set(block.ids,offset)
+   if(indexed)stream.matrix.array.set(block.ids,offset)
    else{
      stream.matrix.array.set(block.matrices,offset*16)
      stream.color.array.set(block.colors,offset*3)
@@ -160,6 +196,7 @@ function writeStream(mesh,stream,blocks,shadowOnly,limit,indexed=false){
  stream.shadowOnly=shadowOnly
  mesh.bind(stream)
 }
+const padding=Array.from({length:packet},(_,count)=>({count,ids:new Float32Array(count).fill(-1)}))
 export function sceneryBatches(root,batches,lamps,lit){
  const scratch=new T.Box3()
  const groups=[]
@@ -316,6 +353,12 @@ export function sceneryBatches(root,batches,lamps,lit){
          else if(level)(level>1?far:front).push(contents(cells[i],level))
        }
        let hidden=0
+       if(indexed&&behind.length){
+         let n=0
+         for(const block of front)n+=block.count
+         hidden=(packet-n%packet)%packet
+         if(hidden)front.push(padding[hidden])
+       }
        for(const block of behind){front.push(block);hidden+=block.count}
        writeStream(mesh,stream.near,front,hidden,capacity,indexed)
        writeStream(distant,stream.far,far,0,capacity,indexed)

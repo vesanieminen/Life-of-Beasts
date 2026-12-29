@@ -59,9 +59,10 @@ const source=fs.readFileSync('game.js','utf8')+`
  window.fullFaces=()=>{
    let batches=0
    root.traverse(m=>{
-     if(!m.isInstancedMesh||m.geometry.type!=='BoxGeometry'||m.geometry.drawRange.count!==18)return
+     const size=m.userData.boxPacket||1
+     if(!m.isInstancedMesh||m.geometry.type!=='BoxGeometry'||m.geometry.drawRange.count!==18*size)return
      batches++
-     m.geometry.setDrawRange(0,36)
+     m.geometry.setDrawRange(0,36*size)
      m.material.needsUpdate=true
    })
    return batches

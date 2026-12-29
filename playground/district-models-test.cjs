@@ -30,6 +30,48 @@ require('./browser-scenarios.cjs')(`
        check(models>250&&meshes>1500,'insufficient model coverage '+[models,meshes])
      }
    },
+   packets(){
+     const map=renderer.shadowMap,auto=map.autoUpdate,needs=map.needsUpdate
+     let partial=0,tail=0
+     map.autoUpdate=false
+     try{
+       for(let turn=0;turn<20;turn++){
+         scene.userData.viewport=turn%4
+         camera.position.set(0,5,8)
+         camera.rotation.set(-.3,turn*.49,0)
+         camera.updateMatrixWorld()
+         map.needsUpdate=turn%3===0
+         scene.onBeforeRender(renderer,scene,camera)
+         for(const m of root.children){
+           const size=m.userData.boxPacket
+           if(!m.visible||!size)continue
+           const n=m.count,ids=m.instanceMatrix.array
+           m.onBeforeRender()
+           const end=size*m.count
+           check(m.count===Math.ceil(n/size)&&ids.length>=end,'incomplete packet')
+           for(let i=0;i<n;i++)check(ids[i]>=0&&Number.isInteger(ids[i]),'invalid box index')
+           for(let i=n;i<end;i++)check(ids[i]===-1,'visible stale slot')
+           if(end>n)partial++
+           m.onAfterRender()
+           check(m.count===n,'logical box count')
+           if(m.castShadow&&map.needsUpdate){
+             m.onBeforeShadow()
+             check(m.count*size<=ids.length&&m.geometry.drawRange.count===size*36,'shadow range')
+             if(m.count*size>end){
+               check(ids[end]>=0,'missing first shadow-only box')
+               tail++
+             }
+             m.onAfterShadow()
+             check(m.count===n&&m.geometry.drawRange.count===size*18,'restore color range')
+           }
+         }
+         scene.onAfterRender(renderer,scene,camera)
+       }
+       check(partial&&tail,'incomplete packet coverage')
+     }finally{
+       map.autoUpdate=auto;map.needsUpdate=needs
+     }
+   },
    stationary(){
      const frustum=T.Frustum.prototype,intersects=frustum.intersectsBox
      const auto=renderer.shadowMap.autoUpdate
@@ -42,7 +84,7 @@ require('./browser-scenarios.cjs')(`
        camera.position.set(x,5,8);camera.lookAt(x,0,0);camera.updateMatrixWorld()
        tests=0
        scene.onBeforeRender(renderer,scene,camera)
-       const indexed=root.children.some(m=>m.visible&&m.userData.districtBatch&&m.count&&m.instanceColor.itemSize===1)
+       const indexed=root.children.some(m=>m.visible&&m.userData.districtBatch&&m.count&&m.userData.boxPacket===16)
        scene.onAfterRender(renderer,scene,camera)
        check(indexed,'no shared box table in view')
        return tests

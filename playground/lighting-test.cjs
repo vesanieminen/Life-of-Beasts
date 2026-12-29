@@ -3,6 +3,44 @@ require('./browser-scenarios.cjs')(`
  renderer.setPixelRatio(.4)
  const assertWorld=(v,m)=>{if(!v)throw Error(m)}
  window.gameScenarios={
+   waterCulling(){
+     // Every cell whose full wave envelope intersects the frustum
+     // must survive in the original order, including the stretched rim.
+     const sea=scene.getObjectByName('Lagoon'),grid=sea.geometry
+     const {widthSegments:n}=grid.parameters,p=grid.attributes.position
+     const source=new T.PlaneGeometry(n,n,n,n).index.array
+     const eye=new T.PerspectiveCamera(49,1.6,.05,160)
+     const frustum=new T.Frustum(),pv=new T.Matrix4(),box=new T.Box3()
+     const slots=new Map()
+     let kept=0
+     for(let i=0;i<48;i++){
+       const slot=i%4
+       eye.fov=[49,75,46][i%3];eye.aspect=[.7,1.6,2.4,1][slot]
+       eye.position.set(825*Math.sin(i),[-.93,2,6,45,95][i%5],843*Math.cos(i))
+       eye.rotation.set(-1.5+2*(i%11)/10,i*.73,i%7?0:.24,'YXZ')
+       eye.updateProjectionMatrix();eye.updateMatrixWorld()
+       bay.seaLife.center(eye)
+       sea.onBeforeRender(null,{userData:{viewport:slot}},eye)
+       if(slots.has(slot))assertWorld(slots.get(slot)===grid.index,'reused water index')
+       slots.set(slot,grid.index)
+       frustum.setFromProjectionMatrix(pv.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse))
+       const count=grid.drawRange.count
+       kept+=count
+       let next=0
+       for(let j=0;j<source.length;j+=6){
+         const a=source[j],b=source[j+4]
+         if(next<count&&grid.index.array[next]===a){
+           for(let k=0;k<6;k++)assertWorld(grid.index.array[next++]===source[j+k],'water triangle order')
+           continue
+         }
+         box.min.set(p.getX(a),-.235,p.getZ(a)).add(sea.position)
+         box.max.set(p.getX(b),.235,p.getZ(b)).add(sea.position)
+         assertWorld(!frustum.intersectsBox(box),'visible water omitted')
+       }
+       assertWorld(next===count,'unexpected water indices')
+     }
+     assertWorld(new Set(slots.values()).size===4&&kept<source.length*24,'water culling per camera')
+   },
    lighting(){
      const p=players[0]
      p.spawn({x:72,z:2,h:0})

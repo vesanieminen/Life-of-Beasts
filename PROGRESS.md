@@ -738,3 +738,36 @@ The four-camera median fell 8.7% across all batch averages. Individual runs vari
 With rasterization enabled, six paired four-player frames in Chromium SwiftShader at 640 × 400 had median times of 1,573.45 → 1,601.45 ms and means of 1,584.32 → 1,575.70 ms. This short software-rendered sample showed no clear improvement in complete frame time. The texture approach saves recurring transfers while requiring a one-time upload and extra vertex texture reads. Hardware FPS, GPU memory and the 10× whole-game goal remain unverified. Next, measure sustained frame pacing and graphics memory on a hardware Chrome GPU and a phone with four players driving in rain, demolishing scenery and switching views.
 
 The source, tests, documentation and rebuilt standalone game are for GitHub main and the private preview. The public Sites build remains at 696c799.
+
+## Four-player Open World frame rate after 5846706
+
+**Request.** Improve actual four-player Open World FPS without lowering quality. The previous pass measured CPU and transfer savings while complete software-rendered frame times stayed mixed. This time the main comparison includes WebGL rasterization.
+
+**Profiling and changes**
+
+- Isolated categories of draws in a scratch copy. With a fixed four-player camera layout, skipping static boxes reduced a 1,485 ms frame to 646 ms in one diagnostic run. No draws are disabled in the shipping build.
+- The large static box batches now draw 16 unit boxes per WebGL instance. Each matrix carries 16 original table indices. Kept face order, materials, transforms, shadows and the logical box list exposed through the mesh. Incomplete groups use clipped padding and the shadow-only list starts on its own boundary.
+- Intersect each camera with the complete possible wave displacement over the original irregular grid. Submit only the water strips that could be visible. Terrain meshes retain their vertices and shared indices, trimming wholly invisible rows using current height bounds. Grass remains independent. Neither change alters the physical surfaces.
+- Rejected an extra per-box street-corner check. It saved about 3.5% more submitted triangles on the four-camera route but raised recurring buffer bytes from 18,045,560 to 20,558,624 and added CPU work. Kept the simpler cell selection.
+- Added a paired full-render benchmark and an optional `--culling` mode for the pixel comparison. The normal comparison still checks exact submission counts. The new mode allows fewer calls and triangles and still checks all pixels, lines, points and shadow draw counts. No changes to adaptive resolution, antialiasing, detail, draw distance, shadow settings, 90 Hz physics, gameplay or controls.
+
+**Full-render benchmark**
+
+Ran `node split-fps.cjs /path/to/5846706/playground --frames 10` in Chromium with the SwiftShader software renderer. Both builds used 640 × 400, four moving cameras at full render scale and three shadow refreshes per route. Alternated the builds after two warm-up frames. Each timed frame includes a blocking WebGL read to finish the GPU work. The simulation clock advances by 1/60 s per sample. Browser presentation is outside this timing.
+
+| Route | FPS before → after | Mean ms before → after | Median ms before → after | p95 ms before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Separated | 1.157 → 1.438 | 864.49 → 695.21 | 841.25 → 654.05 | 1,073.70 → 1,129.10 |
+| Downtown | 0.632 → 0.791 | 1,582.86 → 1,264.59 | 1,560.20 → 1,241.55 | 1,872.90 → 1,449.60 |
+
+Throughput rose 24.3% on the separated route and 25.2% downtown. With ten frames the p95 value is the slowest sample, which got worse on the separated route. Color draw calls remained at 4,685 and 8,589 respectively. Color triangles fell from 5,423,278 to 4,471,316 and from 10,969,804 to 10,123,282.
+
+A second Chromium check at 960 × 600 used the separated spawn positions with their default headings. Each frame waited for the next browser animation callback. A blocking read at the end of each six-frame block confirmed all work had completed. Ran two blocks per build in reference, current, current, reference order after warm-up. With all four views rendering at full scale, 12 frames took 20.990 s before and 17.126 s after. This gave 0.572 → 0.701 FPS (+22.6%). No browser or WebGL errors occurred. The simulation again used a fixed clock.
+
+**Verification and release**
+
+- Rebuilt twice with `npm run build` and confirmed identical output. All 14 `npm test` checks passed, including four-player demolition and restoration of 143 pier and 28,006 harbor pieces.
+- Passed `district-models-test.cjs`, `lighting-test.cjs`, `terrain-test.cjs`, `district-render-test.cjs`, `interiors-test.cjs` and `views-test.cjs`. Checked 48 water views covering 559,872 cells, partial box groups, shadow-only casters and terrain after digging and reset.
+- `node split-visual-test.cjs /path/to/5846706/playground --culling` matched all 19,456,000 RGBA bytes from ten four-player scenes and all 40 minimaps. Coverage included rain, city damage, restoration, underwater views and shadow reuse.
+- The private port 3000 preview served the same bytes as TumbleBay.html. The public Sites build remains on 696c799.
+- This machine has software WebGL. The short runs show a rendering gain here. Hardware GPU performance, sustained frame pacing and the wider speed target are still open. Next, check four-player rainy downtown driving and destruction on desktop Chrome with a GPU and on a phone.

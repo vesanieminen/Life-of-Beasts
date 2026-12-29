@@ -89,6 +89,8 @@ export function terrain({world,site,root,normal}){
  // Patches with the same dimensions share their immutable triangles.
  // Heights, normals and the Cannon columns remain local to each patch.
  const grids=new Map()
+ const clip=new T.Frustum(),pv=new T.Matrix4(),strip=new T.Box3()
+ let viewFrame=-1
  function gridIndex(nx,nz){
    const key=nx+':'+nz
    if(!grids.has(key)){
@@ -132,6 +134,29 @@ export function terrain({world,site,root,normal}){
    geo.setIndex(gridIndex(nx,nz))
    const g=new T.Mesh(geo,material)
    g.receiveShadow=true;g.name='Countryside';root.add(g)
+   // The shared grid index runs from south to north. Trim invisible
+   // strips at either end without splitting the draw or moving vertices.
+   // The grass has its own bounds and can extend beyond this hillside.
+   const heights=new Float32Array(2*nz),stride=6*(nx-1),margin=.025
+   function visibleRow(j){
+     const i=2*j,b=z+d-j*cell
+     strip.min.set(x,Math.min(heights[i],heights[i+2]),b-cell)
+     strip.max.set(x+w,Math.max(heights[i+1],heights[i+3]),b)
+     return clip.intersectsBox(strip.expandByScalar(margin))
+   }
+   g.onBeforeRender=(renderer,scene,camera)=>{
+     // Three increments this counter for each split viewport.
+     if(viewFrame!==renderer.info.render.frame){
+       viewFrame=renderer.info.render.frame
+       clip.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+     }
+     if(!clip.intersectsBox(geo.boundingBox))return geo.setDrawRange(0,0)
+     let start=0,end=nz-1
+     while(start<end&&!visibleRow(start))start++
+     while(end>start&&!visibleRow(end-1))end--
+     geo.setDrawRange(start*stride,(end-start)*stride)
+   }
+   g.onAfterRender=()=>geo.setDrawRange(0,Infinity)
    const field=new Patch(data,{elementSize:cell,minValue:low-4,maxValue:top})
    const b=new Body({mass:0,material:normal,shape:field,position:new Vec3(x,0,z+d)})
    b.quaternion.setFromAxisAngle(new Vec3(1,0,0),-Math.PI/2)
@@ -144,11 +169,15 @@ export function terrain({world,site,root,normal}){
      for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
        const k=i+j*nx,q=index(x+i*cell,z+d-j*cell)
        pos[k*3+1]=data[i][j]=values[q]
+       heights[2*j]=i?Math.min(heights[2*j],data[i][j]):data[i][j]
+       heights[2*j+1]=i?Math.max(heights[2*j+1],data[i][j]):data[i][j]
        const dx=(values[q-1]??values[q])-(values[q+1]??values[q])
        const dz=(values[q-side]??values[q])-(values[q+side]??values[q])
        direction.set(dx,2*cell,dz).normalize().toArray(norm,3*k)
      }
      geo.attributes.position.needsUpdate=geo.attributes.normal.needsUpdate=true
+     geo.computeBoundingBox()
+     geo.boundingBox.expandByScalar(margin)
      geo.computeBoundingSphere()
      field.update();regrow?.()
    }

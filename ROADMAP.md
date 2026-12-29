@@ -246,3 +246,10 @@ Track the physical layout in the [city plan](CITY_PLAN.md) and the driving model
 - [x] **M5 · Simulation.** Reduce wheel and broadphase checks. Verify four-player motion, contacts, vehicle grip and support at seams.
 - [x] **M4 · HUD and maps.** Avoid repeated style changes and label setup in split views. Compare the minimaps before and after damage and restoration.
 - [ ] **Device checks.** Measure hardware frame pacing and texture memory during four-player driving on desktop Chrome and a phone, including the first city load, a wet night, demolition and a return to the title. Check the original whole-game speed target separately.
+
+## Four-player frame rate after 5846706
+
+- [x] **M5 · Full rendering.** Measure completed WebGL frames with all four cameras moving, both downtown and across the island. Track FPS, median frame time and slow frames.
+- [x] **M5 · Static scenery.** Draw groups of 16 boxes per instance. Preserve original order, color and independent sunlight coverage.
+- [x] **M5 · Water and terrain.** Trim off-camera strips per viewport. Verify stretched waves, excavation, repairs and underwater views with image comparisons.
+- [ ] **Hardware follow-up.** Repeat the paired full-render benchmark on a hardware Chrome GPU and check sustained play on a phone. Record frame pacing through rainy downtown driving and major destruction. Keep the 10× whole-game target open.

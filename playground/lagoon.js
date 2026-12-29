@@ -5,6 +5,67 @@ import {seaSurface} from './sea-surface.js'
 import * as T from 'three'
 import {sound} from './audio.js'
 
+// Each water row spans the original irregular grid. Intersect the six
+// camera half-spaces with its entire range of z and wave heights to get
+// a conservative x interval. Keep the original triangles and draw order.
+function clipWater(sea,waves){
+ const grid=sea.geometry,source=grid.index.array,n=grid.parameters.widthSegments
+ const edge=Float32Array.from({length:n+1},(_,i)=>grid.attributes.position.getX(i))
+ const height=waves.reduce((h,[a])=>h+Math.abs(a),0)
+ const frustum=new T.Frustum(),pv=new T.Matrix4(),views=[]
+ // The square grid uses identical x and z coordinates. Find the cell
+ // containing x, retaining both outermost strips up to the far plane.
+ function cell(x){
+   let lo=0,hi=n
+   while(hi-lo>1){
+     const mid=(lo+hi)>>1
+     if(edge[mid]>x)hi=mid
+     else lo=mid
+   }
+   return lo
+ }
+ // Three binds the index buffer after this callback. Separate buffers
+ // keep a stationary camera's selection valid when another player turns.
+ sea.onBeforeRender=(_,scene,camera)=>{
+   const slot=scene.userData.viewport||0
+   const view=views[slot]??={
+     index:new T.BufferAttribute(new Uint16Array(source.length),1).setUsage(T.DynamicDrawUsage),
+     matrix:new T.Matrix4(),count:0
+   }
+   pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(sea.matrixWorld)
+   if(!view.matrix.equals(pv)){
+     view.matrix.copy(pv)
+     frustum.setFromProjectionMatrix(pv)
+     const index=view.index
+     let count=0
+     for(let row=0;row<n;row++){
+       let left=edge[0],right=edge[n]
+       for(const plane of frustum.planes){
+         const {x,y,z}=plane.normal
+         // Include 5 cm for rounding at distant world coordinates.
+         const best=plane.constant+Math.abs(y)*height+z*edge[z>0?row+1:row]+.05
+         if(x>0)left=Math.max(left,-best/x)
+         else if(x<0)right=Math.min(right,-best/x)
+         else if(best<0){left=Infinity;break}
+       }
+       if(left>edge[n]||right<edge[0])continue
+       const start=6*(row*n+cell(left)),end=6*(row*n+cell(right)+1)
+       if(start>=end)continue
+       index.array.set(source.subarray(start,end),count)
+       count+=end-start
+     }
+     if(count){
+       index.clearUpdateRanges()
+       index.addUpdateRange(0,count)
+       index.needsUpdate=true
+     }
+     view.count=count
+   }
+   grid.setIndex(view.index)
+   grid.setDrawRange(0,view.count)
+ }
+}
+
 // Only the current swimmer's viewport sees the submerged scenery.
 export function lagoon({root,site,group,box,egg}){
  // The graphics and buoyancy share these wave trains. Evaluate the mesh
@@ -28,6 +89,7 @@ export function lagoon({root,site,group,box,egg}){
  const attr=grid.attributes.position
  for(let i=0;i<attr.count;i++)attr.setXYZ(i,stretch(attr.getX(i)),0,stretch(attr.getZ(i)))
  const sea=new T.Mesh(grid,material)
+ clipWater(sea,waves)
  function center(camera){
    const {x,z}=camera.position
    sea.position.x=Math.round(x/2.5)*2.5;sea.position.z=Math.round(z/2.5)*2.5
