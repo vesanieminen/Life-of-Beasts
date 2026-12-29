@@ -13,7 +13,7 @@ function handheld(g){
  g.updateMatrixWorld()
  g.traverse(o=>{
    if(!o.isMesh)return
-   const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()
+   const geo=o.geometry.index?o.geometry.toNonIndexed():new T.BufferGeometry().copy(o.geometry)
    geo.applyMatrix4(o.matrixWorld)
    const colors=new Float32Array(geo.attributes.position.count*3)
    for(let i=0;i<colors.length;i+=3)o.material.color.toArray(colors,i)

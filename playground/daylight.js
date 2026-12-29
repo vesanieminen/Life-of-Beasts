@@ -104,10 +104,24 @@ export function daylight(scene,sun,ambient){
    `)
  }
  function makeRain(roofs){
-   const lines=[]
+   // Only the first shower builds this buffer. Bucket the padded roofs
+   // once so each drop checks just its four-metre cell, including eaves
+   // that reach into the cell from a neighboring building.
+   const cells=new Map(),lines=[]
+   for(const {x,z,w,d} of roofs){
+     const roof={x,z,dx:w/2+.63,dz:d/2+.2}
+     if(x+roof.dx< -104||x-roof.dx>104||z+roof.dz< -144||z-roof.dz>78)continue
+     for(let i=Math.floor((x-roof.dx)/4);i<=Math.floor((x+roof.dx)/4);i++)
+       for(let j=Math.floor((z-roof.dz)/4);j<=Math.floor((z+roof.dz)/4);j++){
+         const key=i*1024+j
+         if(!cells.has(key))cells.set(key,[])
+         cells.get(key).push(roof)
+       }
+   }
    for(let i=1;i<=26000;i++){
      const x=frac(i*.75487766)*208-104,z=frac(i*.569840296)*222-144
-     if(roofs.some(b=>Math.abs(x-b.x)<b.w/2+.63&&Math.abs(z-b.z)<b.d/2+.2))continue
+     const nearby=cells.get(Math.floor(x/4)*1024+Math.floor(z/4))
+     if(nearby?.some(b=>Math.abs(x-b.x)<b.dx&&Math.abs(z-b.z)<b.dz))continue
      const y=frac(Math.sin(i*54.73)*2741.73)*20
      lines.push(x,y,z,x,y,z)
    }

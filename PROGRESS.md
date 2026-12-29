@@ -554,3 +554,46 @@ Published GitHub revision 1270a293138ba2c73be62fa08980c458de7b1369 using the com
 - Passed `node menu-test.cjs` on the packaged build, including the live Beacon Spin drop warning, arena previews, controller menus, mode changes, Open World jobs and settings persistence.
 
 **Limits and release.** Input and viewport checks used Chromium, simulated controllers and emulated touch. No physical controllers or phone were available. The private preview and GitHub build include the changes. The public Site remains on 1270a29. Next, compare throw distances and ledge timing with human opponents, especially on four-way split screen.
+
+## Rendering and simulation performance after dc2dc81
+
+**Request.** Aim for a tenfold speedup across the game while keeping visual quality and gameplay intact.
+
+**Implementation**
+
+- Share unchanged geometry across players, costumes, vehicles and props. Bake moving shells from private copies. Batch matching arena, pier and character meshes with the original model-view and normal transforms. Keep damage, costume changes and first-person visibility live.
+- Update visible roots once per pose and skip inactive modes. Collect city bounds during the first view and revisit them for underwater visibility. Check groups of cells against the sun and each camera. Allocate viewport buffers as needed and invalidate all affected views on damage and repairs.
+- Reduce repeated terrain, road, radar, fire spread and roof checks. Reuse two triangle grids across 411 terrain patches. Keep local heights and normals independent for excavation.
+- Reject separated collision pairs early, index placement obstacles, use Cannon body indices for membership and remove groups of bodies together. Keep the 90 Hz tick, solver, impulses and ordering. An experimental solver cache gave inconsistent savings and was left out.
+- Keep antialiasing, device pixel ratios, adaptive resolution thresholds, draw distances, shadow quality and update schedules at their previous values. Add a reproducible browser benchmark and update the roadmap, handoff and motion notes. No controls or city plan changed.
+
+**Quality checks**
+
+- Compared 14 seeded 640 × 400 Open World readbacks against dc2dc81. The PNGs matched byte for byte at spawn, facing away, by the market, in the valley, inside the store, at sea and on the hill with both fresh and reused shadows.
+- The arena renderer passed 11 WebGL comparisons with matching color and shadow triangle counts. These cover Practice Pier, four fighters with different clothes, Beacon Spin, cracks, a shattered panel, Lantern Heights, bowling and a rematch. The comparison allows up to 24 different edge pixels at 440 × 270 with a maximum channel change of 32/255. Lantern Heights went from 1,092 to 215 color calls and 745 to 169 shadow calls in its high camera.
+- The isolated physics replay matched all 11 reference snapshots of body order, sleep, poses, velocities, contacts and impulses. The four-ragdoll Tidal Works case filtered 449 candidates instead of 11,832 and still yielded 119 pairs. All 411 terrain patches matched in the paired comparison. All 23,937 rain streaks matched, as did 80 fire sets, 14,293 painted floor transforms and 18 radar captures.
+- Passed `npm run build` and the 14 gameplay groups in `npm test`. Passed battle-presets-test, arena-render-test, cloud-test, battle-throw-test, menu-test, wardrobe-test, first-person-test, camera-test, physics-grid-test, reload-test, repair-test, views-test, lighting-test, district-render-test, bowling-test, local-games-test, vehicle-damage-test and world-test. The packaged menu test exercised controller inputs, saved outfits and settings, a live crate warning and switching between game modes.
+- Passed 21 scenarios across country-map-test, islands-test and terrain-test. The final district tests checked interleaved viewport buffers, sun and underwater passes, intact scene children, damage and rebuilding in multiple views. The lighting test counted one active city transform per four-view frame and zero after returning to the pier.
+- Verified that the private preview serves the generated TumbleBay.html byte for byte.
+
+**Measured route**
+
+Ran `node performance.cjs` with Chromium 156 and SwiftShader at 640 × 400 from the old and new playground directories in sequence. Both used the same route, inputs, seed and full render scale. A first trial showed slightly different geometry totals after joining the city. Both builds now begin the benchmark with the same simulated clock to avoid a one-tick discrepancy at a floating-point boundary. A direct four-player comparison matched all four viewport PNG regions exactly. The table shows median CPU milliseconds per moving frame from seven ten-frame batches. It includes simulation, camera turns, scene setup, material and buffer work, HUD and scheduled shadow updates. Actual pixel draws were disabled during timing. Color calls and triangles came from a separate fully rendered frame in each scene.
+
+| Scene | Players | Before (ms) | After (ms) | Speedup | Color calls before → after | Triangles in both |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Open World | 1 | 25.30 | 14.49 | 1.75× | 279 → 268 | 252,564 |
+| Open World | 4 | 45.04 | 28.52 | 1.58× | 1,041 → 909 | 1,084,538 |
+| Practice Pier | 4 | 42.45 | 7.79 | 5.45× | 2,583 → 795 | 739,892 |
+| Lantern Heights | 4 | 39.23 | 8.67 | 4.52× | 3,338 → 594 | 513,772 |
+| Tidal Works | 4 | 48.40 | 8.19 | 5.91× | 2,344 → 573 | 465,956 |
+
+World setup took 6,351 ms before and 3,463 ms after. The following one-off timings come from the end of the route. They measure individual bursts of work and can vary with CPU load.
+
+- Checking 200 placements took 1,357.3 ms before and 3.9 ms after (348×). Both builds reported 50 blocked locations.
+- Building the first rain buffer took 545 ms before and 16.5 ms after (33.0×).
+- Processing 450 hits and the resulting collapse took 313.4 ms before and 18.8 ms after (16.7×). Both builds removed 836 bodies.
+
+**Limits and release**
+
+The whole-game 10× target remains open. Shared cloud CPU times vary, and SwiftShader cannot establish frame rates on a hardware GPU. Use a hardware Chrome GPU and a phone next to test frame pacing and memory over a long four-player session with rain, travel and demolition. This update is for GitHub main and the private preview. The public Sites build remains at 1270a29.

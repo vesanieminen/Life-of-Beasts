@@ -1,8 +1,9 @@
+import {AABB} from 'cannon-es'
 import * as T from 'three'
 import {sound} from './audio.js'
 import {unlink} from './combat.js'
 
-export function incidents({root,site,solid,block,post,group,egg,wreck}){
+export function incidents({root,world,site,solid,block,post,group,egg,wreck}){
  const barrels=[],blasts=[],alerts=[],fires=new Map(),pool=[]
  for(const [x,z] of [[-54,-9],[-64, -5],[60,-9],[-25,8.4]]){
    for(let i=0;i<3;i++){
@@ -42,11 +43,24 @@ export function incidents({root,site,solid,block,post,group,egg,wreck}){
    g.visible=true;g.position.copy(part.bodies[0].position)
    fires.set(part,{g,hops,age:0,next:1,wet:0})
  }
+ // One hit per site piece, in original order even after repairs have
+ // reinserted bodies. That order decides which 16 fires get to burn.
+ const area=new AABB()
+ function nearby({x,y,z},radius){
+   area.lowerBound.set(x-radius,y-radius,z-radius)
+   area.upperBound.set(x+radius,y+radius,z+radius)
+   const result=[]
+   for(const b of world.broadphase.aabbQuery(world,area)){
+     const p=b.piece
+     if(p?.hp&&!p.floor&&p.bodies[0]===b&&site.pieces[p.order]===p)result.push(p)
+   }
+   return result.sort((a,b)=>a.order-b.order)
+ }
  function spread(part,hops){
    if(hops<=0)return
    const v=part.bodies[0].position
-   for(const other of site.pieces){
-     if(!other.hp||other.floor||other===part||other.bodies[0].position.distanceTo(v)>2.24)continue
+   for(const other of nearby(v,2.24)){
+     if(other===part||other.bodies[0].position.distanceTo(v)>2.24)continue
      if(other.kind==='fuel drum')wreck.hit(other.bodies[0],2,other.g.position)
      else ignite(other,hops-1)
    }
@@ -82,8 +96,7 @@ export function incidents({root,site,solid,block,post,group,egg,wreck}){
      d.y=.3;d.normalize()
      p.doll.launch(d.x*f*16,3+6*f,d.z*f*16,4*f)
    }
-   for(const part of site.pieces){
-     if(!part.hp||part.floor)continue
+   for(const part of nearby(v,4.65)){
      const b=part.bodies[0],d=b.position.distanceTo(v)
      if(d>4.65||!b.world)continue
      if(b.mass&&!b.loadedBy){

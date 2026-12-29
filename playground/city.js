@@ -15,7 +15,7 @@ function bake(g){
  g.updateMatrixWorld(true)
  g.traverse(o=>{
    if(!o.isMesh)return
-   const geom=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()
+   const geom=o.geometry.index?o.geometry.toNonIndexed():new T.BufferGeometry().copy(o.geometry)
    geom.applyMatrix4(o.matrixWorld)
    const colors=new Float32Array(geom.attributes.position.count*3)
    for(let i=0;i<colors.length;i+=3)o.material.color.toArray(colors,i)

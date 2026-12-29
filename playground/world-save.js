@@ -1,4 +1,5 @@
 import {Body} from 'cannon-es'
+import {unmountScenery} from './breakables.js'
 
 // The local party shares a harbor. Save the difference from an intact map.
 // IDs use the original location, never Cannon's transient body IDs or the
@@ -38,6 +39,7 @@ export function worldSave(site,homes,crews,wreck){
      rows=raw&&raw.length<5000000?JSON.parse(raw):[]
    }catch{ok=false;rows=[...live]}
    if(!Array.isArray(rows)||rows.length>site.pieces.length+site.countryside.values.length)return 0
+   const gone=[]
    let count=0
    for(const pair of rows){
      if(!Array.isArray(pair)||pair.length!==2)continue
@@ -49,12 +51,13 @@ export function worldSave(site,homes,crews,wreck){
      if(!p||!Number.isInteger(hp)||hp<0||hp>=p.max||p.hp!==p.max)continue
      p.hp=hp;count++
      if(hp){wreck.markDamage(p);continue}
-     for(const b of p.bodies)if(b.world)b.world.removeBody(b)
+     for(const b of p.bodies)if(b.world)gone.push(b)
      p.g.visible=false
      for(const extra of p.extras)extra.visible=false
      // Never replay an explosion, reward, sound or mission trigger on load.
      crews.broken(p)
    }
+   if(gone.length)unmountScenery(gone[0].world,gone)
    site.countryside.update()
    previous='';delay=0
    return count

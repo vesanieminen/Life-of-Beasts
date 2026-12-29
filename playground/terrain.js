@@ -86,31 +86,50 @@ export function terrain({world,site,root,normal}){
  const plant=verges(land)
  const key=(x,z)=>Math.floor((x-bounds.left)/size)*1024+Math.floor(z/size)
  const at=(x,z)=>patches.get(key(x,z))
+ // Patches with the same dimensions share their immutable triangles.
+ // Heights, normals and the Cannon columns remain local to each patch.
+ const grids=new Map()
+ function gridIndex(nx,nz){
+   const key=nx+':'+nz
+   if(!grids.has(key)){
+     const tri=[]
+     for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){
+       const k=i+j*nx
+       tri.push(k,k+1,k+nx,k+nx+1,k+nx,k+1)
+     }
+     grids.set(key,new T.Uint16BufferAttribute(tri,1))
+   }
+   return grids.get(key)
+ }
  const tint=new T.Color()
  function patch(x,z,w,d){
    const nx=w/cell+1,nz=d/cell+1,n=nx*nz
    let top=-6,low=Infinity
-   const data=Array.from({length:nx},(_,i)=>Array.from({length:nz},(_,j)=>{
-     const y=values[index(x+i*cell,z+d-j*cell)]
-     top=Math.max(top,y);low=Math.min(low,y)
-     return y
-   }))
+   const data=[]
+   for(let i=0;i<nx;i++){
+     const column=new Float32Array(nz)
+     for(let j=0;j<nz;j++){
+       const y=values[index(x+i*cell,z+d-j*cell)]
+       top=Math.max(top,y);low=Math.min(low,y)
+       column[j]=y
+     }
+     data.push(column)
+   }
    if(top< -3)return
    const geo=new T.BufferGeometry(),pos=new Float32Array(3*n),norm=new Float32Array(3*n)
-   const color=new Float32Array(3*n),lane=new Float32Array(4*n),tri=[]
+   const color=new Float32Array(3*n),lane=new Float32Array(4*n)
    for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
      const a=x+i*cell,b=z+d-j*cell,k=i+j*nx,q=index(a,b)
      pos[k*3]=a;pos[k*3+2]=b
      tint.setHex(colors[q]).toArray(color,k*3)
      const river=Math.abs(a-riverX)<span/2&&crossings.some(v=>Math.abs(v-b)<9)
-     lane.set([rx[q],rz[q],river?10:dist[q],arc[q]],4*k)
-     if(i+1<nx&&j+1<nz)tri.push(k,k+1,k+nx,k+nx+1,k+nx,k+1)
+     lane[4*k]=rx[q];lane[4*k+1]=rz[q];lane[4*k+2]=river?10:dist[q];lane[4*k+3]=arc[q]
    }
    geo.setAttribute('position',new T.BufferAttribute(pos,3))
    geo.setAttribute('normal',new T.BufferAttribute(norm,3))
    geo.setAttribute('color',new T.BufferAttribute(color,3))
    geo.setAttribute('lane',new T.BufferAttribute(lane,4))
-   geo.setIndex(tri)
+   geo.setIndex(gridIndex(nx,nz))
    const g=new T.Mesh(geo,material)
    g.receiveShadow=true;g.name='Countryside';root.add(g)
    const field=new Patch(data,{elementSize:cell,minValue:low-4,maxValue:top})

@@ -17,16 +17,20 @@ const source=fs.readFileSync('game.js','utf8')+`
    north:[-20,12,-32,-20,0,-50],sea:[-47,-2.8,20,-47,-3.8,13]
  }
  const tile=bay.site.at(0,0)
- window.pass=(name,shadow)=>{
+ window.pass=(name,shadow,slot=0)=>{
+   scene.userData.viewport=slot
    const [x,y,z,tx,ty,tz]=shots[name]
    camera.position.set(x,y,z);camera.lookAt(tx,ty,tz)
-   const visible=new Map()
-   root.traverse(m=>{if(!m.isInstancedMesh)visible.set(m,m.visible)})
+   const visible=new Map(),children=new Map()
+   root.traverse(m=>{
+     if(!m.isInstancedMesh)visible.set(m,m.visible)
+     if(m.children.length)children.set(m,m.children)
+   })
    renderer.shadowMap.needsUpdate=shadow
    if(name==='sea')bay.seaLife.draw(scene,camera,renderer,surface)
    else renderer.render(scene,camera)
    const {calls,triangles}=renderer.info.render
-   const intact=[...visible].every(([m,on])=>m.visible===on)
+   const intact=[...visible].every(([m,on])=>m.visible===on)&&[...children].every(([m,list])=>m.children===list)
    const gl=renderer.getContext(),buffer=new Uint8Array(gl.drawingBufferWidth*gl.drawingBufferHeight*4)
    gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,buffer)
    let pixels=0
@@ -65,7 +69,7 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','')
    p.on('pageerror',e=>errors.push(e.message))
    p.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,240))})
    await p.setContent(body);await p.addScriptTag({content:script})
-   const draw=(name,shadow=false)=>p.evaluate(([name,shadow])=>pass(name,shadow),[name,shadow])
+   const draw=(name,shadow=false,slot=0)=>p.evaluate(args=>pass(...args),[name,shadow,slot])
    const views={}
    for(const name of ['town','east','west','north','sea']){
      const view=views[name]=await draw(name,name==='town')
@@ -73,11 +77,18 @@ const body=fs.readFileSync('shell.html','utf8').replace('SCRIPT','')
      assert(view.intact&&view.calls>5&&view.triangles>1000,'bad pass '+name)
    }
    assert.deepEqual(await draw('town',true),views.town,'visibility leaked between views')
+   // Interleave independent GPU buffers, including a swimmer sharing a
+   // frame with three dry cameras. Revisit slots without forcing a repack.
+   for(const [name,slot] of [['east',1],['west',2],['sea',3],['east',1],['town',0],['town',3]]){
+     assert.deepEqual(await draw(name,name==='town',slot),views[name],'scene leaked in slot '+slot)
+   }
    assert(await p.evaluate(()=>removeTile()))
    const broken=await draw('town',true)
    assert(broken.triangles<views.town.triangles,'missing damage')
+   assert.deepEqual(await draw('town',true,3),broken,'stale damage in fourth view')
    await p.evaluate(()=>restoreTile())
    assert.deepEqual(await draw('town',true),views.town,'incorrect rebuild')
+   assert.deepEqual(await draw('town',true,3),views.town,'stale rebuild in fourth view')
    assert.equal(new Set(Object.values(views).map(v=>v.pixels)).size,5,'duplicated view')
    assert(await p.evaluate(()=>fullFaces()),'no optimized scenery')
    for(const name of Object.keys(views)){

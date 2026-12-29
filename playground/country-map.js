@@ -54,7 +54,7 @@ function dot(c,x,y,r,color,border=ink){
 
 export function countryMap(landscape,pier){
  let terrain
- const {city}=landscape,all=[...city.stops,...landscape.stops,pier]
+ const {city}=landscape,lots=landscape.lots.concat(city.plots),all=[...city.stops,...landscape.stops,pier]
  function base(c,focus,scale,mini){
    terrain??=terrainImage(landscape)
    c.drawImage(terrain,-400,-432,800,800)
@@ -88,7 +88,7 @@ export function countryMap(landscape,pier){
    }
    c.fillStyle='#6eb65f'
    for(const park of city.parks)c.fillRect(park.x-13,park.z-11,26,22)
-   for(const lot of landscape.lots.concat(city.plots)){
+   for(const lot of lots){
      const {x,z,w,d,roofColor,roofs,walls}=lot
      if(!w||!d||Math.abs(x-focus.x)>range+w||Math.abs(z-focus.z)>range+d)continue
      const roof=roofs?.some(p=>p.hp)

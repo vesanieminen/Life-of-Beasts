@@ -22,10 +22,8 @@ const regions=[
  ['meadow','Buttercup','Pastures & cottages',0x8dd357],
  ['moor','Heather Fell','Heather & ridges',0xa99ac3]
 ]
-function sector(x,z){
- const t=Math.atan2(x,-32-z)*4/Math.PI+.12*sin(x*.047+z*.029)+.055*cos(z*.107)
- return (round(t)+8)%8
-}
+const heading=(x,z)=>Math.atan2(x,-32-z)*4/Math.PI+.12*sin(x*.047+z*.029)+.055*cos(z*.107)
+const sector=t=>(round(t)+8)%8
 function routes(city){
  // Leave straight sections at the bridge decks and harbor causeways.
  const paths=[]
@@ -67,7 +65,8 @@ function trace(roads){
    let length=0
    for(let k=1;k<road.length;k++){
      const {x,z}=road[k-1],dx=road[k].x-x,dz=road[k].z-z,l=hypot(dx,dz)
-     for(let i=round(x/2)-17;i<=round(x/2)+17;i++)for(let j=round(z/2)-17;j<=round(z/2)+17;j++){
+     const col=round(x/cell),row=round(z/cell)
+     for(let j=row-17;j<=row+17;j++)for(let i=col-17;i<=col+17;i++){
        const a=2*i-x,b=2*j-z,t=clamp((dx*a+dz*b)/(l*l))
        const u=a-dx*t,v=b-dz*t,d=u*u+v*v,q=index(i*2,j*2)
        if(d>=dist[q]*dist[q])continue
@@ -85,7 +84,15 @@ function relief(x,z,d){
  const outer=rim-r
  const inlet=max(abs(x)-112,abs(z+32)-96)
  const shore=inlet-14+3*sin(.07*x+.081*z)+4*cos(.11*z-.035*x)
+ const river=z>63&&abs(x-riverX)<55
+ // Offshore, beyond both the surf ramp and any road grade, the
+ // seabed is clamped at -6. The river has its own channel profile.
+ if(!river&&d>=30&&min(shore,outer)<-23)return -6
  const peak=(cx,cz,w,h)=>exp(-(((x-cx)/w)**2+((z-cz)/h)**2))
+ const start=smooth(inlet/38)
+ const grade=(3.86+1.12*sin(.045*x+.033*z)+.71*cos(.057*z-.016*x)
+   +9.7*peak(0,-293,125,114)+3.6*peak(-227,98,123,136)+2*peak(195,-43,95,101))*start
+ if(d<=5&&!river)return grade
  const north=smooth((-z-129)/110),west=smooth((-x-70)/112),east=smooth((x-60)/133)
  const south=smooth((z-41)/120)
  const texture=sin(.22*x+.06*z)*cos(.19*z)+.46*cos(.37*x-.27*z)+.22*sin(.57*z+.17*x)
@@ -115,12 +122,9 @@ function relief(x,z,d){
  if(ramp>16)y=mix(min(y,2.4+.22*ramp),y,inland)
  // Grade a corridor through the hills, lowering the high passes and
  // blending out into the surrounding land beyond the shoulders.
- const start=smooth(inlet/38)
- const grade=(3.86+1.12*sin(.045*x+.033*z)+.71*cos(.057*z-.016*x)
-   +9.7*peak(0,-293,125,114)+3.6*peak(-227,98,123,136)+2*peak(195,-43,95,101))*start
  const slope=max(0,d-5)
  y=mix(grade,min(y,grade+slope*.69),smooth((d-5)/25))
- if(z>63&&abs(x-riverX)<55){
+ if(river){
    // A tidal channel to the outer ocean passes below two raised bridges.
    const across=min(abs(z-crossings[0]),abs(z-crossings[1]))
    const shift=smooth((across-9)/33)
@@ -138,25 +142,27 @@ function relief(x,z,d){
 // Relax short, sharp grades in both directions. Steeper slopes are kept
 // in the mountains, while roads remain suitable for the starter karts.
 function fair(values,dist){
- const temp=new Float32Array(values.length)
+ // The road weights and the outside edge are fixed for every pass.
+ const weight=new Float64Array(values.length)
+ for(let i=0;i<values.length;i++)weight[i]=smooth((dist[i]-6)/9)
+ let temp=values,dest=values.slice()
  for(let pass=0;pass<15;pass++){
-   temp.set(values)
-   for(let i=side+1;i<values.length-side-1;i++){
-     if(i%side===0||i%side===side-1)continue
+   for(let row=1;row<side-1;row++)for(let i=row*side+1;i<(row+1)*side-1;i++){
      const low=min(temp[i-1],temp[i+1],temp[i-side],temp[i+side]),high=max(temp[i-1],temp[i+1],temp[i-side],temp[i+side])
-     const s=smooth((dist[i]-6)/9),step=.29+s*.85
+     const s=weight[i],step=.29+s*.85
      const blur=(temp[i-1]+temp[i+1]+temp[i-side]+temp[i+side])*.25
      const y=mix(temp[i],blur,pass<3?.56:.49*(1-s))
-     values[i]=y+(max(0,high-step-y)-max(0,y-low-step))*.45
+     dest[i]=y+(max(0,high-step-y)-max(0,y-low-step))*.45
    }
+   const swap=dest;dest=temp;temp=swap
  }
+ if(temp!==values)values.set(temp)
 }
 
 function tint(x,z,y,d){
- const i=sector(x,z)
+ const split=heading(x,z),i=sector(split)
  let c=regions[i][3]
  const variation=sin(x*.053+z*.045)+cos(z*.12-x*.021)*.72+sin(.31*z+.214*x)*.28
- const split=Math.atan2(x,-32-z)*4/Math.PI+.12*sin(x*.047+z*.029)+.055*cos(z*.107)
  const t=split-round(split),f=smooth((abs(t)-.27)/.46),neighbor=regions[(i+(t>0?1:7))%8][3]
  const surf=smooth((1.5-y+.44*variation)/1.85)
  const snow=smooth((y-24+3*variation)/7),stone=smooth((y-14+variation)/8)*smooth((-z-94)/74)
@@ -185,9 +191,10 @@ function settlements(values,dist,city){
    for(let t=0;t<26000&&n<18;t++){
      const x=round(random()*350-175)*2,z=round(random()*350-175)*2-32
      const i=index(x,z),d=dist[i],y=values[i]
-     if(d<16||d>(t<1400?36:72)||y<.96||sector(x,z)!==k||inner(x,z))continue
+     if(d<16||d>(t<1400?36:72)||y<.96||sector(heading(x,z))!==k||inner(x,z))continue
      if(city.districts.some(q=>edge(q,x,z)<15)||arrivals.some(([u,v])=>hypot(u-x,v-z)<22))continue
-     if(lots.some(q=>hypot(q.x-x,q.z-z)<(t<3000?38:32)))continue
+     const spacing=t<3000?38:32
+     if(lots.some(q=>(q.x-x)**2+(q.z-z)**2<spacing*spacing))continue
      let valid=true
      for(let a=-12;a<=12;a+=4)for(let b=-12;b<=12;b+=4){
        const h=high(x+a,z+b)
@@ -210,7 +217,7 @@ function settlements(values,dist,city){
    const x=random()*764-382,z=random()*764-414
    const i=index(round(x/2)*2,round(z/2)*2)
    if(inner(x,z)||city.districts.some(q=>edge(q,x,z)<3)||dist[i]<7||values[i]<.85||stops.some(p=>hypot(x-p.x,z-p.z)<16))continue
-   const k=sector(x,z)
+   const k=sector(heading(x,z))
    const growth=sin(.058*x-.027*z)*cos(.071*z)+sin(.123*z+.056*x)*.55
    if(growth+random()*1.7<(k===1?-.15:k===3||k===5?1.54:.79))continue
    const a=Math.floor(x/5),b=Math.floor(z/5)
@@ -261,9 +268,12 @@ export function countryside(){
  // Grade whole blocks. Approach roads rise continuously from the original
  // causeways. Preserve the tidal channel and the raised bridge approaches.
  for(const district of city.districts){
-   for(let z=bounds.top;z<=bounds.bottom;z+=cell)for(let x=bounds.left;x<=bounds.right;x+=cell){
+   const {x:cx,z:cz,w,d:depth}=district
+   const left=max(bounds.left,Math.ceil((cx-w/2-22)/cell)*cell),right=min(bounds.right,cx+w/2+22)
+   const top=max(bounds.top,Math.ceil((cz-depth/2-22)/cell)*cell),bottom=min(bounds.bottom,cz+depth/2+22)
+   for(let z=top;z<=bottom;z+=cell)for(let x=left;x<=right;x+=cell){
+     if(inner(x,z))continue
      const d=edge(district,x,z)
-     if(d>22||inner(x,z))continue
      const i=index(x,z),lip=max(abs(x)-112,abs(z+32)-96)
      let t=smooth((d-1)/21)
      if(lip<26&&d>0)t=max(t,smooth(1-lip/(d+lip-1)))

@@ -24,6 +24,7 @@ import {stepWithProps,contactFeedback,arenaContacts} from './impact.js'
 import {effects} from './effects.js'
 import {stickPair} from './input.js'
 import {createArenas,nextArena} from './arenas.js'
+import {batchArena} from './arena-render.js'
 import {crateDrops} from './drops.js'
 import {sound,enable,quiet,initSound,mixMotors} from './audio.js'
 import {makeDoll} from './doll.js'
@@ -86,9 +87,25 @@ const sphere=new T.SphereGeometry(1,24,16),cube=new T.BoxGeometry(),mats=new Map
 function put(parent,obj,x,y,z){parent.add(obj);obj.position.set(x,y,z);return obj}
 function group(p,x=0,y=0,z=0){return put(p,new T.Group(),x,y,z)}
 function mesh(p,g,c,x,y,z){if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c}));let m=put(p,new T.Mesh(g,mats.get(c)),x,y,z);m.castShadow=m.receiveShadow=true;return m}
-function box(p,c,x,y,z,w,h,d,r=0){let m=mesh(p,r?new RoundedBoxGeometry(w,h,d,2,r):cube,c,x,y,z);if(!r)m.scale.set(w,h,d);return m}
+// Reuse immutable primitives across karts, residents, costumes and props.
+// Merged shells copy their vertex buffers before baking in a transform.
+const bevels=new Map(),cylinders=new Map()
+function box(p,c,x,y,z,w,h,d,r=0){
+ if(r){
+   const key=w+','+h+','+d+','+r
+   if(!bevels.has(key))bevels.set(key,new RoundedBoxGeometry(w,h,d,2,r))
+   return mesh(p,bevels.get(key),c,x,y,z)
+ }
+ const m=mesh(p,cube,c,x,y,z)
+ m.scale.set(w,h,d)
+ return m
+}
 function egg(p,c,x,y,z,a,b=a,d=a){let m=mesh(p,sphere,c,x,y,z);m.scale.set(a,b,d);return m}
-function cyl(p,c,x,y,z,r,h,t=r){return mesh(p,new T.CylinderGeometry(t,r,h,32),c,x,y,z)}
+function cyl(p,c,x,y,z,r,h,t=r){
+ const key=t+','+r+','+h
+ if(!cylinders.has(key))cylinders.set(key,new T.CylinderGeometry(t,r,h,32))
+ return mesh(p,cylinders.get(key),c,x,y,z)
+}
 const world=new SceneryWorld({gravity:new C.Vec3(0,-16,0),broadphase:new SceneryBroadphase(),solver:new ScenerySolver()})
 // Only a few bodies touch each tick. Avoid clearing the dense array of all
 // possible panel pairs at 90 Hz, and keep contacts stable across removals.
@@ -150,10 +167,11 @@ for(const s of [-1,1]){
  cyl(post,blue,0,2.35,0,.085,4.7);egg(post,gold,0,4.7,0,.16)
  poles.push(dock.support(dock.add('flagpole',body(0,8*s,2.35,-10,.18,4.7,.18),post,'metal')))
 }
+const pennant=new T.ConeGeometry(.26,.57,3)
 for(let i=0;i<30;i++){
  const x=(i-14.5)*.53,y=3.25+x*x*.021
  box(bunting,brown,x,y,-10,.55,.033,.035).rotation.z=x*.042
- mesh(bunting,new T.ConeGeometry(.26,.57,3),[red,white,gold,teal][i%4],x,y-.26,-10).rotation.z=Math.PI
+ mesh(bunting,pennant,[red,white,gold,teal][i%4],x,y-.26,-10).rotation.z=Math.PI
 }
 const flags=dock.add('bunting',body(0,0,3.45,-10,15.6,.62,.11),bunting,'wood',2)
 for(const post of poles)dock.support(flags,post)
@@ -214,6 +232,7 @@ const neutral={x:0,z:0,held:new Set(),mode:'pad'}
 const arrows={KeyW:'ArrowUp',KeyA:'ArrowLeft',KeyS:'ArrowDown',KeyD:'ArrowRight',KeyQ:'KeyJ',KeyE:'KeyL',KeyG:'KeyM',KeyT:'KeyK',KeyZ:'KeyU',KeyX:'KeyO',KeyC:'KeyP',KeyV:'KeyY',ShiftLeft:'ShiftRight'}
 function createPlayer(slot,bot=false,collisionSlot=slot){
  const scene=group(stage)
+ rigs.push(scene)
  const bit=2<<collisionSlot
  const down=k=>bot?false:player.arrows?keys.has(arrows[k]):slot===0&&(keys.has(k)||input.held.has(k))
  const input=slot===0&&!bot?primary:neutral
@@ -956,6 +975,8 @@ return player
 }
 let match=null,activeProps=props.slice(),bay=null,neighborhood
 const arenas=createArenas({world,scene,group,body,box,cyl,egg})
+const rigs=[]
+batchArena(scene,surface,horizon,pier,arenas,rigs)
 const fxPool=effects(scene)
 const wreck=demolition(scene,world,fxPool)
 const gear=makeGear({scene,world,fx:fxPool,announce})
@@ -1665,7 +1686,14 @@ function frame(now){
  const shared=!!bay&&n>1
  tuneResolution(!!bay,elapsed)
  scene.userData.sceneryDetailScale=shared?(n===2?.8:.62):1
- if(shared){scene.updateMatrixWorld();scene.matrixWorldAutoUpdate=false}
+ // Inactive modes remain loaded for quick rematches. Three's default
+ // transform walk also visits the entire hidden world on the pier.
+ scene.updateWorldMatrix(false,false)
+ // The district renderer updates visible descendants while collecting
+ // their bounds on the first view of this pose.
+ scene.userData.pose=(scene.userData.pose||0)+1
+ for(const child of scene.children)if(child.visible&&child!==bay?.root)child.updateMatrixWorld(true)
+ scene.matrixWorldAutoUpdate=false
  renderer.setScissorTest(true)
  renderer.shadowMap.autoUpdate=false
  renderer.shadowMap.needsUpdate=!bay||shadowWorld!==bay||now-shadowTime>=(shared?66:33)
@@ -1682,6 +1710,7 @@ function frame(now){
    const w=halfX?Math.ceil(innerWidth/2):innerWidth,h=halfY?Math.ceil(innerHeight/2):innerHeight
    const x=halfX?i%2*w:0,y=halfY&&i<(n===2?1:2)?h:0
    p.pan=halfX?(x?.53:-.53):0
+   scene.userData.viewport=i
    renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h)
    const watching=p.out?actors.find(q=>!q.out):null
    const focus=watching||p
@@ -1731,7 +1760,8 @@ function frame(now){
 
    }
  }
- if(shared)scene.matrixWorldAutoUpdate=true
+ scene.userData.viewport=0
+ scene.matrixWorldAutoUpdate=true
  renderer.setScissorTest(false)
  document.body.classList.toggle('multi',n>1)
  document.body.classList.toggle('rows',n>2||n===2&&!wide);document.body.classList.toggle('three',n===3);document.body.classList.toggle('vertical',n===2&&!wide)

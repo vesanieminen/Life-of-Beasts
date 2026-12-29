@@ -1,6 +1,7 @@
 import * as C from 'cannon-es'
 import * as T from 'three'
 import {sound} from './audio.js'
+import {unmountScenery} from './breakables.js'
 
 // Simultaneous hits all see the same arena. Commit changes between physics steps.
 const fracture={rubber:'pop',metal:'clang',stone:'boom',wood:'crack',ice:'shatter',cloud:'puff'}
@@ -125,6 +126,8 @@ export function demolition(scene,world,fx){
    mark.scale.setScalar((floor?Math.min(floor.w,floor.d)*.46:.5)*(1-.6*part.hp/part.max))
  }
  function flush(props,players,onBreak){
+   if(!pending.size)return
+   const gone=[]
    for(const [part,{amount,at,pan}] of pending){
      // Let a later support collapse requeue a piece we already grazed this tick.
      pending.delete(part)
@@ -154,13 +157,14 @@ export function demolition(scene,world,fx){
      for(const b of part.fixtures||[]){
        if(!b.piece.supports?.some(s=>s.hp))hit(b,b.piece.max,b.position,pan)
      }
-     for(const b of bodies)if(b.world)world.removeBody(b)
+     for(const b of bodies)if(b.world)gone.push(b)
      g.visible=false
      for(const extra of part.extras)extra.visible=false
      breakApart(part,at)
      onBreak?.(part,at)
      if(material!=='cloud')sound('boom',.34,1.42,pan)
    }
+   if(gone.length)unmountScenery(world,gone)
  }
  return {reset,markDamage,prepareCrate,scatter,hit,strike,flush,update}
 }

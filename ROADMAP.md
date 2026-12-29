@@ -216,3 +216,11 @@ Track the physical layout in the [city plan](CITY_PLAN.md) and the driving model
 - [x] **M4 · Ring-outs.** Keep normal Standard throws near the center survivable, reward spin and allow a grip and Jump recovery near an edge.
 - [x] **M4 · Cloud escapes.** Make clouds immune to attacks in both presets. Warn after two seconds, drop everyone at three seconds and return eight seconds later once the space is clear.
 - [ ] **Playtest.** Compare center and edge ring-outs with two and four human players. Check grip timing after a spin, split-screen cloud warnings and the preset picker on physical gamepads and phones.
+
+## Rendering and simulation performance after dc2dc81
+
+- [x] **M4 · Local play.** Share pose preparation across cameras, skip inactive modes and batch compatible arena, pier and character geometry. Check lighting, damage, clothing and shadow passes.
+- [x] **M5 · City views.** Give each camera its own scenery buffers and cull groups of cells against both the eye and the sun. Verify camera changes, underwater play, damage and rebuilding.
+- [x] **M5 · World simulation.** Reduce placement, collision and demolition work. Preserve contact order, terrain, roads, fire spread, rainfall and map details.
+- [x] **Benchmark.** Compare a seeded route across Open World, Practice Pier and Battle Mode. Keep the 90 Hz step, visibility, pixel ratios and shadows unchanged.
+- [ ] **10× target and device checks.** Measure end-to-end frame times, long frames and GPU memory on a hardware Chrome GPU and a phone. Include four players at the market, a storm, a large collapse and travel back to an arena. Individual operations exceeded 10× here. The whole-game target remains open.

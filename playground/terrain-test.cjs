@@ -11,6 +11,20 @@ require('./browser-scenarios.cjs')(`
    check(hit&&approx(ray.hitPointWorld.y,y),'contact height '+[x,z,y,ray.hitPointWorld.y])
  }
  window.gameScenarios={
+   patchBuffers(){
+     const grids=new Map()
+     let shared=0
+     for(const p of site.pieces)if(p.floor?.terrain){
+       const geo=p.g.geometry,key=p.floor.w+'x'+p.floor.d
+       const first=grids.get(key)
+       if(!first){grids.set(key,geo);continue}
+       check(first.index===geo.index,'uniform grid indices shared')
+       check(first.attributes.position.array!==geo.attributes.position.array&&
+         first.attributes.normal.array!==geo.attributes.normal.array,'digging affects only local terrain')
+       shared++
+     }
+     check(shared>0,'found matching terrain patches')
+   },
    acreage(){
      const links=20*7*2+16*7+36*7+40*8*2
      const old=site.land.reduce((n,p)=>n+p.floor.w*p.floor.d,0)-links

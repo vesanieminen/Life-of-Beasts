@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {Body} from 'cannon-es'
+import {unmountScenery} from './breakables.js'
 import {cottages,pearls,upgrades} from './catalog.js'
 
 export {cottages}
@@ -303,13 +304,17 @@ export function housing({residences,solid,root,world,site,blocks=[],buildings=[]
  }
  function empty(b){
    if(b.aabbNeedsUpdate)b.updateAABB()
-   return world.bodies.every(q=>{
-     if(q.type===Body.STATIC)return true
+   for(const q of world.broadphase.mobile||world.bodies){
+     if(q.type===Body.STATIC)continue
      if(q.aabbNeedsUpdate)q.updateAABB()
-     return !q.aabb.overlaps(b.aabb)
-   })
+     if(q.aabb.overlaps(b.aabb))return false
+   }
+   return true
  }
  function sync(){
+   // Unowned furniture is static. Clear it together after checking
+   // purchased slots against the players, props and moving vehicles.
+   const gone=[]
    signs.forEach(paint=>paint())
    for(const slot of rooms){
      const {home,id,b,base,part}=slot
@@ -320,9 +325,10 @@ export function housing({residences,solid,root,world,site,blocks=[],buildings=[]
        slot.active=true;part.base=base;site.restore(part)
      }else{
        slot.active=false;part.base=null;part.g.visible=false;part.hp=0
-       if(b.world)world.removeBody(b)
+       if(b.world)gone.push(b)
      }
    }
+   if(gone.length)unmountScenery(world,gone)
  }
  function radar(dot,c){
    for(const h of cottages){

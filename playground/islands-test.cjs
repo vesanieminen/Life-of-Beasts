@@ -147,6 +147,25 @@ require('./browser-scenarios.cjs')(`
      check(!a.swim&&a.pos.z> -56&&a.pos.y>0,'reach shore '+a.pos)
      leave(b)
    },
+   spreadOrder(){
+     start()
+     const {pieces}=bay.site
+     const [first,source,third]=pieces.filter(p=>p.kind==='packing pallet')
+     // A repaired body now follows the others in the physics world.
+     world.removeBody(first.bodies[0]);bay.site.restore(first)
+     const center=source.bodies[0].position
+     const cargo=pieces.find(p=>p.cargo&&p.material==='wood'&&p.bodies[0].world)
+     const b=cargo.bodies[0],home=b.position.clone()
+     b.position.copy(center);b.aabbNeedsUpdate=true
+     const expected=pieces.filter(p=>p!==source&&p.hp&&!p.floor&&p.material==='wood'&&
+       p.bodies[0].position.distanceTo(center)<=2.24).slice(0,16)
+     trouble.ignite(source,1);trouble.broken(source,center)
+     const actual=[...trouble.fires.keys()]
+     check(expected.includes(cargo)&&expected.includes(first)&&expected.includes(third),'repair and moved cargo in range')
+     check(actual.length===expected.length&&actual.every((p,i)=>p===expected[i]),'fire keeps site order after a repair')
+     b.position.copy(home);b.aabbNeedsUpdate=true
+     start()
+   },
    embers(){
      start()
      const [first,second,third]=bay.site.pieces.filter(p=>p.kind==='packing pallet')

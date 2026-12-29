@@ -25,7 +25,7 @@ const ink=0x172842,cream=0xfff3d9,gold=0xffc42d
 export function batch(g){
  const data=g.children.map(m=>{
    m.updateMatrix()
-   const geo=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone()
+   const geo=m.geometry.index?m.geometry.toNonIndexed():new T.BufferGeometry().copy(m.geometry)
    geo.applyMatrix4(m.matrix)
    const colors=new Float32Array(geo.attributes.position.count*3)
    for(let i=0;i<colors.length;i+=3)m.material.color.toArray(colors,i)
@@ -539,8 +539,10 @@ export function vehicles(options){
      }
    }
  }
- function radar(c){
+ function radar(c,focus,range){
    for(const {b,paint,driver} of fleet)if(b.world&&!driver){
+     // Include the icon and the widest glyph even at a clipped edge.
+     if(Math.abs(b.position.x-focus.x)>range+8||Math.abs(b.position.z-focus.z)>range+8)continue
      c.save();c.translate(b.position.x,b.position.z)
      c.fillStyle='#192e52';c.fillRect(-2.6,-1.5,5.2,2.8)
      c.fillRect(-1.9,-2.3,3.8,1.6);c.fillRect(-2.1,1,1.2,.9);c.fillRect(.9,1,1.2,.9)

@@ -69,7 +69,7 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
  }
  const cream=0xfff1cc,white=0xfffdf5,ink=0x203759,sea=0x008f9c,red=0xf75248,
    gold=0xffc239,wood=0xb3673e,grass=0x83ce63,sand=0xffdb91,road=0x71819b
- const doors=[],blocks=[],batches=new Map(),regions=[],land=[],buildings=[],pads=[],stars=[],cargo=[],clerks=[]
+ const doors=[],blocks=[],batches=new Map(),regions=[],buildings=[],pads=[],stars=[],cargo=[],clerks=[]
  const cube=new T.BoxGeometry(),round=new T.SphereGeometry(1,10,7),pole=new T.CylinderGeometry(1,1,1,12)
  // Isolate illuminated surfaces by geometry so they share one material
  // per shape and still disappear with their own breakable panel.
@@ -104,11 +104,19 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
  // A broken street must take its crosswalk, curb and lane markings with it.
  function block(c,x,y,z,w,h,d,angle=0){
    if(owner||h>.09||angle)return add(cube,c,x,y,z,w,h,d,angle)
-   for(const tile of land){
-     const x0=Math.max(x-w/2,tile.x-tile.w/2),x1=Math.min(x+w/2,tile.x+tile.w/2)
-     const z0=Math.max(z-d/2,tile.z-tile.d/2),z1=Math.min(z+d/2,tile.z+tile.d/2)
-     if(x1-x0>.001&&z1-z0>.001){
-       owner=tile.part;add(cube,c,(x0+x1)/2,y,(z0+z1)/2,x1-x0,h,z1-z0);owner=null
+   // floor() adds tiles to site.land in column order. Visit only the
+   // intersected rows and columns, including both sides of any seam.
+   for(const r of regions){
+     if(Math.abs(x-r.x)>=(r.w+w)/2||Math.abs(z-r.z)>=(r.d+d)/2)continue
+     const i0=Math.max(0,Math.floor((x-w/2-r.left)/r.dx)),i1=Math.min(r.cols,Math.ceil((x+w/2-r.left)/r.dx))
+     const j0=Math.max(0,Math.floor((z-d/2-r.top)/r.dz)),j1=Math.min(r.rows,Math.ceil((z+d/2-r.top)/r.dz))
+     for(let i=i0;i<i1;i++)for(let j=j0;j<j1;j++){
+       const tile=site.land[r.start+i*r.rows+j],p=tile.g.position
+       const x0=Math.max(x-w/2,p.x-r.dx/2),x1=Math.min(x+w/2,p.x+r.dx/2)
+       const z0=Math.max(z-d/2,p.z-r.dz/2),z1=Math.min(z+d/2,p.z+r.dz/2)
+       if(x1-x0>.001&&z1-z0>.001){
+         owner=tile;add(cube,c,(x0+x1)/2,y,(z0+z1)/2,x1-x0,h,z1-z0);owner=null
+       }
      }
    }
  }
@@ -136,8 +144,8 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
    return owner
  }
  function floor(x,z,w,d,c,y=0){
-   regions.push({x,z,w,d,c})
    const cols=Math.ceil(w/2),rows=Math.ceil(d/2),dx=w/cols,dz=d/rows
+   regions.push({x,z,w,d,c,cols,rows,dx,dz,left:x-w/2,top:z-d/2,start:site.land.length})
    for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
      const a=x-w/2+dx*(i+.5),b=z-d/2+dz*(j+.5)
      const g=anchor(a,y,b),wooden=c===wood
@@ -145,7 +153,6 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
      // their visible surfaces are already drawn in the district batches.
      g.updateMatrix();g.matrixAutoUpdate=false
      owner=site.floor(wooden?'dock':'land',body(0,a,y-.62,b,dx,1.24,dz),g,dx,dz,c,wooden?'wood':'stone',wooden?4:6)
-     land.push({x:a,z:b,w:dx,d:dz,c,part:owner})
      block(c,a,y-.62,b,dx,1.24,dz)
    }
    owner=null
@@ -868,23 +875,33 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
    return dist
  }
  const chart=countryMap(landscape,maritime.stop)
+ // The countryside layer draws outlying roofs at lot granularity.
+ const harborRoofs=buildings.filter(q=>!q.rural)
  function radar(c,large=false,focus={x:0,z:large?-37:0},scale=large?1.09:2.35){
    c.fillStyle='#208eb0';c.fillRect(0,0,240,240)
    c.translate(120,120)
    c.scale(scale,scale);c.translate(-focus.x,-focus.z)
    chart.base(c,focus,scale,!large)
    c.textBaseline='alphabetic'
+   // The north-up minimap is 240 units square before scaling. Leave
+   // room for antialiased edges and let the full chart clip itself.
+   const range=large?Infinity:122/scale
+   const visible=(x,z,w,d)=>Math.abs(x-focus.x)<=range+w/2&&Math.abs(z-focus.z)<=range+d/2
    // Paint continuous coastlines first to avoid seams on the small map.
-   for(const {x,z,w,d,c:color} of regions){
+   for(const {x,z,w,d,c:color} of regions)if(visible(x,z,w,d)){
      c.fillStyle='#'+color.toString(16).padStart(6,'0');c.fillRect(x-w/2,z-d/2,w,d)
    }
-   for(const {x,z,w,d,c:color,part,rural} of buildings)if(!rural&&part.hp){
+   for(const {x,z,w,d,c:color,part} of harborRoofs)if(visible(x,z,w,d)&&part.hp){
      c.fillStyle='#'+color.toString(16).padStart(6,'0');c.fillRect(x-w/2,z-d/2,w,d)
    }
    c.fillStyle='#809ba3'
-   for(const [x,z,w,d] of streets)c.fillRect(x-w/2,z-d/2,w,d)
+   for(const [x,z,w,d] of streets)if(visible(x,z,w,d))c.fillRect(x-w/2,z-d/2,w,d)
    c.fillStyle='#208eb0'
-   for(const {x,z,w,d,part} of land)if(!part.hp)c.fillRect(x-w/2,z-d/2,w,d)
+   for(const part of site.damaged){
+     if(part.hp||!(part.kind==='land'||part.kind==='dock')||part.floor.pier)continue
+     const {x,z}=part.g.position,{w,d}=part.floor
+     if(visible(x,z,w,d))c.fillRect(x-w/2,z-d/2,w,d)
+   }
    maritime.radar(c,large,focus,scale)
    rail.radar(c,scale)
    if(scale<1)return
@@ -916,7 +933,7 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
      const v={x:focus.x+x*r,z:focus.z+z*r}
      dot(v,3.8,'#143653');dot(v,2.7,'#ffec34')
    }
-   transit.radar?.(c,large);cars.radar(c);events.radar(c);trade.radar(c)
+   transit.radar?.(c,large);cars.radar(c,focus,range);events.radar(c);trade.radar(c)
    law.radar(c);bank.radar(c);truck.radar(c)
    recycle.radar(dot)
    if(item.world)dot(item.position,2.05,'#ffb314')

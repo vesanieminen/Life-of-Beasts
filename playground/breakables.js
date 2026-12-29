@@ -6,6 +6,36 @@ import {Body,GSSolver,NaiveBroadphase,World} from 'cannon-es'
 // original body indices for contact ordering. The game queues all removals
 // and rebuilds until outside the fixed physics step.
 export class SceneryWorld extends World{
+ // Cannon 0.20 scans the entire body list for every insert and removal.
+ // Its body.index already gives an exact membership check. Keep its
+ // initialization, collision matrix and event order on both paths.
+ addBody(body){
+   const {bodies}=this
+   if(bodies[body.index]===body)return
+   body.index=bodies.length
+   bodies.push(body)
+   body.world=this
+   body.initPosition.copy(body.position)
+   body.initVelocity.copy(body.velocity)
+   body.timeLastSleepy=this.time
+   body.initAngularVelocity.copy(body.angularVelocity)
+   body.initQuaternion.copy(body.quaternion)
+   this.collisionMatrix.setNumObjects(bodies.length)
+   this.addBodyEvent.body=body
+   this.idToBodyMap[body.id]=body
+   this.dispatchEvent(this.addBodyEvent)
+ }
+ removeBody(body){
+   const {bodies}=this,i=body.index
+   if(bodies[i]!==body)return
+   body.world=null
+   bodies.splice(i,1)
+   for(let j=i;j<bodies.length;j++)bodies[j].index=j
+   this.collisionMatrix.setNumObjects(bodies.length)
+   this.removeBodyEvent.body=body
+   delete this.idToBodyMap[body.id]
+   this.dispatchEvent(this.removeBodyEvent)
+ }
  internalStep(dt){
    const {mobile}=this.broadphase
    if(!mobile)return super.internalStep(dt)
@@ -28,10 +58,11 @@ export class ScenerySolver extends GSSolver{
  }
 }
 
-// Detach all scenery at a map change in one pass. Removing the bodies
+// Detach a map or a destruction cascade in one pass. Removing the bodies
 // individually in Cannon would renumber all the others after every tile.
 // Retain player order and notify the same removeBody listeners.
 export function unmountScenery(world,bodies){
+ if(bodies.length===1)return world.removeBody(bodies[0])
  const leaving=new Set(bodies)
  let next=0
  for(const b of world.bodies){
@@ -151,7 +182,9 @@ export class SceneryBroadphase extends NaiveBroadphase{
      for(let j=i+1;j<moving.length;j++){
        const b=moving[j]
        if(b.position.x-b.boundingRadius>end)break
-       if(!active&&!events&&b.type!==Body.DYNAMIC||!this.needBroadphaseCollision(a,b))continue
+       if(!active&&!events&&b.type!==Body.DYNAMIC)continue
+       if(Math.abs(b.position.z-a.position.z)>a.boundingRadius+b.boundingRadius)continue
+       if(!this.needBroadphaseCollision(a,b))continue
        if(a.index>b.index)this.intersectionTest(a,b,hi,lo)
        else this.intersectionTest(b,a,hi,lo)
      }
@@ -178,9 +211,13 @@ export class SceneryBroadphase extends NaiveBroadphase{
    for(let i=0;i<bodies.length;i++){
      const a=bodies[i],fixed=a.type===Body.STATIC
      const previous=fixed?moving:bodies
+     // Small arenas have few movers. Reject separated sphere intervals
+     // in place, keeping Cannon's pair order without sorting the arena.
+     const {x,z}=a.position,r=a.boundingRadius
      const count=fixed?moving.length:i
      for(let j=0;j<count;j++){
-       const b=previous[j]
+       const b=previous[j],reach=r+b.boundingRadius
+       if(Math.abs(b.position.x-x)>reach||Math.abs(b.position.z-z)>reach)continue
        if(this.needBroadphaseCollision(a,b))this.intersectionTest(a,b,first,second)
      }
      if(!fixed)moving.push(a)
@@ -281,22 +318,44 @@ export function breakables(world,root,body){
    site.countryside?.reset()
    for(const part of pieces)restore(part)
  }
- // Keep a player, cargo or delivery ring on real ground after a hole opens.
+ // City planning needs clearance checks before the harbor mounts and
+ // while it is still growing. Index new obstacles on demand. Test doors
+ // and other moving obstacles at their current location, and always read
+ // live health so that breaking or restoring scenery needs no index edit.
+ const obstacles=new Map(),moving=[]
+ let indexed=0
  function occupied(x,z,radius=.55){
+   while(indexed<pieces.length){
+     const q=pieces[indexed++]
+     if(q.floor||q.cargo)continue
+     if(q.bodies.some(b=>b.type!==Body.STATIC))moving.push(q)
+     else for(const b of q.bodies)cells(b,key=>{
+       if(!obstacles.has(key))obstacles.set(key,[])
+       obstacles.get(key).push(q)
+     })
+   }
    const y=height(x,z)??0
-   return pieces.some(q=>q.hp&&!q.floor&&!q.cargo&&q.bodies.some(b=>{
+   const blocked=q=>q.hp&&q.bodies.some(b=>{
      if(b.aabbNeedsUpdate)b.updateAABB()
      const {lowerBound:l,upperBound:u}=b.aabb
      return l.y<y+2.2&&u.y>y+.06&&l.x<x+radius&&u.x>x-radius&&l.z<z+radius&&u.z>z-radius
-   }))
+   })
+   const right=Math.floor((x+radius)/4),bottom=Math.floor((z+radius)/4)
+   for(let i=Math.floor((x-radius)/4);i<=right;i++)
+     for(let j=Math.floor((z-radius)/4);j<=bottom;j++)
+       if(obstacles.get(i*1024+j)?.some(blocked))return true
+   return moving.some(blocked)
  }
  // Only physical arrivals need space apart or can restore emergency ground.
  // Markers and scrap wait if there is nowhere left to put them.
  function safe(x,z,arriving,radius=.55){
-   if(arriving&&land.every(part=>part.hp))return {x,z}
-   const nearby=arriving?world.bodies.filter(b=>b!==arriving&&b.type===Body.DYNAMIC&&
-     (arriving.collisionFilterGroup===1||b.collisionFilterGroup!==arriving.collisionFilterGroup)&&
-     b.position.y>-.25&&b.position.y<2.1):[]
+   if(arriving&&(!changed.size||land.every(part=>part.hp)))return {x,z}
+   const nearby=[]
+   if(arriving)for(const b of world.broadphase.mobile||world.bodies){
+     if(b!==arriving&&b.type===Body.DYNAMIC&&
+       (arriving.collisionFilterGroup===1||b.collisionFilterGroup!==arriving.collisionFilterGroup)&&
+       b.position.y>-.25&&b.position.y<2.1)nearby.push(b)
+   }
    function clear(a,b){
      return !nearby.some(({position:v})=>Math.abs(v.x-a)<1.17&&Math.abs(v.z-b)<1.17)&&!occupied(a,b,radius)
    }

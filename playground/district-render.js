@@ -38,6 +38,7 @@ function batch(root,geometry,capacity,material=new T.MeshStandardMaterial(),cast
  const twin=new T.InstancedMesh(geometry,material,0)
  twin.instanceMatrix=mesh.instanceMatrix;twin.instanceColor=mesh.instanceColor
  twin.castShadow=casts;twin.receiveShadow=true;twin.frustumCulled=twin.visible=false
+ mesh.userData.districtBatch=twin.userData.districtBatch=true
  root.add(mesh,twin)
  // The color pass reads a prefix. A contiguous tail is only needed by
  // the sun. Include it for the depth draw, even when the prefix is empty.
@@ -51,6 +52,14 @@ function batch(root,geometry,capacity,material=new T.MeshStandardMaterial(),cast
      this.count-=mesh.shadowOnly
      if(box)geometry.setDrawRange(36,18)
    }
+ }
+ mesh.bind=stream=>{
+   if(stream.matrix){
+     mesh.instanceMatrix=twin.instanceMatrix=stream.matrix
+     mesh.instanceColor=twin.instanceColor=stream.color
+   }
+   mesh.count=stream.count
+   mesh.shadowOnly=stream.shadowOnly
  }
  mesh.select=(second,shadow)=>{
    twin.count=mesh.count
@@ -70,6 +79,29 @@ function upload(mesh){
  }
 }
 
+// Retain the selected instances in each split view. A camera change no
+// longer overwrites the next player's buffers. Grow to the visible set,
+// never allocate four copies of the entire city for every detail level.
+function writeStream(mesh,stream,blocks,shadowOnly,limit){
+ let total=0
+ for(const block of blocks)total+=block.count
+ if(total&&(!stream.matrix||total>stream.matrix.count)){
+   const size=Math.min(limit,T.MathUtils.ceilPowerOfTwo(total))
+   const attr=n=>new T.InstancedBufferAttribute(new Float32Array(size*n),n).setUsage(T.DynamicDrawUsage)
+   stream.matrix=attr(16)
+   stream.color=attr(3)
+ }
+ let offset=0
+ for(const block of blocks)if(block.count){
+   stream.matrix.array.set(block.matrices,offset*16)
+   stream.color.array.set(block.colors,offset*3)
+   offset+=block.count
+ }
+ stream.count=total-shadowOnly
+ stream.shadowOnly=shadowOnly
+ mesh.bind(stream)
+ upload(mesh)
+}
 export function sceneryBatches(root,batches,lamps,lit){
  const scratch=new T.Box3()
  const groups=[]
@@ -79,21 +111,21 @@ export function sceneryBatches(root,batches,lamps,lit){
      material.emissive.setHex(0xffad39);material.emissiveIntensity=0;lit.push(material)
    }
    if(geo.type==='BoxGeometry')boxFaces(geo,material)
-   const mesh=batch(root,geo,list.length,material)
+   const capacity=list.length,mesh=batch(root,geo,0,material)
    // Outside the immediate neighborhood, silhouettes need fewer segments.
    // Keep the original close-up geometry and every object's damage owner.
    const coarse=geo.type==='SphereGeometry'?new T.SphereGeometry(1,6,4):
      geo.type==='CylinderGeometry'?new T.CylinderGeometry(1,1,1,6):geo
    // Batches bypass Three's frustum culling. Keep scenery outside the
    // light volume out of the depth pass even when it fills the view.
-   const distant=batch(root,coarse,list.length,material,false)
+   const distant=batch(root,coarse,0,material,false)
    const tiles=new Map()
    geo.computeBoundingBox()
-   let dirty=true
+   let version=0
    for(const [matrix,color,part] of list){
      const x=Math.floor(matrix.elements[12]/6),z=Math.floor(matrix.elements[14]/6)
      const key=x*1024+z
-     if(!tiles.has(key))tiles.set(key,{box:new T.Box3(),items:[]})
+     if(!tiles.has(key))tiles.set(key,{box:new T.Box3(),items:[],index:tiles.size})
      const tile=tiles.get(key)
      scratch.copy(geo.boundingBox).applyMatrix4(matrix)
      tile.box.union(scratch)
@@ -103,7 +135,7 @@ export function sceneryBatches(root,batches,lamps,lit){
      tile.items.push(item)
      tile.detail=Math.min(tile.detail??4,maxLevel)
      part.extras.push({set visible(on){
-       if(on!==item.visible){item.visible=on;tile.cache=null;dirty=true}
+       if(on!==item.visible){item.visible=on;tile.cache=null;version++}
      }})
    }
    // The contents of most cells do not change between cameras. Cache
@@ -120,44 +152,64 @@ export function sceneryBatches(root,batches,lamps,lit){
      }
      return {matrices,colors,count}
    }
-   function append(draw,tile,level){
+   function contents(tile,level){
      const cache=tile.cache??=[]
      const key=level>tile.detail?level:0
-     const data=cache[key]??=pack(tile,level)
-     draw.instanceMatrix.array.set(data.matrices,draw.count*16)
-     draw.instanceColor.array.set(data.colors,draw.count*3)
-     draw.count+=data.count
+     return cache[key]??=pack(tile,level)
    }
-   const behind=[]
-   groups.push((view,shadow,second,eye,detail,light,clip)=>{
-     for(const tile of tiles.values()){
-       // Exact camera clipping is separate from the existing fog limit.
-       // Never discard a caster just because it's behind the player.
-       const caster=light?.intersectsBox(tile.box)
-       let level=0
-       if(view.intersectsBox(tile.box)){
-         const d=caster?0:tile.box.distanceToPoint(eye)
-         level=d>66*detail?4:d>44*detail?3:d>24*detail?2:1
-         // Don't repack when only the nominal distance band changed.
-         if(level>1&&level<=tile.detail)level=2
-       }else if(caster){
-         level=!clip.intersectsBox(tile.box)?-1:shadow?1:0
+   // Test a block of neighboring cells once. Keep the original iteration
+   // order for packing so that coplanar details still draw identically.
+   const blocks=new Map()
+   for(const tile of tiles.values()){
+     const {min,max}=tile.box
+     const key=Math.floor((min.x+max.x)/60)*1024+Math.floor((min.z+max.z)/60)
+     if(!blocks.has(key))blocks.set(key,{box:new T.Box3(),cells:[],active:0})
+     const block=blocks.get(key)
+     block.cells.push(tile)
+     block.box.union(tile.box)
+   }
+   const cells=[...tiles.values()],regions=[...blocks.values()]
+   const front=[],behind=[],far=[],streams=[]
+   groups.push((view,shadow,second,eye,detail,light,clip,slot)=>{
+     const stream=streams[slot]??={levels:new Int8Array(cells.length),near:{},far:{}}
+     const {levels}=stream,bit=1<<slot
+     let dirty=stream.version!==version
+     for(const block of regions){
+       // Light and eye are independent. Off-screen objects can cast shadows.
+       const seen=view.intersectsBox(block.box)
+       const lit=light&&light.intersectsBox(block.box)
+       if(seen||lit)block.active|=bit
+       else if(block.active&bit)block.active&=~bit
+       else continue
+       for(const tile of block.cells){
+         const caster=lit&&light.intersectsBox(tile.box)
+         let level=0
+         if(seen&&view.intersectsBox(tile.box)){
+           const d=caster?0:tile.box.distanceToPoint(eye)
+           level=d>66*detail?4:d>44*detail?3:d>24*detail?2:1
+           // Don't repack when only the nominal distance band changed.
+           if(level>1&&level<=tile.detail)level=2
+         }else if(caster){
+           level=!clip.intersectsBox(tile.box)?-1:shadow?1:0
+         }
+         if(level!==levels[tile.index]){levels[tile.index]=level;dirty=true}
        }
-       if(level!==tile.level){tile.level=level;dirty=true}
      }
      if(dirty){
-       mesh.count=distant.count=behind.length=0
-       for(const tile of tiles.values()){
-         if(tile.level<0)behind.push(tile)
-         else if(tile.level)append(tile.level>1?distant:mesh,tile,tile.level)
+       front.length=far.length=behind.length=0
+       for(let i=0;i<levels.length;i++){
+         const level=levels[i]
+         if(level<0)behind.push(contents(cells[i],1))
+         else if(level)(level>1?far:front).push(contents(cells[i],level))
        }
-       const visible=mesh.count
-       for(const tile of behind)append(mesh,tile,1)
-       mesh.shadowOnly=mesh.count-visible
-       mesh.count=visible
-       upload(mesh)
-       upload(distant)
-       dirty=false
+       let hidden=0
+       for(const block of behind){front.push(block);hidden+=block.count}
+       writeStream(mesh,stream.near,front,hidden,capacity)
+       writeStream(distant,stream.far,far,0,capacity)
+       stream.version=version
+     }else{
+       mesh.bind(stream.near)
+       distant.bind(stream.far)
      }
      mesh.select(second,shadow)
      distant.select(second)
@@ -200,14 +252,14 @@ function coarseShell(geo){
 }
 export function renderDistricts(scene,root,scenery){
  const sun=scene.children.find(m=>m.isDirectionalLight&&m.castShadow)
- const view=new T.Frustum(),clip=new T.Frustum(),pv=new T.Matrix4(),sphere=new T.Sphere(),matrix=new T.Matrix4()
- const shapes=new Map(),restored=[]
+ const view=new T.Frustum(),clip=new T.Frustum(),pv=new T.Matrix4(),matrix=new T.Matrix4()
+ const shapes=new Map(),bounds=new Map()
  const candidates=[],simplified=new Map(),changed=[]
  const bulb=new T.SphereGeometry(1,8,6)
  let boxes=0,balls=0,poles=0
  root.traverse(m=>{
    if(!m.isMesh||m.isInstancedMesh||m.children.length||!m.frustumCulled)return
-   candidates.push(m)
+   bounds.set(m,{m,sphere:new T.Sphere()})
    const geo=m.geometry,{width,height,depth,radius,radiusTop,radiusBottom}=geo.parameters||{}
    if(!geo.index&&m.material.vertexColors&&geo.attributes.color&&geo.attributes.position.count>420)
      simplified.set(geo,coarseShell(geo))
@@ -232,7 +284,27 @@ export function renderDistricts(scene,root,scenery){
  const pole=batch(root,new T.CylinderGeometry(1,1,1,14),poles)
  const round=batch(root,new T.SphereGeometry(1,16,12),balls)
  const distant=batch(root,new T.SphereGeometry(1,10,7),balls)
- let second=false
+ // Collect the current pose once for all local cameras. The scene graph
+ // remains the source of visibility, including newly spawned debris, broken
+ // parts and passengers. Underwater draws change the visible set mid-frame.
+ const direct=[],parents=[],draws=[],empty=[]
+ let original,second=false,pose,fog
+ function collect(m,update){
+   // Static batch twins alternate after a shadow draw, even within a frame.
+   if(m.userData.districtBatch){direct.push(m);return}
+   if(!m.visible)return
+   if(update)m.updateWorldMatrix(false,false)
+   if(m.isMesh||m.isLine||m.isPoints||m.isSprite||m.isLight){
+     const item=bounds.get(m)
+     if(item&&m.material.fog){
+       if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere()
+       item.sphere.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld)
+       candidates.push(item)
+     }else direct.push(m)
+     if(m.children.length)parents.push(m,m.children)
+   }
+   for(const child of m.children)collect(child,update)
+ }
  const previous=scene.onBeforeRender,after=scene.onAfterRender
  scene.onBeforeRender=function(renderer,scene,camera,target){
    previous.call(this,renderer,scene,camera,target)
@@ -257,15 +329,20 @@ export function renderDistricts(scene,root,scenery){
    const detail=scene.userData.sceneryDetailScale||1
    const area=detail*detail
    const light=map.enabled&&sun?.shadow.map?sun.shadow.getFrustum():shadow
-   for(const pack of scenery)pack(view,shadow,second,camera.position,detail,light,clip)
+   for(const pack of scenery)pack(view,shadow,second,camera.position,detail,light,clip,scene.userData.viewport||0)
    box.count=round.count=distant.count=pole.count=0
-   for(const m of candidates){
-     if(!m.visible||!m.material.fog)continue
-     let parent=m.parent
-     while(parent&&parent!==root&&parent.visible)parent=parent.parent
-     if(parent!==root)continue
-     if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere()
-     sphere.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld)
+   // Normal standalone renderer calls already updated every matrix.
+   // In the game loop, walk only the visible district tree for this pose.
+   if(scene.matrixWorldAutoUpdate||pose!==scene.userData.pose||fog!==scene.fog){
+     direct.length=candidates.length=parents.length=0
+     collect(root,!scene.matrixWorldAutoUpdate)
+     pose=scene.userData.pose;fog=scene.fog
+   }
+   draws.length=0
+   for(const m of direct)draws.push(m)
+   for(const {m,sphere} of candidates){
+     // The sea follows each local camera independently of the shared pose.
+     if(m.name==='Lagoon')sphere.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld)
      const d=sphere.center.distanceToSquared(camera.position),r=sphere.radius*sphere.radius
      if((view.intersectsSphere(sphere)||m.castShadow&&shadow?.intersectsSphere(sphere))&&
         (d<19*19*area||d<r*34000*area)){
@@ -273,24 +350,32 @@ export function renderDistricts(scene,root,scenery){
        if(!shape||!plain(m)){
          const lod=simplified.get(m.geometry)
          if(lod&&d>24*24*area){changed.push([m,m.geometry]);m.geometry=lod}
+         draws.push(m)
          continue
        }
        const far=d>Math.max(13*13,r*880)*area
-       if(shape.rounded&&!far)continue
+       if(shape.rounded&&!far){draws.push(m);continue}
        const draw=shape.pole?pole:shape.ball?(far?distant:round):box
        matrix.copy(m.matrixWorld)
        if(shape.scale)matrix.scale(shape.scale)
        draw.setMatrixAt(draw.count,matrix)
        draw.setColorAt(draw.count++,m.material.color)
      }
-     m.visible=false;restored.push(m)
    }
    for(const mesh of [box,round,distant,pole]){upload(mesh);mesh.select(second)}
+   // Three only needs the selected renderables and their world matrices.
+   // Keep parent links intact and avoid drawing mesh children twice.
+   original=root.children
+   root.children=draws
+   for(let i=0;i<parents.length;i+=2)parents[i].children=empty
  }
  scene.onAfterRender=function(renderer,scene,camera){
-   for(const m of restored)m.visible=true
+   if(original){
+     root.children=original;original=null
+     for(let i=0;i<parents.length;i+=2)parents[i].children=parents[i+1]
+   }
    for(const [m,geo] of changed)m.geometry=geo
-   restored.length=changed.length=0
+   changed.length=0
    after.call(this,renderer,scene,camera)
  }
 }

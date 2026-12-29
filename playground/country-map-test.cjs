@@ -18,6 +18,25 @@ require('./browser-scenarios.cjs')(`
    return ()=>crew.forEach(leave)
  }
  window.gameScenarios={
+   damageRadar(){
+     reset()
+     const tile=site.at(7,1)
+     const el=document.createElement('canvas'),c=el.getContext('2d',{willReadFrequently:true})
+     el.width=el.height=240
+     function view(){
+       c.resetTransform();bay.radar(c,false,tile.g.position)
+       return el.toDataURL()
+     }
+     const intact=view()
+     tile.hp--
+     assertMap(view()===intact,'a crack leaves the road intact')
+     tile.hp=0
+     assertMap(view()!==intact,'missing street visible on the minimap')
+     const pixel=c.getImageData(120,120,1,1).data
+     assertMap(pixel[0]===32&&pixel[1]===142&&pixel[2]===176,'water in the gap')
+     site.restore(tile)
+     assertMap(view()===intact,'the road returns immediately after repair')
+   },
    charts(){
      reset();chart()
      assertMap(chartCanvas.dataset.view==='harbor'&&!$('key').hidden,'harbor detail at spawn')

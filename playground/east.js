@@ -11,7 +11,7 @@ const orange=0xf27626
 function bake(g){
  const data=g.children.map(m=>{
    m.updateMatrix()
-   const geo=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone()
+   const geo=m.geometry.index?m.geometry.toNonIndexed():new T.BufferGeometry().copy(m.geometry)
    geo.applyMatrix4(m.matrix)
    const colors=new Float32Array(geo.attributes.position.count*3)
    for(let i=0;i<colors.length;i+=3)m.material.color.toArray(colors,i)

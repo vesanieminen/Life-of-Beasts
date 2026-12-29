@@ -60,6 +60,7 @@ node chase-games-test.cjs
 node chaos-games-test.cjs
 node stunt-games-test.cjs
 node district-render-test.cjs
+node arena-render-test.cjs
 node views-test.cjs
 node physics-grid-test.cjs
 node camera-test.cjs
@@ -409,3 +410,27 @@ Write through part.hp and part.max so site.damaged stays in creation order for r
 The Open World framebuffer can scale from 70% to 100% of normal width and height in response to sustained slow frames. DOM controls, text and camera layout keep their CSS size. Leaving Open World restores the normal resolution.
 
 Run `node views-test.cjs`, `node district-render-test.cjs`, `node camera-test.cjs` and `node repair-test.cjs` from playground. Use `node views-test.cjs --profile` to measure a seeded 960 × 600 scene in one and four views. It counts triangles in real WebGL, then measures CPU frame preparation with draws disabled and simulation time held still. It reports the median of five ten-frame batches and separately times 360 simulation ticks after warmup. The district render test compares pixels against six-face boxes and checks switching cameras after shadow updates. See PROGRESS.md for Chromium measurements. Check frame rates on target GPUs separately.
+
+### Shared rendering and profiling after dc2dc81
+
+The game prepares visible scene roots once per pose. In the city, district-render.js walks visible descendants while collecting bounds for the first camera. The underwater fog switch requests a new collection. The sea, rain and stars still follow individual cameras. The renderer temporarily substitutes the visible draw list and restores the original children after each pass. Keep gameplay updates outside that interval.
+
+Each viewport owns its packed static scenery buffers. Cells are tested in larger blocks against both camera and sunlight. The order of the surviving cells stays fixed. Changing a piece invalidates the corresponding shape for every viewport, including views that were temporarily inactive. Check the first view after a shadow refresh as well as a repeat visit after a repair.
+
+arena-render.js groups opaque parts by geometry, material and shadow settings. Color and depth passes use separate camera matrices. A broken or recolored part, a new attachment or a hidden rig must take effect on the very next render. Treat shared cylinders, pennants, bevels and terrain indices as immutable. Copy geometry before baking a transformed shell or editing vertices.
+
+From playground, run these checks alongside the usual build and tests.
+
+```sh
+node physics-grid-test.cjs
+node lighting-test.cjs
+node district-render-test.cjs
+node arena-render-test.cjs
+node performance.cjs
+```
+
+The benchmark takes about a minute on software WebGL. Use one browser run at a time. To compare revisions, run the same performance.cjs by absolute path from each checkout's playground directory with the same dependencies installed. It keeps gameplay randomness separate from Three's UUID allocation. It builds Open World, adds three views, returns to Practice Pier and visits Lantern Heights and Tidal Works. This includes the cost of retaining the inactive city.
+
+The first two frames per scene draw normally at 640 × 400. Calls and triangles are totals across the color views. After a readback the benchmark suppresses rasterization, retaining the renderer's CPU setup, shader selection and buffer uploads. It records seven batches each of ten frozen frames, ten moving frames and twenty simulation ticks. The output gives median milliseconds per unit. Moving frames step time by 1/60 s, turn the cameras and include the normal simulation, radar and shadow schedules. Do not convert these CPU times to a hardware frame rate.
+
+The last benchmark row measures 200 location checks, first rain and a 450-piece hit queue after re-entering the city. Compare the blocked and removed totals along with the time. This uses a temporary browser profile with no player saves.
