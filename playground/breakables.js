@@ -178,6 +178,9 @@ export class SceneryBroadphase extends NaiveBroadphase{
    const seen=this.seen.fill(0)
    for(let i=0;i<moving.length;i++){
      const a=moving[i],active=a.type===Body.DYNAMIC
+     // Seated players keep their bodies in the world with collisions
+     // disabled. Avoid searching every limb's neighborhood until exit.
+     if(!a.collisionFilterMask)continue
      const end=a.position.x+a.boundingRadius
      for(let j=i+1;j<moving.length;j++){
        const b=moving[j]
@@ -195,6 +198,9 @@ export class SceneryBroadphase extends NaiveBroadphase{
        for(const b of list){
          if(b.world!==world||seen[b.index]===i+1)continue
          seen[b.index]=i+1
+         const reach=a.boundingRadius+b.boundingRadius
+         if(Math.abs(b.position.x-a.position.x)>reach||Math.abs(b.position.z-a.position.z)>reach||
+            Math.abs(b.position.y-a.position.y)>reach)continue
          if(!this.needBroadphaseCollision(a,b))continue
          if(a.index>b.index)this.intersectionTest(a,b,hi,lo)
          else this.intersectionTest(b,a,hi,lo)

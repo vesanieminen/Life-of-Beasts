@@ -9,11 +9,13 @@ require('./browser-scenarios.cjs')(`
  }
  // Inspect live draws, not the cached full list of scenery transforms.
  function shown(x,y,z){
+   const matrix=new T.Matrix4()
    for(const g of root.children){
      if(!g.isInstancedMesh||!g.visible)continue
-     const m=g.instanceMatrix.array
-     for(let i=12;i<16*g.count;i+=16){
-       if(Math.abs(x-m[i])<.001&&Math.abs(y-m[i+1])<.001&&Math.abs(z-m[i+2])<.001)return true
+     for(let i=0;i<g.count;i++){
+       g.getMatrixAt(i,matrix)
+       const m=matrix.elements
+       if(Math.abs(x-m[12])<.001&&Math.abs(y-m[13])<.001&&Math.abs(z-m[14])<.001)return true
      }
    }
    return false

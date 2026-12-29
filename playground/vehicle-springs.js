@@ -64,7 +64,16 @@ export function suspension(world,site){
      const cell=Math.floor(ray.from.x/4)*1024+Math.floor(ray.from.z/4)
      ray.updateDirection();ray.result.reset()
      for(const surface of grid?.get(cell)||[]){
-       if(!surface.terrain&&surface.world===world&&surface.collisionFilterMask)ray.intersectBody(surface)
+       if(surface.terrain||surface.world!==world||!surface.collisionFilterMask)continue
+       // The grid includes every shape whose sphere touches a four-metre
+       // cell. Reject boxes outside this vertical segment before casting.
+       // Leave a margin for roundoff on shared edges and sloping decks.
+       if(surface.aabbNeedsUpdate)surface.updateAABB()
+       const {lowerBound:l,upperBound:h}=surface.aabb
+       const {from,to}=ray,pad=1e-6
+       if(from.x<l.x-pad||from.x>h.x+pad||from.z<l.z-pad||from.z>h.z+pad||
+          from.y<l.y-pad||to.y>h.y+pad)continue
+       ray.intersectBody(surface)
      }
      let height=ray.result.hasHit&&ray.result.hitNormalWorld.y>.51?ray.result.hitPointWorld.y:-Infinity
      // A heightfield would perform many triangle tests per wheel. Read

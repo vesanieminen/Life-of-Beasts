@@ -18,6 +18,34 @@ require('./browser-scenarios.cjs')(`
    return ()=>crew.forEach(leave)
  }
  window.gameScenarios={
+   splitHud(){
+     reset()
+     const [second,,fourth]=[join(null,true),join(),join()]
+     const render=renderer.render
+     // Exercise the real minimaps and controls without rasterizing the 3D views.
+     renderer.render=()=>{}
+     try{
+       fourth.spawn({x:9,z:12.5,h:0})
+       frame(last)
+       const prompt=shopPrompts[fourth.slot]
+       assertMap(!prompt.hidden&&prompt.dataset.kind==='shop','P4 shop prompt')
+       const observer=new MutationObserver(()=>{})
+       for(const el of [...wanted,...shopPrompts,...radars,...document.querySelectorAll('.reticle'),$('local'),$('pov')]){
+         observer.observe(el,{attributes:true,childList:true})
+       }
+       frame(last)
+       const changes=observer.takeRecords()
+       observer.disconnect()
+       assertMap(!changes.length,'unchanged HUD mutated '+changes.map(r=>r.attributeName))
+       leave(second);frame(last)
+       assertMap(!prompt.hidden&&prompt.textContent.includes('P4')&&radars[3].hidden,'P4 prompt follows third viewport')
+       leave(fourth);frame(last)
+       assertMap(prompt.hidden&&radars[2].hidden,'unused slot and viewport cleared')
+     }finally{
+       renderer.render=render
+       players.slice(1).forEach(leave)
+     }
+   },
    damageRadar(){
      reset()
      const tile=site.at(7,1)

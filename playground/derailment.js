@@ -32,6 +32,7 @@ function junction({root,site,group,body,box,egg,cyl,buildings}){
      box(g,navy,0,.074,0,2,.042,.22)
      const bar=box(g,steel,0,.11,0,2,.054,.14)
      if(x<=43&&side===1)bend.push(bar)
+     else g.userData.fixedModel=true
      for(const d of [-.5,.5])box(g,paved?cream:navy,d,.105,side*.206,.174,.075,.22)
    }
  }

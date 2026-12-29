@@ -91,6 +91,7 @@ export function streetSignals({root,site,body,group,box,cyl,bake,block,paint,pow
  function pole(j,dx,dz,x,z,stop=false,street){
    const g=group(root),h=stop?2.45:3.88
    g.userData.viewRadius=7
+   g.userData.fixedModel=true
    const curb=(x-j.x)*dz-(z-j.z)*dx>0?-1:1,top=h+.59
    cyl(g,ink,0,h*.5,0,.097,h)
    cyl(g,ink,0,.17,0,.23,.34,.15)

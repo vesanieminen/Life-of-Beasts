@@ -62,7 +62,6 @@ const source=fs.readFileSync('game.js','utf8')+`
      if(!m.isInstancedMesh||m.geometry.type!=='BoxGeometry'||m.geometry.drawRange.count!==18)return
      batches++
      m.geometry.setDrawRange(0,36)
-     m.material.onBeforeCompile=T.Material.prototype.onBeforeCompile
      m.material.needsUpdate=true
    })
    return batches

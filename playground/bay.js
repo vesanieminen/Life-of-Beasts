@@ -953,7 +953,7 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
      const v={x:focus.x+x*r,z:focus.z+z*r}
      dot(v,3.8,'#143653');dot(v,2.7,'#ffec34')
    }
-   transit.radar?.(c,large);cars.radar(c,focus,range);events.radar(c);trade.radar(c)
+   transit.radar?.(c,large?null:visible);cars.radar(c,focus,range);events.radar(c);trade.radar(c)
    law.radar(c);bank.radar(c);truck.radar(c)
    recycle.radar(dot)
    if(item.world)dot(item.position,2.05,'#ffb314')

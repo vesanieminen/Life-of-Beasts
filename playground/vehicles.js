@@ -528,9 +528,13 @@ export function vehicles(options){
    }
  }
  function radar(c,focus,range){
+   let labeled=false
    for(const {b,paint,driver} of fleet)if(b.world&&!driver){
      // Include the icon and the widest glyph even at a clipped edge.
      if(Math.abs(b.position.x-focus.x)>range+8||Math.abs(b.position.z-focus.z)>range+8)continue
+     if(!labeled&&b.piece.kind!=='kart'){
+       c.save();c.font='900 4.2px sans-serif';c.textAlign='center';labeled=true
+     }
      c.save();c.translate(b.position.x,b.position.z)
      c.fillStyle='#192e52';c.fillRect(-2.6,-1.5,5.2,2.8)
      c.fillRect(-1.9,-2.3,3.8,1.6);c.fillRect(-2.1,1,1.2,.9);c.fillRect(.9,1,1.2,.9)
@@ -538,12 +542,13 @@ export function vehicles(options){
      c.fillStyle='#fff9de';c.fillRect(-1.3,-1.9,2.6,.95)
      if(b.piece.kind!=='kart'){
        c.fillStyle='#192e52';c.fillRect(-2.51,-2.62,5.02,4.76)
-       c.font='900 4.2px sans-serif';c.textAlign='center';c.fillStyle='#fffbcc'
+       c.fillStyle='#fffbcc'
        const initials={wagon:'W',airliner:'✈',coupe:'$',plane:'A',helicopter:'H',pickup:'P',fire:'F',forklift:'L',scooter:'S',bike:'B',boat:'⚓',tractor:'T',bulldozer:'D',ambulance:'+',garbage:'G',tow:'W'}
        c.fillText(initials[b.piece.kind],0,1.42)
      }
      c.restore()
    }
+   if(labeled)c.restore()
    shops.radar(c);cab.radar(c)
  }
  return {cab,fleet,tires,normal,damage,toggleLanding,boardBoat,dockBoat,luggage:racks.luggage,paint,tune,recall,supported,nearest,returnPrivate,untow:tools.unlink,prompt,use,reset,release,drive,update,seat,radar}

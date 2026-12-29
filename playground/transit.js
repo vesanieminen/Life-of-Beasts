@@ -252,13 +252,17 @@ export function transit({root,town,site,world,group,body,box,cyl,law}){
    clock-=dt
    if(clock<=0){clock=.24;refresh()}
  }
- function radar(c){
+ function radar(c,visible){
    c.save()
    c.lineWidth=.71;c.strokeStyle='#ffcb34'
    c.strokeRect(-X,north,W,H)
-   for(const stop of stops)if(open(stop)){
+   // Font changes on a canvas can force a synchronous style update.
+   // Include a margin for the glyph, then set the font once per map.
+   let labeled=false
+   for(const stop of stops)if((!visible||visible(stop.x,stop.z,10,10))&&open(stop)){
+     if(!labeled){c.font='900 3px sans-serif';c.textAlign='center';labeled=true}
      c.fillStyle='#173455';c.fillRect(stop.x-2,stop.z-2,4,4)
-     c.font='900 3px sans-serif';c.textAlign='center';c.fillStyle='#ffe368'
+     c.fillStyle='#ffe368'
      c.fillText('B',stop.x,stop.z+1.04)
    }
    for(const {k} of buses)if(k.part.hp){

@@ -20,6 +20,7 @@ export function housing({residences,solid,root,world,site,blocks=[],buildings=[]
  function panel(kind,x,y,z,w,h,d,color,base){
    const b=body(0,x,y,z,w,h,d),g=group(root,x,y,z)
    g.userData.viewRadius=6
+   g.userData.fixedModel=true
    const part=site.add(kind,b,g,'stone',6)
    if(Array.isArray(base)){
      part.supports=base
@@ -261,6 +262,7 @@ export function housing({residences,solid,root,world,site,blocks=[],buildings=[]
  function hedge(x,z,w,d){
    const b=body(0,x,.79,z,w,1.58,d),g=group(root,x,.79,z)
    g.userData.viewRadius=6
+   g.userData.fixedModel=true
    site.support(site.add('hedge',b,g,'wood',3))
    box(g,0x238750,0,0,0,w,1.58,d,.24)
    box(g,0x5bc555,0,.598,0,w+.022,.47,d+.022,.21)

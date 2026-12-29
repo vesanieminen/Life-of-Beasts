@@ -1,3 +1,4 @@
+import {setHidden} from './split-hud.js'
 import {Vec3} from 'cannon-es'
 
 // Camera, reticle and weapon all use the same eye ray. The actual shot
@@ -29,9 +30,12 @@ export function viewHUD(toggle){
    return el
  })
  return (i,p,x,y,w,h,blind)=>{
-   if(i===0&&p)button.setAttribute('aria-pressed',String(p.firstPerson))
+   if(i===0&&p){
+     const pressed=String(p.firstPerson)
+     if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed)
+   }
    const el=sights[i]
-   el.hidden=!p?.firstPerson||p.out||blind||!!p.car||!!p.attraction||!!p.swim
+   setHidden(el,!p?.firstPerson||p.out||blind||!!p.car||!!p.attraction||!!p.swim)
    if(el.hidden)return
    el.style.left=x+w/2+'px';el.style.bottom=y+h/2+'px'
    el.classList.toggle('armed',!!p.weapon||!!p.spent)

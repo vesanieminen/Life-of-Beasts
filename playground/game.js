@@ -30,7 +30,7 @@ import {sound,enable,quiet,initSound,mixMotors} from './audio.js'
 import {makeDoll} from './doll.js'
 import {registerCourts,games} from './courts.js'
 import {followCamera} from './follow-camera.js'
-import {splitHud} from './split-hud.js'
+import {splitHud,setHidden,setText} from './split-hud.js'
 import {makeCup} from './cup.js'
 import {localChoice} from './local-picker.js'
 import {localGames,botCount} from './local-games.js'
@@ -1662,23 +1662,23 @@ function frame(now){
  gear.pose();winch.pose()
  weapons.pose(actors)
  const first=players[0],label=match?.mode==='dodgeball'?(match.local.hands.get(first)?.ball?'Throw':'Catch'):match?.local?.action||first.car?.actionName|| (toolReady(first)?toolLabel(first):first.weapon&&!first.haul&&!first.captive&&!first.limbs.some(l=>l.item)?'Use':'Throw')
- useButton.hidden=!!first.car&&(first.car.driver!==first||!first.car.actionName)
+ setHidden(useButton,!!first.car&&(first.car.driver!==first||!first.car.actionName))
  const grip=first.firstPerson&&first.weapon?'Aim':'L grip'
- if(gripButton.textContent!==grip)gripButton.textContent=grip
+ setText(gripButton,grip)
  const driving=!!first.car,brake=match?.mode==='pirates'?'Anchor':driving||['kart','carts','derby','trucks'].includes(match?.mode)?'Brake':'Jump'
  const driftable=driving&&!first.car.air&&!first.car.water&&first.car.driver===first
- for(const b of powerButtons)b.hidden=!driving||!first.car.air||first.car.driver!==first
- driftButton.hidden=!driftable&&match?.mode!=='kart'
+ for(const b of powerButtons)setHidden(b,!driving||!first.car.air||first.car.driver!==first)
+ setHidden(driftButton,!driftable&&match?.mode!=='kart')
  const dashButton=$('dashButton')
  const extra=jobPilot(first)?first.car.landing?'Go around':'Land':
    first.car?.water&&bay.maritime.interaction(first,fxPool,announce)?'Exit boat':''
- dashButton.hidden=driving&&!extra||!!first.swim||!!first.attraction||!!match?.local?.manual
+ setHidden(dashButton,driving&&!extra||!!first.swim||!!first.attraction||!!match?.local?.manual)
  dashButton.disabled=!extra&&first.dashCooldown>0
  const dashText=extra||(dashButton.disabled?first.dashCooldown.toFixed(1)+'s':'Dash')
- if(dashButton.textContent!==dashText)dashButton.textContent=dashText
+ setText(dashButton,dashText)
  document.body.classList.toggle('driving',driving)
- if(jumpButton.textContent!==brake)jumpButton.textContent=brake
- if(useButton.textContent!==label)useButton.textContent=label
+ setText(jumpButton,brake)
+ setText(useButton,label)
  primary.carry(!first.out&&first.canSpin)
  const n=players.length,wide=innerWidth>=innerHeight
  // All local views render the same pose. Traverse the world once per
@@ -1698,13 +1698,12 @@ function frame(now){
  renderer.shadowMap.autoUpdate=false
  renderer.shadowMap.needsUpdate=!bay||shadowWorld!==bay||now-shadowTime>=(shared?66:33)
  if(renderer.shadowMap.needsUpdate){shadowTime=now;shadowWorld=bay}
- for(const button of shopPrompts)button.hidden=true
+ let promptSlots=0
  for(let i=0;i<4;i++){
    const badge=$('slot'+i),p=players[i]
-   wanted[i].hidden=true
-   badge.hidden=!p||n===1
-   radars[i].hidden=!p||(!bay&&!arenas.current?.xl)
-   if(!p){viewMarks(i);continue}
+   setHidden(badge,!p||n===1)
+   setHidden(radars[i],!p||(!bay&&!arenas.current?.xl))
+   if(!p){setHidden(wanted[i],true);viewMarks(i);continue}
    const halfX=n>1&&(wide||n>2)&&!(n===3&&i===2)
    const halfY=n>2||(n===2&&!wide)
    const w=halfX?Math.ceil(innerWidth/2):innerWidth,h=halfY?Math.ceil(innerHeight/2):innerHeight
@@ -1731,17 +1730,17 @@ function frame(now){
      radarUpdates.set(radar,{bay,focus,w,h,next:now+(shared?80:50)})
    }else if(radar.hidden)radarUpdates.delete(radar)
    const heat=bay?.law.label(p)
+   setHidden(wanted[i],!heat)
    if(heat){
      const el=wanted[i]
-     el.hidden=false
      el.style.left=x+w*(w>=440?.78:.5)+'px';el.style.maxWidth=Math.max(112,w*(w>=440?.39:.86))+'px'
      el.style.top=innerHeight-y-h+Math.round(n===1?Math.max(98,h*.19):Math.min(h*.58,108))+'px'
-     if(el.textContent!==heat)el.textContent=heat
+     setText(el,heat)
    }
    const action=interaction(p)
    if(action){
      const button=shopPrompts[p.slot],key=p.controller!==null?'D-pad ↓':p.arrows?keyboard.label('KeyN'):primary.mode==='touch'?'Tap':keyboard.label('KeyF')
-     button.hidden=false
+     promptSlots|=1<<p.slot
      if(button.dataset.kind!==action.kind)button.dataset.kind=action.kind
      const offset=p.car&&n===1&&w>630?.82:.5
      button.style.left=x+w*offset+'px'
@@ -1749,7 +1748,7 @@ function frame(now){
      const top=n>1?h*.72:p.car&&primary.mode==='touch'?h-155:h>450?Math.min(h*.745,h-164):h*.64
      button.style.top=innerHeight-y-h+top+'px'
      const text=(n>1?'P'+(p.slot+1)+' · ':'')+action.label+' · '+key
-     if(button.textContent!==text)button.textContent=text
+     setText(button,text)
    }
    if(n>1){
      const device=p.arrows?keyboard.device(true):p.controller!==null?'Pad '+(p.controller+1):primary.mode==='touch'?'Touch':keyboard.device(false)
@@ -1760,13 +1759,16 @@ function frame(now){
 
    }
  }
+ // Prompt buttons belong to persistent slots, even if a player left
+ // and the remaining viewports have moved.
+ for(let i=0;i<shopPrompts.length;i++)setHidden(shopPrompts[i],!(promptSlots&(1<<i)))
  scene.userData.viewport=0
  scene.matrixWorldAutoUpdate=true
  renderer.setScissorTest(false)
  document.body.classList.toggle('multi',n>1)
  document.body.classList.toggle('rows',n>2||n===2&&!wide);document.body.classList.toggle('three',n===3);document.body.classList.toggle('vertical',n===2&&!wide)
  const viewer=n===1&&match&&first.out&&actors.find(p=>!p.out)
- $('hint').textContent=viewer?'Spectating '+fighterName(viewer):n===1?hint(first)||'':''
+ setText($('hint'),viewer?'Spectating '+fighterName(viewer):n===1?hint(first)||'':'')
  const input=primary
  let hud='<i>W A S D</i> Move <i>Space</i> Jump <i>Q</i><i>E</i> Grab <i>G</i> Tumble <em></em> Hoops '+score
  if(input.mode==='touch')hud='Hoops '+score
@@ -1774,8 +1776,8 @@ function frame(now){
 
  if(n>1)hud='Team hoops '+score+'   ·   '+(players.some(p=>p.arrows)?'Z X C V / U O P Y · H help':'LB / RB punch · X kick · B push')
  else if(input.mode!=='touch')hud+=' <em></em> Start to join'
- document.getElementById('local').hidden=n===4&&!players.some(p=>p.arrows)
- $('local').textContent=players.some(p=>p.arrows)?'− P2':'+ P2'
+ setHidden($('local'),n===4&&!players.some(p=>p.arrows))
+ setText($('local'),players.some(p=>p.arrows)?'− P2':'+ P2')
  if(match){
    const clock=match.limit?' · '+Math.max(0,Math.ceil(match.limit-match.time))+'s':''
    const event=party.status()
@@ -1794,7 +1796,7 @@ function frame(now){
    $('job').classList.toggle('featured',bay.onJob)
    $('job').classList.toggle('crime',!!bay.caper)
    const label=(bay.shifts.active?'◆ ':bay.caper?'Heist · ':bay.work.active?'◆ ':bay.work.offer?'Call! · ':'Jobs · ')+bay.job+(n===1?' · '+distance+' m':'')
-   if($('job').textContent!==label)$('job').textContent=label
+   setText($('job'),label)
    hud=input.mode==='pad'?'<i>LS</i> Move <i>A</i> Jump <i>LT / RT</i> Grab <i>↑</i> Map &amp; jobs':
      input.mode==='touch'?'Tap the objective for jobs':
      '<i>W A S D</i> Move <i>Shift</i> Toggle run <i>Space</i> Jump <i>Q</i><i>E</i> Grab <i>Tab</i> Map &amp; jobs'

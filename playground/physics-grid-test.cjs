@@ -2,6 +2,7 @@
 // Count calls to the collision filter independently of hardware speed.
 require('./browser-scenarios.cjs')(`
 import {unmountScenery} from './breakables.js'
+import {suspension} from './vehicle-springs.js'
 {
  const check=(v,m)=>{if(!v)throw Error(m)}
  window.gameScenarios={
@@ -29,6 +30,14 @@ import {unmountScenery} from './breakables.js'
      scene.addEventListener('beginContact',listen)
      compare('spread')
      check(tests<movers.length*4,'distant bodies should not all be tested against one another')
+     movers[0].collisionFilterMask=movers[1].collisionFilterMask=0
+     compare('seated')
+     check(tests===0,'inactive players should not search the tile grid')
+     movers[0].collisionFilterMask=movers[1].collisionFilterMask=-1
+     movers[0].position.y=movers[1].position.y=8
+     compare('overhead')
+     check(tests===0,'distant vertical layer should be rejected before collision filtering')
+     movers[0].position.y=movers[1].position.y=0
      const door=add(-4,0,2,C.Body.KINEMATIC)
      add(-4,0,2,C.Body.KINEMATIC)
      movers[3].sleep();movers[6].collisionFilterMask=0
@@ -57,6 +66,35 @@ import {unmountScenery} from './breakables.js'
      for(const [i,b] of movers.entries())b.position.set(i*6,0,i)
      compare('arena spread')
      check(tests<movers.length*4,'arena should reject distant bodies before collision filtering')
+   },
+   wheel(){
+     // Wheel rays share cells with upper floors and walls. Only shapes
+     // touching the finite segment need a full Cannon intersection.
+     const grid=new SceneryBroadphase(),scene=new SceneryWorld({broadphase:grid})
+     const springs=suspension(scene,{countryside:{height(){}}})
+     function block(x,y,angle=0){
+       const b=new C.Body({position:V(x,y,1),shape:new C.Box(V(.8,.1,.8))})
+       b.quaternion.setFromAxisAngle(C.Vec3.UNIT_Z,angle)
+       b.aabbNeedsUpdate=true
+       scene.addBody(b);return b
+     }
+     const deck=block(1,-.1,.12)
+     grid.setHarbor([block(1,3),block(1,-2),block(2.8,0),deck])
+     const b=new C.Body({mass:30,position:V(1,.56,1)})
+     const wheel={axle:{visible:true,position:V(0,0,0)},rest:0}
+     const car={b,wheels:[wheel],driver:true,h:1,w:2,d:2,gradeX:0,gradeZ:0,pitch:0,roll:0}
+     const cast=C.Ray.prototype.intersectBody,hits=[]
+     C.Ray.prototype.intersectBody=function(surface){hits.push(surface);return cast.call(this,surface)}
+     try{
+       springs.update(car,1/90)
+       check(wheel.force>0&&hits.length===1&&hits[0]===deck,'sloped deck contact')
+       scene.removeBody(deck)
+       springs.update(car,1/90)
+       check(!wheel.force&&hits.length===1,'removed deck')
+       scene.addBody(deck)
+       springs.update(car,1/90)
+       check(wheel.force>0&&hits.length===2,'restored deck')
+     }finally{C.Ray.prototype.intersectBody=cast}
    },
    clearance(){
      const scene=new SceneryWorld(),site=breakables(scene,new T.Group())

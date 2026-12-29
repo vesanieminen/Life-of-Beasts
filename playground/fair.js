@@ -122,11 +122,12 @@ export function fair(o){
    car.yaw=car.z<18?0:Math.PI;car.cool=0
    car.b.position.set(car.x,.96,car.z);car.b.velocity.setZero();car.b.aabbNeedsUpdate=true
  }
+ const outline=Array.from({length:48},(_,i)=>track.getPoint(i/48))
  function radar(c){
    if(station.hp){
      c.beginPath()
-     for(let i=0;i<48;i++){
-       const p=track.getPoint(i/48)
+     for(let i=0;i<outline.length;i++){
+       const p=outline[i]
        if(i)c.lineTo(p.x,p.z)
        else c.moveTo(p.x,p.z)
      }

@@ -690,3 +690,51 @@ These samples use software WebGL. They establish the changes in CPU work and tra
 ## Public Sites release of 696c799
 
 Published GitHub main revision 696c799c77ccf3cd690c74462be7029dcf25c4dd using the committed build. Both public routes matched the standalone HTML byte for byte with the deployment-specific query. Sites confirmed version appgprj_6b2fc99b312481918955cddbfb53f2b3~appgver_2b8a67d2eed4819188a672c03eb8a17a from source 6acfbaf6a7d8dcd2a5f3244f7494115db1a48ce1. No gameplay tests were rerun. Hardware performance checks remain open.
+
+## Four-player Open World performance after cd805d7
+
+**Request.** Optimize Open World further, especially with four players, while preserving quality. GitHub main had advanced to cd805d7, which recorded the public deployment of 696c799. Used that checkout as the baseline.
+
+**Decisions and changes**
+
+- Profiled solo and four moving views. The 55-frame four-camera sample sent 66,590,460 bytes of WebGL vertex and instance buffer updates. Distant static boxes accounted for 48,396,876 bytes. Moved the largest box batches to a shared, immutable float texture. Cameras now send a four-byte index per visible box in the original order. Both color and depth shaders recover the original transform and tint. The regular path remains available for smaller batches.
+- A prototype using separate near and distant materials changed one pixel in each of two test frames. Switched both passes to the same material and table. The final split-screen comparison matched all bytes.
+- Reuse the static lists for unchanged views. Track sun refreshes, camera movement, view settings and edits independently. Cache the original world bounds of fixed signal and building meshes and rigid rail sections. Keep moving parts and damage decals on the regular traversal.
+- Skip impossible collision pairs and test vertical wheel probes against current surface bounds before asking Cannon for precise hits. Preserve contact order. Avoid redundant HUD mutations and minimize canvas font setup. Keep the same radar refresh, resolution, shadows, fog, visibility ranges, 90 Hz physics, handling and controls.
+
+**Focused comparisons**
+
+- Four-player comparisons isolated the physics changes over 1,740 ticks each on foot and driving. Sampled body states, contacts, suspension, grip and vehicle attitude matched. Over the first 300 driving ticks wheel-ray intersection calls fell from 104,752 to 4,800 and broadphase tests from 92,350 to 24,746. On foot broadphase tests fell from 199,015 to 40,355.
+- Across 100 four-player frames the sampled HUD went from 1,700 DOM mutations and 81 style recalculations to zero of either. Font assignments fell from 1,008 to 168. All 252 sampled map and minimap images matched byte for byte across intact, damaged and restored layouts.
+- Compared ten 640 × 400 split-screen WebGL frames with the baseline. All 40 viewport submissions matched draw, triangle, line, point and shadow counts. All 19,456,000 RGBA bytes matched across those frames and 40 radar buffers. Tested separated and turning cameras, first- and third-person play, fresh and reused shadows, sunset, rainy night, damage, repair and two swimmers with two dry players.
+
+**Verification and measurements**
+
+- Added and ran `node split-visual-test.cjs` against the previous checkout. It reproduced the exact matches across all 19,456,000 RGBA bytes and the draw statistics. Rebuilt the standalone game and verified that the private preview served the same bytes.
+- Passed `npm run build` and all 14 groups in `npm test`, including four-player demolition and rebuilding of all 143 pier and 28,006 harbor pieces. Passed district-render-test, district-models-test, interiors-test and views-test. All 14 solo images matched the previous build at seven locations with fresh and reused shadows.
+- The simulation checks passed all 22 scenarios in physics-grid-test, trunk-test, outdoor-vehicle-test and vehicle-test. The HUD checks passed all 19 scenarios in country-map-test, transit-test, heists-test and first-person-test. Added checks for stationary cameras, damage, repair, the P4 shop prompt after someone leaves, inactive collision masks and suspension over a rotated support.
+- Ran `node performance.cjs --transforms` on both revisions. The moving sample turns each camera for 70 frames with full CPU preparation and buffer transfers. Calls and triangles matched. The counters exclude initial allocations and the one-time upload of the box data texture. The additional resident texture trades GPU memory and vertex texture reads for smaller recurring transfers.
+
+| Players | Updated buffer bytes before → after | Matrix updates before → after | Moving draw calls | Moving triangles |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 37,053,424 → 7,589,440 | 242,666 → 219,077 | 18,172 | 18,387,064 |
+| 4 | 102,702,332 → 18,016,868 | 324,910 → 252,012 | 44,178 | 52,449,466 |
+
+Four-player recurring buffer bytes fell 82.5% and matrix update calls fell 22.4%. Solo reductions were 79.5% and 9.7%. The isolated frozen-frame timing from the same run varied from 5.62 to 5.45 ms solo and 11.23 to 12.14 ms with four players.
+
+**Moving-camera timings**
+
+Loaded the reference and candidate together. Alternated the first page to run over 12 paired batches of 20 moving frames after 35 warm-up frames. Repeated with the page creation order reversed. These CPU samples include simulation, culling, HUD, shader setup and buffer transfers. They skip rasterization.
+
+| Players | Median CPU ms per frame before → after | Mean before → after | Faster paired batches |
+| ---: | ---: | ---: | ---: |
+| 1 | 8.01 → 7.75 | 8.53 → 8.01 | 19 of 24 |
+| 4 | 15.51 → 14.16 | 15.54 → 14.69 | 15 of 24 |
+
+The four-camera median fell 8.7% across all batch averages. Individual runs varied. The first page order gave 15.98 → 15.07 ms and the reverse order gave 14.71 → 13.61 ms.
+
+**Limits and release**
+
+With rasterization enabled, six paired four-player frames in Chromium SwiftShader at 640 × 400 had median times of 1,573.45 → 1,601.45 ms and means of 1,584.32 → 1,575.70 ms. This short software-rendered sample showed no clear improvement in complete frame time. The texture approach saves recurring transfers while requiring a one-time upload and extra vertex texture reads. Hardware FPS, GPU memory and the 10× whole-game goal remain unverified. Next, measure sustained frame pacing and graphics memory on a hardware Chrome GPU and a phone with four players driving in rain, demolishing scenery and switching views.
+
+The source, tests, documentation and rebuilt standalone game are for GitHub main and the private preview. The public Sites build remains at 696c799.

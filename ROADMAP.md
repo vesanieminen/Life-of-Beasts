@@ -238,3 +238,11 @@ Track the physical layout in the [city plan](CITY_PLAN.md) and the driving model
 - [x] **M4 · Battle Mode and Practice Pier.** Send only the active scenery matrices to WebGL. Check shadows and camera changes against the original images.
 - [x] **M5 · Traffic.** Reuse the braking index while objects stay in the same bands. Check that moving obstacles, pedestrian reactions and character poses still agree with the prior simulation.
 - [ ] **Device checks.** Measure frame pacing and graphics memory on hardware during four-player camera turns, first-person switches and a return to Battle Mode after demolition. Continue the 10× target and phone checks above.
+
+## Four-player Open World after cd805d7
+
+- [x] **M5 · Shared scenery.** Share static box data across cameras and keep per-view lists of indices. Recheck color, depth, camera changes, damage and repair.
+- [x] **M5 · Camera work.** Reuse fixed signals, walls and rigid track sections. Keep stationary views current as teammates move and change the world.
+- [x] **M5 · Simulation.** Reduce wheel and broadphase checks. Verify four-player motion, contacts, vehicle grip and support at seams.
+- [x] **M4 · HUD and maps.** Avoid repeated style changes and label setup in split views. Compare the minimaps before and after damage and restoration.
+- [ ] **Device checks.** Measure hardware frame pacing and texture memory during four-player driving on desktop Chrome and a phone, including the first city load, a wet night, demolition and a return to the title. Check the original whole-game speed target separately.

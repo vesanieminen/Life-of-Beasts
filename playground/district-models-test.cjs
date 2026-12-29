@@ -30,8 +30,41 @@ require('./browser-scenarios.cjs')(`
        check(models>250&&meshes>1500,'insufficient model coverage '+[models,meshes])
      }
    },
+   stationary(){
+     const frustum=T.Frustum.prototype,intersects=frustum.intersectsBox
+     const auto=renderer.shadowMap.autoUpdate
+     renderer.shadowMap.autoUpdate=false
+     renderer.shadowMap.needsUpdate=false
+     let tests=0
+     frustum.intersectsBox=function(box){tests++;return intersects.call(this,box)}
+     function view(slot,x){
+       scene.userData.viewport=slot
+       camera.position.set(x,5,8);camera.lookAt(x,0,0);camera.updateMatrixWorld()
+       tests=0
+       scene.onBeforeRender(renderer,scene,camera)
+       const indexed=root.children.some(m=>m.visible&&m.userData.districtBatch&&m.count&&m.instanceColor.itemSize===1)
+       scene.onAfterRender(renderer,scene,camera)
+       check(indexed,'no shared box table in view')
+       return tests
+     }
+     try{
+       const first=view(1,0)
+       check(first>100&&view(2,15)>100,'initial cell tests missing')
+       check(view(1,0)<first/10,'still camera repeated cell tests')
+       check(view(2,17)>100,'moving camera kept stale cells')
+       const tile=bay.site.at(0,0)
+       wreck.hit(tile.bodies[0],tile.max,tile.g.position)
+       wreck.flush(activeProps,players,bay.broken)
+       check(view(1,0)>100,'damage missed on idle camera')
+       bay.site.restore(tile)
+       check(view(1,0)>100,'repair missed on idle camera')
+     }finally{
+       frustum.intersectsBox=intersects
+       renderer.shadowMap.autoUpdate=auto
+     }
+   },
    cameras(){
-     const g=root.children.find(m=>m.visible&&m.userData.viewRadius)
+     const g=root.children.find(m=>m.visible&&m.userData.viewRadius&&!m.userData.fixedModel)
      const update=g.updateWorldMatrix
      let calls=0
      g.updateWorldMatrix=function(...args){calls++;return update.apply(this,args)}
