@@ -421,7 +421,7 @@ const fs=require('fs'),{chromium}=require('playwright')
    check(a.core.velocity.x>8&&a.stagger>0,'pinball bumper')
    start(14);run(25);move(0,8);run(12)
    check(a.core.velocity.x< -2,'conveyor')
-   start(15);run(25);move(7.5,7.5);run(19)
+   start(15);run(25);move(9,9);run(19)
    check(a.pos.y>3,'spring')
    // Keep the idle opponent away from every possible landing site.
    const cargo=arenas.maps[7],layouts=cargo.starts
@@ -467,16 +467,17 @@ const fs=require('fs'),{chromium}=require('playwright')
    shift('ShiftRight');up('ShiftRight');shift('ShiftLeft');up('ShiftLeft')
    check(!a.running&&b.running,'run toggle P2')
    b.toggleRun()
-   // Jump from real deck level and settle on a cloud, then kick it away.
-   a.spawn({x:0,z:5.25,h:0});run(30)
+   // Jump from the extended deck and land on a cloud. Kicks cannot break it.
+   a.spawn({x:0,z:6.95,h:0});run(30)
    a.toggleRun();keys.add('KeyS');run(10);a.action('Space');run(85);keys.clear();run(37)
    const cloud=arenas.layout.clouds.find(t=>t.g.position.z>12&&Math.abs(t.g.position.x)<.01)
    check(!a.out&&Math.abs(a.pos.y-cloud.g.position.y-.89)<.12,'cloud landing '+a.pos)
    a.toggleRun()
    for(let i=0;i<2;i++){a.request='kick';run(39)}
-   check(!cloud.b.world&&!cloud.g.visible,'cloud dispersed')
+   check(cloud.b.world&&cloud.g.visible&&cloud.b.piece.hp===cloud.b.piece.max,'cloud resisted kicks')
    beginRound()
    check(cloud.b.world===world&&cloud.g.visible,'cloud restore')
+   $('preset').value='mayhem'
    // Actual character contact against a steel shipping container, once per impact.
    start(7);a.spawn({x:5,z:4.2,h:0});run(25)
    const clips=[]
@@ -493,14 +494,14 @@ const fs=require('fs'),{chromium}=require('playwright')
    a.spawn({x:5,z:4.2,h:0});run(25)
    for(let i=0;i<3;i++){a.request='kick';run(39)}
    check(arenas.layout.pieces.some(t=>!t.hp&&t.material==='metal'),'container removal')
-   // Remove every arena solid, including grouped colliders and moving hazards.
+   // Mayhem removes all arena solids except timed clouds, including multi-body fixtures.
    for(let id=1;id<=18;id++){
      start(id)
      const layout=arenas.layout
      check(layout.bodies.every(b=>b.world===world&&b.piece),'unbound collider '+id)
      for(const part of layout.pieces)wreck.hit(part.bodies[0],10,part.bodies[0].position)
      wreck.flush(activeProps,players)
-     check(layout.bodies.every(b=>!b.world&&!b.piece.g.visible),'broken collision '+id)
+     check(layout.bodies.every(b=>b.cloud?b.world&&b.piece.g.visible:!b.world&&!b.piece.g.visible),'broken collision '+id)
      beginRound()
      check(layout.bodies.every(b=>b.world&&b.piece.g.visible&&b.piece.hp===b.piece.max),'restoration '+id)
    }
@@ -527,6 +528,7 @@ const fs=require('fs'),{chromium}=require('playwright')
    party.current.times[b.slot]=11.99;run(2)
    check(match.winner===b,'crown win')
    freePlay()
+   $('preset').value='standard'
    // Compare an explicit throw from rest with a full powered turn in either direction.
    function launch(prop,spin){
      keys.clear();reset()
@@ -726,7 +728,7 @@ const fs=require('fs'),{chromium}=require('playwright')
    }
    for(const h of [0,1.32]){
      start(11)
-     check(arenas.tiles.some(t=>t.g.position.x+t.w/2===18)&&arenas.tiles.some(t=>t.g.position.z+t.d/2===18),'road length')
+     check(arenas.tiles.some(t=>Math.abs(t.g.position.x+t.w/2-22)<.001)&&arenas.tiles.some(t=>Math.abs(t.g.position.z+t.d/2-22)<.001),'road length')
      a.spawn({x:h?0:4,z:0,h})
      let peak=0
      for(let i=0;i<45;i++){tick();peak=Math.max(peak,a.core.velocity.x)}
@@ -761,10 +763,11 @@ const fs=require('fs'),{chromium}=require('playwright')
    world.removeBody(wall)
    weapons.tick(9,players)
    check(pistol.pad.visible,'pad respawn')
-   start(1)
+   $('preset').value='mayhem';start(1)
    const pad=weapons.rack[0],part=pad.spot.deck.piece
    wreck.hit(part.bodies[0],100,part.g.position);wreck.flush(activeProps,players);tick()
    check(!pad.pad.visible,'no floating pickups')
+   $('preset').value='standard'
    freePlay(-1);tick()
    check(!a.weapon&&weapons.rack.every(r=>r.spot?.support&&r.pad.visible),'fresh harbor weapon pads')
    leave(b);freePlay()

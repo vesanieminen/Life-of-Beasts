@@ -9,7 +9,7 @@ export function localPicker(preview,battle,hint){
  mode.type='button';mode.id='localGames';mode.textContent='Local games  ›'
  arena.before(mode)
  const main=arena.parentNode
- const normal=[arena,main.querySelector('.choose'),...['rules','cpu','goal','limit'].map(id=>$(id).parentNode)]
+ const normal=[$('battlePresets'),arena,main.querySelector('.choose'),...['rules','cpu','goal','limit'].map(id=>$(id).parentNode)]
  const pane=document.createElement('fieldset')
  pane.id='sportOptions';pane.hidden=true
  pane.innerHTML=`

@@ -69,6 +69,10 @@ node driving-input-test.cjs
 node work-vehicle-test.cjs
 node career-test.cjs
 node battle-options-test.cjs
+node battle-presets-test.cjs
+node battle-throw-test.cjs
+node cloud-test.cjs
+node arena-scale-test.cjs
 node shop-test.cjs
 node vehicle-test.cjs
 node repair-test.cjs
@@ -210,11 +214,12 @@ On Sunset Court, press Shoot to start timing and release to throw. `basketball.j
 | input.js | Touch pointers, stick and button state, browser gamepad enumeration |
 | gait.js | Distance-driven foot cycle, knee and elbow placement, torso sway, strike poses, grip targets |
 | combat.js | Attack timings, reach cone, recoil, grip ownership, lifting, spin power and escape |
-| weapons.js | Five toy models and pads, use counts, projectile collision, knockback and mallet swings |
+| weapons.js | Eight toy models and five pads, use counts, projectile collision, knockback and mallet swings |
 | audio.js, audio-test.cjs | Playlist, effects, mix settings and checks against the standalone game |
 | party.js | Meteor targeting, bomb passes, crown possession and objective display |
 | demolition.js, impact.js | Damage queue, debris, contact sounds, knockdowns and destruction |
-| clouds.js | Shared cloud geometry, platform bodies and per-camera fading |
+| clouds.js | Shared cloud geometry, platform bodies, per-camera fading and battle countdowns |
+| battle-ledge.js | Exposed battle edges, moving anchors and assisted pull-ups |
 | doll.js | Articulated limp bodies, joint limits, mesh synchronization, transitions |
 | checks.cjs | Deterministic motion, grab, lift, hoop, fall, recovery, mantle and stance checks |
 | local.cjs | Simulated controller join and leave, grip cleanup, shared keyboard, sparring, lift, escape, team handoff |
@@ -253,9 +258,15 @@ CPU rivals are opt-in. The 2v2 settings fill unoccupied slots automatically. Kee
 
 ### Party rules and breakable arenas
 
-Battle Mode defaults to Smash, which keeps last-player-standing scoring with map hazards only. The first option in the rules selector sets the default and the picker reads its tip. Meteor Shower adds timed blasts. Hot Potato keeps the 14-second fuse when tagging and has a one-second transfer lock. Crown Rush awards a point for 12 cumulative seconds of possession in a round. A strike or grip can steal the crown. All modes still award a point for sole survival. `party.js` uses simulation time and calls the existing knockout path. Its markers and clocks reset on every map change.
+Battle Mode starts with the Standard preset and Smash. The picker in `arena-picker.js` exposes the preset below the preview. `battle-kit.js` snapshots it for each match. Pass it only to regular arena rounds. Local games have no preset, including the separate Physics mayhem game. The 14 non-XL arenas have roughly 50% more projected deck area than ce748a5. Scale starts, drops, painted markings and hazards with the layout. Keep the four XL footprints and player rigs unchanged.
 
-In matches every solid has a piece with one or more bodies and associated visuals. Use `a.solid` with its owner mesh or group. Large flat tiles are divided into panels unless explicitly kept whole for attached structures or animation. A kick without a target checks a downward ray. Damage from strikes, throws, high-speed body contacts and blasts accumulates until the end of the simulation tick. Hide all pieces and remove all their bodies together when they break. Fixture damage follows support loss. Clouds support landings and break in all modes. Previewed layouts must stay hidden until selected.
+Standard permits damage to loose cargo and explicitly tagged `piece.small` props only. It also removes the mallet before picking five weapon pads and locks platform strength. Mayhem keeps the full weapon pool and enables structural damage, including one-hit and double-strength decks. `demolition.js` applies these rules when hits enter the queue. Free play clears the preset on reset.
+
+In Smash, the last survivor wins. The arena supplies the hazards. The first option in the rules selector sets the default and the picker reads its tip. Meteor Shower adds timed blasts. Hot Potato keeps the 14-second fuse when tagging and has a one-second transfer lock. Crown Rush awards a point for 12 cumulative seconds of possession in a round. A strike or grip can steal the crown. All modes still award a point for sole survival. `party.js` uses simulation time and calls the existing knockout path. Its markers and clocks reset on every map change.
+
+In matches every solid has a piece with one or more bodies and associated visuals. Use `a.solid` with its owner mesh or group. Large flat tiles are divided into panels unless explicitly kept whole for attached structures or animation. A kick without a target checks a downward ray. Damage from strikes, throws, high-speed body contacts and blasts accumulates until the end of the simulation tick. Hide all pieces and remove all their bodies together when they break. Fixture damage follows support loss. Both battle presets protect clouds from all attacks. A fighter's ground contact starts a shared timer. Advance it after solving contacts, reset before unmounting and keep each camera's occlusion fade separate. Free-play clouds retain ordinary damage and have no timer. Previewed layouts must stay hidden until selected.
+
+Run `node battle-presets-test.cjs` for every arena's damage rules, pad selection, transitions and meteor knockback. Use `node cloud-test.cjs` for the shared timer, immunity, respawn and free-play regression. Run `node arena-scale-test.cjs` for projected area and support checks and `node battle-throw-test.cjs` for throws and ledge recovery.
 
 Run `node local.cjs --party` for the focused checks. They cover keyboard toggles, all arena pieces and resets, landing on a cloud, floor and container kicks, a fast crate impact, one sound per wall collision, all new win conditions and spin power in both directions. The device checks include touch and L3 toggles.
 
@@ -263,7 +274,7 @@ Run `node local.cjs --party` for the focused checks. They cover keyboard toggles
 
 Reset weapon pads after placing the players. Practice Pier and Open World use fixed locations on specific breakable supports. Each battle with weapons enabled places five pads on clear panels away from spawn points. The pads follow moving surfaces and disappear with broken supports. The nine-second refill, ammunition and projectiles use simulation time. Combat reads the throw input as Use only when armed with free hands. Keep the touch label and controls guide in sync. On the firing tick, pose the shooter before decrementing ammo. The held model's named muzzle supplies the start for both physics and rendering. Test the arm and barrel for overlapping cover and point-blank targets once, then sweep each segment from the muzzle excluding the owner. Use `node local.cjs --muzzle` to check the four tips, first segments and close contacts. Direct hits apply knockback, queued damage to scenery and crown transfers. An area hit requires a clear path. In free play the sky rocket also tests nearby surfaces within 3.6 meters for blast damage. Keep the two promenade pickups clear of the straight path to the parcel.
 
-`arenas.js` integrates angular velocity for the sweepers, capped at 65 seconds. Compare actual tile heights across steps to include scripted movement. After the solver, `arenaContacts` uses the sign of the contact normal to distinguish a platform underside from a safe ride. A front impact from a car releases grips and launches the whole doll in the direction of traffic. Both roads extend 18 meters from the center.
+`arenas.js` integrates angular velocity for the sweepers, capped at 65 seconds. Compare actual tile heights across steps to include scripted movement. After the solver, `arenaContacts` uses the sign of the contact normal to distinguish a platform underside from a safe ride. A front impact from a car releases grips and launches the whole doll in the direction of traffic. Both roads extend 22 meters from the center.
 
 Run `node local.cjs --battle` to check a spinning limp pickup, collision restoration, the 90 weapon pads, 11 spinners, crushes, car launches, safe top contacts, each weapon, cover, cooldowns and transitions. These checks also run in `npm test`.
 

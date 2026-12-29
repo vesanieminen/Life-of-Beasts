@@ -111,12 +111,18 @@ const bundle=require('esbuild').buildSync({stdin:{contents:code,resolveDir:proce
      await p.setViewportSize({width,height})
      const fits=()=>p.locator('#setup').evaluate(el=>el.clientWidth>=el.scrollWidth)
      assert(await fits())
+     assert(await p.locator('#battlePresets button').evaluateAll(buttons=>
+       buttons.length===2&&buttons.every(b=>b.scrollWidth<=b.clientWidth&&b.clientWidth>=100)))
      await click('matchExtras')
      assert(await fits())
      await p.keyboard.press('Escape')
      assert(await p.isVisible('#setup')&&await p.isVisible('#begin'))
    }
    await p.setViewportSize({width:960,height:620})
+   assert(await p.isDisabled('#decks'))
+   assert.equal(await p.getAttribute('#standardPreset','aria-pressed'),'true')
+   await click('mayhemPreset')
+   assert(await p.isEnabled('#decks'))
    await p.selectOption('#level','7');await p.selectOption('#goal','1')
    await click('matchExtras')
    for(const [key,value] of Object.entries({teams:'1',gear:'mix',danger:'both',gravity:'10',decks:'0'}))

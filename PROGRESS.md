@@ -531,3 +531,26 @@ Published GitHub revision 1270a293138ba2c73be62fa08980c458de7b1369 using the com
 - The private preview matched TumbleBay.html byte for byte. The standalone build passed all 28 travel listings, city and ocean maps, Harvest Hall and two-player travel to Bluewater Pier with no external asset requests. All 14 Harbor stops and six public ride labels were present and reachable at both 360 × 720 and 1280 × 720.
 
 **Limits and release.** Rebuilt the standalone game for GitHub and the private preview. The public Site remains on 1270a29. Input checks used simulated controllers and touch. Next, try pilot transfer and RT on physical pads, check the ship and job actions on a phone and assess four-player framing on a hardware GPU.
+
+## Standard and Mayhem after ce748a5
+
+**Request.** Implement both proposed Battle Mode presets, larger arenas, more recoverable throws and temporary clouds immune to attacks. Keep Open World unchanged, sync GitHub and run a test build here.
+
+**Work and decisions**
+
+- Made Standard the default alongside Smash. Its damage filter accepts loose crates and marked buoys, posts and trees. Fixed cover, vehicles, moving hazards and platforms resist attacks. Scripted sinking decks still run. The Classic pads replace the mallet with the skip disc. Filter before shuffling so other pad sets also exclude mallets.
+- Mayhem restores structural damage, platform strength options and mallets in the weapon pool. Both presets support all six regular arena games. Quick Draw and Blaster Ladder keep their dedicated weapons. The preset picker hides for Local Games, including Physics mayhem.
+- Expanded the projected playable footprint of all 14 smaller layouts by 46.5–51.5%, excluding clouds and counting stacked tiles only once. Kept all four XL arenas and character sizes. Adjusted formations, hazards, markings and crate targets. Rush Hour roads now run 22 m each way from the center.
+- Tuned horizontal rival throws to 70% in Standard, rising to 92% with a full powered throw, and 120% in Mayhem. At rest an overhead throw on Breakaway Bay launches at about 4.62 m/s in Standard and 7.92 m/s in Mayhem. Players can catch one exposed edge per fall with either grip and have 1.65 seconds to press Jump. Cargo keeps its original throw physics.
+- Both presets use one timer per cloud. Landing gives two solid seconds before a one-second shake, fade and warning. After eight seconds without support the cloud comes back when clear, fading in over 0.6 seconds. No attack can damage a battle cloud. Pier and Open World clouds retain their previous behavior.
+- Updated the controls, in-game help, motion notes, roadmap and handoff. Rebuilt the standalone game and served it on the private preview.
+
+**Verification**
+
+- Passed `npm run build` and `npm test` with 14 groups. Coverage included 60 four-player formations, both rotations, all ten crate-drop arenas, 90 weapon pads, the 11 rotors, demolition and rebuild of 143 pier and 28,006 harbor pieces, all 20 job layouts and four-player input.
+- Passed 14 new Chromium scenarios across arena-scale-test, battle-presets-test, cloud-test and battle-throw-test. Checked every arena under both damage rules, center and edge throws, powered throws in both directions, grip recovery and expiry, cloud immunity, shared drops, blocked returns, split-screen fading and transitions to both free-play areas.
+- Passed cpu-test, battle-options-test, pad-menu-test, camera-test, first-person-test, local-games-test, movement-test and wrestling-test. Checked controller selection of both presets, the full 26-game picker and the original eight local competitions.
+- The standalone preview matched TumbleBay.html byte for byte. Started both presets and verified the Standard picker fit at 320 × 568, 360 × 720, 844 × 390, 960 × 650 and 1280 × 790. Switching back to Mayhem restored the chosen deck strength. No external asset requests or game script errors occurred in that check.
+- Passed `node menu-test.cjs` on the packaged build, including the live Beacon Spin drop warning, arena previews, controller menus, mode changes, Open World jobs and settings persistence.
+
+**Limits and release.** Input and viewport checks used Chromium, simulated controllers and emulated touch. No physical controllers or phone were available. The private preview and GitHub build include the changes. The public Site remains on 1270a29. Next, compare throw distances and ledge timing with human opponents, especially on four-way split screen.

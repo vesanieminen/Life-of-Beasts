@@ -19,7 +19,7 @@ import {createWeapons} from './weapons.js'
 import {partyGames} from './party.js'
 import {breakables,SceneryBroadphase,ScenerySolver,SceneryWorld} from './breakables.js'
 import {demolition} from './demolition.js'
-import {skyRoute,fadeClouds} from './clouds.js'
+import {skyRoute,fadeClouds,resetBattleClouds,standOnCloud,stepBattleClouds} from './clouds.js'
 import {stepWithProps,contactFeedback,arenaContacts} from './impact.js'
 import {effects} from './effects.js'
 import {stickPair} from './input.js'
@@ -36,6 +36,7 @@ import {localGames,botCount} from './local-games.js'
 import {battleKit} from './battle-kit.js'
 import {mobility} from './mobility.js'
 import {bindings,second,resolve,grapple,windUp,unlink,clearReach} from './combat.js'
+import {battleLedge,holdLedge} from './battle-ledge.js'
 import {controls} from './input.js'
 import {createGait} from './gait.js'
 import * as T from 'three'
@@ -395,7 +396,7 @@ function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelo
  // Start a metre farther back. Vehicle pullback and obstruction checks
  // still use the player's chosen distance, including manual wheel zoom.
  zoom=match?(arenas.current.xl?16:match.mode==='hill'||match.mode==='lava'?15:12):country?11.6:bay?9:8
- hang=null;lock=false
+ hang=null;lock=false;usedLedge=false
  aboard=false
 }
 let rising=0,pinned=false
@@ -448,7 +449,7 @@ let previousGrip=false,previousLift=false,previousFinisher=false,previousSwing=n
 const dashDuration=.16
 let dashQueued=false,dashX=0,dashZ=0
 let extraJump=false,flip=0,flipYaw=0,flipTwist=1
-let grounded=false,aboard=false,grace=0,jumpBuffer=0,carryView=0,splashTime=0,waterEntry=null
+let grounded=false,aboard=false,grace=0,jumpBuffer=0,carryView=0,splashTime=0,waterEntry=null,usedLedge=false
 
 // Gait and grab anchors are solved at player scale. Giant vs Three applies
 // its display transform only after posing, including on extra render frames.
@@ -534,6 +535,7 @@ function prepare(){
  }
  let dx=x*Math.cos(yaw)+z*Math.sin(yaw),dz=z*Math.cos(yaw)-x*Math.sin(yaw),speed=Math.hypot(dx,dz)
  let left=down('KeyQ')||pad[6],right=down('KeyE')||pad[7]
+ const gripping=left||right
  if(match?.local?.noCombat||player.firstPerson&&player.weapon)left=right=false
  const lift=left&&right
  if(player.haul){player.haul.throw=toss;toss=false}
@@ -544,7 +546,8 @@ function prepare(){
  const holding=!player.citizen&&moves.hold(left,right,jump,dx,dz,grounded)
  if(holding){left=right=false;jumpBuffer=0}
  const slam=player.captive&&lift&&(down('KeyG')||pad[13])
- if(!player.citizen&&grapple(player,fighters(),left,right,toss,jump,slam)){
+ const preset=match&&!match.local?match.preset:null
+ if(!player.citizen&&grapple(player,fighters(),left,right,toss,jump,slam,preset)){
    left=right=false
    if(player.holder){jump=false;jumpBuffer=0}
  }else if(bay&&(player.citizen||((left||right)&&!lock&&!activeProps.some(o=>o.b.position.distanceTo(pos)<1.76)))&&
@@ -584,10 +587,23 @@ function prepare(){
    vel.y=Math.min(vel.y,1.9)
    left=right=false
  }
- edge=nearEdge()
- if(limp||!(left||right)||hang?.part?.hp===0)hang=null
- else if(!lock&&edge&&!limbs.some(l=>l.item))hang=edge
- if(hang){dx=hang.x-pos.x;dz=hang.z-pos.z}
+ if(preset){
+   // A released ragdoll can still catch a deck. One attempt per fall
+   // prevents repeated regrabs from turning into a permanent refuge.
+   if(!gripping&&!hang?.pull)hang=null
+   edge=!usedLedge&&!grounded&&!waterEntry&&vel.y<0&&!player.holder&&!player.captive&&!player.canSpin&&
+     !player.motion&&!player.ride&&!player.climbing&&!player.stagger&&!player.attack&&battleLedge(player,arenas.tiles)
+   if(gripping&&edge){
+     hang=edge;usedLedge=true
+     upright(true);rising=limp=grace=flip=0;extraJump=false
+   }
+   if(hang){dx=-hang.nx;dz=-hang.nz}
+ }else{
+   edge=nearEdge()
+   if(limp||!(left||right)||hang?.part?.hp===0)hang=null
+   else if(!lock&&edge&&!limbs.some(l=>l.item))hang=edge
+   if(hang){dx=hang.x-pos.x;dz=hang.z-pos.z}
+ }
  const oldFace=face
  if(player.ride?.facing!==undefined)face=player.ride.facing
  if(player.wall)face=Math.atan2(player.wall.x,player.wall.z)
@@ -651,7 +667,10 @@ function prepare(){
  }else{
    vel.x+=(dx*rate+deckSpeed-vel.x)*blend;vel.z+=(dz*rate-vel.z)*blend
  }
- if(hang){
+ if(hang?.b){
+   if(!holdLedge(player,hang,jumpBuffer>0,step)){hang=null;lock=true}
+   jumpBuffer=0
+ }else if(hang){
  vel.set(0,Math.max(-5,Math.min(5,(hang.h-.28-pos.y)*15)),0)
  if(jumpBuffer>0){jumpBuffer=0;pos.set(hang.x,hang.h+.96,hang.z);vel.y=1.6;hang=null;lock=true}
  }else if(jumpBuffer>0&&grace>0&&grounded&&speed>.4&&moves.vault(dx/speed,dz/speed)){
@@ -674,7 +693,7 @@ function prepare(){
  const useTool=toss&&toolReady(player)
  let thrown=new Set()
  for(let l of limbs){
- let {b,side,arm}=l,reach=arm&&(side>0?left:right)&&!limp&&!lock
+ let {b,side,arm}=l,reach=arm&&(!!hang?.b||(side>0?left:right)&&!limp&&!lock)
  l.reach=reach
  if(!reach||toss){
  if(l.item&&toss)thrown.add(l.item)
@@ -747,7 +766,7 @@ function finish(){
  if(player.car||player.attraction||player.swim)return
  // Layer 1 is the environment and loose cargo. Each actor has its own bit.
  grounded=aboard=false
- let support,climbSpeed=0
+ let support,climbSpeed=0,cloudWarning=false
  for(const c of world.contacts){
    if(player.dashTime&&Math.abs(c.ni.y)<.6){
      const dir=c.bi===core?1:c.bj===core?-1:0
@@ -758,6 +777,7 @@ function finish(){
    if(!below)continue
    if(below.collisionFilterGroup===1){
      grounded=true;support=below
+     if(below.cloud&&match?.preset&&standOnCloud(below.piece.floor))cloudWarning=true
      if(below===bay?.hull)aboard=true
      // Running up a grade gives an upright body vertical speed even
      // with both feet planted. Measure lift relative to that grade.
@@ -777,6 +797,7 @@ function finish(){
  }
  moves.footing(support)
  const settled=grounded&&vel.y-climbSpeed<1
+ if(settled&&!hang&&!limp&&!rising)usedLedge=false
  if(climbSpeed)fall-=climbSpeed
  moves.land(grounded,fall,extraJump||player.doubleLanding)
  if(settled){flip=0;extraJump=false}
@@ -847,11 +868,18 @@ function finish(){
    const key=player.controller!==null?'X':player.arrows?'K':input.mode==='touch'?'Tap':'T'
    msg=player.weapon.toy.name+' ×'+player.weapon.ammo+' · '+(key==='Tap'?'Tap Use':'Press '+key)
  }
+ if(hang?.b||edge?.b){
+   const pad=player.controller!==null,touch=input.mode==='touch'&&slot===0
+   const grip=pad?'LT or RT':touch?'a grip':player.arrows?'J or L':'Q or E'
+   const jump=pad?'A':touch?'Jump':player.arrows?'Enter':'Space'
+   msg=hang?hang.pull?'Pulling up':jump+' · Pull up':'Hold '+grip+' to hang'
+ }
  if(toolReady(player)&&timer<=0&&!player.flash&&(!msg||winch.active(player)||gear.active(player))){
    const key=player.controller!==null?'X':player.arrows?'K':input.mode==='touch'?'Tap':'T'
    msg=key+' · '+toolLabel(player)
  }
  if(player.guard>0)msg='Melee guard · '+player.guard.toFixed(1)+'s'
+ if(cloudWarning)msg='Cloud fading · Jump!'
  player.hint=player.haul?.hint||msg
 }
 function pose(){
@@ -966,7 +994,8 @@ function setMap(id){
    if(practice&&!b.world)world.addBody(b)
    if(!practice&&b.world)world.removeBody(b)
  }
- party.clear();wreck.reset();drops.reset()
+ resetBattleClouds(arenas.layout?.clouds)
+ party.clear();wreck.reset(match?.preset);drops.reset()
  arenas.use(id)
  activeProps=practice?props.slice():arenas.current?.stock?props.filter(o=>o.b.mass>=1):[]
  for(const o of props){
@@ -1063,9 +1092,9 @@ function beginRound(){
    p.team=match.teams?(p.slot===0||p.slot===match.teams?1:2):0
    p.request=null;p.hint=''
  })
- weapons.reset(arenas.tiles,roster,null,party.current.shooting?'off':match.gear)
+ weapons.reset(arenas.tiles,roster,null,party.current.shooting?'off':match.gear,match.preset)
  battles.reset(match,roster)
- $('result').textContent=titles[match.id]+' · Round '+match.round
+ $('result').textContent=titles[match.id]+' · '+(match.preset==='mayhem'?'Mayhem':'Standard')+' · Round '+match.round
 }
 function startMatch(cup=null){
  closeBattle()
@@ -1135,6 +1164,7 @@ function matchTick(){
  }
  active.forEach(p=>{p.finish();arenas.interact(p,fxPool,sound,m.time)})
  arenaContacts(world,active,step,fxPool,sound)
+ stepBattleClouds(arenas.layout.clouds,world,step)
  for(const p of active)if(p.crushed||p.pos.y< -1.45)knockOut(p)
  const champion=party.step(active.filter(p=>!p.out),activeProps,m.time,step)
  wreck.flush(activeProps,active)

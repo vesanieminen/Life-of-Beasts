@@ -12,13 +12,18 @@ export function setupPicker(arenas,renderer,hint){
  const tips={
    quickdraw:'First pistol hit or last survivor wins. Click or X to fire. B or press RS to switch view.',
    ladder:'Score four hits with four blasters or be the last survivor. Hold right click or LT to aim.',
-   meteor:'Dodge the red circles. Meteors blast through the floor. Last survivor wins.',
+   meteor:'Dodge the red circles. Meteors launch players into the air. Last survivor wins.',
    bomb:'Tag a rival to pass the bomb before it explodes. Last survivor wins.',
    crown:'Hold the crown for 12 seconds in total. Hit the leader to steal it.',
-   smash:'Break the floor with kicks and knock rivals into the sea. Last survivor wins.'
+   smash:'Use kicks and throws to knock rivals into the sea. Last survivor wins.'
  }
  rules.onchange=()=>{
-   const tip=tips[rules.value]
+   const mayhem=$('preset').value==='mayhem',mode=rules.value
+   const mallets=!['ladder','quickdraw'].includes(mode)&&$('gear').value!=='off'
+   $('presetTip').textContent=mayhem?
+     'Smash platforms and cover. Throw rivals farther.'+(mallets?' Mallets can spawn.':''):
+     'Only small props break. '+(mallets?'No mallets. ':'')+'Spin to throw rivals farther.'
+   const tip=mayhem&&mode==='meteor'?'Meteors blast holes in the floor. Dodge the red circles. Last survivor wins.':tips[mode]
    $('ruleTip').textContent=+$('teams').value?tip.replace('Last survivor','Last team'):tip
  }
  rules.onchange()
@@ -132,7 +137,12 @@ function battleOptions(){
   <option value="gale">Crosswinds</option><option value="both">Both</option></select></label>
  <p id="modTip"></p><button id="modReset" type="button">Reset rules</button><button id="modDone" type="button">Done</button>`
  const options=[...pane.querySelectorAll('select')]
- let cpuChoice='0'
+ const presets=$('battlePresets').querySelectorAll('button')
+ for(const button of presets)button.onclick=()=>{
+   $('preset').value=button.value
+   refresh()
+ }
+ let cpuChoice='0',deckChoice='1'
  function refresh(){
    const paired=+$('teams').value>0,cpu=$('cpu')
    if(paired!==cpu.disabled){
@@ -140,10 +150,19 @@ function battleOptions(){
      cpu.value=paired?'3':cpuChoice
      cpu.disabled=paired
    }
+   const preset=$('preset').value,decks=$('decks'),locked=preset==='standard'
+   for(const button of presets)button.setAttribute('aria-pressed',String(button.value===preset))
+   if(locked!==decks.disabled){
+     if(locked)deckChoice=decks.value
+     decks.value=locked?'1':deckChoice
+     decks.options[0].textContent=locked?'Solid · Standard':'Normal'
+     decks.disabled=locked
+   }
    const changed=options.filter(s=>s.selectedIndex!==(s.id==='cpuSkill'?1:0)).length
    advanced.textContent='Teams & twists'+(changed?' · '+changed:'  ›')
    $('rules').onchange?.()
    $('modTip').textContent=(paired?'CPUs fill empty seats in 2v2. Teammates share points and crown time. ':'Add CPU rivals on the arena screen. ')+
+    (locked?'Choose Mayhem to change platform strength. ':'')+
     ($('gear').value==='mix'?'Bank discs off walls, spray foam or pull rivals with a plunger. ':'')+
     ({off:'',surge:'Jump over the electric stripes.',gale:'Lean against the wind arrows.',both:'Jump over electric stripes and resist the wind.'})[$('danger').value]
  }
@@ -156,6 +175,7 @@ function battleOptions(){
  advanced.onclick=()=>show(true)
  $('modDone').onclick=()=>show(false)
  $('modReset').onclick=()=>{
+   deckChoice='1'
    for(const s of options)s.selectedIndex=s.id==='cpuSkill'?1:0
    refresh()
  }
@@ -175,10 +195,10 @@ function battleOptions(){
  #setup #battleOptions label{font-size:15px}
  #setup #modTip{grid-column:span 2;color:#fff;background:#173654;border-radius:14px;padding:12px}
  #setup #modDone{background:var(--yellow);box-shadow:0 3px #d5982e}
- #setup #cpu:disabled{opacity:1;color:#306486}
+ #setup :is(#cpu,#decks):disabled{opacity:1;color:#306486}
  @media(max-width:720px),(max-height:480px){
   #setup #matchTitle{text-align:left}
-  #setup #matchExtras{top:12px;right:15px;height:29px;font-size:13px;padding:0 10px}
+  #setup #matchExtras{top:clamp(6px,calc(10vh - 36px),12px);right:15px;height:29px;font-size:13px;padding:0 10px}
   #setup #battleOptions{gap:4px 12px}
  }
  @media(max-width:630px){

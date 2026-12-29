@@ -86,7 +86,7 @@ function exposed(p,q,reach){
 function grip(p,q){
  p.gripPart=p.lift||!q.doll.live?null:exposed(p,q,2.06)
 }
-export function grapple(p,players,left,right,toss,jump,slam=false){
+export function grapple(p,players,left,right,toss,jump,slam=false,preset){
  const raised=p.lift||p.liftGrace>0
  p.left=left;p.right=right;p.lift=left&&right
  if(!left&&!right)p.blockGrip=false
@@ -96,6 +96,9 @@ export function grapple(p,players,left,right,toss,jump,slam=false){
  }
  if(p.captive){
    const q=p.captive
+   // Shorten the uncharged throw in Standard. Deliberate spin still
+   // earns most of the full release speed, including the tangent.
+   const strength=preset==='standard'?.7:preset==='mayhem'?1.2:1
    if(!clearReach(p,q.pos)){release(p);return true}
    grip(p,q)
    if(raised&&slam&&p.lift&&!p.disabled&&q.carriers.size===1){
@@ -109,14 +112,14 @@ export function grapple(p,players,left,right,toss,jump,slam=false){
      const dir=left?1:-1
      release(p)
      p.request=null;p.strikeWindow=0
-     q.doll.launch(Math.cos(p.face)*dir*6.8,2.4,-Math.sin(p.face)*dir*6.8,dir*9)
+     q.doll.launch(Math.cos(p.face)*dir*6.8*strength,2.4,-Math.sin(p.face)*dir*6.8*strength,dir*9)
      q.fall(.62);p.launchFx(.55);p.chainLabel='Hip toss';p.labelTime=.7
      return true
    }
    if(raised&&p.request==='shove'&&!p.disabled&&q.carriers.size===1){
      release(p)
      p.request=null;p.strikeWindow=0
-     q.doll.launch(Math.sin(p.face)*4.5,12.5,Math.cos(p.face)*4.5,0)
+     q.doll.launch(Math.sin(p.face)*4.5*strength,12.5,Math.cos(p.face)*4.5*strength,0)
      q.fall(.32);p.launchFx(.72)
      return true
    }
@@ -130,7 +133,8 @@ export function grapple(p,players,left,right,toss,jump,slam=false){
          const power=toss?(raised?6.6:4.7)+boost*9:0
          let x=(q.pos.z-p.pos.z)*w+Math.sin(p.face)*power+p.core.velocity.x*.65
          let z=-(q.pos.x-p.pos.x)*w+Math.cos(p.face)*power+p.core.velocity.z*.65
-         const scale=Math.min(1,(11+8*boost)/Math.max(.01,Math.hypot(x,z)))
+         const force=preset==='standard'?strength+.22*boost:strength
+         const scale=force*Math.min(1,(11+8*boost)/Math.max(.01,Math.hypot(x,z)))
          q.doll.launch(x*scale,toss?(raised?3.6:2)+boost*3:0,z*scale,w+p.spin*boost)
          if(boost>.18)p.launchFx(boost)
          q.fall(.58)

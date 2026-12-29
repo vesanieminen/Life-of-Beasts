@@ -131,42 +131,42 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
    for(const t of a.clouds)t.g.piece.floor=t
  }
  register('Beacon Spin','Jump the accelerating sweeper. Watch for cargo from above.',
-   [[4.7,4.7],[5.35,3.8],[5.48,5.48]],({root,solid,tile,updates})=>{
-   tile(0,0,13,13,0x276aaa)
-   for(let i=0;i<32;i++){
-     const a=i*Math.PI/16
-     box(root,yellow,5.75*Math.sin(a),.019,5.75*Math.cos(a),.69,.02,.15).rotation.y=a
+   [[5.7,5.7],[6.5,4.6],[6.8,6.8]],({root,solid,tile,updates})=>{
+   tile(0,0,16,16,0x276aaa)
+   for(let i=0;i<40;i++){
+     const a=i*Math.PI/20
+     box(root,yellow,7*Math.sin(a),.019,7*Math.cos(a),.69,.02,.15).rotation.y=a
    }
-   const rotor=group(root,0,.47,0),bar=solid(0,.47,0,11,.62,.56,rotor)
+   const rotor=group(root,0,.47,0),bar=solid(0,.47,0,13,.62,.56,rotor)
    bar.type=C.Body.KINEMATIC;bar.updateMassProperties()
-   box(rotor,0xff5634,0,0,0,11,.62,.56,.14)
-   for(let i=-5;i<=5;i++)box(rotor,ivory,i,0,0,.32,.635,.575,.07)
+   box(rotor,0xff5634,0,0,0,13,.62,.56,.14)
+   for(let i=-6;i<=6;i++)box(rotor,ivory,i,0,0,.32,.635,.575,.07)
    const hub=group(root)
    cyl(hub,navy,0,.54,0,.66,1.08);egg(hub,yellow,0,1.09,0,.48,.32,.48)
    solid(0,.54,0,1,1.08,1,hub)
    updates.push(t=>sweep(rotor,bar,.72,t))
- },{drops:[[3,3],[4.4,1.3],[1.35,4.4],[2.5,1.55]]})
+ },{drops:[[3.7,3.7],[5.4,1.6],[1.65,5.4],[3.1,1.9]]})
  register('Reef Crossing','Leap between coral banks and the raised center island.',
-   [[5.1,2.4],[4.7,4.7,.85],[5.5,4.95,.85]],({root,tile,solid})=>{
-   tile(0,0,4.6,4.6,0xffaa34,.67)
+   [[6.1,2.9],[5.6,5.7,.85],[6.65,6.05,.85]],({root,tile,solid})=>{
+   tile(0,0,5.6,5.6,0xffaa34,.67)
    for(const s of [-1,1]){
-     tile(s*5.1,0,3.8,12,0x0ca7a7)
-     tile(0,s*4.85,4,2.3,0xff6558,.22)
+     tile(s*6.1,0,4.65,14.6,0x0ca7a7)
+     tile(0,s*5.9,4.9,2.8,0xff6558,.22)
      for(const t of [-1,1]){
-       tile(s*5.1,t*4.8,2.7,2.3,0x20d2b6,.85)
-       const buoy=group(root,s*8,0,t*6)
-       solid(s*8,.08,t*6,1.12,1.2,1.12,buoy)
+       tile(s*6.1,t*5.85,3.3,2.8,0x20d2b6,.85)
+       const buoy=group(root,s*9.6,0,t*7.3)
+       solid(s*9.6,.08,t*7.3,1.12,1.2,1.12,buoy).piece.small=true
        cyl(buoy,0xed5342,0,-.25,0,.68,1.6,.32)
        cyl(buoy,ivory,0,.15,0,.45,.3)
        egg(buoy,yellow,0,.65,0,.22)
      }
    }
- },{drops:[[5,1.9],[5.3,4.75,.85],[0,0,.67]]})
+ },{drops:[[6,2.3],[6.4,5.8,.85],[0,0,.67]]})
  register('Breakaway Bay','Leave flashing panels before they sink. The center stays.',
-   [[2.85,2.85],[5.7,2.85],[2.85,5.7],[5.7,0]],({tile,updates})=>{
+   [[3.45,3.45],[6.9,3.45],[3.45,6.9],[6.9,0]],({tile,updates})=>{
    const order=[0,24,4,20,2,22,10,14,1,23,5,19,3,21,9,15,6,18,8,16,7,17,11,13]
    for(let i=0;i<25;i++){
-     const {g,b}=tile((i%5-2)*2.85,(Math.floor(i/5)-2)*2.85,2.8,2.8,i%2?0x8462cc:0xb47cdf)
+     const {g,b}=tile((i%5-2)*3.45,(Math.floor(i/5)-2)*3.45,3.4,3.4,i%2?0x8462cc:0xb47cdf)
      const top=g.children[1],safe=top.material
      const warning=safe.clone();warning.color.setHex(0xff4029)
      const at=i===12?Infinity:5+order.indexOf(i)*1.6

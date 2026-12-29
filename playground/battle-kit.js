@@ -10,8 +10,9 @@ export function battleKit({scene,world,arenas,party,weapons,fx}){
  const tags=[],danger=weather(scene,fx)
  let moving=[]
  function settings(){
-   return {cpu:+value('cpu'),skill:+value('cpuSkill'),teams:+value('teams'),gravity:+value('gravity'),
-     decks:+value('decks'),gear:value('gear'),danger:value('danger')}
+   const preset=value('preset')
+   return {preset,cpu:+value('cpu'),skill:+value('cpuSkill'),teams:+value('teams'),gravity:+value('gravity'),
+     decks:preset==='mayhem'?+value('decks'):1,gear:value('gear'),danger:value('danger')}
  }
  function clear(){
    danger.clear()

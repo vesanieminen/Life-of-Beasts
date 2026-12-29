@@ -59,7 +59,7 @@ Use these IDs in commits and future tickets. Everything unchecked is proposed wo
 - [x] Descending platforms can crush players, sweepers accelerate, and cars launch players on longer roads in Rush Hour.
 - [x] Per-player run toggle on keyboard, gamepad and touch. Powered spin throws for rivals and cargo.
 - [x] Meteor Shower, Hot Potato, Crown Rush and Smash across all 18 local arenas.
-- [x] Breakable arena panels, cover, fixtures, moving hazards, cargo and clouds. Restored at round start.
+- [x] Mayhem allows players to break arena panels, cover, fixtures, moving hazards and cargo. Restore the arena at round start.
 - [x] Cloud platforms in all three game areas. Contact sounds for solid objects and different materials.
 - [ ] Tune music levels on speakers, weapon placement and ammo counts, sweeper speed and car launches in a four-player match.
 - [ ] Playtest bomb transfer distance, crown steals, cloud escapes and meteor cadence on a four-controller couch setup.
@@ -208,3 +208,11 @@ Track the physical layout in the [city plan](CITY_PLAN.md) and the driving model
 - [x] **M6 · Harbor parking.** Spread seven vehicles across nearby districts, keep the first taxi and work vehicles accessible and list nearby public rides in Harbor travel. See [the parking table](CITY_PLAN.md#harbor-parking).
 - [x] **M4 · Camera.** Start third-person views one metre farther back. Retain manual zoom, wall clearance, speed pullback and first-person aim.
 - [ ] **Device checks.** Try RT takeoff and pilot handoff on physical controllers and the additional boat and flight job actions on a phone. Compare the new framing on a four-way split screen.
+
+## Battle presets after ce748a5
+
+- [x] **M4 · Standard and Mayhem.** Default to Standard with small breakables and no mallets. Offer destructive rounds, mallets and stronger throws in Mayhem. Keep all six rules and 18 arenas available in both presets. Leave free play and Local Games unchanged.
+- [x] **M4 · Arena size.** Expand the 14 smaller maps by 40–60% in playable area. Check all starts, drop targets and active hazards.
+- [x] **M4 · Ring-outs.** Keep normal Standard throws near the center survivable, reward spin and allow a grip and Jump recovery near an edge.
+- [x] **M4 · Cloud escapes.** Make clouds immune to attacks in both presets. Warn after two seconds, drop everyone at three seconds and return eight seconds later once the space is clear.
+- [ ] **Playtest.** Compare center and edge ring-outs with two and four human players. Check grip timing after a spin, split-screen cloud warnings and the preset picker on physical gamepads and phones.

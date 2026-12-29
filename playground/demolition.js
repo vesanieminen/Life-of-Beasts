@@ -15,7 +15,9 @@ export function demolition(scene,world,fx){
    [.13,0,.15],[.17,0,.65],[.17,0,.65],[.83,0,1],[.13,0,.15],[.64,0,-.6]
  ].map(v=>new T.Vector3(...v)))
  const fissure=new T.LineBasicMaterial({color:0x21142b})
- function reset(){
+ let battlePreset
+ function reset(preset){
+   battlePreset=preset
    for(const part of damaged)if(part.mark)part.mark.visible=false
    damaged.clear();pending.clear();pool.length=debris.count=0
  }
@@ -27,6 +29,9 @@ export function demolition(scene,world,fx){
  function hit(b,amount,at,pan=0){
    const part=b?.piece
    if(!part?.hp||!b.world)return false
+   // All damage sources use the same gate, including shrapnel, support
+   // failures and scripted explosions. Other modes have no battle preset.
+   if(battlePreset&&(part.floor?.cloud||battlePreset==='standard'&&!part.small&&!part.cargo))return false
    const prev=pending.get(part)
    pending.set(part,{amount:(prev?.amount||0)+amount,at:at.clone(),pan})
    return true

@@ -48,6 +48,12 @@ A roundabout sums the riders’ left and right input, applies drag and limits an
 
 ## Battle movement and timed shots
 
+In arena battles, scale the horizontal component of a released rival's capped impulse. Standard scales from 70% at rest to 92% at full spin. Mayhem uses 120%. Hip tosses and upward shoves use the uncharged factor. Keep the vertical arc and loose cargo throws unchanged. Open World, Practice Pier and Local Games use their previous forces.
+
+Hold either grip during a fall to catch an exposed deck within 1.02 m. A catch ends the tumble, follows the panel for up to 1.65 seconds and consumes the attempt until the next landing. Jump launches the fighter high enough to clear the lip before applying inward motion. A missing or submerged panel releases the grip. Exclude covered seams and clouds.
+
+A cloud's first supporting contact in a battle starts the shared countdown. Keep the collider steady while the mesh shakes and fades from second two to three. Remove support for eight seconds and wait for any overlapping body to clear. Restore support and fade in over 0.6 seconds. Reset on a new round.
+
 CPU fighters abandon a pursuit immediately when the opponent loses the deck, gets crushed or is eliminated. Without a viable target they steer toward intact ground. Before taking a running jump, check for a landing along the intended heading. Use `cpu-test.cjs` to test a collapsing platform, retargeting and a reachable jump.
 
 Sunset Court uses elapsed simulation time between Shoot press and release. Distance at release sets the timing window. The ball rises on the press without showing a power bar. The shooter's hint shows the timing result for 0.8 seconds after release. Early and late releases still alter flight and the ball must cross the rim on the way down.

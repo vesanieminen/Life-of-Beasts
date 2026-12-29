@@ -86,14 +86,15 @@ export function createWeapons({scene,world,group,box,cyl,egg,fx,wreck,party}){
  for(let i=0;i<4;i++)hands.push(models.map(({item})=>{
    const g=item.clone();g.scale.setScalar(1);root.add(g);return g
  }))
- function reset(tiles,players,fixed,gear='classic'){
+ function reset(tiles,players,fixed,gear='classic',preset){
    time=0;freePlay=!!fixed
    for(const s of shots)s.mesh.visible=false
    for(const row of hands)for(const g of row)g.visible=false
    for(const r of models){r.pad.visible=false;r.spot=null;r.wait=0}
    rack.length=0
    if(gear==='off')return
-   const choices=models.slice()
+   // Filter before slicing or shuffling so Classic still has five pads.
+   const choices=preset==='standard'?models.filter(r=>r.toy!==mallet):models.slice()
    if(gear==='shuffle')for(let i=choices.length-1;i>0;i--){
      const j=Math.floor(Math.random()*(i+1))
      ;[choices[i],choices[j]]=[choices[j],choices[i]]

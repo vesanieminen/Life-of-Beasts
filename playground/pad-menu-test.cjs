@@ -49,6 +49,10 @@ require('./browser-scenarios.cjs')(`
    },
    setup(){
      choose('playMatch')
+     choose('mayhemPreset')
+     check($('preset').value==='mayhem'&&!$('decks').disabled,'gamepad selects Mayhem')
+     tap(14);tap(0)
+     check($('preset').value==='standard'&&$('decks').disabled,'gamepad returns to Standard')
      tap(5);check(active().id==='sport','switch to local games')
      pad.buttons[15].pressed=true;poll(time+=20)
      const afterTap=$('sport').value

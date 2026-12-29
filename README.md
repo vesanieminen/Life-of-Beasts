@@ -318,7 +318,7 @@ In all three modes, walk over a colored pad with empty hands to pick up a weapon
 | Bubble blower | 6 | Nudge a rival toward an edge with repeated hits. |
 | Sky rocket | 1 | The slow rocket bursts on contact or at the end of its range. Nearby rivals can get caught in the blast. In free play it also damages nearby scenery exposed to the blast. |
 | Boxing glove | 3 | Get within five meters and send a rival up in the air. |
-| Mallet | 3 | Sweep an arc in front of you. The blow can also break cover or smash a panel. |
+| Mallet | 3 | Swing at nearby players or smash cover. Available in Mayhem, Open World and Practice Pier. |
 | Skip disc | 4 | Bank shots off walls in Battle Mode. |
 | Foam fan | 3 | Fire a short spread at nearby rivals in Battle Mode. |
 | Plunger | 3 | Pull an opponent toward you in Battle Mode. |
@@ -381,7 +381,21 @@ Select **Battle Mode** on the title screen or during play to compete on one devi
 
 For solo play, choose **CPU rivals → Add 1 CPU**, **Add 2 CPUs** or **Fill to four**. Only human players get a viewport and save progress. Local players can take over CPU slots. CPU rivals look for a landing before crossing a gap. If a target falls over water they switch opponents or head back onto a safe platform.
 
-**Teams & twists** offers three ways to pair the four seats in 2v2. CPUs fill empty seats. Partners share round points and Crown Rush time. Pick Gentle, Regular or Fierce rivals, adjust gravity, change platform strength or add Electric tide, Crosswinds or both. Choose **New toys** or **Shuffle** for the three new weapons, or **None** for a match without pickups.
+Choose **Standard** or **Mayhem** below the arena preview. The preset applies to all six arena games. Local games, Practice Pier and Open World keep their own rules.
+
+| | Standard (default) | Mayhem |
+|---|---|---|
+| What breaks | Loose crates, buoys, marker posts and small trees | Also platforms, cover, towers and moving hazards |
+| Classic weapon pads | Includes the skip disc | Includes the mallet |
+| Throwing a rival | Shorter throws from a standstill. Spin to build power. | Extra power even without a spin |
+
+Map hazards still run in both presets. Watch for sinking decks, cars and spinners. The 14 smaller arenas now have about 50% more playable ground. The four XL layouts keep their original size.
+
+**Recover from a throw.** Hold either grip as you fall past an exposed edge, even if you're tumbling. Press Jump to climb back up. You can hang for about 1.6 seconds and catch once per fall. Release your grip to drop.
+
+**Watch the clouds.** Landing starts one timer for everyone on that cloud. After two seconds, it shakes and fades. At three seconds, everyone still on it falls through. It returns eight seconds later once the space is clear. Jumping in place cannot reset the timer. Kicks, mallets and blasts cannot destroy clouds.
+
+**Teams & twists** offers three ways to pair the four seats in 2v2. CPUs fill empty seats. Partners share round points and Crown Rush time. Pick Gentle, Regular or Fierce rivals, adjust gravity, change platform strength in Mayhem or add Electric tide, Crosswinds or both. Choose **New toys** or **Shuffle** for the three new weapons, or **None** for a match without pickups.
 
 **Smash** is selected by default. Change **Game** to try any of the six rules on all 18 maps.
 
@@ -390,13 +404,13 @@ For solo play, choose **CPU rivals → Add 1 CPU**, **Add 2 CPUs** or **Fill to 
 | Smash | Knock everyone else into the sea. No timed hazards are added to the arena. |
 | Quick Draw | Land the first pop pistol hit or be the last survivor. One shot per press. |
 | Blaster Ladder | Land a hit with the bubble blower, skip disc, sky rocket and pop pistol in order or be the last survivor. Teammates share progress. |
-| Meteor Shower | Dodge the red circles. A meteor blasts a hole in the floor and flings nearby players. Be the last survivor. |
+| Meteor Shower | Dodge the red circles. Meteors launch nearby players. In Mayhem they can also blast holes in the floor. Be the last survivor. |
 | Hot Potato | Get close to a rival to pass the bomb. The 14-second fuse keeps counting down after a pass. The holder is out when it explodes. Survive the last blast. |
 | Crown Rush | Follow the gold arrow and collect the crown. Hit or grab its wearer to steal it. Wear it for a total of 12 seconds in one round or be the last survivor. |
 
 Quick Draw and Blaster Ladder supply the weapons and refill ammunition. Other rules use the weapon pad setting.
 
-**Break the arena.** Punch or kick cover, moving machinery and cargo. With no target in front, a kick hits the floor ahead. Watch for cracks. A hard throw can smash a panel, leaving a hole where a rival was standing. Even clouds can break. The arena rebuilds every round. The distant scenery around the battle arenas stays decorative.
+**Break the arena in Mayhem.** Punch or kick cover, moving machinery and cargo. With no target in front, a kick hits the floor ahead. Watch for cracks. A hard throw can smash a panel, leaving a hole where a rival was standing. The arena rebuilds every round. The distant scenery around the battle arenas stays decorative.
 
 Use the arrows beside **Arena** to see a preview, a tip and the **Crate drops** badge where applicable. Pick one arena, **Rotate all** to play all 18 once in shuffled order before reshuffling, or **Rotate new** for the last 12, beginning with Cargo Clash.
 
@@ -423,7 +437,7 @@ The three original XL arenas start with three throwable crates on the central de
 - **Twin Turbines** — Dodge two sweepers spinning in opposite directions.
 - **Sundial Peak** — Climb the terraces or ride a lift to the summit.
 - **Driftwood Docks** — Cross the water on moving pontoons.
-- **Rush Hour** — The two 36-meter roads cross at the center. A moving car can launch you off the road. Jump over traffic or use the corner sidewalks.
+- **Rush Hour** — The two 44-meter roads cross at the center. A moving car can launch you off the road. Jump over traffic or use the corner sidewalks.
 - **High Tide** — Leave the striped causeways when they flash red.
 - **Pinball Plaza** — Knock a rival into a bumper to send them flying.
 - **Slipstream** — Follow the conveyor arrows around the open center.

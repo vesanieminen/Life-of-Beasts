@@ -135,12 +135,22 @@ body.competition[data-mode=touch] #actions,body.competition[data-mode=touch] #st
 <dialog id="setup" aria-labelledby="matchTitle">
 <b id="matchTitle">Battle Mode</b>
 <main class="battle">
+ <section class="arenaCard">
  <figure>
   <canvas id="arenaView" width="720" height="492" aria-label="Arena preview"></canvas>
   <span id="arenaNo"></span>
   <span id="arenaDrop" hidden><svg viewBox="0 0 24 24"><path d="M3 8h18v13H3zM4 20 20 9M12 1v5m-3-3 3 3 3-3"/></svg>Crate drops</span>
   <figcaption><strong id="arenaName"></strong><span id="arenaTip"></span></figcaption>
  </figure>
+ <section id="battlePresets" aria-label="Battle preset" role="group" aria-describedby="presetTip">
+  <input type="hidden" id="preset" value="standard">
+  <div>
+   <button id="standardPreset" type="button" value="standard" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3.5 5v6c0 5 4 9 8.5 11 4.5-2 8.5-6 8.5-11V5Z"/><path d="m8 12 3 3 5-6"/></svg>Standard</button>
+   <button id="mayhemPreset" type="button" value="mayhem" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 2-11 12h8l-1 8 11-13h-8Z"/></svg>Mayhem</button>
+  </div>
+  <p id="presetTip" aria-live="polite"></p>
+ </section>
+ </section>
  <form method="dialog" onsubmit="return false">
   <label for="level">Arena</label>
   <section class="choose">
@@ -751,7 +761,18 @@ body:has(aside:not([hidden])) canvas:not(.fitting,#storePreview,#townMap){pointe
 @media(max-aspect-ratio:84/100){#choices button svg{width:3.1vh;height:3.1vh}#choices button .arrow{width:2.1vh}}
 #setup{width:min(780px,96vw);padding:22px;border-radius:26px;max-height:94dvh}
 #setup .battle{display:grid;grid-template-columns:1.15fr 1fr;gap:22px}
-#setup figure{margin:0;position:relative;background:#173654;border-radius:18px;overflow:hidden;color:white;display:flex;flex-direction:column}
+#setup .arenaCard,#setup #battlePresets{background:none;box-shadow:none;padding:0;min-width:0}
+#setup .arenaCard{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+#setup #battlePresets{display:block}
+#setup #battlePresets div{gap:4px;padding:4px;border-radius:17px;background:#dcebf4}
+#battlePresets svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#setup #battlePresets button{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;padding:0 6px;min-width:0;height:38px;border-radius:13px;font-size:16px;box-shadow:none;background:transparent}
+#setup #battlePresets button:hover{background:#ffdf72}
+#setup #battlePresets button[aria-pressed=true]{background:#163651;color:white;box-shadow:0 2px #092339}
+#setup #battlePresets button[aria-pressed=true] svg{stroke:#ffcf47}
+#setup #mayhemPreset[aria-pressed=true] svg{fill:#ffcf47}
+#setup #presetTip{margin:8px 4px 0;font-size:14px;line-height:1.35;color:#34546c}
+#setup figure{flex:1;margin:0;position:relative;background:#173654;border-radius:18px;overflow:hidden;color:white;display:flex;flex-direction:column}
 #arenaView{width:100%;height:auto;min-height:0;flex:1;object-fit:contain;background:#28bdd2}
 #setup figcaption{padding:12px 16px}
 #arenaName{display:block;font-size:21px;margin-bottom:3px}
@@ -771,7 +792,8 @@ body:has(aside:not([hidden])) canvas:not(.fitting,#storePreview,#townMap){pointe
 #setup :focus-visible,#setup .padFocus{outline:3px solid #1978a4;outline-offset:1px;box-shadow:none}
 @media(max-width:680px) and (orientation:portrait){
  #setup{max-width:420px;padding:15px}#setup .battle{grid-template-columns:1fr;gap:12px}
- #arenaView{flex:none;height:clamp(115px,23dvh,210px)}
+ #setup figure{flex:none}
+ #arenaView{flex:none;height:clamp(115px,20dvh,210px)}
  #setup figcaption{padding:8px 13px}#arenaName{font-size:18px}
  #arenaTip{font-size:12px;min-height:0}#setup p{font-size:12px}
  #setup b{font-size:24px;margin-bottom:10px}
@@ -785,6 +807,30 @@ body:has(aside:not([hidden])) canvas:not(.fitting,#storePreview,#townMap){pointe
  #setup p,#arenaTip{font-size:12px}#setup p{margin:2px 0}#arenaName{font-size:17px}
  #setup figcaption{padding:7px 12px}
  #arenaView{height:0;flex:1 1 0px;contain:size}#setup #practice{padding:0 4px}
+}
+@media(max-height:600px),(max-width:680px){
+ #setup .arenaCard{gap:7px}
+ #setup #battlePresets button{height:30px;font-size:14px;gap:4px}
+ #battlePresets svg{width:16px;height:16px}
+ #setup #presetTip{font-size:12px;margin:5px 2px 0}
+}
+@media(max-width:680px) and (orientation:portrait) and (max-height:795px){
+ #setup:has(#battlePresets:not([hidden])){padding:10px 12px 12px}
+ #setup .battle:has(#battlePresets:not([hidden])) label{margin:2px 0}
+ #setup .battle select,#setup .battle .choose button{height:33px}
+ #setup .battle .choose{margin-bottom:3px}
+ #setup .battle:has(#battlePresets:not([hidden])) #ruleTip{margin:3px 0}
+}
+@media(max-height:625px) and (orientation:portrait),(max-height:420px) and (orientation:landscape){
+ #setup .battle label[for=level]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #setup .battle form>div{gap:2px 8px}
+ #setup #presetTip{line-height:1.2}
+ #setup .battle:has(#battlePresets:not([hidden])) #ruleTip{min-height:0;line-height:1.22}
+ #setup .battle:has(#battlePresets:not([hidden])) figure{min-height:80px}
+}
+@media(max-height:625px) and (orientation:portrait){
+ #setup .battle:has(#battlePresets:not([hidden])) form>div{grid-template-columns:repeat(3,1fr);gap:5px}
+ #setup .battle:has(#battlePresets:not([hidden])) form>div button{grid-column:auto;padding:0 2px;font-size:12px;height:34px}
 }
 #requests .row.destinations{align-items:stretch}
 #requests .destinations #pickWork{flex:1;order:0}
@@ -1152,11 +1198,15 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
   <br><br>In Dodgeball, run over a ball to pick it up. Throw with the action button or catch just before impact with empty hands.
   <br><br>In Giant vs three, stomp as the giant or jump the shockwave as a hunter. In Zombie survival, flash to repel the horde. Get first aid to recover or revive a teammate. Stay alive until sunrise.
   <h3>Toy weapons &amp; Battle Mode</h3>
-  Walk over a colored pad to equip a toy. Face your rival and tap Use once per shot. The pop pistol and sky rocket are single-shot. Try a bubble blower, boxing glove or mallet for more uses. Throw takes priority when carrying. Pads refill after nine seconds. Colored diamonds mark them on XL minimaps.
+  Walk over a colored pad to equip a toy. Face your rival and tap Use once per shot. The pop pistol and sky rocket are single-shot. Try a bubble blower or boxing glove for more uses. Throw takes priority when carrying. Pads refill after nine seconds. Colored diamonds mark them on XL minimaps.
+  <br><br>Standard is the default. Break crates and small props. Platforms and large cover stay intact. Spin while carrying a rival to throw them farther.
+  <br><br>Mayhem adds stronger throws, breakable floors and cover, and mallets on weapon pads. Try kicking a cracked panel.
+  <br><br>Hold either grip as you fall past an exposed ledge, then press Jump to pull yourself up. You get one catch per fall.
+  <br><br>In both presets, landing on a cloud starts a three-second countdown. Jump when it shakes. It vanishes for eight seconds. Attacks cannot break it.
   <br><br>Rotate all shuffles all 18 arenas. Spinners speed up. Jump over cars and stay clear of descending platforms. If you’re out, your view follows a survivor until the next round.
   <br><br>Quick Draw starts everyone with a pop pistol. The first hit wins. In Blaster Ladder, score with the bubble blower, skip disc, sky rocket and pop pistol in order. Both games start in first person, refill ammo and also award a win to the last survivor. Choose CPU rivals for solo play.
-  <br><br>In arena battles, kick the floor to break it, smash cover and jump onto clouds. Battle Mode starts with Smash. Be the last player standing. Meteor Shower adds falling meteors that blast holes in the arena. In Hot Potato tag a rival before the bomb goes off. In Crown Rush steal the crown with a hit and wear it for 12 seconds in total to win. In all four match types the last survivor wins a point. Ties score zero. With CPU rivals off, starting solo adds an arrow-key player.
-  <br><br>Choose CPU rivals to play alone or fill empty seats. Open Teams &amp; twists for 2v2, CPU skill, gravity, platform strength, weapon pads, Electric tide and Crosswinds. In teams, CPUs fill empty seats and partners share points and crown time. Try New toys for the bouncing Skip disc, Foam fan spread and Plunger pull.
+  <br><br>Battle Mode starts with Smash. Be the last player standing. In Meteor Shower, dodge the red circles. Blasts launch players and can break floors in Mayhem. In Hot Potato tag a rival before the bomb goes off. In Crown Rush steal the crown with a hit and wear it for 12 seconds in total to win. In all four match types the last survivor wins a point. Ties score zero. With CPU rivals off, starting solo adds an arrow-key player.
+  <br><br>Choose CPU rivals to play alone or fill empty seats. Open Teams &amp; twists for 2v2, CPU skill, gravity, Mayhem platform strength, weapon pads, Electric tide and Crosswinds. In teams, CPUs fill empty seats and partners share points and crown time. Try New toys for the bouncing Skip disc, Foam fan spread and Plunger pull.
   <br><br>Grab a ledge and jump to climb. Throw a ball through the hoop. In matches, stay out of the water. Use Rotate new to cycle through the twelve new arenas. A flashing red ring marks a falling crate. Dodge it, then use both grips to pick it up. Chain two punches into a punch, kick or shove. Use the right stick, mouse drag or comma / period to look around while carrying. Hold D-pad left or right to spin a rival or cargo. Keyboard players can hold Z / X or U / O to spin. Shift + A/D also works for P1. Throw during a fast turn for extra power. Release both grips to sling a lifted rival sideways. Holds last four seconds with a 1.5 second cooldown. Tap Jump three times to escape.
  </div>
  <button id="panelBack" hidden>Back</button>
