@@ -89,6 +89,25 @@ require('./browser-scenarios.cjs')(`
      rebuild(true)
    },
    destruction(){
+     // Keep the projection fixed through damage and repair. Every cached
+     // viewport must drop only the glass from the collapsed building.
+     const glass=bay.root.children.find(m=>m.userData.selectGlass)
+     const pv=new T.Matrix4(),frustum=new T.Frustum()
+     camera.position.set(flat.x,flat.y+8,flat.z+flat.d+8)
+     camera.lookAt(flat.x,flat.y+3,flat.z)
+     camera.updateMatrixWorld()
+     pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+     frustum.setFromProjectionMatrix(pv)
+     function panes(){
+       const counts=[]
+       for(let i=0;i<4;i++){
+         glass.userData.selectGlass(frustum,i,pv)
+         counts.push(glass.count)
+       }
+       check(counts.every(n=>n===counts[0]),'stale window list')
+       return counts[0]
+     }
+     const complete=panes()
      const tile=flat.roofs[0]
      hit(tile);hit(shop.checkout);run(1)
      check(!tile.hp&&flat.roofs.filter(q=>!q.hp).length===1,'localized roof damage')
@@ -96,7 +115,9 @@ require('./browser-scenarios.cjs')(`
      for(const part of flat.walls)if(part.base?.floor)hit(part)
      run(2)
      check(flat.roofs.every(q=>!q.hp)&&flat.stairs.deck.every(q=>!q.hp),'storey collapse')
+     check(panes()<complete,'floating glass after collapse')
      rebuild(true)
+     check(panes()===complete,'missing glass on rebuild')
      check(shop.checkout.hp&&flat.roofs.every(q=>q.hp&&q.bodies[0].world),'restore')
    }
  }

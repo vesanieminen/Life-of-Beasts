@@ -338,12 +338,21 @@ export function vehicles(options){
      p.hint=(f.stall?'STALL · add power · ':'')+alt+' m · '+(car.rotor?'':Math.round(f.throttle*100)+'% · ')+p.hint
    }
  }
+ // Index the completed physics step once. Keep the original contact
+ // order for each chassis, including both sides of a vehicle collision.
+ const contacts=new Map(fleet.map(({b})=>[b,[]]))
+ function indexContacts(){
+   for(const list of contacts.values())list.length=0
+   for(const c of world.contacts){
+     contacts.get(c.bi)?.push(c)
+     if(c.bi!==c.bj)contacts.get(c.bj)?.push(c)
+   }
+ }
  function contact(car,players,fx,wreck){
    const {b,driver:p,speed,yaw}=car
    car.ground=false;car.support=null
-   for(const c of world.contacts){
+   for(const c of contacts.get(b)){
      const first=c.bi===b
-     if(!first&&c.bj!==b)continue
      const side=first?1:-1,other=first?c.bj:c.bi
      if(side*c.ni.y<-.65){
        car.ground=true
@@ -453,6 +462,7 @@ export function vehicles(options){
  }
  function update(players,dt,fx,announce,wreck){
    time+=dt;shops.update();damage.update(dt)
+   indexContacts()
    for(const p of players)p.carWait=Math.max(0,p.carWait-dt)
    for(const car of fleet){
      const {b,part,g,driver:p}=car,v=b.position

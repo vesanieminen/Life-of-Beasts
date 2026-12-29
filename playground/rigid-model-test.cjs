@@ -1,7 +1,7 @@
 // Rigid batches must match Three's expanded, transformed triangles exactly.
 // Match both local vehicle parts and nested world-space equipment.
 require('./browser-scenarios.cjs')(`
- import {rigidGeometry} from './rigid-model.js'
+ import {rigidGeometry,rigidDraw} from './rigid-model.js'
  const checkRigid=(ok,msg)=>{if(!ok)throw Error(msg)}
  function compareRigid(nested){
    const g=group(new T.Group(),2,3,4)
@@ -28,6 +28,15 @@ require('./browser-scenarios.cjs')(`
      offset+=copy.attributes.position.count
    })
    checkRigid(!result.index&&result.attributes.position.count===offset,'triangle order')
+   const draw=rigidDraw(result)
+   checkRigid(draw?.index.count===offset&&new Set(draw.index.array).size<offset,'no shared draw vertices')
+   const expanded=draw.toNonIndexed()
+   for(const name of Object.keys(result.attributes)){
+     const a=result.attributes[name],b=expanded.attributes[name]
+     checkRigid(draw.attributes[name]===a&&a.array.every((v,i)=>Object.is(v,b.array[i])),'indexed '+name)
+   }
+   result.attributes.position.needsUpdate=true
+   checkRigid(!rigidDraw(result),'dents must use independent triangle normals')
    const other=rigidGeometry(g,nested)
    for(const name of Object.keys(result.attributes)){
      const a=result.attributes[name].array,b=other.attributes[name].array

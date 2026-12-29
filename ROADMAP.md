@@ -253,3 +253,11 @@ Track the physical layout in the [city plan](CITY_PLAN.md) and the driving model
 - [x] **M5 · Static scenery.** Draw groups of 16 boxes per instance. Preserve original order, color and independent sunlight coverage.
 - [x] **M5 · Water and terrain.** Trim off-camera strips per viewport. Verify stretched waves, excavation, repairs and underwater views with image comparisons.
 - [ ] **Hardware follow-up.** Repeat the paired full-render benchmark on a hardware Chrome GPU and check sustained play on a phone. Record frame pacing through rainy downtown driving and major destruction. Keep the 10× whole-game target open.
+
+## Four-player frame pacing after bd03fff
+
+- [x] **M5 · Slow frames.** Record the slowest frames, 95th percentile, median and shadow refresh costs on paired routes. Include the shadow map in the pixel comparison.
+- [x] **M5 · Dense streets.** Cull window panes for each camera. Reuse matching model vertices and shadow corners. Check glass after demolition, vehicle dents, paint and multi-camera reuse.
+- [x] **M5 · Simulation.** Index contacts once per vehicle update. Keep the physics clock and collision order unchanged.
+- [x] **M4 · Periodic work.** Skip unchanged world serialization and shorten the synchronous part of music changes. Verify retries on storage failure and audio fallback support.
+- [ ] **Sustained play.** Measure slow frames on desktop and phone GPUs in the city, after a large collapse, during a music transition, and while changing weather. Keep frame pacing open until device results confirm it.

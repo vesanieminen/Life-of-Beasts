@@ -197,8 +197,10 @@ export function terrain({world,site,root,normal}){
  function change(q,depth){
    if(!Number.isInteger(q)||q<0||q>=values.length||!Number.isInteger(depth)||depth<0||depth>400)return
    const x=bounds.left+q%side*cell,z=bounds.top+Math.floor(q/side)*cell
-   if(inner(x,z))return
+   if(inner(x,z)||depth===(edits.get(q)||0))return
    if(depth)edits.set(q,depth)
+   else edits.delete(q)
+   land.editVersion++
    values[q]=original[q]-depth/100
    land.shore?.(x,z)
    for(const a of [-cell,cell])for(const b of [-cell,cell]){
@@ -230,10 +232,10 @@ export function terrain({world,site,root,normal}){
  for(const p of patches.values())p.part.dig=dig
  function reset(){
    for(const q of edits.keys())change(q,0)
-   edits.clear();update()
+   update()
  }
  land.at=(x,z)=>land.height(x,z)!==undefined?at(x,z)?.part:undefined
- Object.assign(land,{edits,change,update,reset})
+ Object.assign(land,{edits,editVersion:0,change,update,reset})
  site.countryside=land
  return land
 }

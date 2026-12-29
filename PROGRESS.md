@@ -771,3 +771,52 @@ A second Chromium check at 960 × 600 used the separated spawn positions with th
 - `node split-visual-test.cjs /path/to/5846706/playground --culling` matched all 19,456,000 RGBA bytes from ten four-player scenes and all 40 minimaps. Coverage included rain, city damage, restoration, underwater views and shadow reuse.
 - The private port 3000 preview served the same bytes as TumbleBay.html. The public Sites build remains on 696c799.
 - This machine has software WebGL. The short runs show a rendering gain here. Hardware GPU performance, sustained frame pacing and the wider speed target are still open. Next, check four-player rainy downtown driving and destruction on desktop Chrome with a GPU and on a phone.
+
+## Four-player Open World frame pacing after bd03fff
+
+**Request.** Eliminate frame drops with four local players and preserve visual quality. The previous ten-frame benchmark included a slower worst frame on the separated route. This pass tracks the 95th percentile, maximum and the gap between the median and the 95th percentile over longer runs. Desktop GPU and mobile frame rates remain unverified.
+
+**Changes and checks**
+
+- The original glass draw sent 1,492 panes per camera. Kept its transparent sort sphere, pane order and exact matrices. Test consecutive groups and then the panes against the full camera frustum with a small rounding margin. Keep an independent list per player and refresh it after wall damage, repair or camera changes. The first separated frame submitted 127 pane instances across the four cameras, down from 5,968. The first downtown frame used 405.
+- Reuse the eight exact corner positions of a box for the depth pass. Keep every original triangle, face order and shadow refresh. Reuse static light coverage only while the projection and shadow state match. Close vehicle and resident models share repeated vertices through an index while preserving the original expanded data for dents and independent paint.
+- Read the solver contact list once per fleet update, retaining its original order for both vehicles. A new test initially sampled parked cars after they had gone to sleep. Waking them before a real simulation step supplied contacts for the check. All 12 vehicle scenarios then passed.
+- Health and excavation revisions let autosave skip rebuilding an unchanged snapshot. A storage failure always retries. The regression damaged 4,096 pieces, changed the terrain and verified zero collection scans on 30 unchanged saves, then checked another edit to the same cell, write failure, retry and crater reset.
+- Decode bundled audio bytes with native base64 support and a direct loop on older browsers. In a separate Chromium microbenchmark, two warm-ups and 16 alternating samples per build measured the synchronous byte conversion for Boardwalk Bounce. The median fell from 65.7 ms to 0.85 ms and the slowest sample from 188.6 ms to 3.0 ms. This excludes asynchronous audio decoding and playback. The same test with an unchanged 4,096-piece save went from 0.6 ms median to below the timer's precision.
+- Left image quality settings, adaptive resolution, detail, antialiasing, fog, day cycle, physics frequency, save cadence and all game controls unchanged.
+
+**Rendering trials**
+
+The first paired run included glass, shadow and model changes. When players were separated, the 95th percentile fell from 797.5 to 614.8 ms. Downtown, the mean fell from 1,104.3 to 1,072.9 ms but p95 rose from 1,301.7 to 1,308.0 ms and the slowest sample rose from 1,308.0 to 1,379.8 ms. This motivated another pass on dense views.
+
+Tried 16 spheres or cylinders per instance in a scratch build. A short downtown test submitted 0.9% more color triangles due to unused slots. Switched to groups of four for these shapes, sharing one 16-index matrix across four instances and clipping unused slots. Batches of 320 or fewer keep their original path. This is a rendering choice. All source geometry, lighting, damage ownership and distance bands are preserved.
+
+**Paired measurements of the final code**
+
+Ran `node split-fps.cjs /path/to/bd03fff/playground --frames 28 --samples` in Chromium with WebGL 2 on ANGLE Vulkan SwiftShader. Each sample included four moving views at full 640 × 400 render scale and a blocking read to finish rendering. The builds alternated with the same seeded gameplay, fixed 1/60 s clock steps and two warm-ups. Each route included seven shadow refreshes per build. These timings exclude display presentation. The 28-frame p95 is the second slowest frame.
+
+| Route | FPS before → after | Median ms before → after | p95 ms before → after | Worst ms before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Separated, 28 frames | 1.753 → 1.829 | 550.15 → 536.70 | 701.70 → 772.10 | 756.60 → 812.00 |
+| Downtown, 28 frames | 0.906 → 0.938 | 1,067.70 → 1,041.10 | 1,426.20 → 1,326.30 | 1,540.70 → 1,344.60 |
+| Separated, 84 frames | 1.870 → 2.019 | 520.30 → 488.80 | 609.90 → 583.40 | 990.70 → 768.80 |
+
+The 28-frame sample improved downtown p95 by 7.0% and worst time by 12.7%. With players separated, the same short test recorded a 10.0% slower p95 and 7.3% slower maximum despite a lower median. To check this variation, ran the unchanged build with `--route separated --frames 84 --samples`. The longer run improved p95 by 4.3%, worst time by 22.4% and throughput by 8.0%. The gap from the median to p95 still rose from 89.6 to 94.6 ms. Across the 21 frames with shadow refreshes, p95 rose from 636.4 to 763.1 ms while the median fell from 562.2 to 505.5 ms. Retained the four-shape groups for lower peak upload work and fewer submitted instances. Occasional slow frames remain. These short software-rendered comparisons do not predict a device's sustained FPS.
+
+**Work per frame**
+
+Counted geometry and uploads separately on the same pair of 28-frame routes. This diagnostic bypassed WebGL rasterization. Its timings are excluded from the FPS results.
+
+| Counter | Separated before → after | Downtown before → after |
+| --- | ---: | ---: |
+| Window instances over 28 frames | 167,104 → 3,179 | 167,104 → 10,833 |
+| Static and dynamic district sphere and cylinder instances over 28 frames | 22,747 → 8,070 | 56,079 → 19,239 |
+| Total color triangles | 12,126,000 → 11,829,650 | 27,132,494 → 26,872,740 |
+| Largest single frame of WebGL buffer updates in bytes | 318,512 → 304,048 | 498,484 → 416,844 |
+
+**Verification and release**
+
+- Rebuilt TumbleBay.html and compared the private preview response against the file byte for byte. All 14 core checks passed, including demolition and rebuilding of 28,006 harbor pieces, all control slots, local matches and mode changes.
+- Passed district-models, district-render, interiors, views, city-buildings, lighting, terrain, rigid-model, vehicle, driving, vehicle-damage, vehicle-upgrades, ledger and audio browser tests. Checked support order, window selection and destruction across four slots, index and shadow corner identity, partial uploads, all three songs and 14 effects and ambience clips.
+- `node split-visual-test.cjs /path/to/bd03fff/playground --culling` matched 35,840,000 RGBA bytes from ten rendered four-player views, 40 minimaps and ten complete shadow maps. Tests include rain, reused sun maps, first person, underwater scenes, damage and rebuilding. No camera submitted more triangles or draw calls in these comparisons.
+- The release for this session is GitHub main and the private preview. The public Sites build remains on 696c799. Next, measure sustained play on hardware Chrome and a phone, especially rainy downtown driving, major demolition and travel between districts.

@@ -33,6 +33,43 @@ require('./browser-scenarios.cjs')(`
      trade.update(players,60,announce)
      check(p.coins===632&&loadPlayers()[0].ownsBusiness('market'),'reopened')
    },
+   autosave(){
+     reset()
+     const key='tumble-bay-world-v1',{history,landscape:land}=bay
+     const saved=()=>new Map(JSON.parse(localStorage.getItem(key)))
+     const parts=site.pieces.filter(p=>p.saveId&&p.hp>2).slice(0,4096)
+     for(const part of parts)part.hp--
+     site.at(144,0).dig({x:144,z:0},7)
+     const [q,depth]=land.edits.entries().next().value
+     history.update(2)
+     check(parts.length===4096&&saved().size>=parts.length+1,'large damage snapshot')
+     // Count scans directly so timing and storage speed cannot hide the work.
+     let scans=0
+     const sources=[site.damaged,land.edits]
+     for(const source of sources){
+       const iterate=source[Symbol.iterator]
+       source[Symbol.iterator]=function(){scans++;return iterate.call(this)}
+     }
+     try{
+       land.change(q,depth)
+       for(let i=0;i<30;i++)history.update(2)
+       check(scans===0,'unchanged autosaves skip both collections')
+       land.change(q,depth+1);land.update();history.update(2)
+       check(scans>0&&saved().get('earth:'+q)===depth+1,'new depth at same cell')
+     }finally{for(const source of sources)delete source[Symbol.iterator]}
+     const part=parts[0],put=Storage.prototype.setItem
+     part.hp--
+     try{
+       Storage.prototype.setItem=()=>{throw Error('quota')}
+       history.update(2)
+       check(!history.ok,'failed write')
+     }finally{Storage.prototype.setItem=put}
+     history.update(2)
+     check(history.ok&&saved().get(part.saveId)===part.hp,'retry unchanged revision')
+     land.reset();history.update(2)
+     check(!saved().has('earth:'+q),'crater reset saved')
+     reset()
+   },
    world(){
      reset()
      const key='tumble-bay-world-v1'

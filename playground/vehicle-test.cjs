@@ -36,6 +36,31 @@ const source=`
    press('Space');advance(52)
  }
  window.gameScenarios={
+   contacts(){
+     ready()
+     // Let Cannon produce a live contact list before the parked cars sleep.
+     for(const k of cars.fleet)k.b.wakeUp()
+     advance(1)
+     const contacts=world.contacts,iterate=contacts[Symbol.iterator]
+     const expected=new Map()
+     for(const k of cars.fleet){
+       k.b.wakeUp()
+       let support=null
+       for(const c of contacts){
+         const first=c.bi===k.b
+         if(!first&&c.bj!==k.b)continue
+         const other=first?c.bj:c.bi
+         if((first?1:-1)*c.ni.y<-.65&&other.type===C.Body.STATIC&&other.piece?.floor)support=other
+       }
+       if(support)expected.set(k,support)
+     }
+     let scans=0
+     contacts[Symbol.iterator]=function(){scans++;return iterate.call(this)}
+     try{cars.update(players,step,fxPool,announce,wreck)}
+     finally{delete contacts[Symbol.iterator]}
+     check(scans===1&&expected.size>1,'scan contacts once for the fleet '+[scans,expected.size])
+     for(const [k,support] of expected)check(k.support===support,'changed support order')
+   },
    passenger(){
      const k=boardWork('pickup'),b=join(null,true),c=join(0)
      b.spawn({x:k.x+2.25,z:k.z,h:0})

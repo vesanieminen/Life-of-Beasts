@@ -17,13 +17,17 @@ export function worldSave(site,homes,crews,wreck){
    while(index.has(id))id=base+'#'+n++
    index.set(id,p);p.saveId=id
  }
- let delay=0,previous='',ok=true
+ let delay=0,previous='',ok=true,savedDamage=-1,savedEarth=-1
  function write(){
    delay=0
+   // Autosave runs even when a large, damaged world hasn't changed.
+   // Avoid rebuilding and serializing its entire diff on those ticks.
+   if(ok&&savedDamage===site.damageVersion&&savedEarth===site.countryside.editVersion)return
    live.clear()
    for(const p of site.damaged)if(p.saveId&&p.hp<p.max)live.set(p.saveId,p.hp)
    for(const [q,depth] of site.countryside.edits)live.set('earth:'+q,depth)
    const next=JSON.stringify([...live])
+   savedDamage=site.damageVersion;savedEarth=site.countryside.editVersion
    if(previous===next&&ok)return
    try{
      if(live.size)localStorage.setItem(key,next)
@@ -33,6 +37,7 @@ export function worldSave(site,homes,crews,wreck){
    previous=next
  }
  function read(){
+   savedDamage=savedEarth=-1;previous='';delay=0
    let rows
    try{
      const raw=localStorage.getItem(key)
@@ -59,7 +64,6 @@ export function worldSave(site,homes,crews,wreck){
    }
    if(gone.length)unmountScenery(gone[0].world,gone)
    site.countryside.update()
-   previous='';delay=0
    return count
  }
  return {write,read,get ok(){return ok},update(dt){if((delay+=dt)>=2)write()}}

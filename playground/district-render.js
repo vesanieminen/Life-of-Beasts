@@ -1,19 +1,29 @@
 import * as T from 'three'
+import {rigidDraw} from './rigid-model.js'
 
-// A single instanced matrix carries 16 indices into the box table.
-// Repeating the unit cube in the source geometry lets the vertex shader
-// select one index per cube, including in the shared sun pass.
+// One matrix carries 16 table indices. Draw 16 cubes at once, but only
+// four of the higher polygon shapes to limit padding. Each of those
+// four consecutive instances reads one column of the same matrix.
 const packet=16
-function repeatBoxes(box){
+function repeatShape(geo,size){
+ const stride=geo.attributes.position.count
  for(const key of ['position','normal','uv']){
-   const {array,itemSize}=box.attributes[key]
-   const copies=new Float32Array(array.length*packet)
-   for(let i=0;i<packet;i++)copies.set(array,i*array.length)
-   box.setAttribute(key,new T.BufferAttribute(copies,itemSize))
+   const {array,itemSize}=geo.attributes[key]
+   const copies=new Float32Array(array.length*size)
+   for(let i=0;i<size;i++)copies.set(array,i*array.length)
+   geo.setAttribute(key,new T.BufferAttribute(copies,itemSize))
  }
  const indices=[]
- for(let i=0;i<packet;i++)for(const n of box.index.array)indices.push(i*24+n)
- box.setIndex(indices)
+ for(let i=0;i<size;i++)for(const n of geo.index.array)indices.push(i*stride+n)
+ geo.clearGroups()
+ geo.setIndex(indices)
+ if(size===4){
+   // The near and distant mesh have different vertex counts but share
+   // the material. Keep the shape number independent of tessellation.
+   const slots=new Uint8Array(stride*size)
+   for(let i=0;i<size;i++)slots.fill(i,stride*i,stride*(i+1))
+   geo.setAttribute('shapeSlot',new T.BufferAttribute(slots,1))
+ }
 }
 
 // The opaque unit boxes are orthogonal, untextured and single-sided.
@@ -23,16 +33,26 @@ function repeatBoxes(box){
 // order, normal and diagonal. The light still gets all six original faces.
 function boxFaces(box,material,map){
  const size=map?packet:1
- if(map)repeatBoxes(box)
+ if(map)repeatShape(box,size)
+ // The untextured depth pass needs only positions. The first two faces
+ // contain all eight corners. Reuse those vertices for the other four
+ // faces, keeping even grazing triangles and their exact winding.
  const indices=box.index.array,order=[...indices]
+ const p=box.attributes.position,corner=[]
+ for(let i=0;i<24;i++){
+   let j=0
+   while(p.getX(j)!==p.getX(i)||p.getY(j)!==p.getY(i)||p.getZ(j)!==p.getZ(i))j++
+   corner.push(j)
+ }
  for(let i=0;i<size;i++)for(const face of [0,2,4]){
    const start=i*36+face*6
    order.push(...indices.subarray(start,start+6))
  }
+ for(const i of indices)order.push(i-i%24+corner[i%24])
  box.clearGroups();box.setIndex(order);box.setDrawRange(36*size,18*size)
  material.customProgramCacheKey=()=>'boxFaces'+!!map+box.drawRange.count
  material.onBeforeCompile=shader=>{
-   if(map)readBoxes(shader,map)
+   if(map)readTable(shader,map,size)
    if(box.drawRange.count!==18*size)return
    shader.vertexShader=shader.vertexShader
      .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
@@ -47,20 +67,22 @@ function boxFaces(box,material,map){
 
 // The largest static batches store one affine transform per four float
 // texels. The three unused entries in the last row carry the tint. A
-// camera sends one exact index per visible box via the matrix attribute.
+// camera sends one exact index per visible shape via the matrix attribute.
 // Restore the original values before lighting, face selection and shadows.
-function readBoxes(shader,map){
- shader.uniforms.boxTable={value:map}
- shader.vertexShader='uniform highp sampler2D boxTable;\n'+shader.vertexShader.replace('void main() {',`void main() {
-     int slot=gl_VertexID/24;
+function readTable(shader,map,size){
+ shader.uniforms.shapeTable={value:map}
+ const slot=size===4?'4*(gl_InstanceID%4)+int(shapeSlot)':'gl_VertexID/24'
+ if(size===4)shader.vertexShader='attribute float shapeSlot;\n'+shader.vertexShader
+ shader.vertexShader='uniform highp sampler2D shapeTable;\n'+shader.vertexShader.replace('void main() {',`void main() {
+     int slot=${slot};
      int id=int(instanceMatrix[slot/4][slot%4]);
      if(id<0){gl_Position=vec4(0.,0.,0.,1.);return;}
      ivec2 base=ivec2((id%512)*4,id/512);
-     vec4 x=texelFetch(boxTable,base,0);
-     vec4 y=texelFetch(boxTable,base+ivec2(1,0),0);
-     vec4 z=texelFetch(boxTable,base+ivec2(2,0),0);
+     vec4 x=texelFetch(shapeTable,base,0);
+     vec4 y=texelFetch(shapeTable,base+ivec2(1,0),0);
+     vec4 z=texelFetch(shapeTable,base+ivec2(2,0),0);
      vec3 tint=vec3(x.w,y.w,z.w);
-     mat4 placement=mat4(vec4(x.xyz,0.),vec4(y.xyz,0.),vec4(z.xyz,0.),texelFetch(boxTable,base+ivec2(3,0),0));
+     mat4 placement=mat4(vec4(x.xyz,0.),vec4(y.xyz,0.),vec4(z.xyz,0.),texelFetch(shapeTable,base+ivec2(3,0),0));
      #define instanceMatrix placement
      #define instanceColor tint
    `)
@@ -69,7 +91,7 @@ function readBoxes(shader,map){
 // One batch per shape and lighting mode. Store a full, immutable copy of
 // each piece's transform so rebuilding a wall or changing views is lossless.
 function batch(root,geometry,capacity,material=new T.MeshStandardMaterial(),casts=true,map){
- const size=map?packet:1
+ const size=map?(geometry.type==='BoxGeometry'?packet:4):1
  const box=geometry.type==='BoxGeometry'&&geometry.drawRange.count===18*size
  const mesh=new T.InstancedMesh(geometry,material,capacity)
  mesh.setColorAt(0,new T.Color())
@@ -89,11 +111,15 @@ function batch(root,geometry,capacity,material=new T.MeshStandardMaterial(),cast
  if(map){
    const data=map.image.data
    const depth=casts?new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}):null
-   if(depth)depth.onBeforeCompile=shader=>readBoxes(shader,map)
+   if(depth){
+     depth.customProgramCacheKey=()=>'shapeDepth'+size
+     depth.onBeforeCompile=shader=>readTable(shader,map,size)
+   }
    for(const m of [mesh,twin]){
-     m.userData.boxPacket=packet
+     if(box)m.userData.boxPacket=size
+     else m.userData.shapePacket=size
      if(depth)m.customDepthMaterial=depth
-     m.onBeforeRender=function(){this.count=Math.ceil(mesh.logicalCount/packet)}
+     m.onBeforeRender=function(){this.count=Math.ceil(mesh.logicalCount/size)}
      m.onAfterRender=function(){this.count=mesh.logicalCount}
      m.getMatrixAt=function(i,out){
        out.fromArray(data,this.instanceMatrix.array[i]*16)
@@ -112,7 +138,7 @@ function batch(root,geometry,capacity,material=new T.MeshStandardMaterial(),cast
  if(casts){
    mesh.onBeforeShadow=twin.onBeforeShadow=function(){
      this.count=Math.ceil((mesh.logicalCount+mesh.shadowOnly)/size)
-     if(box)geometry.setDrawRange(0,36*size)
+     if(box)geometry.setDrawRange(54*size,36*size)
    }
    mesh.onAfterShadow=twin.onAfterShadow=function(){
      this.count=mesh.logicalCount
@@ -120,7 +146,10 @@ function batch(root,geometry,capacity,material=new T.MeshStandardMaterial(),cast
    }
  }
  mesh.bind=stream=>{
-   if(stream.matrix)mesh.instanceMatrix=twin.instanceMatrix=stream.matrix
+   if(stream.matrix){
+     if(map)stream.matrix.meshPerAttribute=packet/size
+     mesh.instanceMatrix=twin.instanceMatrix=stream.matrix
+   }
    if(stream.color)mesh.instanceColor=twin.instanceColor=stream.color
    mesh.count=stream.count
    mesh.shadowOnly=stream.shadowOnly
@@ -208,11 +237,16 @@ export function sceneryBatches(root,batches,lamps,lit){
    // Reserve the shared table for large batches. WebGL 2 guarantees
    // at least 2048 texels on each side and highp vertex texture reads.
    const capacity=list.length
-   const indexed=geo.type==='BoxGeometry'&&capacity>4096&&capacity<=512*2048
+   const grouped=geo.type==='SphereGeometry'||geo.type==='CylinderGeometry'
+   const indexed=(grouped&&capacity>320||geo.type==='BoxGeometry'&&capacity>4096)&&capacity<=512*2048
    const transforms=new Float32Array((indexed?Math.ceil(capacity/512)*512:capacity)*16)
    const map=indexed?new T.DataTexture(transforms,2048,transforms.length/8192,T.RGBAFormat,T.FloatType):null
    if(map)map.needsUpdate=true
    if(geo.type==='BoxGeometry')boxFaces(geo,material,map)
+   else if(map){
+     repeatShape(geo,4)
+     material.onBeforeCompile=shader=>readTable(shader,map,4)
+   }
    const mesh=batch(root,geo,0,material,true,map)
    // Outside the immediate neighborhood, silhouettes need fewer segments.
    // Keep the original close-up geometry and every object's damage owner.
@@ -220,6 +254,7 @@ export function sceneryBatches(root,batches,lamps,lit){
      geo.type==='CylinderGeometry'?new T.CylinderGeometry(1,1,1,6):geo
    // Batches bypass Three's frustum culling. Keep scenery outside the
    // light volume out of the depth pass even when it fills the view.
+   if(map&&coarse!==geo)repeatShape(coarse,4)
    const distant=batch(root,coarse,0,material,false,map)
    const tiles=new Map()
    geo.computeBoundingBox()
@@ -314,14 +349,14 @@ export function sceneryBatches(root,batches,lamps,lit){
    const cells=[...tiles.values()],regions=[...blocks.values()]
    const front=[],behind=[],far=[],streams=[]
    let previousLight
-   groups.push((view,shadow,second,eye,detail,light,clip,slot,reuse)=>{
+   groups.push((view,shadow,second,eye,detail,light,clip,slot,reuse,lightVersion)=>{
      const stream=streams[slot]??={levels:new Int8Array(cells.length),near:{},far:{}}
      const {levels}=stream,bit=1<<slot
      let dirty=stream.version!==version
-     // The static cells share one sun map across all cameras. Recompute
-     // its footprint on a shadow refresh or when shadows are toggled.
-     const refresh=shadow||light!==previousLight
-     previousLight=light
+     // Dynamic shadows still refresh on schedule. Recalculate static
+     // coverage only when the sun projection or enabled state changes.
+     const refresh=lightVersion!==previousLight
+     previousLight=lightVersion
      if(!reuse||dirty||refresh)for(const block of regions){
        if(refresh){
          block.lit=light&&light.intersectsBox(block.box)
@@ -356,7 +391,8 @@ export function sceneryBatches(root,batches,lamps,lit){
        if(indexed&&behind.length){
          let n=0
          for(const block of front)n+=block.count
-         hidden=(packet-n%packet)%packet
+         const group=grouped?4:packet
+         hidden=(group-n%group)%group
          if(hidden)front.push(padding[hidden])
        }
        for(const block of behind){front.push(block);hidden+=block.count}
@@ -522,7 +558,8 @@ export function renderDistricts(scene,root,scenery){
  // The other local cameras can stay still while one player turns. The
  // static lists also depend on the sun map and any damage in each batch.
  const cameras=[]
- let lightVersion=0
+ const lightProjection=new T.Matrix4()
+ let lightVersion=0,previousLight
  const previous=scene.onBeforeRender,after=scene.onAfterRender
  scene.onBeforeRender=function(renderer,scene,camera,target){
    previous.call(this,renderer,scene,camera,target)
@@ -547,7 +584,11 @@ export function renderDistricts(scene,root,scenery){
    const detail=scene.userData.sceneryDetailScale||1
    const area=detail*detail
    const light=map.enabled&&sun?.shadow.map?sun.shadow.getFrustum():shadow
-   if(shadow)lightVersion++
+   if(light!==previousLight||light&&!lightProjection.equals(sun.shadow.matrix)){
+     if(light)lightProjection.copy(sun.shadow.matrix)
+     previousLight=light
+     lightVersion++
+   }
    const slot=scene.userData.viewport||0
    const state=cameras[slot]??={pv:new T.Matrix4(),eye:new T.Vector3()}
    const far=scene.fog?.isFog?scene.fog.far:null
@@ -558,7 +599,7 @@ export function renderDistricts(scene,root,scenery){
      state.far=far;state.detail=detail
      state.pv.copy(pv);state.eye.copy(camera.position)
    }
-   for(const pack of scenery)pack(view,shadow,second,camera.position,detail,light,clip,slot,reuse)
+   for(const pack of scenery)pack(view,shadow,second,camera.position,detail,light,clip,slot,reuse,lightVersion)
    box.count=round.count=distant.count=pole.count=0
    // Normal standalone renderer calls already updated every matrix.
    // In the game loop, walk only the visible district tree for this pose.
@@ -577,7 +618,10 @@ export function renderDistricts(scene,root,scenery){
        // A later split camera can be the first to see this model.
        if(!run.ready){collect(model,!scene.matrixWorldAutoUpdate,run);run.ready=true}
      }
-     for(const m of run.direct)draws.push(m)
+     for(const m of run.direct){
+       m.userData.selectGlass?.(clip,slot,pv)
+       draws.push(m)
+     }
      if(run.candidates.length)selected.push(run.candidates)
    }
    for(const field of fields)if(clip.intersectsSphere(field.userData.fieldBounds))draws.push(field)
@@ -589,8 +633,8 @@ export function renderDistricts(scene,root,scenery){
        if((view.intersectsSphere(sphere)||m.castShadow&&shadow?.intersectsSphere(sphere))&&
           (d<19*19*area||d<r*34000*area)){
          if(!shape||!plain(m)){
-           const lod=simplified.get(m.geometry)
-           if(lod&&d>24*24*area){changed.push([m,m.geometry]);m.geometry=lod}
+           const lod=d>24*24*area?simplified.get(m.geometry):rigidDraw(m.geometry)
+           if(lod){changed.push(m,m.geometry);m.geometry=lod}
            draws.push(m)
            continue
          }
@@ -616,7 +660,7 @@ export function renderDistricts(scene,root,scenery){
      root.children=original;original=null
      for(let i=0;i<parents.length;i+=2)parents[i].children=parents[i+1]
    }
-   for(const [m,geo] of changed)m.geometry=geo
+   for(let i=0;i<changed.length;i+=2)changed[i].geometry=changed[i+1]
    changed.length=0
    after.call(this,renderer,scene,camera)
  }

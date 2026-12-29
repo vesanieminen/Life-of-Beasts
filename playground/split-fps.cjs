@@ -1,4 +1,4 @@
-// node split-fps.cjs [path/to/previous/playground] [--frames 8]
+// node split-fps.cjs [path/to/previous/playground] [--frames 8] [--route separated|town] [--samples]
 // A sample includes four views, simulation, HUD and a blocking WebGL read.
 // This measures completed rendering on the reported device, excluding vsync
 // and browser presentation. The fixed game clock keeps both routes in sync.
@@ -6,9 +6,16 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {parseArgs}=require('node:util')
 const {chromium}=require('playwright')
 const {buildSync}=require('esbuild')
-const {positionals,values}=parseArgs({allowPositionals:true,options:{frames:{type:'string',default:'8'}}})
+const {positionals,values}=parseArgs({allowPositionals:true,options:{
+ frames:{type:'string',default:'8'},route:{type:'string'},samples:{type:'boolean'}
+}})
 const frames=Number(values.frames)
 assert(Number.isSafeInteger(frames)&&frames>0&&positionals.length<=1,'Expected a positive frame count and at most one reference folder')
+const routes={
+ separated:[[0,21],[-16,4],[67,-60],[62,-95]],
+ town:[[0,7],[6,0,Math.PI/2],[-7,1,-1.3],[0,-6,Math.PI]]
+}
+assert(values.route===undefined||Object.hasOwn(routes,values.route),'Expected --route separated or --route town')
 
 const driver=`
  $('explore').click()
@@ -72,15 +79,26 @@ async function load(browser,dir,build,errors){
  return {page,build,device}
 }
 
-function report(route,{build,device,samples}){
+function timings(samples){
+ const n=samples.length
+ if(!n)return null
  const times=samples.map(s=>s.ms).sort((a,b)=>a-b)
- const total=times.reduce((a,b)=>a+b,0),mid=Math.floor(frames/2)
- const median=(times[mid]+times[Math.floor((frames-1)/2)])/2
- const sum=key=>samples.reduce((n,s)=>n+s[key],0)
+ const total=times.reduce((a,b)=>a+b,0)
+ const median=(times[Math.floor(n/2)]+times[Math.floor((n-1)/2)])/2
+ const p95=times[Math.ceil(.95*n)-1]
  const round=n=>+n.toFixed(3)
- console.log(JSON.stringify({route,build,device,frames,fps:round(frames*1000/total),
-   meanMs:round(total/frames),medianMs:round(median),p95Ms:round(times[Math.ceil(.95*frames)-1]),
-   shadowFrames:sum('shadow'),colorCalls:sum('calls'),colorTriangles:sum('triangles')}))
+ return {fps:round(n*1000/total),meanMs:round(total/n),medianMs:round(median),
+   p95Ms:round(p95),maxMs:round(times[n-1]),spreadMs:round(p95-median)}
+}
+
+function report(route,{build,device,samples}){
+ const refreshed=samples.filter(s=>s.shadow),reused=samples.filter(s=>!s.shadow)
+ const sum=key=>samples.reduce((n,s)=>n+s[key],0)
+ // Keep samples in playback order so the same index pairs across builds.
+ console.log(JSON.stringify({route,build,device,frames,...timings(samples),
+   shadowFrames:refreshed.length,reusedFrames:reused.length,
+   shadowRefresh:timings(refreshed),shadowReuse:timings(reused),
+   colorCalls:sum('calls'),colorTriangles:sum('triangles'),samples:values.samples?samples:undefined}))
 }
 
 ;(async()=>{
@@ -89,11 +107,8 @@ function report(route,{build,device,samples}){
    const errors=[],runs=[]
    if(positionals.length)runs.push(await load(b,path.resolve(positionals[0]),'reference',errors))
    runs.push(await load(b,process.cwd(),'current',errors))
-   const routes={
-     separated:[[0,21],[-16,4],[67,-60],[62,-95]],
-     town:[[0,7],[6,0,Math.PI/2],[-7,1,-1.3],[0,-6,Math.PI]]
-   }
    for(const [route,targets] of Object.entries(routes)){
+     if(values.route&&values.route!==route)continue
      for(const run of runs){
        run.samples=[]
        await run.page.evaluate(points=>window.prepare(points),targets)

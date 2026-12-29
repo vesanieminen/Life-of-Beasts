@@ -38,6 +38,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  await click('showOptions');await level(.35)
  assert(await page.locator('#surf').isVisible())
  await track('Boardwalk Bounce')
+ // Exercise the older-browser decoder on a full track, including its end event.
+ await page.evaluate(()=>{Uint8Array.fromBase64=undefined})
  await click('skipTrack');await track('Whirlwind Swing')
  await click('skipTrack');await track('Skyline Surf')
  // Let Web Audio dispatch an actual ended event, then check playlist wrap.

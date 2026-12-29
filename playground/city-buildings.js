@@ -103,20 +103,59 @@ function glazing(root){
  function add(part,x,y,z,w,h,side){
    const matrix=new T.Matrix4().makeRotationY(side?Math.PI/2:0)
    matrix.scale(new T.Vector3(w,h,1)).setPosition(x,y,z)
-   panes.push({part,matrix})
+   const bounds=new T.Box3(new T.Vector3(-.5,-.5,0),new T.Vector3(.5,.5,0))
+   bounds.applyMatrix4(matrix).expandByScalar(.025)
+   panes.push({part,matrix,bounds,on:true})
  }
  function build(){
    const mesh=new T.InstancedMesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({
      color:0x70dcf5,transparent:true,opacity:.22,side:T.DoubleSide,depthWrite:false,forceSinglePass:true
    }),panes.length)
-   const hidden=new T.Matrix4().makeScale(0,0,0)
-   panes.forEach(({part,matrix},i)=>{
-     mesh.setMatrixAt(i,matrix)
-     part.extras.push({set visible(on){
-       mesh.setMatrixAt(i,on?matrix:hidden);mesh.instanceMatrix.needsUpdate=true
-     }})
-   })
+   // Keep one transparent sort key and the original pane order. Each
+   // view can discard entire runs of glass before testing individual panes.
+   const runs=[],views=[],first=mesh.instanceMatrix
+   let revision=0
+   for(let i=0;i<panes.length;i+=16){
+     const panesInRun=panes.slice(i,i+16),bounds=new T.Box3()
+     for(const pane of panesInRun){
+       bounds.union(pane.bounds)
+       pane.part.extras.push({set visible(on){if(pane.on!==on){pane.on=on;revision++}}})
+     }
+     runs.push({bounds,panes:panesInRun})
+   }
+   for(let i=0;i<panes.length;i++)mesh.setMatrixAt(i,panes[i].matrix)
    mesh.computeBoundingSphere()
+   mesh.userData.selectGlass=(clip,slot,pv)=>{
+     const view=views[slot]??={
+       buffer:(slot?first.clone():first).setUsage(T.DynamicDrawUsage),
+       list:[],projection:new T.Matrix4()
+     }
+     mesh.instanceMatrix=view.buffer
+     if(view.revision===revision&&view.projection.equals(pv)){
+       mesh.count=view.count
+       return
+     }
+     view.revision=revision
+     view.projection.copy(pv)
+     const {buffer,list}=view
+     let count=0,start=Infinity,end=0
+     for(const run of runs)if(clip.intersectsBox(run.bounds)){
+       for(const pane of run.panes)if(pane.on&&clip.intersectsBox(pane.bounds)){
+         if(list[count]!==pane){
+           list[count]=pane
+           pane.matrix.toArray(buffer.array,16*count)
+           start=Math.min(start,count)
+           end=count+1
+         }
+         count++
+       }
+     }
+     if(end){
+       buffer.addUpdateRange(start*16,(end-start)*16)
+       buffer.needsUpdate=true
+     }
+     mesh.count=view.count=count
+   }
    root.add(mesh)
  }
  return {add,build}

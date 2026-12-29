@@ -86,8 +86,11 @@ const frames=`
    const pixels=new Uint8Array(width*height*4)
    gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
    const maps=radars.map(m=>encode(m.getContext('2d').getImageData(0,0,m.width,m.height).data))
+   const map=sun.shadow.map
+   const depth=new Uint8Array(map.width*map.height*4)
+   renderer.readRenderTargetPixels(map,0,0,map.width,map.height,depth)
    if(gl.getError()!==gl.NO_ERROR)throw Error('GL error')
-   return {draws,width,height,pixels:encode(pixels),maps}
+   return {draws,width,height,pixels:encode(pixels),maps,depth:encode(depth)}
  }
 `
 
@@ -115,13 +118,13 @@ async function capture(browser,dir,reference){
    const rendered=new Map()
    let bytes=0
    for(const scene of ['start','turn-reuse','mix','mix-reuse','rain','rain-reuse','town','damage','restore','water']){
-     const {pixels,maps,...result}=await p.evaluate(scene=>snap(scene),scene)
+     const {pixels,maps,depth,...result}=await p.evaluate(scene=>snap(scene),scene)
      assert.equal(result.draws.length,4)
      assert.equal(maps.length,4)
      assert.deepEqual(errors,[])
      const shadow=result.draws.reduce((n,r)=>n+r.casters,0)
      assert.equal(shadow>0,!scene.endsWith('-reuse'))
-     const images=[pixels,...maps].map(raw=>Buffer.from(raw,'base64'))
+     const images=[pixels,...maps,depth].map(raw=>Buffer.from(raw,'base64'))
      rendered.set(scene,{result,images})
      if(reference){
        const expected=reference.get(scene)
@@ -137,13 +140,13 @@ async function capture(browser,dir,reference){
          assert.equal(result.height,expected.result.height)
        }else assert.deepEqual(result,expected.result,'Draw counts changed in '+scene)
        for(const [i,image] of images.entries()){
-         const layer=i?'P'+i+' radar':'split view'
+         const layer=i===5?'shadow map':i?'P'+i+' radar':'split view'
          assert(image.equals(expected.images[i]),layer+' changed in '+scene)
          bytes+=image.length
        }
      }
    }
-   if(reference)console.log('Matched',rendered.size,'four-player frames including all radars,',bytes,'RGBA bytes')
+   if(reference)console.log('Matched',rendered.size,'four-player frames including all radars and shadow maps,',bytes,'RGBA bytes')
    return rendered
  }finally{await p.close()}
 }

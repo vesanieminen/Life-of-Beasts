@@ -5,6 +5,14 @@ const $=id=>document.getElementById(id)
 const tracks=[['boardwalk','Boardwalk Bounce'],['whirl','Whirlwind Swing'],['sky','Skyline Surf']]
 let index=-1,playing,request=0
 
+// Avoid materializing an array of individual characters on each song change.
+function decodeBytes(data){
+ if(Uint8Array.fromBase64)return Uint8Array.fromBase64(data)
+ const raw=atob(data),bytes=new Uint8Array(raw.length)
+ for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+ return bytes
+}
+
 // Decode only the current track. A late decode cannot override a newer skip.
 async function nextTrack(failed=0){
  if(!ctx||typeof MUSIC_BANK==='undefined')return
@@ -14,7 +22,7 @@ async function nextTrack(failed=0){
  const bank=MUSIC_BANK
  let buffer
  try{
-   const bytes=Uint8Array.from(atob(bank[file]),ch=>ch.charCodeAt(0))
+   const bytes=decodeBytes(bank[file])
    buffer=await ctx.decodeAudioData(bytes.buffer)
  }catch{
    if(id!==request)return
@@ -60,7 +68,7 @@ export function enable(){
  music=ctx.createGain();music.gain.value=0;music.connect(master)
  update();nextTrack()
  for(const [name,data] of Object.entries(AUDIO_BANK)){
-   const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0))
+   const bytes=decodeBytes(data)
    ctx.decodeAudioData(bytes.buffer).then(buffer=>{
      clips[name]=buffer
      if(name==='sea'){

@@ -1,5 +1,15 @@
 import * as T from 'three'
 
+// Reuse exact source vertices for drawing. Keep the expanded CPU copy
+// for dents, which can give adjacent triangles independent normals.
+const draws=new WeakMap()
+export function rigidDraw(geo){
+ const draw=draws.get(geo)
+ if(!draw||geo.attributes.position.version||geo.attributes.normal.version)return
+ draw.boundingSphere=geo.boundingSphere
+ return draw
+}
+
 // All rigid pieces use untextured primitives with a single vertex tint.
 // Bake into the final non-indexed arrays in triangle order. Keep private
 // copies for vehicle dents and paint, including the original UVs.
@@ -22,6 +32,7 @@ export function rigidGeometry(g,world=false){
  // Cache the first expanded vertex for each source index. Store its
  // offset plus one so that all entries from previous parts are stale.
  const first=new Uint32Array(max)
+ const indices=max&&count>420?new (count<65535?Uint16Array:Uint32Array)(count):null
  let offset=0
  for(const m of parts){
    if(!world)m.updateMatrix()
@@ -32,6 +43,7 @@ export function rigidGeometry(g,world=false){
    const start=offset,n=index?index.length:position.count
    for(let i=0;i<n;i++,offset++){
      const j=index?index[i]:i,k=offset*3
+     if(indices)indices[offset]=index&&first[j]>start?first[j]-1:offset
      if(index&&first[j]>start){
        const src=(first[j]-1)*3
        positions[k]=positions[src];positions[k+1]=positions[src+1];positions[k+2]=positions[src+2]
@@ -50,6 +62,12 @@ export function rigidGeometry(g,world=false){
  geo.setAttribute('normal',new T.BufferAttribute(normals,3))
  geo.setAttribute('uv',new T.BufferAttribute(uvs,2))
  geo.setAttribute('color',new T.BufferAttribute(colors,3))
+ if(indices){
+   const draw=new T.BufferGeometry()
+   draw.attributes={...geo.attributes}
+   draw.setIndex(new T.BufferAttribute(indices,1))
+   draws.set(geo,draw)
+ }
  return geo
 }
 

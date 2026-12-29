@@ -5,7 +5,42 @@ require('./browser-scenarios.cjs')(`
  $('explore').click()
  const root=bay.root
  const check=(ok,message)=>{if(!ok)throw Error(message)}
+ const glass=root.children.find(m=>m.userData.selectGlass)
+ const intactGlass=glass.instanceMatrix.array.slice()
  window.gameScenarios={
+   glazing(){
+     const pv=new T.Matrix4(),clip=new T.Frustum(),buffers=new Set()
+     const matrix=new T.Matrix4(),other=new T.Matrix4(),box=new T.Box3()
+     const plane=new T.Box3(new T.Vector3(-.5,-.5,0),new T.Vector3(.5,.5,0))
+     const eye=new T.PerspectiveCamera(49,1.6,.05,160)
+     let submitted=0
+     for(let i=0;i<16;i++){
+       // Visit the fourth slot first, then turn every camera independently.
+       const slot=3-i%4
+       eye.position.set(44*Math.sin(i),4+slot*2,53*Math.cos(i))
+       eye.rotation.set(-.22,i*.96,0)
+       eye.updateMatrixWorld()
+       pv.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse)
+       clip.setFromProjectionMatrix(pv)
+       glass.userData.selectGlass(clip,slot,pv)
+       const buffer=glass.instanceMatrix
+       buffers.add(buffer)
+       let next=0
+       for(let j=0;j<intactGlass.length;j+=16){
+         matrix.fromArray(intactGlass,j)
+         const visible=clip.intersectsBox(box.copy(plane).applyMatrix4(matrix))
+         const same=next<glass.count&&matrix.equals(other.fromArray(buffer.array,16*next))
+         check(!visible||same,'missing glass')
+         if(same)next++
+       }
+       check(next===glass.count,'wrong pane order')
+       submitted+=next
+       const version=buffer.version
+       glass.userData.selectGlass(clip,slot,pv)
+       check(buffer.version===version,'stationary glass upload')
+     }
+     check(buffers.size===4&&submitted>0&&submitted<intactGlass.length/2,'glass not culled separately')
+   },
    bounds(){
      const sphere=new T.Sphere()
      for(let step=0;step<7;step++){
@@ -33,6 +68,7 @@ require('./browser-scenarios.cjs')(`
    packets(){
      const map=renderer.shadowMap,auto=map.autoUpdate,needs=map.needsUpdate
      let partial=0,tail=0
+     const shapes=new Set()
      map.autoUpdate=false
      try{
        for(let turn=0;turn<20;turn++){
@@ -43,9 +79,15 @@ require('./browser-scenarios.cjs')(`
          map.needsUpdate=turn%3===0
          scene.onBeforeRender(renderer,scene,camera)
          for(const m of root.children){
-           const size=m.userData.boxPacket
+           const size=m.userData.boxPacket||m.userData.shapePacket
            if(!m.visible||!size)continue
            const n=m.count,ids=m.instanceMatrix.array
+           check(m.instanceMatrix.meshPerAttribute*size===16,'wrong matrix divisor')
+           if(m.userData.shapePacket){
+             const slot=m.geometry.attributes.shapeSlot
+             check(size===4&&slot.array.every((v,i)=>v===Math.floor(i*4/slot.count)),'bad slot')
+             shapes.add(m.geometry.type)
+           }
            m.onBeforeRender()
            const end=size*m.count
            check(m.count===Math.ceil(n/size)&&ids.length>=end,'incomplete packet')
@@ -56,18 +98,30 @@ require('./browser-scenarios.cjs')(`
            check(m.count===n,'logical box count')
            if(m.castShadow&&map.needsUpdate){
              m.onBeforeShadow()
-             check(m.count*size<=ids.length&&m.geometry.drawRange.count===size*36,'shadow range')
+             check(m.count*size<=ids.length,'shadow range')
+             if(m.userData.boxPacket){
+               const {index,attributes,drawRange}=m.geometry
+               check(drawRange.count===size*36,'box shadow range')
+               const depth=index.array.subarray(drawRange.start,drawRange.start+drawRange.count)
+               check(new Set(depth).size===8*size,'shadow should reuse box corners')
+               for(let i=0;i<depth.length;i++){
+                 const p=attributes.position.array,a=index.array[i]*3,b=depth[i]*3
+                 check(Math.floor(index.array[i]/24)===Math.floor(depth[i]/24)&&
+                   p[a]===p[b]&&p[a+1]===p[b+1]&&p[a+2]===p[b+2],'shadow triangle changed')
+               }
+             }
              if(m.count*size>end){
                check(ids[end]>=0,'missing first shadow-only box')
                tail++
              }
              m.onAfterShadow()
-             check(m.count===n&&m.geometry.drawRange.count===size*18,'restore color range')
+             check(m.count===n&&(!m.userData.boxPacket||m.geometry.drawRange.count===size*18),'restore color range')
            }
          }
          scene.onAfterRender(renderer,scene,camera)
        }
        check(partial&&tail,'incomplete packet coverage')
+       check(shapes.has('CylinderGeometry')&&shapes.has('SphereGeometry'),'missing curved shapes')
      }finally{
        map.autoUpdate=auto;map.needsUpdate=needs
      }
