@@ -686,3 +686,7 @@ One paired four-player run over 12 batches per scene gave 6.46 → 6.47 ms on Pr
 **Limits and release**
 
 These samples use software WebGL. They establish the changes in CPU work and transfers for these scenes only. The 10× whole-game target remains open. Next, measure sustained frame pacing and GPU memory on a hardware Chrome GPU and a phone, including four cameras switching to first person and returning to an arena after demolition. This build is for GitHub main and the private preview. The public Sites build remains at 1270a29.
+
+## Public Sites release of 696c799
+
+Published GitHub main revision 696c799c77ccf3cd690c74462be7029dcf25c4dd using the committed build. Both public routes matched the standalone HTML byte for byte with the deployment-specific query. Sites confirmed version appgprj_6b2fc99b312481918955cddbfb53f2b3~appgver_2b8a67d2eed4819188a672c03eb8a17a from source 6acfbaf6a7d8dcd2a5f3244f7494115db1a48ce1. No gameplay tests were rerun. Hardware performance checks remain open.
