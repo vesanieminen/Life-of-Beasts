@@ -88,6 +88,75 @@ function readTable(shader,map,size){
    `)
 }
 
+// Cells crossing a frustum boundary can contain hundreds of shapes.
+// Test transformed local boxes against the actual light or camera
+// planes. Retain uncertain edges and the original draw order.
+function clipStream(geometry,map,size,depth){
+ if(!geometry.boundingBox)geometry.computeBoundingBox()
+ const half=geometry.boundingBox.getSize(new T.Vector3()).multiplyScalar(.5)
+ const center=geometry.boundingBox.getCenter(new T.Vector3())
+ const box=new T.Box3()
+ const previous=new T.Frustum(),result={}
+ let buffer,lastSource,lastVersion,lastTotal
+ return (frustum,source,total)=>{
+   // A shadow refresh can reuse unchanged scenery. Damage, movement
+   // or a new projection invalidates this shortcut. A prefix shrink
+   // may change the count without touching the source attribute.
+   if(source===lastSource&&lastVersion===source.version&&lastTotal===total&&
+      previous.planes.every((p,i)=>p.equals(frustum.planes[i])))return result
+   previous.copy(frustum)
+   lastSource=source;lastVersion=source.version;lastTotal=total
+   const data=map?map.image.data:source.array,ids=map&&source.array
+   const capacity=map?Math.ceil(total/packet):total
+   if(!buffer||buffer.count<capacity){
+     const n=T.MathUtils.ceilPowerOfTwo(capacity)
+     buffer=new T.InstancedBufferAttribute(new Float32Array(n*16),16,false,map?packet/size:1)
+     buffer.setUsage(T.DynamicDrawUsage)
+     // Three uploads geometry attributes before the object's shadow
+     // callback. Only the depth draw binds this one as its instance matrix.
+     if(depth)geometry.setAttribute('sunInstances',buffer)
+     result.matrix=buffer
+   }
+   const out=buffer.array
+   // A moving frustum often covers the same group of shapes.
+   // Preserve the unchanged prefix of an indexed list on the GPU.
+   let count=0,first=map?Infinity:0
+   for(let i=0;i<total;i++){
+     const id=map?ids[i]:i
+     if(id<0)continue
+     const j=id*16
+     for(let k=0;k<3;k++){
+       const a=data[j+k],b=data[j+4+k],c=data[j+8+k]
+       const middle=data[j+12+k]+a*center.x+b*center.y+c*center.z
+       const radius=Math.abs(a)*half.x+Math.abs(b)*half.y+Math.abs(c)*half.z+.025
+       box.min.setComponent(k,middle-radius)
+       box.max.setComponent(k,middle+radius)
+     }
+     if(!frustum.intersectsBox(box))continue
+     if(map){
+       if(out[count]!==id){out[count]=id;first=Math.min(first,count)}
+     }else for(let k=0;k<16;k++)out[count*16+k]=data[j+k]
+     count++
+   }
+   const end=map?Math.ceil(count/packet)*packet:count*16
+   if(map)for(let i=count;i<end;i++){
+     if(out[i]!==-1){out[i]=-1;first=Math.min(first,i)}
+   }
+   if(first<end){
+     // A hidden group may still have a pending range. Keep its tail in
+     // case the next frame grows back to an already matching suffix.
+     const pending=buffer.updateRanges[0]
+     const start=Math.min(first,pending?.start??Infinity)
+     const stop=pending?Math.max(end,pending.start+pending.count):end
+     buffer.clearUpdateRanges()
+     buffer.addUpdateRange(start,stop-start)
+     buffer.needsUpdate=true
+   }
+   result.count=count
+   return result
+ }
+}
+
 // One batch per shape and lighting mode. Store a full, immutable copy of
 // each piece's transform so rebuilding a wall or changing views is lossless.
 function batch(root,geometry,capacity,material=new T.MeshStandardMaterial(),casts=true,map){
@@ -132,20 +201,24 @@ function batch(root,geometry,capacity,material=new T.MeshStandardMaterial(),cast
      }
    }
  }
- // The color pass reads a prefix. A contiguous tail is only needed by
- // the sun. Include it for the depth draw, even when the prefix is empty.
+ // The shadow list also includes casters behind the first player.
  mesh.shadowOnly=0
+ let filter,depthCount,originalMatrix
  if(casts){
    mesh.onBeforeShadow=twin.onBeforeShadow=function(){
-     this.count=Math.ceil((mesh.logicalCount+mesh.shadowOnly)/size)
+     originalMatrix=this.instanceMatrix
+     if(depthCount!==undefined)this.instanceMatrix=geometry.attributes.sunInstances
+     this.count=depthCount??Math.ceil((mesh.logicalCount+mesh.shadowOnly)/size)
      if(box)geometry.setDrawRange(54*size,36*size)
    }
    mesh.onAfterShadow=twin.onAfterShadow=function(){
+     this.instanceMatrix=originalMatrix
      this.count=mesh.logicalCount
      if(box)geometry.setDrawRange(36*size,18*size)
    }
  }
  mesh.bind=stream=>{
+   mesh.source=stream
    if(stream.matrix){
      if(map)stream.matrix.meshPerAttribute=packet/size
      mesh.instanceMatrix=twin.instanceMatrix=stream.matrix
@@ -154,9 +227,23 @@ function batch(root,geometry,capacity,material=new T.MeshStandardMaterial(),cast
    mesh.count=stream.count
    mesh.shadowOnly=stream.shadowOnly
  }
- mesh.select=(second,shadow)=>{
-   mesh.logicalCount=twin.count=mesh.count
+ mesh.select=(second,shadow,clip)=>{
    const active=mesh.count>0||!!shadow&&mesh.shadowOnly>0
+   depthCount=undefined
+   if(casts&&active&&shadow&&mesh.count+mesh.shadowOnly>=16){
+     filter??=clipStream(geometry,map,size,true)
+     depthCount=Math.ceil(filter(shadow,mesh.instanceMatrix,mesh.count+mesh.shadowOnly).count/size)
+   }
+   // The sun needs the entire source, including the hidden tail.
+   // Bind only the surviving camera IDs for upload after selecting
+   // casters. Each local viewport retains its own compact buffer.
+   if(map&&mesh.count>=16){
+     const visible=mesh.source.visible??=clipStream(geometry,map,size,false)
+     const draw=visible(clip,mesh.instanceMatrix,mesh.count)
+     mesh.instanceMatrix=twin.instanceMatrix=draw.matrix
+     mesh.count=draw.count
+   }
+   mesh.logicalCount=twin.count=mesh.count
    mesh.visible=!second&&active
    twin.visible=second&&active
  }
@@ -403,8 +490,8 @@ export function sceneryBatches(root,batches,lamps,lit){
        mesh.bind(stream.near)
        distant.bind(stream.far)
      }
-     mesh.select(second,shadow)
-     distant.select(second)
+     mesh.select(second,shadow,clip)
+     distant.select(second,null,clip)
    })
  }
  return groups
@@ -648,7 +735,7 @@ export function renderDistricts(scene,root,scenery){
        }
      }
    }
-   for(const mesh of [box,round,distant,pole]){upload(mesh);mesh.select(second)}
+   for(const mesh of [box,round,distant,pole]){upload(mesh);mesh.select(second,shadow)}
    // Three only needs the selected renderables and their world matrices.
    // Keep parent links intact and avoid drawing mesh children twice.
    original=root.children

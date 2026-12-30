@@ -5,6 +5,8 @@ Use this with [the roadmap](ROADMAP.md) and [the development handoff](HANDOFF.md
 | Area | Center | Purpose and connections |
 |---|---|---|
 | Waterfront | 0, 0 | Original shops, homes, jobs, rescue station and ferry. The east and west bridges lead to the airport and warehouse. |
+| Pier Boxing | −35, 52 | Teal arch and blue canvas at the south end of West Dock. From the Promenade, head west to the crane and continue south. |
+| Comet Boxing | −59, 42 | Coral arch and purple canvas on the Funfair pier. Head southeast from the Funfair stop and pass the Sky Wheel. |
 | Market Heights | 172, 0 | Mixed housing and shops with a supermarket, clinic and fountain square. Its eastern street connects to the retail park. |
 | West End | −172, 0 | Apartments, shops, school and playground. The west road continues toward Buttercup. |
 | College Green | 4, −180 | School, garden, clinic and flats between the northern causeway and the Cloudcap road. |
@@ -15,7 +17,7 @@ Use this with [the roadmap](ROADMAP.md) and [the development handoff](HANDOFF.md
 
 ## Built layout
 
-The original 88 × 62 m waterfront and four road grids occupied 56,560 m². Orchard Plaza adds a 64 × 68 m site at the eastern edge, sharing a one-metre strip with the grid. The combined footprint is 60,844 m², about 11.15 times the original central area. The ring road continues east of the plaza.
+The original 88 × 62 m waterfront and four road grids occupied 56,560 m². Orchard Plaza adds a 64 × 68 m site at the eastern edge, sharing a one-metre strip with the grid. The two boxing piers add 424 m² along the southern shore. Together these sites cover 61,268 m², about 11.23 times the original central area. The ring road continues east of the plaza.
 
 - The four grids have 22 buildings, ten second floors, four public greens and a parked vehicle by each green. Keep through traffic on the street grid and pedestrians on the signed crossings. Market Heights and South Beach retain their smaller Fresh Basket stores.
 - Harvest Hall occupies 54 × 38 m at (250, 6), 4.5 times the footprint of Fresh Basket. Its street doors face south. The main aisle runs north through Orchard, Bakery, Pantry and Chilled to the stockroom. Four conveyor lanes, café seating and visitor parking face the street. The Travel stop is at (250, 30) and a public wagon is at (242, 43).
@@ -63,6 +65,10 @@ The four lifts are street interactions marked R on the map. The Travel menu stil
 | Orchard Plaza | 262, 37 | 272, 39 | East lawn, supermarket pedestrian crossing and café |
 
 Each playground has two swings and a four-seat roundabout. Keep the whole vertical circle clear for each swing, including the space above the crossbar. Reserve the same overhead clearance for the longer rope beside the warehouse zip line. Keep trees, benches and parked cars away from the swing paths and roundabout exits. Keep play areas outside through lanes. Preserve the road approach and parking markings when changing driving surfaces.
+
+## Boxing piers
+
+Pier Boxing extends from Z = 44 to 60. Comet Boxing extends from Z = 34 to 50. Leave the entire ferry route clear between the docks at X = −16.5 and 19.5, from Z = 36.4 to 41.3. Keep the nearest moored sailboat west of the West Dock extension. Keep the 9 m rings clear of cargo, traffic and mission spawns. Preserve both sets of stairs and the central path through each arch. The red and blue corners mark the same diagonal on the map and the canvas. The rings operate independently, allowing training or a local bout on each pier. Both use the existing Travel stops.
 
 ## Checks for each expansion
 

@@ -824,3 +824,54 @@ Counted geometry and uploads separately on the same pair of 28-frame routes. Thi
 ## Public Sites release of 73b3af3
 
 Published GitHub main revision 73b3af33486146d9b1e1128b0dfdbb299253686b using the committed build. Both public routes matched the standalone HTML byte for byte with the deployment-specific query. Sites confirmed version appgprj_6b2fc99b312481918955cddbfb53f2b3~appgver_ebd1decb92a481919008e237adae4e13 from source 19f420391893fa86e13120001647bd4d0bbcd1a3. No gameplay tests were rerun. Hardware frame pacing checks remain open.
+
+## Four-player sun updates and Open World boxing after 1c18069
+
+**Request and choices**
+
+The owner requested another pass on four-player Open World frame drops during shadow updates with full quality, plus playable boxing arenas. Chose two local rings, a short solo drill and two-player sparring. Kept the shared 90 Hz simulation, 33/66 ms sun refresh intervals, map resolution, antialiasing, render scale, lighting, fog, detail distances, mesh shapes and damage rules.
+
+**Rendering**
+
+- In a separated-player diagnostic, 769 moving boxes went to the light and only 30 bounds intersected its frustum. Large static cells also crossed the map boundary. Filter individual transformed bounds for batches of 16 or more, retaining a 2.5 cm margin, original order and casters behind the first camera. The two alternating draw objects restore their own color matrices after the depth pass.
+- The first shadow-only prototype matched all 35,840,000 RGBA bytes on the ten existing scenes. During development, with the original pier placement and 20 forced updates per route, the shadow pass p95 fell from 183 to 127 ms separated and 91.2 to 69.8 ms downtown. Full-frame p95 was mixed, rising from 903.1 to 1,065.7 ms separated and falling from 1,784.8 to 1,689.8 ms downtown. This prompted a second pass on the work shared by all four views.
+- A trial uploading separate extra camera attributes reduced color triangles but increased 36-frame buffer writes from 9.47 to 11.69 MB separated and 14.39 to 18.27 MB downtown. Instead, the final renderer binds the compact camera attribute directly for large indexed batches. Reuse unchanged lists, preserve clipped packet padding and upload only changed ranges. The light sees the complete source before camera selection.
+- Added shadow-only and full-frame diagnostic modes to split-fps.cjs. They force one real sun pass per frame and wait for its target before drawing the color views. The isolated timer excludes scene preparation. The normal benchmark keeps the game’s refresh intervals and includes CPU preparation and rendering of four complete views.
+
+**Waterfront boxing**
+
+- Pier Boxing has a blue canvas at the south end of West Dock. Comet Boxing has a purple canvas below the Funfair’s Sky Wheel. Both have steps, ropes, corner pads, entrance signs, ringside bells and BOX map markers. The first proposed pier by the fishing dock blocked the ferry. Moved the arena to West Dock, shifted a decorative sailboat and moved the dock label. The ferry passenger and cargo checks passed after the move. Drove a speedboat through the western channel.
+- Interact to face a spring bag and match ten calls in 30 seconds. A second local player can join on the same mat for a 45-second bout to seven punches. Score simultaneous contacts together and let nearby spectators follow the score. The rings work independently. Raised the third-person camera during bouts to keep the target visible. Leaving, damage, disconnects, respawning and mode changes clean up the bout and bag.
+
+**Final verification**
+
+- Ran the old renderer from 1c18069 and the revised renderer in alternating order using the same final world. Compared every JavaScript file and shell.html to confirm only district-render.js differed. Used Chromium with ANGLE SwiftShader at 640 × 400, full scale and the usual 640 × 640 software shadow target. These CPU-rendered rates do not predict hardware Chrome FPS.
+- `npm run build` and `npm test` passed all 14 core checks, including destruction and rebuilding of 143 Practice Pier and 28,190 harbor pieces. The private preview on port 3000 served the rebuilt standalone file byte for byte.
+- Passed district-models-test, district-render-test, views-test, lighting-test and all six boxing-test scenarios in Chromium. Checked static reuse, old and new camera lists, offscreen casters, moving geometry, packet order, both sets of stairs, markers, keyboard and simulated pad input, two concurrent bouts, simultaneous wins, countdown, exit, gear, collapse and repair.
+- `node split-visual-test.cjs /path/to/reference/playground --boxing --culling` matched all 43,008,000 RGBA bytes from 12 four-player frames, 48 radars and 12 full shadow maps. Covered moving cameras, first person, weather, underwater, demolition, repair, reused maps, bag training and simultaneous bouts. No camera submitted more calls or triangles. Shadow draw counts were identical.
+
+**Shared shadow pass**
+
+Used `node split-fps.cjs /path/to/reference/playground --shadow-mode only --frames 128 --samples`. In the first pair of routes the new renderer submitted fewer triangles on every one of the 256 updates. Frame pairs used the same seeded gameplay, camera turns and fixed time increments. The 95th percentile got worse on the first downtown run despite a lower median and maximum. To examine that variation, repeated the downtown route twice with `--route town`.
+
+| Route | Depth triangles before → after | Median ms before → after | p95 ms before → after | Worst ms before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Separated | 12,851,436 → 10,745,748 | 28.80 → 25.45 | 45.2 → 34.6 | 93.3 → 62.2 |
+| Downtown | 35,987,750 → 30,264,326 | 63.05 → 57.40 | 98.4 → 111.0 | 315.1 → 158.8 |
+| Downtown alone, run 2 | 32,041,886 → 26,327,654 | 54.35 → 46.50 | 82.1 → 64.0 | 249.4 → 258.7 |
+| Downtown alone, run 3 | 32,041,886 → 26,327,654 | 53.80 → 47.20 | 81.9 → 77.2 | 111.2 → 194.6 |
+
+The standalone downtown runs start earlier in the simulation, with a different set of visible moving objects. Across all 384 downtown observations per build, the mean fell from 62.07 to 55.65 ms, median from 57.55 to 49.60 ms and pooled p95 from 86.9 to 84.4 ms. The two shorter standalone routes each had a worse single maximum. Spikes remain.
+
+**Normal four-player rendering**
+
+Ran `node split-fps.cjs /path/to/reference/playground --frames 28 --samples` with seven refresh frames per route. Each full frame includes all four views, a simulation step sequence, HUD updates and a blocking read, excluding display presentation.
+
+| Route | Color triangles before → after | FPS before → after | Median ms before → after | p95 ms before → after | Worst ms before → after |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Separated | 11,829,650 → 10,750,514 | 1.567 → 1.573 | 624.9 → 614.2 | 883.7 → 897.6 | 921.3 → 905.8 |
+| Downtown | 26,974,076 → 25,297,244 | 0.787 → 0.827 | 1,235.2 → 1,200.5 | 1,471.3 → 1,406.8 | 1,809.9 → 1,412.6 |
+
+The mean complete frame containing a shadow update went from 702.7 to 697.8 ms separated and 1,314.4 to 1,283.1 ms downtown. Separated throughput was nearly unchanged and its p95 was 1.6% slower. Downtown throughput improved by 5.1% and the worst full frame by 22.0%. The samples do not establish stutter-free play. Next, check frame pacing and memory on hardware Chrome and a phone during extended driving, weather changes and demolition.
+
+Release scope is GitHub main and the private preview. The public Sites build remains on 73b3af3.

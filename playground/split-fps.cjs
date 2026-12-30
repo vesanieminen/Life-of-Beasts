@@ -2,13 +2,17 @@
 // A sample includes four views, simulation, HUD and a blocking WebGL read.
 // This measures completed rendering on the reported device, excluding vsync
 // and browser presentation. The fixed game clock keeps both routes in sync.
+// --shadow-mode full forces one sun redraw each frame with an extra blocking
+// read. --shadow-mode only measures the same pass with color draws skipped.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {parseArgs}=require('node:util')
 const {chromium}=require('playwright')
 const {buildSync}=require('esbuild')
 const {positionals,values}=parseArgs({allowPositionals:true,options:{
- frames:{type:'string',default:'8'},route:{type:'string'},samples:{type:'boolean'}
+ frames:{type:'string',default:'8'},route:{type:'string'},samples:{type:'boolean'},'shadow-mode':{type:'string'}
 }})
+const mode=values['shadow-mode']
+assert(mode===undefined||mode==='full'||mode==='only','Expected --shadow-mode full or --shadow-mode only')
 const frames=Number(values.frames)
 assert(Number.isSafeInteger(frames)&&frames>0&&positionals.length<=1,'Expected a positive frame count and at most one reference folder')
 const routes={
@@ -23,6 +27,35 @@ const driver=`
  last=0;acc=0
  const pixel=new Uint8Array(4),render=renderer.render.bind(renderer)
  let calls,triangles,views,shadow
+ const mode=${JSON.stringify(mode??null)}
+ let depthCalls,depthTriangles,passMs,refreshes
+ if(mode){
+   const map=renderer.shadowMap,pass=map.render,direct=renderer.renderBufferDirect
+   let inPass=false
+   renderer.renderBufferDirect=function(){
+     if(!inPass){
+       if(mode!=='only')return direct.apply(this,arguments)
+       return
+     }
+     // Three counts the actual clamped draw range times the number of
+     // instances. Count here, before onAfterShadow restores mesh counts.
+     const stats=this.info.render,c=stats.calls,t=stats.triangles
+     direct.apply(this,arguments)
+     depthCalls+=stats.calls-c
+     depthTriangles+=stats.triangles-t
+   }
+   map.render=function(){
+     if(!map.needsUpdate)return pass.apply(this,arguments)
+     const start=performance.now()
+     inPass=true
+     try{pass.apply(this,arguments)}finally{inPass=false}
+     // This WebGL read waits for the actual sun target. The measured
+     // interval starts after camera preparation and ends before color.
+     renderer.readRenderTargetPixels(sun.shadow.map,0,0,1,1,pixel)
+     passMs=performance.now()-start
+     refreshes++
+   }
+ }
  renderer.render=(...args)=>{
    if(renderer.shadowMap.needsUpdate)shadow=true
    render(...args)
@@ -32,15 +65,26 @@ const driver=`
  }
  window.sample=()=>{
    calls=triangles=views=0;shadow=false
+   if(mode){
+     depthCalls=depthTriangles=passMs=refreshes=0
+     shadowTime=-Infinity
+   }
    const start=performance.now()
    for(const p of players)p.look(2.5,0)
    frame(last+1000/60)
    gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
    const ms=performance.now()-start
-   if(views!==4||!triangles||!renderer.shadowMap.enabled||gl.isContextLost()||gl.getError()!==gl.NO_ERROR)
+   if(views!==4||(mode!=='only'&&!triangles)||!renderer.shadowMap.enabled||gl.isContextLost()||gl.getError()!==gl.NO_ERROR)
      throw Error('Incomplete four-player WebGL frame')
    if(renderScale!==1||gl.drawingBufferWidth!==640||gl.drawingBufferHeight!==400)
      throw Error('Unexpected resolution')
+   if(mode){
+     const map=sun.shadow.map
+     if(!shadow||refreshes!==1||!depthCalls||!depthTriangles||map.width!==shadowSize||map.height!==shadowSize)
+       throw Error('Incomplete shared sun redraw')
+     const depth={passMs,depthCalls,depthTriangles,shadowSize}
+     return mode==='only'?depth:{ms,calls,triangles,...depth}
+   }
    return {ms,calls,triangles,shadow}
  }
  window.prepare=targets=>{
@@ -79,21 +123,28 @@ async function load(browser,dir,build,errors){
  return {page,build,device}
 }
 
-function timings(samples){
+function timings(samples,key='ms'){
  const n=samples.length
  if(!n)return null
- const times=samples.map(s=>s.ms).sort((a,b)=>a-b)
+ const times=samples.map(s=>s[key]).sort((a,b)=>a-b)
  const total=times.reduce((a,b)=>a+b,0)
  const median=(times[Math.floor(n/2)]+times[Math.floor((n-1)/2)])/2
  const p95=times[Math.ceil(.95*n)-1]
  const round=n=>+n.toFixed(3)
- return {fps:round(n*1000/total),meanMs:round(total/n),medianMs:round(median),
+ return {fps:key==='ms'?round(n*1000/total):undefined,meanMs:round(total/n),medianMs:round(median),
    p95Ms:round(p95),maxMs:round(times[n-1]),spreadMs:round(p95-median)}
 }
 
 function report(route,{build,device,samples}){
- const refreshed=samples.filter(s=>s.shadow),reused=samples.filter(s=>!s.shadow)
  const sum=key=>samples.reduce((n,s)=>n+s[key],0)
+ if(mode){
+   const fullFrame=mode==='full'?{...timings(samples),colorCalls:sum('calls'),colorTriangles:sum('triangles')}:undefined
+   console.log(JSON.stringify({route,build,device,frames,shadowMode:mode,shadowSize:samples[0].shadowSize,
+     shadowPass:timings(samples,'passMs'),depthCalls:sum('depthCalls'),depthTriangles:sum('depthTriangles'),
+     fullFrame,samples:values.samples?samples:undefined}))
+   return
+ }
+ const refreshed=samples.filter(s=>s.shadow),reused=samples.filter(s=>!s.shadow)
  // Keep samples in playback order so the same index pairs across builds.
  console.log(JSON.stringify({route,build,device,frames,...timings(samples),
    shadowFrames:refreshed.length,reusedFrames:reused.length,

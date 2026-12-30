@@ -261,3 +261,9 @@ Track the physical layout in the [city plan](CITY_PLAN.md) and the driving model
 - [x] **M5 · Simulation.** Index contacts once per vehicle update. Keep the physics clock and collision order unchanged.
 - [x] **M4 · Periodic work.** Skip unchanged world serialization and shorten the synchronous part of music changes. Verify retries on storage failure and audio fallback support.
 - [ ] **Sustained play.** Measure slow frames on desktop and phone GPUs in the city, after a large collapse, during a music transition, and while changing weather. Keep frame pacing open until device results confirm it.
+
+## Four-player shadows and waterfront boxing
+
+- [x] **M5 · Sun updates.** Filter individual scenery and prop instances against the active light frustum, preserve off-camera casters and reuse unchanged lists. Give each camera a compact list of visible scenery. Compare four views, all radars and full shadow maps with the original renderer.
+- [x] **M6 · Boxing.** Add destructible boxing piers at West Dock and the Funfair, a solo punch drill and two independent local bouts with ringside scores.
+- [ ] **Device checks.** Measure frame pacing during sun updates with a hardware GPU in Chrome and on a phone. Check the touch prompts and default angle with two simultaneous bouts and after a ring collapses.

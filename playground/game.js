@@ -335,6 +335,7 @@ for(let side of [-1,1])for(let arm of [true,false]){
      spawn()
    },
    detach(){
+     bay?.boxing.leave(player)
      bay?.maritime.leave(player)
      bay?.rescue.leave(player)
      clearTools(player)
@@ -386,6 +387,7 @@ function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelo
 
  function spawn(start){
  follow.reset()
+ bay?.boxing.leave(player)
  bay?.maritime.leave(player)
  bay?.rescue.leave(player)
  gait.reset()
@@ -399,7 +401,7 @@ function place(b,x,y,z){b.position.set(x,y,z);b.velocity.setZero();b.angularVelo
  unlink(player);player.blockGrip=false;player.guard=player.grabWait=player.protection=player.liftGrace=player.labelTime=0
  const {x,z}=start||(bay?.site||dock).safe(player.spawnX,bay?22:5,core)
  const height=start?(start.h??bay?.site.height(x,z)??0)+.21:0
- player.clear();player.dashCooldown=0;player.hitMark=0;player.weapon=player.spent=null;player.cooldown=0;player.bumpWait=player.carWait=0;player.crushed=false;grounded=false;extraJump=false;flip=0;player.doubleLanding=false;jumpBuffer=carryView=splashTime=0;waterEntry=null
+ player.clear();player.dashCooldown=0;player.hitMark=0;player.weapon=player.spent=null;player.cooldown=0;player.bumpWait=player.carWait=0;player.crushed=false;grounded=false;extraJump=false;flip=0;player.doubleLanding=false;jumpBuffer=carryView=ringLift=splashTime=0;waterEntry=null
  // Every player starts looking inward, including outer roofs and islands.
  yaw=start?.yaw??(start?Math.atan2(x,z):0);face=yaw+Math.PI
  for(const l of limbs){
@@ -468,7 +470,7 @@ let previousGrip=false,previousLift=false,previousFinisher=false,previousSwing=n
 const dashDuration=.16
 let dashQueued=false,dashX=0,dashZ=0
 let extraJump=false,flip=0,flipYaw=0,flipTwist=1
-let grounded=false,aboard=false,grace=0,jumpBuffer=0,carryView=0,splashTime=0,waterEntry=null,usedLedge=false
+let grounded=false,aboard=false,grace=0,jumpBuffer=0,carryView=0,ringLift=0,splashTime=0,waterEntry=null,usedLedge=false
 
 // Gait and grab anchors are solved at player scale. Giant vs Three applies
 // its display transform only after posing, including on extra render frames.
@@ -481,7 +483,9 @@ function prepare(){
  dashQueued=false
  player.dashCooldown=Math.max(0,player.dashCooldown-step)
  player.dashTime=Math.max(0,player.dashTime-step)
- const target=bay&&player.tool==='grapple'&&!player.disabled&&gear.target(player)
+ const boxing=bay?.boxing.has(player)
+ if(boxing||ringLift)ringLift=boxing?ringLift+(.58-ringLift)*.12:Math.max(0,ringLift-.025)
+ const target=bay&&!boxing&&player.tool==='grapple'&&!player.disabled&&gear.target(player)
  hookView+=((target?Math.min(2.45,Math.max(0,target.point.y-pos.y)*.48):0)-hookView)*.115
  resetPoseTransform()
  flip=Math.max(0,flip-step)
@@ -554,6 +558,7 @@ function prepare(){
  }
  let dx=x*Math.cos(yaw)+z*Math.sin(yaw),dz=z*Math.cos(yaw)-x*Math.sin(yaw),speed=Math.hypot(dx,dz)
  let left=down('KeyQ')||pad[6],right=down('KeyE')||pad[7]
+ if(boxing)left=right=false
  const gripping=left||right
  if(match?.local?.noCombat||player.firstPerson&&player.weapon)left=right=false
  const lift=left&&right
@@ -566,7 +571,8 @@ function prepare(){
  if(holding){left=right=false;jumpBuffer=0}
  const slam=player.captive&&lift&&(down('KeyG')||pad[13])
  const preset=match&&!match.local?match.preset:null
- if(!player.citizen&&grapple(player,fighters(),left,right,toss,jump,slam,preset)){
+ const rivals=bay&&(left||right)?bay.boxing.free(players):fighters()
+ if(!player.citizen&&grapple(player,rivals,left,right,toss,jump,slam,preset)){
    left=right=false
    if(player.holder){jump=false;jumpBuffer=0}
  }else if(bay&&(player.citizen||((left||right)&&!lock&&!activeProps.some(o=>o.b.position.distanceTo(pos)<1.76)))&&
@@ -937,7 +943,10 @@ function view(){
  aim.y+=carryView*.8+hookView+(match?.local?.lift||0)
  if(waterEntry)aim.set(waterEntry.x,.34,waterEntry.z)
  else if(bay&&!below)follow.offset(aim,bay,yaw)
- let dir=new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
+ // At punching range the player's head can hide the entire target.
+ // Lift the boom for boxing without changing the saved look direction.
+ const tilt=pitch+ringLift*Math.min(1,pitch/.34,(1.4-pitch)/.66)
+ let dir=new T.Vector3(Math.sin(yaw)*Math.cos(tilt),Math.sin(tilt),Math.cos(yaw)*Math.cos(tilt))
  let dist=(zoom+Math.abs(carryView)*1.3+follow.extra)*Math.min(1.48,Math.max(1,.79/camera.aspect))
  for(let {x,z,w,h,d,part} of match||bay?[]:ledges){
  if(!part.hp)continue
@@ -953,7 +962,7 @@ function view(){
      const wanted=Math.min(dist,4.3+Math.min(2.6,4.3-available))
      let best=available
      const above=new T.Vector3()
-     for(let angle=pitch+.13;angle<1.57;angle+=.13){
+     for(let angle=tilt+.13;angle<1.57;angle+=.13){
        above.set(Math.sin(yaw)*Math.cos(angle),Math.sin(angle),Math.cos(yaw)*Math.cos(angle))
        const room=bay.cameraDistance(aim,above,wanted)
        if(room>best){best=room;dir.copy(above)}
@@ -965,7 +974,7 @@ function view(){
  }
  camera.position.copy(aim).addScaledVector(dir,dist)
  if(bay){
-   const ahead=Math.max(0,dir.y-Math.sin(pitch))*dist*.36
+   const ahead=Math.max(0,dir.y-Math.sin(tilt))*dist*.36
    aim.x-=Math.sin(yaw)*ahead;aim.z-=Math.cos(yaw)*ahead
  }
  camera.lookAt(aim)
@@ -983,7 +992,7 @@ const gear=makeGear({scene,world,fx:fxPool,announce})
 const winch=makeWinch({scene,world,announce})
 function clearTools(p){gear.clear(p);winch.clear(p)}
 function toolReady(p){
- return bay&&p.tool&&!p.citizen&&!p.disabled&&!p.holder&&!p.haul&&!p.moving&&!p.fishing&&!p.weapon&&!p.captive&&!p.limbs.some(l=>l.item)
+ return bay&&p.tool&&!bay.boxing.has(p)&&!p.citizen&&!p.disabled&&!p.holder&&!p.haul&&!p.moving&&!p.fishing&&!p.weapon&&!p.captive&&!p.limbs.some(l=>l.item)
 }
 function toolLabel(p){return p.tool==='builder'?bay.build.label(p):p.tool==='winch'?winch.label(p):gear.label(p,p.tool)}
 const drops=crateDrops(scene,world,props,wreck.prepareCrate)
@@ -1226,6 +1235,7 @@ function join(id=null,arrows=false){
 }
 join()
 function leave(p){
+ bay?.boxing.leave(p)
  bay?.maritime.leave(p)
  bay?.law.leave(p)
  bay?.transit.leave(p);bay?.west.leave(p);bay?.haul.release(p);p.swim=null
@@ -1336,6 +1346,8 @@ function jobPilot(p){
 // Only the player who pressed the button may use their nearest action.
 function interaction(p){
  if(!p||!bay||menu.open())return
+ const bout=bay.boxing.interaction(p,players)
+ if(bout)return {...bout,kind:'work'}
  const sea=bay.maritime.interaction(p,fxPool,announce)
  if(sea)return {...sea,kind:'work'}
  // A transfer onto a ship also leaves the boat. Everywhere else the
@@ -1554,8 +1566,10 @@ function tick(){
  const before=activeProps.map(o=>o.b.position.z)
  players.forEach(p=>p.prepare())
  bay?.haul.drive()
- weapons.tick(step,players)
- resolve(players,step,activeProps,propHit,wreck.strike)
+ const roaming=bay?.boxing.free(players)??players
+ weapons.tick(step,roaming)
+ if(roaming.length)resolve(roaming,step,activeProps,propHit,wreck.strike)
+ bay?.boxing.fight(step,fxPool,announce)
  const impacts=contactFeedback(world,players,activeProps,step,sound,wreck)
  stepWithProps(world,step,activeProps,players)
  bay?.maritime.wrap(players,activeProps)
@@ -1631,6 +1645,13 @@ function overview(el,p,x,y,w,h){
  }
 }
 function hint(p){
+ if(bay?.boxing.has(p)){
+   if(p.controller!==null)return 'LB Jab · RB Cross'
+   if(!p.arrows&&primary.mode==='touch')return 'Tap Jab or Cross'
+   return keyboard.label(p.arrows?'KeyU':'KeyZ')+' Jab · '+keyboard.label(p.arrows?'KeyO':'KeyX')+' Cross'
+ }
+ const watching=bay?.boxing.watching(p)
+ if(watching)return watching
  const msg=p.car&&timer>0?notice:p.hint||(p.dashCooldown>0?'Dash · '+p.dashCooldown.toFixed(1)+'s':'')
  return p.controller===null&&(p.arrows||primary.mode!=='touch')?keyboard.hint(msg):msg
 }
@@ -1747,7 +1768,7 @@ function frame(now){
      button.style.maxWidth=Math.max(112,w-16)+'px'
      const top=n>1?h*.72:p.car&&primary.mode==='touch'?h-155:h>450?Math.min(h*.745,h-164):h*.64
      button.style.top=innerHeight-y-h+top+'px'
-     const text=(n>1?'P'+(p.slot+1)+' · ':'')+action.label+' · '+key
+     const text=(n>1&&!bay.boxing.has(p)?'P'+(p.slot+1)+' · ':'')+action.label+' · '+key
      setText(button,text)
    }
    if(n>1){
@@ -1814,6 +1835,7 @@ function frame(now){
    }
    if(extra&&input.mode!=='touch')hud+=' <i>'+(input.mode==='pad'?'Y':keyboard.label('Digit1'))+'</i> '+extra
    if(n>1)hud='Shared jobs  ·  Tab / D-pad ↑ for map'
+   else if(bay.boxing.has(first))hud='Face the bag · Match the punch · Another player can join to spar'
  }
  const running=players[0].running
  if($('run').getAttribute('aria-pressed')!==String(running)){

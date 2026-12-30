@@ -45,7 +45,13 @@ export function cityPlan(){
    name:'Harvest Hall',regional:true,w:54,d:38}
  plots.push(hall)
  stops.push({name:hall.name,detail:'Superstore & playground',x:hall.x,z:30,yaw:0,biome:'city'})
- return {districts,parks,plots,stops,plaza,hall,areas:[...districts,plaza]}
+ // Extend the West Dock and Funfair south. Leave the entire ferry run
+ // (X -16.5 to 19.5, Z 36.4 to 41.3) unobstructed, including its cargo.
+ const boxing=[
+   {name:'Pier Boxing',x:-35,z:52,width:12.5,canvas:0x2383c3,trim:0x00b8a7},
+   {name:'Comet Boxing',x:-59,z:42,width:14,canvas:0x7446b4,trim:0xff6a64}
+ ]
+ return {districts,parks,plots,stops,boxing,plaza,hall,areas:[...districts,plaza]}
 }
 
 export function edge(district,x,z){

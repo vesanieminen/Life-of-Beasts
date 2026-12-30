@@ -64,6 +64,21 @@ Find **Playground** on the Nearby map in West End, South Beach or beside Harvest
 - Hold forward or back to keep doing full loops. Release to coast or reverse direction to brake. Time the jump to launch as the seat rises. Each swing moves independently.
 - Steer left or right to turn the roundabout. Up to four players can ride. Push together for extra speed or push against one another to slow down.
 
+### Waterfront boxing
+
+Look for **BOX** on the map. For **Pier Boxing**, head west from the Promenade to the crane and walk south to the end of West Dock. For **Comet Boxing**, head past the Funfair’s Sky Wheel to the purple ring. Walk up the steps with empty hands.
+
+- **Train solo.** Interact on the canvas. Face the bag, get within reach and match ten Jab or Cross calls in 30 seconds.
+- **Spar locally.** A second player can Interact in the same ring to join. After the bell, land seven punches or lead when 45 seconds run out. Simultaneous hits count for both players. Four people can play two separate bouts.
+- **Leave.** Interact again or walk off the canvas to end the bout. If the ring breaks, rebuild it to play again.
+
+| Input | Interact | Jab | Cross |
+| --- | --- | --- | --- |
+| First keyboard | F | Z | X |
+| Second keyboard | N | U | O |
+| Controller | D-pad down | LB | RB |
+| Touch | Tap prompt | Jab | Cross |
+
 ### Bluewater Pier and the open sea
 
 Choose **Tab → Travel → City & Sea → Bluewater Pier**. Take a speedboat and look for the gold ships on **Ocean**. Sailing across any chart edge brings you out on the opposite side with your passengers. Use **Dock** to go home. If both boats are gone, interact at the pier to call an available one back.

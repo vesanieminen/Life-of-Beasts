@@ -74,6 +74,19 @@ const frames=`
    }else if(sceneName==='restore'){
      for(const t of tiles)bay.site.restore(t)
      settle(4)
+   }else if(sceneName==='training'){
+     climate('sunset','clear')
+     const [a,b]=bay.boxing.rings
+     place([a.x,a.z+1.25,0,a.y],[a.x,a.z-1.25,Math.PI,a.y],
+           [b.x,b.z+1.25,0,b.y],[b.x,b.z-1.25,Math.PI,b.y])
+     settle(15)
+     for(const i of [0,2])if(!visit(players[i]))throw Error('missing boxing prompt')
+     settle(20)
+   }else if(sceneName==='boxing'){
+     for(const i of [1,3])if(!visit(players[i]))throw Error('missing sparring prompt')
+     for(let i=0;i<185;i++)bay.boxing.fight(step,fxPool,announce)
+     settle(20)
+     if(!players.every(p=>bay.boxing.has(p)))throw Error('expected two active bouts')
    }else if(sceneName==='water'){
      place([0,21,0],[490,130,.4,-4],[-45,160,1.547],[530,130,.5,-5])
      settle(8)
@@ -117,7 +130,9 @@ async function capture(browser,dir,reference){
    assert.deepEqual(errors,[])
    const rendered=new Map()
    let bytes=0
-   for(const scene of ['start','turn-reuse','mix','mix-reuse','rain','rain-reuse','town','damage','restore','water']){
+   const scenes=['start','turn-reuse','mix','mix-reuse','rain','rain-reuse','town','damage','restore','water']
+   if(process.argv.includes('--boxing'))scenes.push('training','boxing')
+   for(const scene of scenes){
      const {pixels,maps,depth,...result}=await p.evaluate(scene=>snap(scene),scene)
      assert.equal(result.draws.length,4)
      assert.equal(maps.length,4)
@@ -152,7 +167,7 @@ async function capture(browser,dir,reference){
 }
 
 ;(async()=>{
- assert(process.argv[2],'Usage: node split-visual-test.cjs /path/to/previous/playground [--culling]')
+ assert(process.argv[2],'Usage: node split-visual-test.cjs /path/to/previous/playground [--culling] [--boxing]')
  const b=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
  try{
    const reference=await capture(b,path.resolve(process.argv[2]))

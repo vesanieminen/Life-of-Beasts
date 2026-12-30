@@ -89,3 +89,9 @@ For Tug of war, count fresh presses and signed angular travel around each stick.
 The simulation still steps at 90 Hz. Fixed scenery stays in the four-metre grid. Sort a copy of the remaining bodies by the left edge of each bounding sphere on the X axis, stopping at the first sphere beyond the current right edge. Keep sleeping loads and player-built obstacles in the search. Rebuild the copy on insertion or removal and restore Cannon's original pair order before solving. This keeps simultaneous hits, ragdoll contacts and pile-ups consistent. Construction and blast queries use the same local grid before their existing overlap and cover checks.
 
 In Battle Mode and on Practice Pier, reject body pairs separated on X or Z using the sum of their bounding radii. Keep the remaining contacts in the original loop order. The harbor sweep also checks Z before filtering pairs. Destruction queues remove bodies together between steps and preserve the indices' relative order. Check the results against the reference pairs in `physics-grid-test.cjs` after any Cannon upgrade. The fixed step, solver iterations, contact materials and impulses are unchanged.
+
+## Waterfront boxing
+
+Each ring runs its own bout at 90 Hz. Boxers still move, jump, dash and turn normally. Raise the third-person camera during a bout so the toy’s head clears the target at short range. Keep manual orbit, pitch and first person available. Ease back to the saved angle when the bout ends.
+
+Use the existing two punch inputs. Filter out kicks, shoves, grips, tools and weapons while in a bout. Score sparring contacts only after checking both punches for the tick. Both fighters can score a seventh point together. In solo practice the spring bag checks range, height, facing and an unobstructed path. A wrong punch moves the bag without advancing the sequence. Remove its body on join, exit, ring damage or mode change.

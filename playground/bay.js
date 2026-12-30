@@ -1,3 +1,4 @@
+import {boxingArenas} from './boxing.js'
 import {cityRail} from './city-rail.js'
 import {maritime as shipping} from './maritime.js'
 import {cityBuildings as buildCity} from './city-buildings.js'
@@ -609,7 +610,7 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
  }
  // Leave both lanes clear at the new causeways.
  for(let i=0;i<15;i++){
-   const x=i<8?(i%2?1:-1)*104:(i-11)*12-(i===14?5:0),z=i<8?-30+i*9-(i===3?5:0):47+3*(i%3)
+   const x=i<8?(i%2?1:-1)*104:i===8?-46:(i-11)*12-(i===14?5:0),z=i<8?-30+i*9-(i===3?5:0):47+3*(i%3)
    solid('sailboat',x,1.46,z,3.6,4.65,.85,'wood',4,false)
    planting.sailboat(x,z,i)
  }
@@ -704,6 +705,8 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
  const caper=()=>bank.active?bank:truck.active||truck.chop&&!work.active?truck:null
  function resetCrime(){bank.reset();truck.reset();law.reset()}
  const shifts=shiftBoard({...local,work,jobs,bank,truck})
+ owner=null
+ const boxing=boxingArenas({...district,floor})
  const structures=structuralSupport(district)
  const crews=constructionCrews({...district,repair,work,jobs,trouble})
  const rail=cityRail(district,westSide)
@@ -717,7 +720,7 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
  const bodies=world.bodies.slice(start)
  function mount(on){
    seaLife.mount(surface,on)
-   if(!on){maritime.reset();shifts.off();build.reset();rescue.reset();transit.reset();rail.reset();neighbors.reset()}
+   if(!on){boxing.reset();maritime.reset();shifts.off();build.reset();rescue.reset();transit.reset();rail.reset();neighbors.reset()}
    world.broadphase.setHarbor(on?bodies:[])
    if(!on){resetCrime();structures.reset();rest.clear();work.off();cars.reset();westSide.clear();haul.clear();trouble.reset()}
    root.visible=on
@@ -755,7 +758,7 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
      from=stops[0];to=stops[1]
      draw=rotation(stops,to)
    }
-   seaLife.reset();maritime.reset();shifts.off();build.reset();rescue.reset();transit.reset();rail.reset();neighbors.reset()
+   boxing.reset();seaLife.reset();maritime.reset();shifts.off();build.reset();rescue.reset();transit.reset();rail.reset();neighbors.reset()
    hosts.reset()
    for(const district of north)district.reset?.()
    resetCrime();structures.reset();crews.reset();events.reset();rest.clear();cars.reset();repair.reset();homes.sync();town.reset();work.reset();eastSide.reset?.();westSide.reset();haul.clear();trouble.reset()
@@ -921,6 +924,7 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
    }
    maritime.radar(c,large,focus,scale)
    rail.radar(c,scale,large?null:visible)
+   boxing.rings.radar(c,large,visible)
    if(scale<1)return
    c.fillStyle='#ffdd75'
    for(const {x,z,part} of pads)if(part.hp)c.fillRect(x-1.6,z-1.6,3.2,3.2)
@@ -979,7 +983,7 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
      }
      for(const [text,x,z] of [['Gem Ridge',-72,-106],['Orchard',-25,-106],['Pine Woods',5,-95],['Mill',29,-101],['Downtown',63,-80],['Port',63,-111],['Flats',-50,-59],['Jail',32,-62],['Bank',-28,-12],['Airport',73,-41],['Works',76,-8],['Farm',76,40],['Warehouse',-73,-32],['Funfair',-70,33],['North Gardens',-20,-66],['Lighthouse',11,-56],['Garage',23,-17],['Market',-18,-17],
        ['Rescue',0,-23],['Surf Club',26,5],['Shop',16,20],['Promenade',-20,25],['East Dock',32,51],
-       ['West Beach',-35,12],['Crane',-42,41],['Fish',0,36],['West Dock',-31,51],['Ferry',1,49],['N ↑',-88,-56]]){
+       ['West Beach',-35,12],['Crane',-42,41],['Fish',0,36],['West Dock',-23,45],['Ferry',1,49],['N ↑',-88,-56]]){
        if(text!=='Ferry'||boat.hp)label(text,x,z)
      }
      if(recycle.zone.visible)label('Recycle',recycle.zone.position.x,recycle.zone.position.z+4.4)
@@ -999,7 +1003,7 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
    if(part.floor)jobs.damage()
    if(part.floor&&part===site.at(goal.position.x,goal.position.z))goalDirty=true
  }
- return {root,rail,landscape,maritime,cityBuildings,hosts,playgrounds,districts,shifts,north,power,venues,transit,neighbors,rescue,build,sundries:small,highlands:mountain,downtown:metro,port:docks,valley:farms,site,town,homes,history,trade,work,law,bank,truck,get caper(){return caper()},structures,crews,events,rest,east:eastSide,west:westSide,haul,seaLife,trouble,buildings,lights,get time(){return time},shop,cars,repair,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
+ return {root,rail,boxing,landscape,maritime,cityBuildings,hosts,playgrounds,districts,shifts,north,power,venues,transit,neighbors,rescue,build,sundries:small,highlands:mountain,downtown:metro,port:docks,valley:farms,site,town,homes,history,trade,work,law,bank,truck,get caper(){return caper()},structures,crews,events,rest,east:eastSide,west:westSide,haul,seaLife,trouble,buildings,lights,get time(){return time},shop,cars,repair,recycle,jobs,broken,clouds,mount,reset,update,pose,cargo,item,recall,cameraDistance,radar,map,sail,hull,
    resume(players){
      const count=history.read()
      if(!count)return
