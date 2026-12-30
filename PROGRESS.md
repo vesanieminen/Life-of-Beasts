@@ -820,3 +820,7 @@ Counted geometry and uploads separately on the same pair of 28-frame routes. Thi
 - Passed district-models, district-render, interiors, views, city-buildings, lighting, terrain, rigid-model, vehicle, driving, vehicle-damage, vehicle-upgrades, ledger and audio browser tests. Checked support order, window selection and destruction across four slots, index and shadow corner identity, partial uploads, all three songs and 14 effects and ambience clips.
 - `node split-visual-test.cjs /path/to/bd03fff/playground --culling` matched 35,840,000 RGBA bytes from ten rendered four-player views, 40 minimaps and ten complete shadow maps. Tests include rain, reused sun maps, first person, underwater scenes, damage and rebuilding. No camera submitted more triangles or draw calls in these comparisons.
 - The release for this session is GitHub main and the private preview. The public Sites build remains on 696c799. Next, measure sustained play on hardware Chrome and a phone, especially rainy downtown driving, major demolition and travel between districts.
+
+## Public Sites release of 73b3af3
+
+Published GitHub main revision 73b3af33486146d9b1e1128b0dfdbb299253686b using the committed build. Both public routes matched the standalone HTML byte for byte with the deployment-specific query. Sites confirmed version appgprj_6b2fc99b312481918955cddbfb53f2b3~appgver_ebd1decb92a481919008e237adae4e13 from source 19f420391893fa86e13120001647bd4d0bbcd1a3. No gameplay tests were rerun. Hardware frame pacing checks remain open.
