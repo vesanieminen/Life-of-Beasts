@@ -2,7 +2,7 @@
 
 Read [Progress](PROGRESS.md) for recent decisions and pending verification. Follow [AGENTS.md](AGENTS.md) to sync each session's changes to GitHub and verify the remote commit.
 
-[Repository](https://github.com/vesanieminen/Life-of-Beasts) · [Public build](https://tumble-bay-practice-pier.vesa-nieminen.chatgpt.site) · [Controls](README.md) · [Backlog](ROADMAP.md) · [City plan](CITY_PLAN.md)
+[Repository](https://github.com/vesanieminen/Life-of-Beasts) · [GitHub Pages](https://vesanieminen.github.io/Life-of-Beasts/) · [Sites build](https://tumble-bay-practice-pier.vesa-nieminen.chatgpt.site) · [Controls](README.md) · [Backlog](ROADMAP.md) · [City plan](CITY_PLAN.md)
 
 The repository on main is the source of truth. Life of Beasts is the title. Tumble Bay is the first playable harbor neighborhood. Multiplayer is local only for now. Keep this an original open-world sandbox for families. The default look is a plain stylized toy with two black dots and one expressive mouth stroke. The gold toy in the original concepts wears a red knit beanie, orange hoodie, olive trousers and red sneakers. Keep that look available as Classic. Reference videos and concept images are outside Git. Ask the owner for the originals when needed. FieldNotes.md and Motion.md capture observations and intent.
 
@@ -497,3 +497,13 @@ Run `node split-fps.cjs /path/to/reference/playground --shadow-mode only --frame
 district-render.js keeps a separate depth attribute for large batches. Three uploads it before onBeforeShadow. Keep the packed divisor, clipped padding, original order, color buffer restoration and pending ranges across both twin draws. Each camera retains its own filtered table indices. A new light or camera frustum, source, version or length invalidates the static shortcut. Recheck partial and complete uploads after changing Three.
 
 city-plan.js places the piers. boxing-rings.js builds breakable parts, stairs and map markers. boxing.js owns the two independent bouts, bag bodies, temporary weapon storage and clean exits. Update the Open World help, README.md, CITY_PLAN.md and Motion.md with changes. Check disconnected players, damage, reset, two simultaneous bouts and simultaneous winning punches.
+
+## Downtown performance and GitHub Pages
+
+Use `node split-fps.cjs /path/to/previous/playground --route downtown --frames 36 --samples` in playground to test the avenue and both towers with four local players. The separate `--route town` is the central harbor. Earlier notes called that benchmark downtown. Keep the two locations separate when comparing results. Run full-frame timings one at a time with the same dependencies, the same Chromium and an idle machine.
+
+Run `node split-visual-test.cjs /path/to/previous/playground --culling --boxing --downtown` for all 17 scenes, including first-person views, night rain and loss and repair of both tower facades. Check district-models-test, district-render-test, views-test, lighting-test, country-map-test and city-rail-test. Radar layers must preserve drawing order and keep the starting phase of dashed lines when panning.
+
+The Pages workflow publishes pushes to main that change TumbleBay.html. Run it manually on main to redeploy the same file. Build and test the standalone file before pushing. The package job stages only index.html and TumbleBay.html, both identical to the tracked build. The deployment job uses GitHub's github-pages environment. Check the Actions run for the pushed SHA, then compare both public routes with the committed file. Sites is a separate release.
+
+In district-render.js the camera and sun can accept a dense cell at once if every corner of its original bounds is clear of every plane. Keep the per-piece checks along the edges. Indexed blocks must retain the cell bounds and source order across damage, empty blocks and shadow padding. For moving batches on sun updates, retain the original caster list until the separate depth buffer is ready. Filter matrices and tints together for P1, then rebind the source for the next camera. Run `node district-models-test.cjs shadowLists` for independent bounds, color order and shadow checks.

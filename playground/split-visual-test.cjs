@@ -25,7 +25,7 @@ const frames=`
    for(let j=0;j<b.length;j+=8192)text+=String.fromCharCode(...b.subarray(j,j+8192))
    return btoa(text)
  }
- const tiles=[]
+ const tiles=[],facades=[]
  window.snap=(sceneName)=>{
    const place=(...targets)=>players.forEach((p,i)=>{
      const [x,z,yaw,h]=targets[i]
@@ -73,6 +73,35 @@ const frames=`
      settle(4)
    }else if(sceneName==='restore'){
      for(const t of tiles)bay.site.restore(t)
+     settle(4)
+   }else if(sceneName==='downtown'||sceneName==='downtown-rebuild'){
+     if(sceneName==='downtown-rebuild'){
+       rebuild(true)
+       if(facades.some(t=>t.hp!==t.max||!t.bodies[0].world))throw Error('missing tower repair')
+     }
+     climate('noon','clear')
+     for(const p of players)if(p.firstPerson)p.toggleView()
+     place([68,-60,0],[55,-56,.26],[77,-63,-.21],[66,-80,Math.PI])
+     settle(45)
+   }else if(sceneName==='downtown-turn-reuse'){
+     for(const [i,p] of players.entries())p.look([85,-47,76,-90][i],-30)
+     settle(3)
+   }else if(sceneName==='downtown-rain'){
+     climate('night','rain')
+     players[1].toggleView();players[2].toggleView()
+     settle(10)
+   }else if(sceneName==='downtown-damage'){
+     // Break the facade next to each entrance, taking its upper panels
+     // with it. Both cameras facing the towers are in first person.
+     for(const [x,z] of [[54.4,-59.7],[76.6,-68.7]]){
+       const t=bay.site.pieces.find(({kind,g:{position:v}})=>kind==='tower glass'&&
+         Math.abs(v.x-x)<.01&&Math.abs(v.z-z)<.01&&v.y<2)
+       if(!t?.hp)throw Error('missing tower glass')
+       facades.push(t)
+       wreck.hit(t.bodies[0],t.max,t.g.position)
+     }
+     wreck.flush(activeProps,players,bay.broken)
+     if(facades.some(t=>t.hp||t.bodies[0].world))throw Error('missing tower damage')
      settle(4)
    }else if(sceneName==='training'){
      climate('sunset','clear')
@@ -132,6 +161,7 @@ async function capture(browser,dir,reference){
    let bytes=0
    const scenes=['start','turn-reuse','mix','mix-reuse','rain','rain-reuse','town','damage','restore','water']
    if(process.argv.includes('--boxing'))scenes.push('training','boxing')
+   if(process.argv.includes('--downtown'))scenes.push('downtown','downtown-turn-reuse','downtown-rain','downtown-damage','downtown-rebuild')
    for(const scene of scenes){
      const {pixels,maps,depth,...result}=await p.evaluate(scene=>snap(scene),scene)
      assert.equal(result.draws.length,4)
@@ -167,7 +197,7 @@ async function capture(browser,dir,reference){
 }
 
 ;(async()=>{
- assert(process.argv[2],'Usage: node split-visual-test.cjs /path/to/previous/playground [--culling] [--boxing]')
+ assert(process.argv[2],'Usage: node split-visual-test.cjs /path/to/previous/playground [--culling] [--boxing] [--downtown]')
  const b=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
  try{
    const reference=await capture(b,path.resolve(process.argv[2]))

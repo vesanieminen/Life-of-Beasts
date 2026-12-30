@@ -267,3 +267,12 @@ Track the physical layout in the [city plan](CITY_PLAN.md) and the driving model
 - [x] **M5 · Sun updates.** Filter individual scenery and prop instances against the active light frustum, preserve off-camera casters and reuse unchanged lists. Give each camera a compact list of visible scenery. Compare four views, all radars and full shadow maps with the original renderer.
 - [x] **M6 · Boxing.** Add destructible boxing piers at West Dock and the Funfair, a solo punch drill and two independent local bouts with ringside scores.
 - [ ] **Device checks.** Measure frame pacing during sun updates with a hardware GPU in Chrome and on a phone. Check the touch prompts and default angle with two simultaneous bouts and after a ring collapses.
+
+## Downtown frame pacing and release
+
+- [x] **M5 · Downtown testing.** Add a four-camera route at the Downtown travel stop with Skyline and Prism in view. Keep the central harbor benchmark separate. Include tower damage, rain and rebuilding in pixel comparisons.
+- [x] **Downtown drain exit.** Keep the northern hatch clear of the rail ramp when climbing out. Test street height and return access.
+- [x] **M5 · Map updates.** Reuse the rail paths and skip offscreen roof panels, damaged ground and icons while preserving layer order.
+- [ ] **Sustained play.** Check frame intervals in hardware Chrome while four players drive, use lifts and damage both towers. Include mobile and keep image quality settings unchanged.
+- [x] **M5 · Downtown rendering.** Accept fully visible cells together, test edge pieces individually and exclude moving shadow-only props from the first camera’s color pass. Preserve the shared depth map across all four cameras.
+- [x] **Release.** Publish the tracked standalone build on GitHub Pages from GitHub Actions when the build changes on main.

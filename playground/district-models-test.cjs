@@ -68,7 +68,8 @@ require('./browser-scenarios.cjs')(`
    shadowLists(){
      const map=renderer.shadowMap,auto=map.autoUpdate,needs=map.needsUpdate
      const matrix=new T.Matrix4(),bounds=new T.Box3()
-     const revisions=new Map()
+     const revisions=new Map(),placed=new T.Matrix4()
+     let movingCulled=0
      let packed=0,dynamic=0,behind=0,reused=0,culled=0
      map.autoUpdate=false
      try{
@@ -105,13 +106,22 @@ require('./browser-scenarios.cjs')(`
                check(kept||!view.intersectsBox(bounds),'lost visible shape')
                if(kept)next++
                else culled++
+             }else if(owner.moving){
+               const kept=next<n&&placed.fromArray(color.array,next*16).equals(matrix)
+               if(kept){
+                 for(let k=0;k<3;k++)check(m.instanceColor.array[3*next+k]===source.color.array[3*i+k],'mismatched prop tint')
+                 next++
+               }else{
+                 check(!view.intersectsBox(bounds),'lost visible prop on shadow refresh')
+                 movingCulled++
+               }
              }
              if(frustum.intersectsBox(bounds)){
                required.push(size>1?m.instanceMatrix.array[i]:matrix.clone())
                if(i>=(source?.count??n))behind++
              }
            }
-           check(size===1||next===n,'unexpected color order')
+           check(size===1&&!owner.moving||next===n,'unexpected color order')
            m.instanceMatrix=color
            m.onBeforeShadow()
            const depth=m.instanceMatrix,end=m.count*size
@@ -140,6 +150,7 @@ require('./browser-scenarios.cjs')(`
          }
          scene.onAfterRender(renderer,scene,camera)
        }
+       check(movingCulled>0,'no shadow-only props skipped in color pass')
        check(packed>0&&dynamic>0&&behind>0&&reused>0&&culled>0,'missing sun coverage')
      }finally{
        map.autoUpdate=auto;map.needsUpdate=needs

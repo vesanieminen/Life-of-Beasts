@@ -40,7 +40,9 @@ require('./browser-scenarios.cjs')(`
      for(const h of [b,c]){
        stand(h.x,h.z,-6.5)
        check(visit(p),'climb out')
-       run(48);check(Math.abs(p.pos.y-.9)<.1,'street level')
+       run(48);check(Math.abs(p.pos.y-.9)<.1,'street level '+p.pos)
+       check(Math.hypot(p.pos.x-h.x,p.pos.z-h.z)<1.55,'lost hatch access')
+       if(h===c)check(p.pos.z> -86.5,'climbed into rail spur')
      }
    },
    rebuildDowntown(){

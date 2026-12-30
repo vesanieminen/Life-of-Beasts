@@ -310,8 +310,8 @@ export function east({root,site,group,box,egg,cyl,block,solid,ball,post,tree,pai
      a.g.rotation.y=time*.36+a.x
    }
  }
- function radar(c){
-   for(const crop of crops)if(crop.tile.hp){
+ function radar(c,visible){
+   for(const crop of crops)if((!visible||visible(crop.x,crop.z,1.608,1.94))&&crop.tile.hp){
      c.fillStyle=crop.cut?'#af7846':'#e7b448'
      c.fillRect(crop.x-.804,crop.z-.97,1.608,1.908)
    }

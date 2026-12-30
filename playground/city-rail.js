@@ -236,18 +236,23 @@ export function cityRail({site,root,group,body,solid,block,tiltBlock,post,sign,b
    const queued=waiting.has(p),eta=Math.ceil(period-clock%period)
    return {label:(queued?'Cancel · waiting for train':'Wait for City Line')+' · '+eta+' s',use:()=>queued?waiting.delete(p):waiting.set(p,s)}
  }
+ // The map follows the camera. Reuse the same world-space paths for
+ // every viewport, preserving the dash phase even on clipped segments.
+ const lines=[loop,spur].map(({nodes})=>{
+   const path=new Path2D()
+   for(const {x,z} of nodes)path.lineTo(x,z)
+   return {nodes,path}
+ })
  function radar(c,scale,visible){
    if(scale<=.12)return
    c.save()
-   for(const {nodes} of [loop,spur]){
+   for(const {nodes,path} of lines){
      // Stations and trains are drawn separately. Rail nodes are at most
      // 3.6 m apart. Include the stroke and draw a whole visible route so
      // the dashed line always starts at the same point.
      if(visible&&!nodes.some(p=>visible(p.x,p.z,12,12)))continue
-     c.beginPath()
-     for(const {x,z} of nodes)c.lineTo(x,z)
-     c.lineWidth=Math.max(1.7,.97/scale);c.strokeStyle=closed?'#d43440':'#233957';c.stroke()
-     c.setLineDash([1.66,1.66]);c.strokeStyle='#ffcd4b';c.lineWidth*=.52;c.stroke();c.setLineDash([])
+     c.lineWidth=Math.max(1.7,.97/scale);c.strokeStyle=closed?'#d43440':'#233957';c.stroke(path)
+     c.setLineDash([1.66,1.66]);c.strokeStyle='#ffcd4b';c.lineWidth*=.52;c.stroke(path);c.setLineDash([])
    }
    for(const {x,z} of stops){
      if(visible&&!visible(x,z,10,10))continue

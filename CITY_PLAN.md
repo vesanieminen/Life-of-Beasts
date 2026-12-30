@@ -7,6 +7,7 @@ Use this with [the roadmap](ROADMAP.md) and [the development handoff](HANDOFF.md
 | Waterfront | 0, 0 | Original shops, homes, jobs, rescue station and ferry. The east and west bridges lead to the airport and warehouse. |
 | Pier Boxing | −35, 52 | Teal arch and blue canvas at the south end of West Dock. From the Promenade, head west to the crane and continue south. |
 | Comet Boxing | −59, 42 | Coral arch and purple canvas on the Funfair pier. Head southeast from the Funfair stop and pass the Sky Wheel. |
+| Downtown | 68, −60 | Skyline and Prism towers, lifts and storm drains. The hatch at (80, −87) opens beside the City Line spur. Keep its climb-out 0.85 m south of the cover so players step onto the street and can reach the ladder again. |
 | Market Heights | 172, 0 | Mixed housing and shops with a supermarket, clinic and fountain square. Its eastern street connects to the retail park. |
 | West End | −172, 0 | Apartments, shops, school and playground. The west road continues toward Buttercup. |
 | College Green | 4, −180 | School, garden, clinic and flats between the northern causeway and the Cloudcap road. |

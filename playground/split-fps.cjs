@@ -1,7 +1,7 @@
-// node split-fps.cjs [path/to/previous/playground] [--frames 8] [--route separated|town] [--samples]
+// node split-fps.cjs [path/to/previous/playground] [--frames 8] [--route separated|town|downtown] [--samples]
 // A sample includes four views, simulation, HUD and a blocking WebGL read.
 // This measures completed rendering on the reported device, excluding vsync
-// and browser presentation. The fixed game clock keeps both routes in sync.
+// and browser presentation. The fixed game clock keeps both builds in sync.
 // --shadow-mode full forces one sun redraw each frame with an extra blocking
 // read. --shadow-mode only measures the same pass with color draws skipped.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
@@ -17,9 +17,12 @@ const frames=Number(values.frames)
 assert(Number.isSafeInteger(frames)&&frames>0&&positionals.length<=1,'Expected a positive frame count and at most one reference folder')
 const routes={
  separated:[[0,21],[-16,4],[67,-60],[62,-95]],
- town:[[0,7],[6,0,Math.PI/2],[-7,1,-1.3],[0,-6,Math.PI]]
+ town:[[0,7],[6,0,Math.PI/2],[-7,1,-1.3],[0,-6,Math.PI]],
+ // The legacy town route is the central harbor. Downtown starts at
+ // the travel stop and looks along the avenue and at both office towers.
+ downtown:[[68,-60,0],[55,-56,.26],[77,-63,-.21],[66,-80,Math.PI]]
 }
-assert(values.route===undefined||Object.hasOwn(routes,values.route),'Expected --route separated or --route town')
+assert(values.route===undefined||Object.hasOwn(routes,values.route),'Expected --route separated, town or downtown')
 
 const driver=`
  $('explore').click()
@@ -159,7 +162,7 @@ function report(route,{build,device,samples}){
    if(positionals.length)runs.push(await load(b,path.resolve(positionals[0]),'reference',errors))
    runs.push(await load(b,process.cwd(),'current',errors))
    for(const [route,targets] of Object.entries(routes)){
-     if(values.route&&values.route!==route)continue
+     if(values.route?values.route!==route:route==='downtown')continue
      for(const run of runs){
        run.samples=[]
        await run.page.evaluate(points=>window.prepare(points),targets)

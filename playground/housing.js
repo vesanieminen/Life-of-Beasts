@@ -335,8 +335,9 @@ export function housing({residences,solid,root,world,site,blocks=[],buildings=[]
    }
    if(gone.length)unmountScenery(world,gone)
  }
- function radar(dot,c){
+ function radar(dot,c,visible){
    for(const h of cottages){
+     if(visible&&!visible(h.x,h.z,6,6))continue
      const owned=profiles.some(p=>p.ownsHome(h.id))
      dot(h,2.61,'#183656');dot(h,2.19,owned?'#67ffca':'#ffcf37')
      if(!c)continue

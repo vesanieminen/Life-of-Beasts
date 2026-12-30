@@ -88,6 +88,17 @@ function readTable(shader,map,size){
    `)
 }
 
+// The selected pieces of a cell fit inside its original bounds even
+// after damage. Accept an entire run when the innermost corner clears
+// every plane. Leave a margin for the table's float32 rounding.
+function containsCell(planes,{min,max}){
+ for(let k=0;k<6;k++){
+   const {normal:n,constant}=planes[k]
+   if(n.x*(n.x<0?max.x:min.x)+n.y*(n.y<0?max.y:min.y)+n.z*(n.z<0?max.z:min.z)+constant<.05)return false
+ }
+ return true
+}
+
 // Cells crossing a frustum boundary can contain hundreds of shapes.
 // Test transformed local boxes against the actual light or camera
 // planes. Retain uncertain edges and the original draw order.
@@ -98,7 +109,7 @@ function clipStream(geometry,map,size,depth){
  const box=new T.Box3()
  const previous=new T.Frustum(),result={}
  let buffer,lastSource,lastVersion,lastTotal
- return (frustum,source,total)=>{
+ return (frustum,source,total,blocks,tints)=>{
    // A shadow refresh can reuse unchanged scenery. Damage, movement
    // or a new projection invalidates this shortcut. A prefix shrink
    // may change the count without touching the source attribute.
@@ -116,16 +127,37 @@ function clipStream(geometry,map,size,depth){
      // callback. Only the depth draw binds this one as its instance matrix.
      if(depth)geometry.setAttribute('sunInstances',buffer)
      result.matrix=buffer
+     if(tints)result.color=new T.InstancedBufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage)
    }
    const out=buffer.array
    // A moving frustum often covers the same group of shapes.
    // Preserve the unchanged prefix of an indexed list on the GPU.
    let count=0,first=map?Infinity:0
+   let blockIndex=0,endOfCell=0
    for(let i=0;i<total;i++){
+     if(blocks&&i===endOfCell){
+       let block
+       do{block=blocks[blockIndex++]}while(!block.count)
+       endOfCell+=block.count
+       if(block.count>=8&&block.box&&containsCell(frustum.planes,block.box)){
+         for(;i<endOfCell;i++,count++){
+           if(out[count]!==ids[i]){out[count]=ids[i];first=Math.min(first,count)}
+         }
+         i--
+         continue
+       }
+     }
      const id=map?ids[i]:i
      if(id<0)continue
      const j=id*16
-     for(let k=0;k<3;k++){
+     if(size===packet&&!data[j+1]&&!data[j+2]&&!data[j+4]&&!data[j+6]&&!data[j+8]&&!data[j+9]){
+       // The overwhelmingly common case is a translated, scaled unit
+       // box. Its center and extents are already in the static table.
+       const x=data[j+12],y=data[j+13],z=data[j+14]
+       const dx=Math.abs(data[j])*.5+.025,dy=Math.abs(data[j+5])*.5+.025,dz=Math.abs(data[j+10])*.5+.025
+       box.min.set(x-dx,y-dy,z-dz)
+       box.max.set(x+dx,y+dy,z+dz)
+     }else for(let k=0;k<3;k++){
        const a=data[j+k],b=data[j+4+k],c=data[j+8+k]
        const middle=data[j+12+k]+a*center.x+b*center.y+c*center.z
        const radius=Math.abs(a)*half.x+Math.abs(b)*half.y+Math.abs(c)*half.z+.025
@@ -135,7 +167,10 @@ function clipStream(geometry,map,size,depth){
      if(!frustum.intersectsBox(box))continue
      if(map){
        if(out[count]!==id){out[count]=id;first=Math.min(first,count)}
-     }else for(let k=0;k<16;k++)out[count*16+k]=data[j+k]
+     }else{
+       for(let k=0;k<16;k++)out[count*16+k]=data[j+k]
+       if(tints)for(let k=0;k<3;k++)result.color.array[count*3+k]=tints.array[i*3+k]
+     }
      count++
    }
    const end=map?Math.ceil(count/packet)*packet:count*16
@@ -151,6 +186,12 @@ function clipStream(geometry,map,size,depth){
      buffer.clearUpdateRanges()
      buffer.addUpdateRange(start,stop-start)
      buffer.needsUpdate=true
+   }
+   if(tints&&count){
+     const attr=result.color
+     attr.clearUpdateRanges()
+     attr.addUpdateRange(0,count*3)
+     attr.needsUpdate=true
    }
    result.count=count
    return result
@@ -232,14 +273,18 @@ function batch(root,geometry,capacity,material=new T.MeshStandardMaterial(),cast
    depthCount=undefined
    if(casts&&active&&shadow&&mesh.count+mesh.shadowOnly>=16){
      filter??=clipStream(geometry,map,size,true)
-     depthCount=Math.ceil(filter(shadow,mesh.instanceMatrix,mesh.count+mesh.shadowOnly).count/size)
+     depthCount=Math.ceil(filter(shadow,mesh.instanceMatrix,mesh.count+mesh.shadowOnly,map&&mesh.source.blocks).count/size)
    }
    // The sun needs the entire source, including the hidden tail.
    // Bind only the surviving camera IDs for upload after selecting
    // casters. Each local viewport retains its own compact buffer.
-   if(map&&mesh.count>=16){
+   // Moving batches include nearby casters behind P1 on sun updates.
+   // Their depth list is already independent at this point. Send only
+   // the actual camera's transforms and matching tints to the color pass.
+   if((map||shadow&&mesh.moving)&&mesh.count>=16){
      const visible=mesh.source.visible??=clipStream(geometry,map,size,false)
-     const draw=visible(clip,mesh.instanceMatrix,mesh.count)
+     const draw=visible(clip,mesh.instanceMatrix,mesh.count,mesh.source.blocks,mesh.source.color)
+     if(draw.color)mesh.instanceColor=twin.instanceColor=draw.color
      mesh.instanceMatrix=twin.instanceMatrix=draw.matrix
      mesh.count=draw.count
    }
@@ -391,21 +436,21 @@ export function sceneryBatches(root,batches,lamps,lit){
        }else color.toArray(tints,offset*3)
        offset++
      }
-     tile.full=indexed?{count:offset-start,ids:ids.subarray(start,offset)}:
+     tile.full=indexed?{box:tile.box,count:offset-start,ids:ids.subarray(start,offset)}:
        {count:offset-start,matrices:transforms.subarray(start*16,offset*16),colors:tints.subarray(start*3,offset*3)}
      tile.levels=Int8Array.from(tile.levels)
      tile.items=null
    }
    // Intact cells already have a contiguous block for their full detail.
    // Pack a filtered copy only for a damaged or distant cell that needs it.
-   function pack({full,levels},level){
+   function pack({full,levels,box},level){
      let count=0
      for(const band of levels)if(band>=level)count++
      if(indexed){
        const ids=new Float32Array(count)
        let n=0
        for(let i=0;i<levels.length;i++)if(levels[i]>=level)ids[n++]=full.ids[i]
-       return {ids,count}
+       return {ids,count,box}
      }
      const matrices=new Float32Array(count*16),colors=new Float32Array(count*3)
      let n=0
@@ -567,6 +612,8 @@ export function renderDistricts(scene,root,scenery){
  const pole=batch(root,new T.CylinderGeometry(1,1,1,14),poles)
  const round=batch(root,new T.SphereGeometry(1,16,12),balls)
  const distant=batch(root,new T.SphereGeometry(1,10,7),balls)
+ const moving=[box,round,distant,pole]
+ for(const m of moving)m.moving={matrix:m.instanceMatrix,color:m.instanceColor,count:0,shadowOnly:0}
  // Collect the current pose once for all local cameras. The scene graph
  // remains the source of visibility, including newly spawned debris, broken
  // parts and passengers. Underwater draws change the visible set mid-frame.
@@ -687,7 +734,10 @@ export function renderDistricts(scene,root,scenery){
      state.pv.copy(pv);state.eye.copy(camera.position)
    }
    for(const pack of scenery)pack(view,shadow,second,camera.position,detail,light,clip,slot,reuse,lightVersion)
-   box.count=round.count=distant.count=pole.count=0
+   for(const m of moving){
+     m.moving.count=0
+     m.bind(m.moving)
+   }
    // Normal standalone renderer calls already updated every matrix.
    // In the game loop, walk only the visible district tree for this pose.
    if(scene.matrixWorldAutoUpdate||pose!==scene.userData.pose||fog!==scene.fog){
@@ -735,7 +785,11 @@ export function renderDistricts(scene,root,scenery){
        }
      }
    }
-   for(const mesh of [box,round,distant,pole]){upload(mesh);mesh.select(second,shadow)}
+   for(const mesh of moving){
+     mesh.moving.count=mesh.count
+     upload(mesh)
+     mesh.select(second,shadow,clip)
+   }
    // Three only needs the selected renderables and their world matrices.
    // Keep parent links intact and avoid drawing mesh children twice.
    original=root.children

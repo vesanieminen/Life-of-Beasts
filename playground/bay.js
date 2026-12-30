@@ -883,8 +883,30 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
  // Keep each roof panel independent for damage. Consecutive panels
  // commonly share a paint color, so change canvas state once per run.
  const tint=c=>'#'+c.toString(16).padStart(6,'0')
- const harborRoofs=buildings.filter(q=>!q.rural).map(({x,z,w,d,c,part})=>({x,z,w,d,paint:tint(c),part}))
- const gaps=[]
+ // Neighboring roof panels and floor pieces tend to be created
+ // together. Cull whole runs without reordering overlapping map pixels.
+ function mapRuns(items,runs=[]){
+   let count=0
+   for(let i=0;i<items.length;i+=32){
+     const row=runs[count++]??={run:[]}
+     const end=Math.min(i+32,items.length)
+     row.run.length=end-i
+     let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
+     for(let j=i;j<end;j++){
+       const q=items[j]
+       row.run[j-i]=q
+       const {x,z}=q.g?q.g.position:q
+       left=Math.min(left,x-q.w/2);right=Math.max(right,x+q.w/2)
+       top=Math.min(top,z-q.d/2);bottom=Math.max(bottom,z+q.d/2)
+     }
+     row.x=(left+right)/2;row.z=(top+bottom)/2
+     row.w=right-left;row.d=bottom-top
+   }
+   runs.length=count
+   return runs
+ }
+ const harborRoofs=mapRuns(buildings.filter(q=>!q.rural).map(({x,z,w,d,c,part})=>({x,z,w,d,paint:tint(c),part})))
+ const gaps=[],brokenFloors=[]
  let gapVersion=-1
  function radar(c,large=false,focus={x:0,z:large?-37:0},scale=large?1.09:2.35){
    c.fillStyle='#208eb0';c.fillRect(0,0,240,240)
@@ -901,9 +923,11 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
      c.fillStyle=tint(color);c.fillRect(x-w/2,z-d/2,w,d)
    }
    let paint
-   for(const {x,z,w,d,paint:color,part} of harborRoofs)if(visible(x,z,w,d)&&part.hp){
-     if(paint!==color)c.fillStyle=paint=color
-     c.fillRect(x-w/2,z-d/2,w,d)
+   for(const row of harborRoofs)if(visible(row.x,row.z,row.w,row.d)){
+     for(const {x,z,w,d,paint:color,part} of row.run)if(visible(x,z,w,d)&&part.hp){
+       if(paint!==color)c.fillStyle=paint=color
+       c.fillRect(x-w/2,z-d/2,w,d)
+     }
    }
    c.fillStyle='#809ba3'
    for(const [x,z,w,d] of streets)if(visible(x,z,w,d))c.fillRect(x-w/2,z-d/2,w,d)
@@ -911,14 +935,15 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
    // Port ship decks are also named dock. They have no floor metadata
    // and disappear with their own colored deck panels above.
    if(gapVersion!==site.damageVersion){
-     gaps.length=0
+     brokenFloors.length=0
      for(const part of site.damaged){
        if(part.hp||!part.floor||part.floor.pier)continue
-       if(part.kind==='land'||part.kind==='dock')gaps.push(part.floor)
+       if(part.kind==='land'||part.kind==='dock')brokenFloors.push(part.floor)
      }
+     mapRuns(brokenFloors,gaps)
      gapVersion=site.damageVersion
    }
-   for(const {g,w,d} of gaps){
+   for(const row of gaps)if(visible(row.x,row.z,row.w,row.d))for(const {g,w,d} of row.run){
      const {x,z}=g.position
      if(visible(x,z,w,d))c.fillRect(x-w/2,z-d/2,w,d)
    }
@@ -942,13 +967,15 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
    }
    const radius=large?3.4:5.3
    dot(mat.position,radius+.6,'#fff6db');dot(mat.position,radius,shop.open?'#6722b9':'#67718c')
-   shirtIcon(c,9,12.5,radius*.79)
+   if(visible(9,12.5,10,10))shirtIcon(c,9,12.5,radius*.79)
    if(work.offer){
      dot(work.incident,3.8,'#143c56');dot(work.incident,2.77,'#ff453d')
    }
    for(const district of north)district.radar?.(c,large)
-   eastSide.radar?.(c,large);westSide.radar(c,large)
-   homes.radar(dot,c)
+   eastSide.radar?.(c,visible)
+   // Warehouse, ladder, bumper cars, wheel and the entire coaster loop.
+   if(visible(-75,0,50,80))westSide.radar(c,large)
+   homes.radar(dot,c,visible)
    rescue.radar?.(c,large)
    const watch=(town.citizens||town.people)[venues.pin]?.g
    if(watch?.visible){

@@ -1,7 +1,7 @@
 # Life of Beasts
 Explore Tumble Bay with one to four local players. The title menu offers **Open World**, **Practice Pier** and **Battle Mode**.
 
-Open TumbleBay.html in a desktop browser with WebGL 2. Press H for controls. See [Motion direction](Motion.md) for current physics decisions and [Field notes](FieldNotes.md) for historical observations. Start with [Handoff](HANDOFF.md), the [city plan](CITY_PLAN.md) and [Roadmap](ROADMAP.md) for current status and priorities.
+[Play on GitHub Pages](https://vesanieminen.github.io/Life-of-Beasts/) or open TumbleBay.html in a desktop browser with WebGL 2. Press H for controls. See [Motion direction](Motion.md) for current physics decisions and [Field notes](FieldNotes.md) for historical observations. Start with [Handoff](HANDOFF.md), the [city plan](CITY_PLAN.md) and [Roadmap](ROADMAP.md) for current status and priorities.
 
 From playground, run npm ci, npm test and npm run build with Node 22 or later. Set CHROMIUM to the browser executable if needed. The build generates the standalone file in the project root. For static hosting, copy that file to dist/index.html. Runtime assets are procedural or bundled with notices. Reference recordings are excluded.
 

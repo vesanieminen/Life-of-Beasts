@@ -3,7 +3,9 @@ import {sound} from './audio.js'
 
 const ink=0x203759,ivory=0xfffaeb,gold=0xffc239,mint=0x46dfbd,cyan=0x58bee1
 const depth=-6.5,pitch=4.8
-const hatches=[{x:54,z:-72},{x:80,z:-59},{x:80,z:-87}]
+// The City Line spur overlaps the north lip of the last hatch.
+// Step onto its street side when climbing out, clear of the track.
+const hatches=[{x:54,z:-72},{x:80,z:-59},{x:80,z:-87,exitOffset:.85}]
 const distance=(p,v)=>Math.hypot(p.pos.x-v.x,p.pos.z-v.z)
 const free=p=>!p.disabled&&!p.captive&&!p.holder&&!p.haul&&!p.limbs.some(l=>l.item)
 
@@ -166,11 +168,11 @@ export function downtown(ctx){
  function interaction(p){
    if(!free(p))return
    const y=p.pos.y
-   for(const {x,z,tile,floor} of hatches){
+   for(const {x,z,tile,floor,exitOffset=0} of hatches){
      const down=y>.2&&y<1.8
      if(!tile.hp||!floor.hp||!down&&Math.abs(y-depth-.95)>1.05||distance(p,{x,z})>1.55)continue
      return {label:down?'Enter drain':'Climb to street',use(){
-       p.spawn({x,z,h:down?depth:0,yaw:x===54?-Math.PI/2:z< -70?Math.PI:0})
+       p.spawn({x,z:down?z:z+exitOffset,h:down?depth:0,yaw:x===54?-Math.PI/2:z< -70?Math.PI:0})
        sound('pop',.45,down?.74:1.42,p.pan)
      }}
    }

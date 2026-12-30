@@ -875,3 +875,32 @@ Ran `node split-fps.cjs /path/to/reference/playground --frames 28 --samples` wit
 The mean complete frame containing a shadow update went from 702.7 to 697.8 ms separated and 1,314.4 to 1,283.1 ms downtown. Separated throughput was nearly unchanged and its p95 was 1.6% slower. Downtown throughput improved by 5.1% and the worst full frame by 22.0%. The samples do not establish stutter-free play. Next, check frame pacing and memory on hardware Chrome and a phone during extended driving, weather changes and demolition.
 
 Release scope is GitHub main and the private preview. The public Sites build remains on 73b3af3.
+
+## Downtown four-player frame drops and GitHub Pages after db2c448
+
+**Request and scope**
+
+The owner requested another performance pass on the remaining four-player Downtown frame drops, preserving quality, then direct deployment to GitHub Pages via Actions. The earlier benchmark called the central harbor downtown. Added a distinct `--route downtown` at the Downtown travel stop with four views along the avenue, toward Skyline and Prism and back from the port. The existing `town` and `separated` routes remain available with their previous positions.
+
+**Changes and checks**
+
+- One Downtown turn submitted 17,024 static boxes across the four views. Accept fully enclosed runs of eight or more shapes with a single cell test. Retain the individual checks at the edges, using the existing center and scale for axis-aligned unit boxes. On shadow updates, filter moving props and their colors for the first camera after preparing the independent depth list for all four cameras. The renderer changes preserve camera distance, detail, render resolution, antialiasing, lighting, shadow cadence and simulation speed.
+- Rejected broad wall occlusion and changing which faces of moving boxes are drawn after finding pixel differences. A conservative wall check did pass visual comparisons, but saved only 0.11% of submitted color triangles and added CPU work. Removed it.
+- Grouped consecutive roof and damaged-ground markers by their combined bounds, reused City Line paths and skipped offscreen icons. In a separate moving-camera CPU check, all 300 map images matched across intact, damaged and restored scenes. Median map time went from 0.5792 to 0.4458 ms intact and 0.7083 to 0.5292 ms after damage. These measurements cover the minimap alone.
+- `node split-visual-test.cjs /path/to/db2c448/playground --culling --boxing --downtown` matched all 60,928,000 RGBA bytes across 17 four-player frames, 68 radars and 17 full shadow maps with the same shadow draw counts. The five new scenes cover the avenue, independent camera turns, first person, night rain, destruction and restoration of both tower facades.
+- GitHub Pages was already configured for Actions. Workflow 97356b2 stages only the tested standalone build at the root and at TumbleBay.html. The package job has read access, and only the deployment job requests Pages and identity token writes. Verified the package step locally against both filenames.
+
+**Performance and remaining work**
+
+- Compared against db2c448 on the same Chromium SwiftShader instance. In the 36-frame Downtown run at 640 × 400 with a blocking GPU read, p95 fell from 1,211.1 to 1,079.3 ms and the maximum fell from 1,305.7 to 1,132.5 ms. Median went from 859.15 to 866.35 ms. Mean was 891.6 then 879.8 ms. Both builds refreshed the sun 9 times and reused it 27 times. Color triangles went from 16,655,396 to 16,648,936 with the same 18,044 calls.
+- A separate 128-frame CPU diagnostic skipped rasterization. Median scene preparation went from 10.00 to 9.45 ms, with p95 changing from 14.8 to 15.0 ms. Overall CPU-only p95 went from 46.8 to 49.3 ms. Uploaded bytes dropped from 36,529,448 to 36,172,936. Timing differences are noisy, especially for the small number of long frames. These tests do not establish hardware FPS or show that every stall is gone.
+- Next check sustained hardware-accelerated Chrome play, with all four cameras moving and both office towers taking damage. Keep the display resolution, graphics settings, shadows and gameplay fixed for comparisons.
+
+**Downtown regression found during release checks**
+
+- The street-height assertion in `downtown-test.cjs tunnels` failed on db2c448 and the new renderer. The north hatch placed a player in the City Line rail ramp at (80, −87), settling at 1.36 m. Moved only this climb-out 0.85 m toward the street. Kept the cover, track, tunnel entrance and return interaction in place. Tower, tunnels and rebuildDowntown passed with the original height limit and new checks for clearance and return access. The frame measurements above preceded this independent correction. The timed route does not use a hatch.
+
+**Build and release checks**
+
+- Passed npm run build, all 14 npm test groups, district-models-test, district-render-test, views-test, lighting-test, country-map-test, city-rail-test, boxing-test and downtown-test. Repeated the 17-frame visual comparison and all 14 core groups with the hatch fix in place. The standalone build reached Open World in a fresh Chromium test with no WebGL errors. The local server on port 3000 served identical bytes.
+- The owner requested GitHub Pages directly from Actions. Pushing this build to main triggers the workflow. Verify the public files and record the deployment revision below. No separate Sites release is planned.
