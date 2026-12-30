@@ -904,3 +904,7 @@ The owner requested another performance pass on the remaining four-player Downto
 
 - Passed npm run build, all 14 npm test groups, district-models-test, district-render-test, views-test, lighting-test, country-map-test, city-rail-test, boxing-test and downtown-test. Repeated the 17-frame visual comparison and all 14 core groups with the hatch fix in place. The standalone build reached Open World in a fresh Chromium test with no WebGL errors. The local server on port 3000 served identical bytes.
 - The owner requested GitHub Pages directly from Actions. Pushing this build to main triggers the workflow. Verify the public files and record the deployment revision below. No separate Sites release is planned.
+
+## GitHub Pages deployment of ae9704b
+
+[Actions run 52742999266](https://github.com/vesanieminen/Life-of-Beasts/actions/runs/52742999266) succeeded for [ae9704b](https://github.com/vesanieminen/Life-of-Beasts/commit/ae9704b5a5253fd83c21fa9cd8865e6fee9ee4fb) on main. The package and deployment jobs both passed. The [game root](https://vesanieminen.github.io/Life-of-Beasts/) and [standalone path](https://vesanieminen.github.io/Life-of-Beasts/TumbleBay.html) both returned HTTP 200 and matched the tested 5,335,930-byte file byte for byte. SHA-256 `1781e536dfaa4c52d88067471d998c63d3b2c9c3f7939a5e3fa3de07a29b98bb`. The separate Sites deployment was unchanged. Future changes to TumbleBay.html on main deploy automatically. This documentation entry leaves the deployed game unchanged.
