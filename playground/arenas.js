@@ -76,8 +76,8 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
          const px=x-w/2+w/cols*(i+.5),pz=z-d/2+d/rows*(j+.5)
          const t=tile(px,pz,w/cols,d/rows,color,height,'panel')
          for(const side of [-1,1]){
-           if(i===(side<0?0:cols-1))box(t.g,ivory,side*(t.w/2-.17),.005,0,.06,.012,t.d)
-           if(j===(side<0?0:rows-1))box(t.g,ivory,0,.005,side*(t.d/2-.17),t.w,.012,.06)
+           if(i===(side<0?0:cols-1))box(t.g,ivory,side*(t.w/2-.17),.005,0,.06,.012,t.d-.074)
+           if(j===(side<0?0:rows-1))box(t.g,ivory,0,.005,side*(t.d/2-.17),t.w-.074,.012,.06)
          }
        }
        return
@@ -190,6 +190,7 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
      b.velocity[axis]=amplitude*frequency*Math.cos(angle)
      b.aabbNeedsUpdate=true
    })
+   return g
  }
  function rotor(a,x,z,h,len,speed){
    const g=group(a.root,x,h+.55,z),b=a.solid(x,h+.55,z,len,.55,.49,g)
@@ -201,7 +202,7 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
  }
  function roof(a,x,z,w,d,h,color){
    const {g}=a.tile(x,z,w,d,color,h,true)
-   box(g,navy,0,-(h+1)/2,0,w-.6,h+.75,d-.6)
+   box(g,navy,0,-(h+1)/2,0,w-.64,h+.75,d-.64)
    a.solid(x,(h-1)/2,z,w-.6,h+.7,d-.6,g)
    for(const s of [-1,1]){
      box(g,0xffb039,0,-.84,s*(d/2-.28),w-.85,.26,.07)
@@ -275,7 +276,10 @@ export function createArenas({world,scene,group,body,box,cyl,egg}){
    [[3.35,3.35],[6,6,1.3],[11,11,3.55],[19,11,5.25],[19,0,5.25]],a=>{
    const purple=0x7051bc,pink=0xe24b89
    a.tile(0,0,12,12,purple)
-   moving(a,0,0,4,4,yellow,2.93,'y',2.93,.62,-Math.PI/2)
+   // The lift bottoms out flush with the purple deck. Keep the paint
+   // just above it while preserving the original travel and collision.
+   const lift=moving(a,0,0,4,4,yellow,2.93,'y',2.93,.62,-Math.PI/2)
+   for(const part of lift.children)part.position.y+=.018
    for(const s of [-1,1]){
      a.tile(0,s*19,13,5,pink,5.25)
      a.tile(s*19,0,5,13,pink,5.25)

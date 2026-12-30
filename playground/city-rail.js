@@ -4,6 +4,7 @@ import {clearReach} from './combat.js'
 
 const navy=0x20385a,gold=0xffc326,red=0xe83e48,cream=0xfff9df,blue=0x008ec5,steel=0x9dabbe
 const level=14.8,dwell=4,period=20
+const deckWidth=3.15,lip=.05
 // The deck and every axle use the same metre marks, including on bends.
 // Keep the original incident siding clear of the moving passenger service.
 function route(x,z,y=level){
@@ -59,7 +60,7 @@ export function cityRail({site,root,group,body,solid,block,tiltBlock,post,sign,b
      const a=nodes[i-1],b=nodes[i],x=(a.x+b.x)/2,z=(a.z+b.z)/2,h=(a.y+b.y)/2
      const run=b.m-a.m,yaw=Math.atan2(a.z-b.z,b.x-a.x),tilt=Math.atan2(b.y-a.y,run)
      const w=Math.hypot(run,b.y-a.y),y=h-.19/Math.cos(tilt)
-     const part=solid('rail span',x,y,z,w,.38,3.15,'metal',9,false)
+     const part=solid('rail span',x,y,z,w,.38,deckWidth,'metal',9,false)
      const deck=part.bodies[0]
      deck.quaternion.setFromEuler(0,yaw,tilt);deck.aabbNeedsUpdate=true
      spans.push(part)
@@ -68,12 +69,20 @@ export function cityRail({site,root,group,body,solid,block,tiltBlock,post,sign,b
        tiltBlock(color,x+Math.sin(yaw)*offset+Math.cos(yaw)*along,h+up+along*Math.tan(tilt),
          z+Math.cos(yaw)*offset-Math.sin(yaw)*along,width,height,depth,yaw,tilt)
      }
-     // Slightly stepped flanges keep overlapping end caps apart on bends.
-     const step=(i%2?.009:0)+(main?0:-.021)
-     draw(navy,step-.196,0,w+.24,.38,3.15)
+     // Straight spans meet at the shared node. Extend only the ends on
+     // bends so the outside edge stays closed. The cream lip starts at
+     // the edge of the deck, leaving their end faces side by side.
+     const bend=p=>p&&Math.abs((p.x-a.x)*(b.z-a.z)-(p.z-a.z)*(b.x-a.x))>1e-5
+     const start=bend(nodes[i-2]||(main&&nodes.at(-2)))?1:0
+     const end=bend(nodes[i+1]||(main&&nodes[1]))?1:0
+     const step=main?(i%2?.014:0):-.021
+     function strip(color,up,offset,height,depth,extra){
+       draw(color,step+up,offset,w+extra*(start+end),height,depth,(end-start)*extra*Math.cos(tilt)/2)
+     }
+     strip(navy,-.196,0,.38,deckWidth,.12)
      for(const side of [-1,1]){
-       draw(cream,step-.169,side*1.58,w+.24,.234,.095)
-       draw(steel,step+.117,side*.77,w+.131,.14,.132)
+       strip(cream,-.169,side*(deckWidth+lip)/2,.234,lip,.12)
+       strip(steel,.117,side*.77,.14,.132,.066)
      }
      for(const j of [-1,0,1])draw(0x865348,.038,0,.26,.086,2.52,run*j/3)
      if(i%5||h<2||Math.abs(x+76)<5&&z< -130||Math.abs(z)<6||Math.abs(x)<6)continue
@@ -81,8 +90,8 @@ export function cityRail({site,root,group,body,solid,block,tiltBlock,post,sign,b
      if(h-foot<2||site.occupied(x,z)||Math.abs(z+88)<3&&x<94)continue
      const column=solid('rail pier',x,(h+foot)/2-.2,z,1.08,h-foot-.4,1.08,'stone',9)
      piers.push({index:spans.length-1,column})
-     post(cream,x,(h+foot)/2-.2,z,.63,h-foot-.4)
-     block(navy,x,h-.73,z,1.45,.65,3.1,yaw)
+     post(cream,x,(h+foot)/2-.2,z,.63,h-foot-.48)
+     block(navy,x,h-.68,z,1.45,.65,3.1,yaw)
      post(red,x,foot+.65,z,.7,1.31)
    }
    // The spans between piers can hang from either end. Keep the port
@@ -98,25 +107,27 @@ export function cityRail({site,root,group,body,solid,block,tiltBlock,post,sign,b
  viaduct(loop,true);viaduct(spur,false)
  for(const s of stops){
    const {x,z,name}=s,h=site.height(x,z),p=loop.at(s.m)
-   const across=x===p.x
+   // Interpolated stops can be a fraction of a millimetre off axis.
+   // Use the approach direction so South Beach stays beside the rails.
+   const across=Math.abs(x-p.x)<Math.abs(z-p.z)
    s.h=h
    s.part=solid('station lift',x,(level+h)/2,z,2.25,level-h,2.25,'metal',8)
    block(blue,x,(level+h)/2,z,2.25,level-h,2.25)
    for(const side of [-1,1]){
-     block(navy,x,h+1.23,z+side*1.13,1.62,2.46,.06)
-     block(steel,x,h+1.16,z+side*1.17,1.42,2.32,.06)
-     block(navy,x,h+1.16,z+side*1.21,.06,2.32,.06)
-     block(gold,x+side*1.04,(level+h)/2,z,.25,level-h,2.41)
+     block(navy,x,h+1.24,z+side*1.13,1.62,2.44,.06)
+     block(steel,x,h+1.18,z+side*1.17,1.42,2.28,.06)
+     block(navy,x,h+1.18,z+side*1.21,.06,2.24,.06)
+     block(gold,x+side*1.04,(level+h)/2,z,.25,level-h+.06,2.41)
    }
    block(navy,x,h+3.1,z,5.25,1.21,2.67)
    sign('RAIL · '+name,x,h+3.12,z+1.35,5.12,navy)
    for(const side of [-1,1])post(gold,x+side*1.7,h+.47,z+1.4,.15,.94)
    const midX=(x+p.x)/2,midZ=(z+p.z)/2
-   const span=Math.hypot(x-p.x,z-p.z)-3.2
+   const span=Math.hypot(x-p.x,z-p.z)-deckWidth-2*lip
    s.platform=solid('station platform',midX,level-.045,midZ,across?12:span,.46,across?span:12,'stone',9,s.part)
    block(cream,midX,level-.045,midZ,across?12:span,.46,across?span:12)
-   block(red,x,level+.48,z,across?12:3.58,.86,across?3.58:12)
-   block(gold,x,level+.95,z,across?12:3.61,.14,across?3.61:12)
+   block(red,x,level+.48,z,across?11.94:3.58,.86,across?3.58:11.94)
+   block(gold,x,level+.95,z,across?12.04:3.61,.14,across?3.61:12.04)
    sign(name,x,level+.49,z+(across?1.8:6.01),across?4.4:3.48,red)
  }
  paint(null)

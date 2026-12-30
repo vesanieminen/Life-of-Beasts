@@ -22,7 +22,7 @@ export function venues({root,site,solid,paint,block,post,ball,sign,group,box,egg
  }
  solid('hospital bed',-2.85,.48,-13,1.42,.96,2.77,'metal',5)
  block(teal,-2.85,.5,-13,1.42,.73,2.77)
- block(cream,-2.85,.92,-13,1.44,.15,2.77)
+ block(cream,-2.85,.92,-13,1.44,.15,2.8)
  block(0xffffff,-2.85,1.06,-13.93,1.04,.18,.61)
  for(const i of [0,1])block(red,-2.85,1.01,-12.56,i?.25:.84,.03,i?.84:.25)
  solid('grocery rack',-20.8,.59,-11.3,1.4,1.18,2.17)
@@ -32,7 +32,7 @@ export function venues({root,site,solid,paint,block,post,ball,sign,group,box,egg
  block(0x48237d,19.94,1.19,9.3,1.51,2.38,1.03)
  block(navy,19.94,1.4,9.83,1.37,1.46,.06)
  block(0x922b94,19.94,2.15,9.84,1.39,.38,.16);sign('FLASH!',19.94,2.15,9.94,1.36,0x922b94)
- block(gold,19.94,.81,9.9,1.51,.1,.38)
+ block(gold,19.94,.81,9.9,1.55,.1,.38)
  const lamps=[]
  for(let i=0;i<5;i++){
    const x=19.94+(i-2)*.24

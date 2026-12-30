@@ -1,3 +1,4 @@
+import {pave} from './pavement.js'
 import {Body} from 'cannon-es'
 import {sound} from './audio.js'
 import {clearReach} from './combat.js'
@@ -9,19 +10,16 @@ const navy=0x1d3653,white=0xfff8da,blue=0x218dd0,red=0xf34b36,
 // deliveries use the same physical route in both directions.
 export function port({root,site,group,body,box,block,solid,ball,post,paint,sign,streets,buildings}){
  const ships=[]
- block(0xb1bec6,63,.005,-102,50,.011,24)
+ block(0xb1bec6,63,.00575,-102,50,.0095,24)
  for(let i=0;i<49;i++)block(i%2?navy:gold,38.5+i,.033,-113.79,.98,.061,.41)
  for(const x of [49,77]){
    for(const s of [-1,1])block(white,x+s*1.251,.039,-108.95,.098,.029,9.3)
    for(let j=0;j<4;j++)for(const s of [-1,1])
      block(gold,x+s*.387,.049,-106-j*1.47,1.027,.023,.185,s*-.61)
  }
- const lane=(x,z,w,d)=>{
-   streets.push([x,z,w,d])
-   block(0x67788c,x,.018,z,w,.02,d)
- }
- lane(62,-101.25,6.8,22.5)
- lane(63,-101,49,6)
+ const roads=[[62,-101.25,6.8,22.5],[63,-101,49,6]]
+ streets.push(...roads)
+ pave(roads,(x,z,w,d)=>block(0x67788c,x,.01925,z,w,.0175,d))
  for(let n=-6;n<=6;n++){
    if(Math.abs(n)>1)block(white,62+n*3.54,.047,-101,1.66,.018,.137)
    if(Math.abs(n)<4&&n)block(white,62,.047,-101+n*3,.127,.018,1.45)
@@ -78,8 +76,8 @@ export function port({root,site,group,body,box,block,solid,ball,post,paint,sign,
      const w=i===3&&j?1.27:3,u=a-(3-w)*.5*dir
      const base=solid('dock',u,-.636,z,w,1.55,3,'metal',8,false)
      deck.push(base)
-     block(tint,u,-.797,z,w,1.226,3)
-     block(navy,u,-.12,z,w,.25,3)
+     block(tint,u,-.8275,z,w,1.165,3)
+     block(navy,u,-.12175,z,w,.2465,3)
      block(0xd5c8ae,u,.07,z,w-.016,.137,2.98)
      buildings.push({part:base,x:u,z,w,d:3,c:tint})
      if(j){
@@ -153,7 +151,7 @@ export function port({root,site,group,body,box,block,solid,ball,post,paint,sign,
  paint(null)
  for(const s of [-1,1]){
    block(gold,54+s*1.939,.043,-107,.13,.033,2.793)
-   block(gold,54,.043,-107+s*1.35,3.91,.033,.112)
+   block(gold,54,.043,-107+s*1.35,3.748,.033,.112)
  }
 
  // The hoist drives a kinematic body. Players can ride on the freight;

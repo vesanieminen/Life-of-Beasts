@@ -92,20 +92,24 @@ export function ruralScenery(district,landscape){
        if(Y.hi===Infinity)topWalls.push(part)
        if(Y.lo!==-Infinity)restOn(part,grid.cells.filter(cell=>cell.Y.hi===Y.lo).map(cell=>cell.part))
      }
-     block(plaster,a,y+h*.5,c,width,h,depth)
+     // The plinth is the bottom course of the wall, including the
+     // underside exposed when the ground beneath it gives way.
+     block(plaster,a,y+(h+.56)/2,c,width,h-.56,depth)
      block(trim,a,y+.28,c,width+.036,.56,depth+.036)
      return grid
    }
    function window(a,c,dx,dz,width){
-     function pane(color,v,push,u,vsize){
-       block(color,a+dx*push,y+v,c+dz*push,dz?u:.085,vsize,dx?u:.085)
+     // The layered glass meets the frame and crossbars edge to edge,
+     // even if a break cuts across the narrow top pane.
+     function pane(color,v,push,u,vsize,t){
+       block(color,a+dx*push,y+v,c+dz*push,dz?u:t,vsize,dx?u:t)
      }
-     pane(frame,2.1,0,width,1.71)
-     pane(0x2a88ac,2.1,.07,width-.27,1.44)
-     pane(0x74d9ee,2.43,.12,width-.27,.66)
-     pane(frame,2.1,.15,.084,1.42)
-     pane(frame,2.1,.15,width-.24,.094)
-     pane(trim,1.18,.16,width+.19,.14)
+     pane(frame,2.1,0,width,1.71,.085)
+     pane(0x2a88ac,2.1,.0775,width-.27,1.44,.07)
+     pane(0x74d9ee,2.43,.1375,width-.31,.66,.05)
+     pane(frame,2.1,.1775,.084,1.42,.03)
+     pane(frame,2.1,.1775,width-.24,.094,.03)
+     pane(trim,1.18,.16,width+.19,.14,.085)
    }
    const fronts=[],rearPanels=[]
    for(const s of sides){
@@ -116,7 +120,7 @@ export function ruralScenery(district,landscape){
        const mid=z+side*(d-.72)/4
        wall(x+s*(l-.18),mid,.36,(d-.72)/2)
        window(x+s*l,mid,s,0,1.84)
-       block(frame,x+s*l,y+h*.5,mid+side*((d-.72)/4-.12),.18,h,.24)
+       block(frame,x+s*l,y+h*.5,mid+side*((d-.72)/4-.12),.18,h-.04,.27)
        // Framed panes on the room side keep even a broken-open cottage furnished.
        block(trim,x+s*(l-.37),y+2.01,mid,.102,1.82,1.97)
        block(0x58bee1,x+s*(l-.43),y+2.01,mid,.051,1.57,1.72)
@@ -124,7 +128,7 @@ export function ruralScenery(district,landscape){
      }
      const mid=x+s*(door+l)*.5
      fronts.push(wall(mid,f-.18,l-door,.36).pick(x+s*door,r,f))
-     for(const dx of [door+.085,l-.1])block(frame,x+s*dx,y+h*.5,f+.055,.19,h,.18)
+     for(const dx of [door+.085,l-.1])block(frame,x+s*dx,y+h*.5,f+.055,.19,h-.04,.18)
      if(pine){
        for(let j=0;j<7;j++){
          const v=y+(.5+j)*h/7
@@ -145,9 +149,9 @@ export function ruralScenery(district,landscape){
          for(const t of sides){
            const shutter=mid+t*1.04
            block(trim,shutter,y+2.12,f+.083,.26,1.52,.12)
-           block(cream,shutter,y+2.12+t*.51,f+.17,.26,.12,.08)
+           block(cream,shutter,y+2.12+t*.51,f+.17,.23,.12,.08)
          }
-         block(trim,mid,y+.85,f+.063,l-door,.11,.13)
+         block(trim,mid,y+.85,f+.063,l-door-.04,.11,.13)
        }else{
          block(wood,mid,y+1.06,f+.24,1.66,.25,.42)
          for(let j=-1;j<=1;j++){
@@ -156,7 +160,7 @@ export function ruralScenery(district,landscape){
          }
        }
      }
-     block(trim,mid,y+h-.29,f+.04,l-door,.086,.092)
+     block(trim,mid,y+h-.29,f+.04,l-door-.04,.086,.092)
    }
    // The open passage stays 2.52 m wide, even in the smallest cottage.
    const opening=barn?3.48:2.85
@@ -213,9 +217,9 @@ export function ruralScenery(district,landscape){
        if(Y.lo===-Infinity)site.support(part,site.at(X.center,divider))
        else restOn(part,partition.cells.filter(q=>q.X===X&&q.Y.hi===Y.lo).map(q=>q.part))
      }
-     block(frame,u,y+h/2,divider,panel,h,.2)
-     block(trim,u,y+.48,divider,panel,.96,.23)
-     block(wood,x+s*passage,y+1.6,divider,.18,3.2,.31)
+     block(frame,u,y+(h+.96)/2,divider,panel-.02,h-.96,.2)
+     block(trim,u,y+.48,divider,panel-.02,.96,.23)
+     block(wood,x+s*passage,y+1.61,divider,.18,3.18,.31)
      block(roof,u,y+2,divider+.12,1.67,1.23,.1)
      block(cream,u,y+2,divider+.19,1.45,1.02,.08)
      ball(gold,u,y+2.17,divider+.26,.25,.25,.04)
@@ -242,7 +246,7 @@ export function ruralScenery(district,landscape){
    for(const s of sides){
      paint(rearPanels[(s+1)/2])
      const u=x+s*.74
-     block(trim,u,y+2.53,b+.39,1.48,1.36,.1)
+     block(trim,u,y+2.53,b+.404,1.45,1.36,.088)
      block(0x71d2de,u,y+2.53,b+.457,1.31,1.18,.062)
      add(wedge,0x30776b,x,y+2,b+.52,1.29,s<0?.93:.79,.045,s===1?0:Math.PI)
      if(s>0)ball(gold,x+1,y+2.76,b+.56,.19,.19,.036)
@@ -305,7 +309,7 @@ export function ruralScenery(district,landscape){
        if(!marsh)block(trim,x+s*.12,r+.48+rise*.43,f+.055,.2,rise*.89,.12)
        if(pine||barn||alpine){
          slope(trim,x+s*.74,r+.48+rise*.19,f+.055,1.54,.135,.11,-s*.68)
-         block(trim,a,r+.46,f+.08,width,.19,.16)
+         block(trim,a,r+.46,f+.08,width-.04,.19,.16)
        }else if(marsh){
          // Half a life ring on each gable. Its colored bands follow
          // their own half if the opposite side is knocked down.

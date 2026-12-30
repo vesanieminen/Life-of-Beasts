@@ -52,7 +52,7 @@ export function buildTeams({id,a,panel,box,cyl,egg,group,circle,stands,line}){
    for(let i=0;i<4;i++)box(root,i%2?0x314379:0x283962,0,.008,s*(1.1+i*2.15),13.3,.014,2.15)
    line(0,s*8.6,13.4,.23,c)
    line(0,s*1.6,13.4,.09,c)
-   for(const x of [-6.65,6.65])line(x,s*4.3,.17,8.6,c)
+   for(const x of [-6.65,6.65])line(x,s*4.355,.17,8.49,c)
    circle(0,.044,s*5.4,2.23,c,.121)
    for(let i=-2;i<=2;i++){
      const x=i*2.7

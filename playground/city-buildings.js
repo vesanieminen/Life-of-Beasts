@@ -210,9 +210,10 @@ function construct(district,plot,glass,register){
    return tile
  })
  paint(floor)
- block(shop?0xf9dfae:0xf0cad0,x,y+.007,z,w,.025,d)
- for(let i=1;i<w/dx;i++)block(cream,x-w/2+i*dx,y+.022,z,.024,.01,d)
- for(let i=1;i<d/dz;i++)block(cream,x,y+.022,back+i*dz,w,.01,.024)
+ // Stop at the inside face of the 30 cm walls, clear of the mullions.
+ block(shop?0xf9dfae:0xf0cad0,x,y+.007,z,w-.6,.025,d-.6)
+ for(let i=1;i<w/dx;i++)block(cream,x-w/2+i*dx,y+.02325,z,.024,.0075,d-.7)
+ for(let i=1;i<d/dz;i++)block(cream,x,y+.02325,back+i*dz,w-.7,.0075,.024)
  block(accent,x,y+.033,front-.99,3.54,.02,1.58)
  for(const s of sides)block(trim,x+s*1.52,y+.051,front-.99,.082,.02,1.36)
  let deck
@@ -229,8 +230,8 @@ function construct(district,plot,glass,register){
      for(const {X,Y,Z,part} of grid.cells)if(Y.lo!==-Infinity)
        support(part,[grid.pick(X.center,h,Z.center)])
      paint(grid)
-     block(white,x+a,h+head/2,z+c,width,head,depth)
-     block(accent,x+a,h+.41,z+c,width+.02,.82,depth+.02)
+     block(white,x+a,h+(head+.828)/2,z+c,width,head-.812,depth)
+     block(accent,x+a,h+.406,z+c,width+.02,.828,depth+.02)
      block(trim,x+a,h+3.46,z+c,width+.02,.14,depth+.02)
    }
    // The front lintel and every pair of glazed bays have distinct
@@ -258,34 +259,42 @@ function construct(district,plot,glass,register){
        function trimBox(color,off,up,push,width,height,depth){
          block(color,a+(side?push*s:off),h+up,c+(side?off:push*s),side?depth:width,height,side?width:depth)
        }
-       // A continuous corner return hides the cut ends of the cladding,
-       // sills and mullions. A flush end exposes several different colors
-       // at exactly the same depth when seen along the facade.
+       // Seat the corner returns and door jambs 12 mm into the slabs.
+       // Their joint sits just above the break between wall panels.
+       const postY=Y.center-h+(high?.012:0),postH=Y.size+(high?0:.024)
        if(!side&&Math.abs(a-x)+len/2>w/2-.01){
-         trimBox(white,Math.sign(a-x)*(len/2-.115),Y.center-h,.064,.84,Y.size,.76)
+         trimBox(white,Math.sign(a-x)*(len/2-.115),postY,.064,.84,postH,.76)
        }
        if(!side&&s===1&&!upper&&Math.abs(a-x)-len/2<1.81)
-         trimBox(white,-Math.sign(a-x)*(len/2-.077),Y.center-h,.058,.206,Y.size,.73)
+         trimBox(white,-Math.sign(a-x)*(len/2-.077),postY,.058,.206,postH,.73)
        const solidBay=side&&s===1&&!shop||!side&&s===-1&&shop
        if(solidBay){
-         trimBox(wall,0,Y.center-h,0,len,Y.size,.3)
-         trimBox(white,0,Y.center-h,-.16,len,Y.size,.035)
-         trimBox(high?trim:accent,0,high?head-.16:.18,0,len,.32,.38)
-         trimBox(accent,-len/2+.084,Y.center-h,.15,.168,Y.size,.11)
+         // Butt the cladding and liner against the base or cornice.
+         // A damaged panel can expose any of the four cut edges.
+         const panelY=Y.center-h+(high?-.16:.17),height=Y.size-(high?.32:.34)
+         trimBox(wall,0,panelY,0,len,height,.292)
+         trimBox(white,0,panelY,-.162,len,height,.032)
+         trimBox(high?trim:accent,0,high?head-.16:.166,high?0:.02,len,high?.32:.348,high?.38:.34)
+         trimBox(accent,-len/2+.084,panelY,.176,.168,height,.06)
          continue
        }
        const lip=shop?.52:1.04,top=shop?2.98:3.26
        const lower=high?head/2:lip,higher=high?top:head/2
        glass.add(part,a,h+(lower+higher)/2,c,len-.17,higher-lower,side)
-       trimBox(wall,0,high?(top+head)/2:lip/2,0,len,high?head-top:lip,.3)
-       for(const t of sides)trimBox(white,t*(len/2-.065),Y.center-h,0,.13,Y.size,.34)
-       trimBox(steel,0,high?top:lip,0,len,.102,.38)
+       // Fill between the two 13 cm uprights. Keep trim joints just
+       // inside the ends so even broken wall sections have clean edges.
+       const span=len-.26,band=len-.032
+       trimBox(wall,0,high?(top+head)/2:lip/2,0,span,high?head-top:lip,.3)
+       // Keep the outside edge proud but the inside flush with the wall.
+       const mullionY=Y.center-h+(high?.012:.006),mullionH=Y.size+(high?0:.012)
+       for(const t of sides)trimBox(white,t*(len/2-.065),mullionY,.01,.13,mullionH,.32)
+       trimBox(steel,0,high?top:lip,0,band,.102,.38)
        if(high){
-         trimBox(upper?trim:accent,0,head-.18,.12,len,.36,.33)
-         trimBox(white,0,top-.36,.017,len,.055,.12)
+         trimBox(upper?trim:accent,0,head-.19,.12,band,.34,.33)
+         trimBox(white,0,top-.36,.017,span,.055,.12)
        }else{
-         trimBox(accent,0,.16,.12,len,.32,.23)
-         if(!shop)trimBox(white,0,lip-.085,.2,len,.17,.41)
+         trimBox(accent,0,.17,.12,band,.3,.23)
+         if(!shop)trimBox(white,0,lip-.091,.2,len-.06,.158,.41)
          if(kind==='apartment'&&upper&&!side&&s===1){
            trimBox(accent,0,.98,.44,len-.18,.29,.49)
            for(let j=-1;j<=1;j++){
@@ -320,7 +329,7 @@ function construct(district,plot,glass,register){
      block(steel,x,h+3.57,front+.23,5.75,1.15,.42)
      block(trim,x,h+3.59,front+.45,5.65,1.09,.12)
      sign(name.toUpperCase(),x,h+3.59,front+.522,5.24,accent)
-     block(cream,x,h+3.03,front+.54,4.92,.1,1.32)
+     block(cream,x,h+3.038,front+.54,4.92,.1,1.32)
      for(let i=-5;i<=5;i++){
        const color=i%2?white:trim
        block(color,x+i*.43,h+3.107,front+.77,.425,.09,1.14)
@@ -349,10 +358,13 @@ function construct(district,plot,glass,register){
      support(part,frame)
      buildings.push({x:a,z:c,w:W,d:D,c:accent,part,rural:true})
      if(final)plot.roofs.push(part)
-     block(white,a,v-.1,c,W,.24,D)
-     block(final?accent:wood,a,v+.12,c,W,.2,D)
      const outerX=Math.abs(a-x)>w/2-dx,outerZ=Math.abs(c-z)>d/2-dz
-     if(outerX||outerZ){
+     // The fascia replaces the middle of edge slabs. A stairwell or
+     // missing neighbor can reveal all three layers of the slab.
+     const edge=outerX||outerZ
+     block(white,a,v-(edge?.1525:.1),c,W,edge?.135:.24,D)
+     block(final?accent:wood,a,v+(edge?.1525:.12),c,W,edge?.135:.2,D)
+     if(edge){
        // Only overhang the outside edge. Neighboring bands never overlap.
        const u=outerX?Math.sign(a-x)*.04:0,t=outerZ?Math.sign(c-z)*.04:0
        block(upper?wall:trim,a+u,v,c+t,W+2*Math.abs(u),.17,D+2*Math.abs(t))
@@ -379,7 +391,9 @@ function construct(district,plot,glass,register){
        steps.parts.push(q)
        for(let j=0;j<4;j++){
          const a=(i+(j+.5)/4)/n,v=y+a*pitch,b=z+run*(.5-a)
-         block(wood,stairX,v-.17,b,dx-.34,.32,run/(n*4))
+         // End each riser at its tread and the first one at the tile inlay.
+         const bottom=Math.max(y+.027,v-.33),top=v-.032
+         block(wood,stairX,(top+bottom)/2,b,dx-.34,top-bottom,run/(n*4))
          block(j%2?cream:white,stairX,v-.012,b,dx-.34,.04,run/(n*4))
        }
        post(steel,stairX-.92,u+.42,c,.055,1)

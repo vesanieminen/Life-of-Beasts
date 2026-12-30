@@ -74,3 +74,9 @@ Pier Boxing extends from Z = 44 to 60. Comet Boxing extends from Z = 34 to 50. L
 ## Checks for each expansion
 
 Test the drive and walk in, four-player travel, room and aisle clearance, destructive damage, repairs, saving and leaving the area. Update the player guide for new interactions. Record actual verification in [Progress](PROGRESS.md) and outstanding work in [Roadmap](ROADMAP.md).
+
+## Surface boundaries
+
+Keep the central spur outside the Rescue lobby and finish shop paths at the thresholds. Draw each road and sidewalk layer once at crossings. Keep the cornices of Bay Threads and Surf Club clear of each other across the alley. At the edges of North Quay and Downtown, neighboring ground tiles share an edge. In the valley the two western spans cover the river from X = −11 to −5. The visible planks extend onto the bank without a second solid floor there.
+
+The four City Line platforms run alongside the rails. South Beach uses the direction of approach to align the platform even when the sampled track center is slightly off axis. Leave the colored lip along the viaduct clear of platform edges and rail markings.

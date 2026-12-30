@@ -199,7 +199,7 @@ for(const s of [-1,1]){
  const foot=body(0,s*1.27,.12,-6,.56,.24,.56)
  foot.piece=pole;pole.bodies.push(foot)
  dock.support(ring,pole)
- cyl(g,red,0,.96,0,.097,1.92)
+ cyl(g,red,0,1.02,0,.097,1.8)
  for(let i=0;i<4;i++)cyl(g,white,0,.25+i*.42,0,.1,.2)
  cyl(g,blue,0,.12,0,.32,.24)
 }

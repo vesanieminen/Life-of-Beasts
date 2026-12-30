@@ -21,7 +21,7 @@ export function homeDecor({solid,block,ball,post}){
    const O=(col,u,b,v,w,t,d)=>ball(col,x+a+u*size,y+b,z+c+v*size,w*size,t,d*size)
    const P=(col,u,b,v,r,t)=>post(col,x+a+u*size,y+b,z+c+v*size,r*size,t)
    h.work=stand(hobby,a,c,2.1*size,1.04,.93*size)
-   for(const s of [-1,1])B(oak,s*.84,.51,0,.19,1.02,.79)
+   for(const s of [-1,1])B(oak,s*.84,.506,0,.19,1.028,.79)
    B(oak,0,.94,0,2.1,.19,.95)
    B(accent,0,.68,0,1.7,.32,.72);O(gold,0,.68,.39,.066,.061,.053)
    switch(hobby){
@@ -102,7 +102,7 @@ export function homeDecor({solid,block,ball,post}){
    const width=rural?2.06:large?1.56:compact?.94:1.21,depth=rural?1.16:.76
    const tx=x+a,tz=z+c
    const table=stand('kitchen table',a,c,width,.98,depth)
-   for(const s of [-1,1])block(oak,tx+s*width*.38,y+.46,tz,.107,.92,depth*.8)
+   for(const s of [-1,1])block(oak,tx+s*width*.38,y+.456,tz,.107,.928,depth*.8)
    block(oak,tx,y+.89,tz,width,.14,depth)
    block(accent,tx,y+.967,tz,width*.61,.024,depth+.025)
    for(const s of [-1,1])block(cream,tx+s*width*.26,y+.982,tz,width*.038,.016,depth+.024)

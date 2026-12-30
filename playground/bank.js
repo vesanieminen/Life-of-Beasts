@@ -27,7 +27,7 @@ export function bankHeist({root,site,world,body,group,box,cyl,egg,mesh,award,law
  for(const s of [-1,1]){
    for(const b of [-1.04,.94]){
      const rail=fixture('bank railing',s*3.03,.47,b,.37,.94,2)
-     box(rail.g,mint,0,0,0,.37,.94,2)
+     box(rail.g,mint,0,-.025,0,.37,.85,2)
      box(rail.g,cream,0,.46,0,.44,.12,2)
    }
    const column=fixture('bank column',s*2.86,1.66,-1.7,.58,3.32,.58)
@@ -54,7 +54,7 @@ export function bankHeist({root,site,world,body,group,box,cyl,egg,mesh,award,law
    const top=new T.Mesh(new T.BoxGeometry(2.14,.11,3.52),glass)
    pane.g.add(top)
    box(pane.g,navy,0,0,1.71,2.15,.12,.095)
-   if(i)box(pane.g,gold,i*1.03,0,0,.088,.14,3.52)
+   if(i)box(pane.g,gold,i*1.03,0,0,.088,.14,3.55)
  }
  const vault=fixture('vault',0,1.26,-1.22,2.42,2.52,1.5,'metal',12)
  box(vault.g,navy,0,0,0,2.42,2.52,1.5,.13)

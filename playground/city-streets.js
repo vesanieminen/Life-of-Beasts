@@ -41,9 +41,9 @@ export function cityStreets(options,land,board){
  }
  function tree(x,z,c){
    fixture('tree',x,z,.56,3.8,.56,'wood')
-   post(wood,x,y+1.86,z,.26,3.72)
+   post(wood,x,y+1.91,z,.26,3.62)
    for(const s of [-1,1]){
-     tiltBlock(wood,x+s*.4,y+2.56,z,.22,1.49,.22,0,-s*.55)
+     tiltBlock(wood,x+s*.4,y+2.56,z,.22,1.49,s<0?.19:.22,0,-s*.55)
      add(leaves,c,x+s*.77,y+3.46,z+s*.18,1.44,1.46,1.58)
    }
    add(leaves,0x77c34a,x,y+4.71,z,1.67,1.61,1.5)
@@ -54,7 +54,7 @@ export function cityStreets(options,land,board){
    fixture('bench',x,z,2.38,1.1,.85,'wood')
    for(const k of [-1,1]){
      block(iron,x+k*.85,y+.29,z,.146,.57,.72)
-     block(iron,x+k*.85,y+.71,z-s*.34,.146,.82,.13)
+     block(iron,x+k*.85,y+.71,z-s*.34,.12,.82,.13)
      block(wood,x,y+.54,z+k*.17,2.38,.14,.31)
    }
    for(const h of [.84,1.09])block(0xec9551,x,y+h,z-s*.36,2.38,.19,.12)
@@ -71,16 +71,16 @@ export function cityStreets(options,land,board){
  }
  function lamp(x,z){
    fixture('lamp',x,z,.32,4.3,.32)
-   post(iron,x,y+2.13,z,.134,4.26)
+   post(iron,x,y+2.38,z,.134,3.76)
    post(iron,x,y+.27,z,.247,.54)
    post(gold,x,y+3.83,z,.17,.22)
    post(iron,x,y+4.04,z,.362,.12)
    post(0xffdf83,x,y+4.37,z,.3,.64)
    post(iron,x,y+4.73,z,.43,.128);ball(iron,x,y+4.79,z,.29,.21,.29)
  }
- function tile(x,z,w,d,c){
+ function tile(x,z,w,d,c,raise=0){
    support(x,z)
-   block(c,x,y+.011,z,w,.026,d)
+   block(c,x,y+.011+raise,z,w,.026,d)
  }
  function fountain(x,z){
    fixture('fountain',x,z,2.2,2.45,2.2,'stone')
@@ -123,13 +123,21 @@ export function cityStreets(options,land,board){
      }
      // The west end's parking bay sits on the east edge of the playground.
      const lot=x+(kind==='playground'?12:-12)
+     // Leave the swing base clear of the north court edge.
+     const courtHalf=2.95
      for(let j=-2;j<=2;j++)tile(lot,z+j*4,4,4,0x576a7a)
      for(const s of [-1,1]){
-       tile(lot+s*1.59,z,.13,5.6,cream)
+       // Stripe paint sits above the parking slabs, including at the joints.
+       tile(lot+s*1.59,z,.13,5.6,cream,.019)
        tree(x+s*7.7,z-8.08,0x359e56)
        bench(x+s*5,z+8.7,-1)
        flowers(x+s*8.6,z+8.72)
-       for(let j=0;j<5;j++)tile(x,z+s*(1+j*2.15),3.12,2.1,0xe7c49b)
+       // Terminate the path at the court and butt the two center paving
+       // stones together in the other parks. Each keeps its own support.
+       for(let j=0;j<5;j++){
+         const start=Math.max(kind==='court'?courtHalf+.05:0,j*2.15-.05),end=2.05+j*2.15
+         if(end>start)tile(x,z+s*(start+end)/2,3.12,end-start,0xe7c49b)
+       }
      }
      fixture('district board',x+5,z-6.1,4.75,2,.22,'wood')
      for(const s of [-1,1])post(wood,x+5+s*2,y+1,z-6.1,.119,2)
@@ -143,13 +151,14 @@ export function cityStreets(options,land,board){
          const part=fixture('trampoline',a,z,3.2,.37,3.2)
          post(s<0?red:blue,a,y+.22,z,1.95,.38)
          post(iron,a,y+.425,z,1.54,.05)
-         for(const t of [-1,1])block(gold,a,y+.464,z,1.63,.023,.24,t*.76)
+         block(gold,a,y+.454,z,1.63,.023,.24,-.76)
+         block(gold,a,y+.46,z,1.63,.044,.24,.76)
          springs.push({x:a,y,z,part})
        }
      }
      if(kind==='court'){
        play.park(x-2.7,y,z-6,x+8.8,z+2)
-       for(let j=-3;j<=3;j++)tile(x+j*2.4,z,2.4,6.6,0x62aebe)
+       for(let j=-3;j<=3;j++)tile(x+j*2.4,z,2.4,courtHalf*2,0x62aebe)
        for(const s of [-1,1])ramp(x+s*5.2,z,s)
      }
      if(kind==='garden')for(const s of [-1,1])for(let j=-1;j<=1;j++){
@@ -166,7 +175,7 @@ export function cityStreets(options,land,board){
  for(const x of [224,228,232,236,240,244])tile(x,43,.12,5.55,cream)
  for(const x of [224,229,234,239,244])tile(x,36,2.62,.16,gold)
  for(const x of [218,228,238,248])for(const s of [-1,1])tile(x,36+s*3.58,10,.14,cream)
- for(let i=-4;i<=4;i++)tile(250,35.9+i*.83,3.2,.43,cream)
+ for(let i=-4;i<=4;i++)tile(250,36+i*.81,3.2,.43,cream)
  for(const x of [225,231,237,243,257,263,269,275]){
    if(x%3===0)lamp(x,27.44)
    else flowers(x,27.44)
@@ -176,7 +185,7 @@ export function cityStreets(options,land,board){
  fixture('market sign',221,42,1.1,5.36,.91)
  post(iron,221,y+2.55,42,.35,5.1)
  block(red,221,y+4.93,42,6.43,1.74,.47)
- block(gold,221,y+4.03,42,6.44,.21,.48)
+ block(gold,221,y+4.03,42,6.47,.21,.51)
  sign('HARVEST HALL',221,y+4.94,42.244,6.21,red)
  paint(null)
  return {playgrounds:play,update(players,dt,fx){

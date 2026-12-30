@@ -1,3 +1,4 @@
+import {pave} from './pavement.js'
 import * as T from 'three'
 import {bakeRigid as bake} from './rigid-model.js'
 import {sound} from './audio.js'
@@ -14,10 +15,10 @@ export function east({root,site,group,box,egg,cyl,block,solid,ball,post,tree,pai
  flat(0xbbcfdd,72,-23.6,38,18.8,.019)
  flat(0xb07c49,72.3,16.55,33,3.8,.016)
  flat(0xc9bd9e,67,7.44,28,8.8,.018)
+ pave(roadways,(...strip)=>flat(road,...strip))
  for(const lane of roadways){
    const [x,z,w,d]=lane
    streets.push(lane)
-   flat(road,x,z,w,d)
    for(let i=-Math.floor(Math.max(w,d)/5);i<=Math.floor(Math.max(w,d)/5);i++){
      const a=x+(w>d?i*2.35:0),b=z+(w>d?0:i*2.35)
      if(Math.abs(b)<2.7&&Math.abs(a-68)<2.4)continue
@@ -84,7 +85,7 @@ export function east({root,site,group,box,egg,cyl,block,solid,ball,post,tree,pai
    for(let n=0;n<cols;n++)wall(x-width/2+(n+.5)*dx,back,dx,.28,false)
    for(const s of [-1,1]){
      for(let n=0;n<rows;n++)wall(x+s*width/2,back+(n+.5)*dz,.284,dz,true)
-     for(let n=0;n<7;n++)block(n%2?navy:gold,x+s*width/2,.3+n*.493,front,.394,.507,.145)
+     for(let n=0;n<7;n++)block(n%2?navy:gold,x+s*width/2,.3+n*.493,front,.394,.493,.145)
    }
    for(let n=0;n<cols;n++)for(let m=0;m<rows;m++){
      const a=x-width/2+(n+.5)*dx,c=back+(m+.5)*dz,top=h+.23
@@ -92,7 +93,7 @@ export function east({root,site,group,box,egg,cyl,block,solid,ball,post,tree,pai
      panel.supports=supports
      for(const support of supports)site.support(panel,support)
      block(roof,a,top,c,dx-.013,.42,dz-.013)
-     block(white,a,top-.172,c,dx,.081,dz+.107)
+     block(white,a,top-.172,c,dx-.03,.081,dz)
      block(roof,a,top+.223,c,.126,.103,dz)
      buildings.push({x:a,z:c,w:dx,d:dz,c:roof,part:panel})
      if(m===rows-1){frontPanels.push(panel);block(roof,a,h-.24,front,dx,1.047,.203)}

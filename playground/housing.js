@@ -1,3 +1,4 @@
+import {pave} from './pavement.js'
 import * as T from 'three'
 import {Body} from 'cannon-es'
 import {unmountScenery} from './breakables.js'
@@ -71,17 +72,17 @@ export function housing({residences,solid,root,world,site,blocks=[],buildings=[]
      const foot=panel('column',x+a,.8,z+b,.68,1.6,.68,roof)
      const top=panel('column',x+a,2.4,z+b,.68,1.6,.68,cream,foot)
      box(top.g,roof,0,.62,0,.86,.35,.86)
-     box(foot.g,cream,0,-.61,0,.86,.38,.86)
+     box(foot.g,cream,0,-.6,0,.86,.36,.86)
      columns.push(top)
    }
    for(const a of [-3,-1,1,3])for(const b of [-2,0,2,4]){
      const tile=panel('balcony',x+a,floor-.2,z+b,2,.4,2,b===4?roof:cream,columns)
      tiles.push(tile)
-     if(b===4)box(tile.g,cream,0,.07,1,2,.1,.04)
+     if(b===4)box(tile.g,cream,0,.07,1.01,2,.1,.02)
      if(Math.abs(a)===1&&b===0){
-       box(tile.g,roof,0,.212,0,2,.024,1.9)
-       box(tile.g,color,-Math.sign(a)*.1,.23,0,1.8,.02,1.53)
-       for(const b of [-.528,.528])box(tile.g,cream,0,.246,b,2,.014,.078)
+       box(tile.g,roof,0,.215,0,2,.018,1.9)
+       box(tile.g,color,-Math.sign(a)*.1,.232,0,1.8,.016,1.53)
+       for(const b of [-.528,.528])box(tile.g,cream,0,.247,b,2,.014,.078)
        for(const u of [-.41,.41])box(tile.g,roof,u,.247,0,.336,.014,.336).rotation.y=Math.PI/4
      }
    }
@@ -99,11 +100,11 @@ export function housing({residences,solid,root,world,site,blocks=[],buildings=[]
        for(const v of [-.347,.347])box(high.g,cream,dir*.295,-.16,v,.046,.902,.066)
        box(high.g,wood,dir*.233,-.699,0,.222,.086,1.581)
      }
-     box(low.g,cream,0,-.69,0,w+.03,.42,d+.03)
+     box(low.g,cream,0,-.68,0,w+.03,.4,d+.03)
      if(window)for(const half of [low,high]){
        const dy=half===low?.41:-.41
        for(const s of [-1,1]){
-         box(half.g,cream,0,dy,s*.18,1.6,.98,.08)
+         box(half.g,cream,0,dy,s*.18,1.6,.95,.08)
          box(half.g,0x459ad3,0,dy,s*.23,1.39,.81,.05)
          box(half.g,cream,0,dy,s*.26,.08,.84,.04)
        }
@@ -373,16 +374,13 @@ export function housing({residences,solid,root,world,site,blocks=[],buildings=[]
 export function estateDistrict({floor,block,house,tree,lamp,streets}){
  floor(-20,-49,40,30,0x8ed76b)
  floor(-50,-50,20,24,0x89d7aa)
- block(0xfdeacb,-50,.015,-41,19,.03,4)
+ block(0xfdeacb,-50,.012,-41,19,.024,4)
  for(const x of [-58,-42])lamp(x,-44.5)
  for(const x of [-57,-53,-47,-43])tree(x,-59,.92)
- const road=(x,z,w,d)=>{
-   streets.push([x,z,w,d])
-   block(0xfdeacb,x,.014,z,w+.75,.022,d)
-   block(0x89949d,x,.032,z,w,.012,d)
- }
- road(-20,-42,38,5);road(-43,-42,8,5)
- road(-30,-36.79,4.6,5.58);road(-6,-36.79,4.6,5.58)
+ const roads=[[-20,-42,38,5],[-43,-42,8,5],[-30,-36.79,4.6,5.58],[-6,-36.79,4.6,5.58]]
+ streets.push(...roads)
+ pave(roads.map(([x,z,w,d])=>[x,z,w+.75,d]),(x,z,w,d)=>block(0xfdeacb,x,.014,z,w,.022,d))
+ pave(roads,(x,z,w,d)=>block(0x89949d,x,.032,z,w,.012,d))
  for(let x=-37;x<=-3;x+=3)block(0xffffff,x,.05,-42,1.35,.012,.13)
  for(const h of cottages.filter(h=>h.villa)){
    house(h.x,h.z,h.w,h.d,h.height,h.color,h.roof)

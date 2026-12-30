@@ -12,7 +12,7 @@ export function buildLanes(a,{panel,group,box,egg,cyl}){
    const x=(i-1.5)*5.7
    const c=[0xed3931,0x138ec9,0x8841de,0x27904a][i]
    panel(x,0,4.76,19,0xf5b972)
-   box(root,ink,x,-.34,0,5.7,.4,19)
+   box(root,ink,x,-.34,0,5.7,.4,18.9)
    for(let j=0;j<7;j++){
      box(root,0xe29b5d,x+(j-3)*.59,.01,0,.026,.015,18.64)
      box(root,ink,x+(j-3)*.59,.03,3-.16*Math.abs(j-3),.12,.025,.26)

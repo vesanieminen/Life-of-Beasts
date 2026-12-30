@@ -6,7 +6,7 @@ const sides=[-1,1],half=4.5
 export function boxingRings({site,floor,solid,paint,block,post,ball,sign}){
  const rings=site.countryside.city.boxing.map(({name,x,z,width,canvas,trim})=>{
    floor(x,z,width,16,0xb3673e)
-   for(let i=0;i<16;i++)block(i%2?0xe5a46b:0xf2bc7e,x,.008,z-7.5+i,width,.03,.975)
+   for(let i=0;i<16;i++)block(i%2?0xe5a46b:0xf2bc7e,x,.012,z-7.5+i,width,.022,.975)
    const y=.48
    const mat=solid('boxing ring',x,y/2,z,9.5,y,9.5,'wood',9,false)
    mat.supports=[]
@@ -61,7 +61,7 @@ export function boxingRings({site,floor,solid,paint,block,post,ball,sign}){
        const h=.32-i*.16,b=z+s*(5+i*.5)
        solid('ring step',x,h/2,b,2.38,h,.5,'wood',4,mat)
        block(navy,x,h/2,b,2.38,h,.5)
-       block(gold,x,h,b+s*.19,2.38,.025,.1)
+       block(gold,x,h,b+s*.19,2.34,.025,.1)
      }
    }
    // An illuminated entrance arch frames the bay from inside the ring.

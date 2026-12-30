@@ -10,7 +10,9 @@ export function highlands({root,site,solid,block,tiltBlock,post,ball,sign,street
  const arches=[],strata=new Map(),crystals=[]
  const key=(x,z)=>x+':'+z
  // The street running below the pass connects to both mainland bridges.
- for(const lane of [[-72,-65,6,10],[-65.5,-70,51,6],[-43,-78,6,16],[-41,-83,4,6],[-88,-78,6,18]]){
+ // Stop each side street at the edge of the through road. Painting the
+ // whole junction twice also duplicated the breakable asphalt panels.
+ for(const lane of [[-72,-63.5,6,7],[-65.5,-70,51,6],[-43,-79.5,6,13],[-39.5,-83,1,6],[-88,-80,6,14]]){
    streets.push(lane)
    block(road,lane[0],.022,lane[1],lane[2],.018,lane[3])
  }
@@ -42,10 +44,13 @@ export function highlands({root,site,solid,block,tiltBlock,post,ball,sign,street
      base=solid('cliff',x,y,z,2,h,2,'stone',7,base)
      first??=base
      const c=rock[Math.floor(noise(x+j,z)*4.99)]
-     block(c,x,y,z,1.999,h,1.999)
-     if(h>.7)block(rock[(j+1)%5],x,y+h*.27,z,2.013,.11,2.013)
-     if(j===n-1&&cap){
-       block(top>=10?snow:0x50a270,x,top-.12,z,2.035,.25,2.035)
+     // Stack the stone, seam and surface within this course. Oversize
+     // cladding used to intersect the next column and the snow cap.
+     const lid=j===n-1&&cap?.24:0,seam=h>.7?.11:0
+     block(c,x,y-(lid+seam)/2,z,2,h-lid-seam,2)
+     if(seam)block(rock[(j+1)%5],x,y+h/2-lid-seam/2,z,2,seam,2)
+     if(lid){
+       block(top>=10?snow:0x50a270,x,top-lid/2,z,2,lid,2)
        for(let i=0;i<3;i++)ball(c,x-.62+i*.61,top-.43,z+.9,.31,.29,.19)
      }
    }
@@ -59,13 +64,16 @@ export function highlands({root,site,solid,block,tiltBlock,post,ball,sign,street
    const part=solid('mountain road',x,y-.21/cos,z,width,.42,2,'stone',7,base)
    const b=part.bodies[0]
    b.quaternion.setFromAxisAngle({x:0,y:0,z:1},angle);b.aabbNeedsUpdate=true
-   tiltBlock(road,x,b.position.y,z,width,.42,2,0,angle)
    const lane=z===-98||z===-84,horizontal=x<=-60
+   // The sloped shoulders overhang the level road by 16 mm. Narrow the
+   // center strip by the same amount on each side so the joints meet.
+   const depth=slope?(lane?1.968:2.032):2
+   tiltBlock(road,x,b.position.y,z,width,.42,depth,0,angle)
    if(horizontal&&lane)tiltBlock(gold,x,y+.019,z,1.22,.024,.115,0,angle)
    if(!horizontal&&x===-56&&z<=-84&&z>=-98)block(gold,x,y+.019,z,.115,.024,1.17)
    for(const s of [-1,1]){
      if(horizontal&&(z===-98+2*s||z===-84+2*s)){
-       tiltBlock(ivory,x,y+.02,z+.78*s,width,.02,.1,0,angle)
+       tiltBlock(ivory,x,y+.02,z+.78*s,width,.02,slope?.124:.1,0,angle)
        if(x%4===0){
          post(wood,x,y+.29,z+.88*s,.087,.58)
          post(gold,x,y+.55,z+.88*s,.106,.23)

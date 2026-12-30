@@ -1,3 +1,4 @@
+import {pave} from './pavement.js'
 import {Body} from 'cannon-es'
 import {sound} from './audio.js'
 
@@ -14,10 +15,11 @@ export function downtown(ctx){
  const towers=[],cells=[],loot=new Set()
  let tell=()=>{}
  // Keep roads connected to both southern bridges and the northern port.
- for(const road of [[68,-68.5,6,29],[63,-83,50,5.6],[62,-87,6,6],[51.5,-56.7,27,4.6]]){
+ const roads=[[68,-68.5,6,29],[63,-83,50,5.6],[62,-87,6,6],[51.5,-56.7,27,4.6]]
+ pave(roads,(x,z,w,d)=>block(0x66768b,x,.0155,z,w,.027,d))
+ for(const road of roads){
    const [x,z,w,d]=road
    streets.push(road)
-   block(0x66768b,x,.014,z,w,.03,d)
    for(let i=1;i<Math.max(w,d)-1;i+=3.4){
      const u=w>d
      block(ivory,u?x-w/2+i:x,.036,u?z:z-d/2+i,u?1.7:.12,.012,u?.12:1.7)
@@ -46,7 +48,10 @@ export function downtown(ctx){
          const middle=roof-height+(row+.5)*h
          const part=solid('tower glass',a,middle,b,turn?.34:2.4,h,turn?2.12:.34,'metal',5,base.get(key))
          base.set(key,part)
-         block(ink,a,middle,b,turn?.33:2.4,h,turn?2.12:.33)
+         // Let the frame finish just above the deck, preserving the
+         // complete slab underneath when individual windows break.
+         const rise=entry||row ? .02 : 0,baseInset=n&&!row ? .02 : 0
+         block(ink,a,middle+(rise+baseInset)/2,b,turn?.33:2.4,h+rise-baseInset,turn?2.12:.3)
          if(entry)break
          const yy=y+1.23+row*2.08
          const tile=(row+i+n)%3?0x2a88ac:cyan
@@ -54,7 +59,7 @@ export function downtown(ctx){
          block(0x8be4f3,a+(turn?s*.24:0),yy+.62,b+(turn?0:s*.24),turn?.05:2.12,.28,turn?1.82:.05)
          block(0x385578,a-(turn?s*.17:0),yy,b-(turn?0:s*.17),turn?.05:2.18,1.94,turn?1.9:.05)
        }
-       block(n%2?ivory:accent,a,roof-.23,b,turn?.53:2.4,.4,turn?2.12:.53)
+       block(n%2?ivory:accent,a,roof-.23,b,turn?.53:2.36,.4,turn?2.08:.53)
        if(entry)sign(name,x,3.98,front+.23,4.65,accent)
        if(side===-1&&!i){
          sign('LIFT  ·  '+floors[n].toUpperCase(),a,y+2.5,b+.24,3.74,accent)
@@ -130,7 +135,7 @@ export function downtown(ctx){
      for(const y of [depth-.24,-1.61]){
        solid('drain tunnel',a,y,b,2.6,.48,2.5,'stone',5,false)
        block(0x445576,a,y,b,2.6,.48,2.5)
-       if(y< -4)block(0x149ba1,a,depth+.025,b,i===5?1.1:2.6,.05,i===5?2.5:1.1)
+       if(y< -4)block(0x149ba1,a,depth+.03,b,i===5?1.1:2.6,.04,i===5?2.5:1.1)
      }
    }
    for(const s of [-1,1])for(const turn of [false,true]){
@@ -139,7 +144,7 @@ export function downtown(ctx){
        const a=x+(turn?s*2.53:k*1.3),b=z+(turn?k*1.25:s*2.43),y=depth+1.13+level*2.26
        solid('drain wall',a,y,b,turn?.34:2.6,2.26,turn?2.5:.34,'stone',5,false)
        block(0x2c3e55,a,y,b,turn?.34:2.6,2.26,turn?2.5:.34)
-       block(level?0xffba39:0x7d8ca0,a,y+.73,b,turn?.53:2.6,.16,turn?2.5:.53)
+       block(level?0xffba39:0x7d8ca0,a,y+.73,b,turn?.53:2.56,.16,turn?2.46:.53)
        if(level&&k===1)block(0xffdf83,a,y-.24,b,turn?.57:1.46,.36,turn?1.46:.57)
        if(!level&&k===-1)post(0x608986,a,y,b,.32,2.26)
      }

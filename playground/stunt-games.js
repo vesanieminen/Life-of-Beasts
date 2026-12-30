@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {raceRail} from './race-rails.js'
 import {sound} from './audio.js'
 import {distance,nearest,seek} from './team-games.js'
 
@@ -63,7 +64,7 @@ function railway({a,box,egg,cyl,group,panel,circle}){
    if(!i)for(const x of [-2.32,0,2.32]){
      box(g,ink,x,.057,0,1.56,.082,1.38)
      box(g,wood,x,.1,0,1.36,.063,1.16)
-     for(const side of sides)box(g,gold,x+side*.49,.14,0,.086,.061,1.16)
+     for(const side of sides)box(g,gold,x+side*.49,.14,0,.086,.061,1.18)
    }
    if(Math.abs(i)===1)for(const side of sides)
      box(g,white,side*.318,.068,z,.86,.054,.181).rotation.y=Math.sign(i)*side*.55
@@ -269,8 +270,6 @@ function stadium(o){
      }
    }
    for(const side of sides){
-     const u=road(s,side*7.69)
-     box(g,(i&2)?ink:white,u.x,.45,u.z,.58,.91,side>0?1.54:1.04).rotation.y=-u.yaw
      if(i%3===0){
        const d=road(s,side*3.39)
        box(g,white,d.x,.015,d.z,.12,.021,1.11).rotation.y=-d.yaw
@@ -286,26 +285,28 @@ function stadium(o){
      }
    }
  }
+ for(const side of sides)raceRail(g,176,.45,.91,
+   (i,edge)=>road(lap*(i-.5)/176,side*7.69+edge*.29),i=>(i&2)?ink:white)
  asphalt.setAttribute('position',new T.Float32BufferAttribute(pts,3))
  asphalt.setAttribute('color',new T.Float32BufferAttribute(rgb,3));asphalt.computeVertexNormals()
  const mesh=new T.Mesh(asphalt,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}))
  mesh.receiveShadow=true;a.root.add(mesh)
  for(let i=0;i<18;i++)for(let row=0;row<2;row++){
    const p=road(.8*row,(i-8.5)*.8)
-   for(const y of [.04,7.41+.8*row])box(g,(i+row)%2?white:ink,p.x,y,p.z,y<1?.8:.81,y<1?.048:.82,y<1?.8:.4)
+   for(const y of [.04,7.41+.8*row])box(g,(i+row)%2?white:ink,p.x,y,p.z,.8,y<1?.048:.8,y<1?.8:.4)
  }
  for(const s of sides)box(g,red,R+s*7.21,3.8,17.62,.49,8.52,.57)
  a.jumps=[];a.wrecks=[]
  for(const [s,lane] of [[18,3.54],[half-31,-2.61],[half+18,-3.54],[lap-31,2.61]]){
    const ramp={s,lane};a.jumps.push(ramp)
-   for(let i=0;i<10;i++){
-     const p=road(s-(9.5-i)*.51,lane),h=.14*(i+1)
-     box(g,red,p.x,h*.5,p.z,5.53,h,.732).rotation.y=-p.yaw
-     box(g,i%2?gold:ink,p.x,h,p.z,5.29,.069,.842).rotation.set(.267,-p.yaw,0,'YXZ')
-   }
+   // The red supports and striped top follow the same curve. Separate
+   // steps used to poke through the paint on the inside of a bend.
+   raceRail(g,10,0,.069,(i,edge)=>({
+     ...road(s-(10-i)*.51,lane+edge*2.765),y:.14*(i+.5),floor:-.08
+   }),(i,face)=>face?red:i%2?gold:ink,false)
    for(let i=0;i<5;i++){
      const p=road(s+1.26+i*.94,lane)
-     box(g,0x6a371f,p.x,.039,p.z,5.83,.078,1.46).rotation.y=-p.yaw
+     box(g,0x6a371f,p.x,.027,p.z,5.83,.102,1.46).rotation.y=-p.yaw
      for(const side of sides)egg(g,0xb46a32,p.x+.69*side,.093,p.z,.43,.075,.22)
    }
    const v=road(s+7,-lane),wreck=group(a.root,v.x,0,v.z)
@@ -368,7 +369,7 @@ function machine(o,paint,truck){
    }
    cyl(cab,wood,0,2.05,.24,.102,2.89)
    for(const y of [2.236,3.071])box(cab,ink,0,y,.24,2.97,.108,.13)
-   for(let j=-3;j<=3;j++)box(cab,j%2?white:paint,.371*j,2.652,.527-.031*j*j,.373,.825,.126)
+   for(let j=-3;j<=3;j++)box(cab,j%2?white:paint,.371*j,2.652,.527-.031*j*j,.371,.825,.126)
    box(cab,paint,.574,3.39,.24,1.13,.475,.072)
    egg(cab,white,.621,3.436,.24,.173,.151,.078)
    for(const side of sides){

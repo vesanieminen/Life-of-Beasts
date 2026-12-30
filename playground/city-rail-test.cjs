@@ -9,7 +9,11 @@ require('./browser-scenarios.cjs')(`
    access(){
      check(rail.length>850&&rail.track.length>220,'city ring')
      check(rail.track.every(q=>q.supports?.every(b=>b?.kind==='rail pier')),'pier supports')
-     for(const s of stops){
+     for(const [i,s] of stops.entries()){
+       const platform=s.platform.bodies[0],half=platform.shapes[0].halfExtents
+       const coach=trains[i].coach.b.position
+       const gap=Math.max(Math.abs(coach.x-platform.position.x)-half.x,Math.abs(coach.z-platform.position.z)-half.z)
+       check(Math.abs(gap-1.625)<.001,s.name+' platform should stop at the edge of the rail deck')
        approach(p,s);run(12)
        check(interaction(p)?.label.startsWith('Board City Line'),s.name+' '+p.pos+' '+interaction(p)?.label)
      }

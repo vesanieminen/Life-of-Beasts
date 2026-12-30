@@ -29,7 +29,7 @@ function junction({root,site,group,body,box,egg,cyl,buildings}){
      const g=tie(x,z)
      if(!paved)for(const d of [-.5,.5])
        box(g,0x885239,d,.032,-side*.19,.28,.071,1.14)
-     box(g,navy,0,.074,0,2,.042,.22)
+     box(g,navy,0,.068,0,2,.03,.22)
      const bar=box(g,steel,0,.11,0,2,.054,.14)
      if(x<=43&&side===1)bend.push(bar)
      else g.userData.fixedModel=true

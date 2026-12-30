@@ -53,7 +53,7 @@ function farm({a:{root},panel,group,egg,cyl,box,circle,line}){
    cyl(root,0xad6029,x,.1,0,1.82,.14)
    for(let j=0;j<10;j++){
      const a=j*Math.PI/5
-     box(root,j%2?0xefaf48:gold,x+Math.sin(a)*1.6,.21,Math.cos(a)*1.6,1.11,.26,.38,.07).rotation.y=a
+     box(root,j%2?0xefaf48:gold,x+Math.sin(a)*1.6,.21,Math.cos(a)*1.6,1.06,.26,.38,.07).rotation.y=a
    }
    return new Vec3(x,.3,0)
  })
@@ -165,7 +165,7 @@ function prison({a:{root},panel,circle,group,cyl,egg,box,line}){
      box(bot,ivory,0,0,.415*s,.57,.12,.08)
      cyl(bot,ink,.63*s,0,0,.19,.24)
    }
-   const beam=cyl(g,red,0,1.16,0,1.58,2.29,.19)
+   const beam=cyl(g,red,0,1.18,0,1.58,2.25,.19)
    beam.castShadow=false;beam.receiveShadow=false
    beam.material=new T.MeshBasicMaterial({color:0xff293a,transparent:true,opacity:.31,depthWrite:false})
    const rim=circle(0,.087,z,1.55,red,.106)

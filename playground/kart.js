@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {raceRail} from './race-rails.js'
 import {steer as rack,yawStep,tireSlip} from './tires.js'
 import {sound} from './audio.js'
 
@@ -32,16 +33,15 @@ export function buildTrack(a,{box,group,cyl,egg}){
    const g=group(root,x,0,z)
    g.piece={extras:[]};a.tiles.push({g,b:{},w:20,d:20})
  }
- stripe(root,0x354c70,-4,4,144)
- for(const s of [-1,1])stripe(root,white,s*3.86,s*4,144)
+ // The edge paint and asphalt share a boundary, never any road area.
+ stripe(root,0x354c70,-3.86,3.86,144)
+ for(const s of [-1,1]){
+   stripe(root,white,s*3.86,s*4,144)
+   raceRail(root,96,.12,.39,(i,edge)=>point(tau*i/96,s*4.15+edge*.175),i=>i%2?white:0xff4630)
+ }
  a.packs=[]
  for(let i=0;i<96;i++){
    const r=tau*i/96
-   for(const s of [-1,1]){
-     const A=point(r,s*4.15),B=point(r+tau/96,s*4.15)
-     const rail=box(root,i%2?white:0xff4630,(A.x+B.x)/2,.12,(A.z+B.z)/2,.35,.39,Math.hypot(B.x-A.x,B.z-A.z)+.08)
-     rail.rotation.y=Math.atan2(B.x-A.x,B.z-A.z)
-   }
    if(i%3===0){
      const {x,z}=point(r)
      box(root,white,x,.023,z,.14,.032,.98).rotation.y=r

@@ -23,7 +23,7 @@ function prison({root,site,world,group,body,solid,setOwner,sign,box,cyl,egg}){
      const g=group(base.g)
      if(turn)g.rotation.y=Math.PI/2
      box(g,level?navy:0x839bb5,0,level?1.18:-1.12,0,2,.48,.42)
-     box(g,level?blue:navy,0,-1.27,0,2,.2,.39)
+     box(g,level?blue:navy,0,-1.27,0,1.96,.2,.39)
      for(let j=-2;j<=2;j++)box(g,navy,j*.4,0,0,.104,2.75,.104)
      if(!level)box(g,0x6799ba,0,.12,0,2,.134,.15)
      if(gate){

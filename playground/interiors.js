@@ -77,7 +77,7 @@ export function interiors({block,ball,post,trim}){
          slat(tint,a+k*.315,y+.21,b+.02,.225,.392,.063,-k*.51)
        }
        block(tint,a,y-.163,b+.045,.537,.934,.049)
-       for(let j=-1;j<=1;j++)block(s<0?ink:cream,a,y-.236+.189*j,b+.081,.537,.074,.052)
+       for(let j=-1;j<=1;j++)block(s<0?ink:cream,a,y-.236+.189*j,b+.081,.515,.074,.052)
      }else if(market){
        for(let j=-1;j<=1;j++){
          const v=y+j*.67
@@ -129,7 +129,7 @@ export function interiors({block,ball,post,trim}){
      // A contrasting checkered edge frames the open central aisle.
      for(const s of [-1,1]){
        const u=x+s*(w/2-1.812)
-       block(color,u,.049,z,.317,.011,d-.8)
+       block(color,u,.0495,z,.317,.009,d-.8)
        for(let i=-3;i<=3;i++)block(white,u,.058,z+i*(d-.8)/7,.326,.008,(d-.8)/14)
      }
      const v=z+d*.5-.914,span=Math.min(3.2,w-4.1)
@@ -206,7 +206,7 @@ export function interiors({block,ball,post,trim}){
        for(let i=-2;i<=2;i++){
          const tint=[red,teal,ink,gold,color][i+2],u=a+i*.165,height=.38+(i%2)*.072
          block(tint,u,y+.05+height/2,b,.151,height,.237)
-         block(cream,u,y+.156,b+.122,.15,.047,.021)
+         block(cream,u,y+.156,b+.122,.13,.047,.021)
        }
      }else{
        post(color,a,y+.173,b,.172,.24)
@@ -218,9 +218,9 @@ export function interiors({block,ball,post,trim}){
  }
  function windows(a,z,d,s,color){
    const x=a-s*.466
-   block(cream,x,.461,z,.093,.902,d-.65)
+   block(cream,x,.476,z,.093,.872,d-.73)
    block(color,x,.964,z,.121,.128,d-.65)
-   block(wood,x,.151,z,.144,.186,d-.65)
+   block(wood,x,.151,z,.144,.186,d-.69)
    block(cream,x,2.076,z,.09,1.84,1.78)
    block(sky,x-s*.045,2.076,z,.067,1.63,1.57)
    block(cream,x-s*.091,2.076,z,.055,1.64,.081)

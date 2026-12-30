@@ -276,3 +276,9 @@ Track the physical layout in the [city plan](CITY_PLAN.md) and the driving model
 - [ ] **Sustained play.** Check frame intervals in hardware Chrome while four players drive, use lifts and damage both towers. Include mobile and keep image quality settings unchanged.
 - [x] **M5 · Downtown rendering.** Accept fully visible cells together, test edge pieces individually and exclude moving shadow-only props from the first camera’s color pass. Preserve the shared depth map across all four cameras.
 - [x] **Release.** Publish the tracked standalone build on GitHub Pages from GitHub Actions when the build changes on main.
+
+## Surface quality
+
+- [x] Remove competing painted faces on Open World buildings, streets, railways, bridges and props. Check street coverage, station clearance and exposed trim joints.
+- [x] Check Battle Mode, local games and Practice Pier for overlapping faces. Join segmented racing barriers and test the joins and lane edges.
+- [ ] Check distant surfaces on physical mobile and desktop GPUs while circling damaged buildings, track bends and bridge panels. Inspect thin seams separately from competing colors.

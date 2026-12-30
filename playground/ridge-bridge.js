@@ -19,7 +19,8 @@ export function ridgeBridge({site,solid,block,tiltBlock,post,sign,paint,streets}
    function strip(color,offset,along,width,height,depth){
      tiltBlock(color,x+(north?offset:0),h+along,z+(north?0:offset),width*sec,height,depth,north?-Math.PI/2:0,theta)
    }
-   strip(road,0,-.22*sec,2,.44,2)
+   // Match the tapered center strip and wider shoulders on Summit Road.
+   strip(road,0,-.22*sec,2,.44,slope?(x===-76?1.968:2.032):2)
    if(north?(x===-98||x===-76):(z===-98||z===-120))strip(gold,0,.026,1.21,.021,.14)
    for(const s of [-1,1])for(const axis of [0,1]){
      const a=x+s*axis*2,c=z+s*(1-axis)*2
@@ -30,7 +31,7 @@ export function ridgeBridge({site,solid,block,tiltBlock,post,sign,paint,streets}
      bar.quaternion.copy(b.quaternion);bar.aabbNeedsUpdate=true
      post(blue,u,h+.38,v,.105,.76)
      block(gold,u,h+.84,v,.22,.21,.22)
-     for(const y of [.22,.64])tiltBlock(ivory,u,h+y,v,2*sec,.127,.123,axis?-Math.PI/2:0,theta)
+     for(const y of [.22,.64])tiltBlock(ivory,u,h+y+axis*.014,v,2*sec,.127,slope?.147:.123,axis?-Math.PI/2:0,theta)
      paint(part)
    }
    if((north?z%8===0:x%8===0)&&(north?x===-98||x===-76:z===-98||z===-120)&&z> -140){
@@ -49,11 +50,11 @@ export function ridgeBridge({site,solid,block,tiltBlock,post,sign,paint,streets}
    const y=deck.g.position.y+.22
    for(const s of [-1,1]){
      solid('pass signpost',x+s*2.83,y+2.35,z,.18,4.7,.18,'metal',5,deck)
-     post(steel,x+s*2.83,y+2.35,z,.104,4.7)
+     post(steel,x+s*2.83,y+2.32,z,.104,4.76)
    }
    solid('pass sign',x,y+4.8,z,6.03,1.19,.17,'metal',5,deck)
    block(blue,x,y+4.8,z,6.03,1.19,.17)
-   block(gold,x,y+4.19,z,6.03,.095,.17)
+   block(gold,x,y+4.155,z,6.03,.1,.17)
    sign(text,x,y+4.82,z+.096,5.86,blue)
  }
  gantry(-98,-108,'COLLEGE GREEN  ›')

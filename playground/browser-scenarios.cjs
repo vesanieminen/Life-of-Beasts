@@ -4,9 +4,9 @@ const {chromium}=require('playwright')
 
 // Run source directly in a functioning browser. The scenarios drive the
 // normal fixed tick themselves and share one temporary save origin.
-module.exports=async function run(scenarios){
+module.exports=async function run(scenarios,plugins=[]){
  const source=fs.readFileSync('game.js','utf8')+scenarios
- const script=require('esbuild').buildSync({stdin:{contents:source,resolveDir:process.cwd()},bundle:true,write:false})
+ const script=(await require('esbuild').build({stdin:{contents:source,resolveDir:process.cwd()},bundle:true,write:false,plugins}))
    .outputFiles[0].text.replaceAll('requestAnimationFrame(frame)','void 0')
  const b=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
  try{

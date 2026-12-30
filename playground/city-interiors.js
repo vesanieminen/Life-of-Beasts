@@ -43,10 +43,10 @@ export function furnish({district,plot,x,y,z,accent,trim,level,fl,partition,furn
    const part=stand('shelves',a,c,2.36,low?1.32:2.22,1.13,low?'wood':'metal')
    const h=low?1.02:2.22,col=low?wood:ink
    B(col,a,h/2,c-.49,2.34,h,.13)
-   for(const s of sides)B(col,a+s*1.12,h/2,c,.105,h,1.11)
+   for(const s of sides)B(col,a+s*1.12,h/2,c+.065,.105,h,.98)
    if(low){
      B(wood,a,.46,c,2.33,.91,1.04)
-     B(cream,a,.94,c,2.28,.13,1.07)
+     B(cream,a,.94,c,2.28,.13,1.03)
      for(const side of sides)B(wood,a,1.08,c+side*.49,2.34,.19,.09)
      for(let i=0;i<5;i++)for(let row=0;row<2;row++){
        const u=a+(i-2)*.416,v=c+(row-.5)*.416
@@ -123,8 +123,8 @@ export function furnish({district,plot,x,y,z,accent,trim,level,fl,partition,furn
  }
  function seat(a,c,sign){
    stand('chair',a,c,1.13,.77,.91)
-   B(ink,a,.41,c,.19,.81,.19);B(trim,a,.73,c,1.13,.17,.9)
-   B(accent,a,1.06,c+sign*.38,1.13,.73,.15)
+   B(ink,a,.325,c,.19,.64,.19);B(trim,a,.73,c,1.13,.17,.9)
+   B(accent,a,1.06,c+sign*.38,1.09,.73,.15)
  }
  function desk(a,c){
    table(a,c)
@@ -136,11 +136,11 @@ export function furnish({district,plot,x,y,z,accent,trim,level,fl,partition,furn
  }
  function bed(a,c,hospital=false){
    stand('bed',a,c,1.91,.871,2.38)
-   B(hospital?ink:wood,a,.36,c,1.89,.71,2.38)
+   B(hospital?ink:wood,a,.35,c,1.89,.69,2.38)
    B(white,a,.81,c,1.89,.23,2.37)
    B(white,a,1.055,c-.8,1.32,.27,.54)
    B(hospital?mint:trim,a,.943,c+.43,1.91,.16,1.55)
-   B(hospital?teal:accent,a,1.03,c+.78,1.91,.04,.16)
+   B(hospital?teal:accent,a,1.03,c+.78,1.87,.04,.16)
    if(hospital)for(const u of sides)B(white,a+u*.88,1.07,c+.31,.08,.23,1.45)
  }
  function lounge(a,c){
@@ -185,7 +185,7 @@ export function furnish({district,plot,x,y,z,accent,trim,level,fl,partition,furn
        shelf(u,v,product,prices[r*8+i])
        B(color,u,.08,v+.58,2.38,.15,.077)
        if(r===3){
-         for(const s of sides)B(white,u+s*1.22,1.3,v,.14,2.6,1.26)
+         for(const s of sides)B(white,u+s*1.24,1.3,v,.13,2.6,1.26)
          B(mint,u,2.47,v,2.44,.2,1.25)
          B(0xffe379,u,2.35,v+.52,2.2,.055,.12)
        }

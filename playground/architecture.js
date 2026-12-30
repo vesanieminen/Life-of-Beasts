@@ -29,7 +29,7 @@ export function architecture({add,cube,block,ball,post}){
      block(ink,x,y-.45,z+.5,1.85,.08,.08)
      return
    }
-   block(wood,x,y-.97,z+.43,1.86,.34,.39)
+   block(wood,x,y-.97,z+.44,1.86,.34,.39)
    block(0xf38956,x,y-.81,z+.43,1.96,.095,.46)
    for(let i=-2;i<=2;i++){
      ball(i%2?leaf:0x82c840,x+i*.32,y-.72,z+.46,.27,.15,.21)
@@ -70,18 +70,18 @@ export function architecture({add,cube,block,ball,post}){
    block(color,x,.77,z-.29,2.43,.84,.33)
    for(const s of [-1,1]){
      for(const a of [-1,1])block(wood,x+s*1.019,.098,z+a*.33,.163,.182,.163)
-     block(paper,x+s*.48,.74,z+.11,.94,.18,.65)
+     block(paper,x+s*.48,.74,z+.13,.94,.18,.65)
      block(color,x+s*1.09,.75,z,.29,.45,.93)
      slat(s===1?gold:mint,x+s*.79,.94,z+.06,.4,.4,.22,s*.24)
    }
  }
  function shopWall(name,x,z,h,color,side){
-   block(paper,x,h*.5,z+.02,1.72,h,.16)
+   block(paper,x,h*.5,z+.02,1.72,h-.06,.16)
    block(color,x,.48,z+.13,1.59,.95,.18)
    block(ink,x,1.99,z+.14,1.39,1.99,.11)
    block(navy,x,1.98,z+.2,1.21,1.81,.08)
    for(const s of [-1,1]){
-     block(color,x+s*.81,h*.5,z+.17,.18,h,.26)
+     block(color,x+s*.81,h*.5,z+.17,.18,h-.08,.26)
      block(paper,x+s*.81,.38,z+.2,.27,.74,.34)
    }
    if(name==='BAY THREADS'){
@@ -178,8 +178,8 @@ export function architecture({add,cube,block,ball,post}){
  function canopy(name,x,front,w,h,color){
    for(let i=0;i<13;i++){
      const a=x+(i-6)*w/13,tint=i%2?white:color
-     block(tint,a,h-.37,front+.72,w/13,.17,1.6)
-     block(tint,a,h-.59,front+1.46,w/13,.46,.12)
+     block(tint,a,h-.37,front+.76,w/13,.17,1.52)
+     block(tint,a,h-.6375,front+1.46,w/13,.365,.12)
      if(name!=='GARAGE')ball(tint,a,h-.79,front+1.46,w/26,.16,.067)
      if(i%3===0)ball(0xffe379,a,h-.59,front+1.55,.085)
    }

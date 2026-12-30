@@ -9,7 +9,7 @@ export function fair(o){
  const palette=[red,gold,teal,pink,blue,orange,pink,teal]
  paint(null)
  block(0xf5c289,-70,.015,8,36,.03,4)
- block(0xf5c289,-61,.016,17,5,.032,19)
+ block(0xf5c289,-61,.018,18.25,5,.028,16.5)
  for(let i=0;i<17;i++)block(cream,-87+2*i,.034,9.78,.82,.02,.17)
  const wheel=solid('sky wheel',-61,.25,24.7,6,.5,3.8,'metal',9)
  block(ink,-61,.25,24.7,6,.5,3.8)
@@ -82,13 +82,15 @@ export function fair(o){
  })
  // Physical bumpers. A broken rail opens the arena to the rest of the island.
  paint(null)
- block(0x463373,-79,.018,18,16,.036,13)
+ block(0x463373,-79,.021,18,16,.03,13)
  for(let i=0;i<8;i++)for(let j=0;j<6;j++)if((i+j)%2)block(0x684d9b,-86+i*2,.043,13+j*2,2,.014,2)
  for(let i=0;i<6;i++)for(const s of [-1,1])for(const axis of [0,1]){
    const x=axis?-79+s*8:-79+(i-2.5)*2.65,z=axis?18+(i-2.5)*2.16:18+s*6.5
    const w=axis?.41:2.65,d=axis?2.16:.41
    const rail=solid('bumper rail',x,.36,z,w,.72,d,'rubber',5)
-   block(i%2?pink:cream,x,.36,z,w,.72,d)
+   // The short end pieces stop at the perpendicular bumper.
+   const end=!axis&&(i===0||i===5)
+   block(i%2?pink:cream,end?x+(i?-.0775:.0775):x,.455,z,end?w-.155:w,.53,d)
    block(ink,x,.095,z,w+.02,.19,d+.02)
    if(!axis&&i===0&&s===-1)marquee(rail,'BUMP CLUB',x,2.3,z,3.8,pink,Math.PI)
  }

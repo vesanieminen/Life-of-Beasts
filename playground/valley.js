@@ -4,13 +4,13 @@ import {sound} from './audio.js'
 // planks keeps the walkways at the same height as the approach roads.
 export function valley({root,site,solid,paint,tree,group,box,block,ball,post,streets,sign}){
  const rice=0xffefbf,red=0xe5463e,wood=0x9a542e,deep=0x134d53,gold=0xffb52b
- for(const [x,z,w,d] of [[-.5,-83,77,6.6],[-14,-74.5,6.4,11]]){
+ for(const [x,z,w,d] of [[-.5,-83,77,6.6],[-14,-74.35,6.4,10.7]]){
    streets.push([x,z,w,d])
    block(0xe4b46c,x,.021,z,w,.03,d)
  }
  for(let x=-38;x<38;x+=3)block(rice,x,.043,-83,1.64,.01,.14)
  for(const [x,z,w,d] of [[-7,-83,8,7],[18,-83,6,7],[-7,-103,8,3],[18,-73,6,3]]){
-   for(let i=0;i<w;i++)block(0xd07843,x-w/2+i+.5,.052,z,.95,.028,d)
+   for(let i=0;i<w;i++)block(0xd07843,x-w/2+i+.5,.058,z,.95,.016,d)
    for(const s of [-1,1])for(let i=0;i<w;i+=2){
      const a=x-w/2+i+1,b=z+s*(d/2-.16)
      solid('bridge rail',a,.48,b,2,.96,.21)

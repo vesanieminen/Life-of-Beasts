@@ -1,3 +1,4 @@
+import {pave} from './pavement.js'
 import {boxingArenas} from './boxing.js'
 import {cityRail} from './city-rail.js'
 import {maritime as shipping} from './maritime.js'
@@ -89,7 +90,7 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
    if(owner?.split&&geo===cube&&!angle&&!tilt){
      owner.split(x,y,z,w,h,d,(part,a,b,e,width,height,depth)=>{
        instance(part,geo,c,a,b,e,width,height,depth,0,0)
-     })
+     },true)
    }else instance(owner?.pick?.(x,y,z)||owner||site.at(x,z),geo,c,x,y,z,w,h,d,angle,tilt)
  }
  function instance(part,geo,c,x,y,z,w,h,d,angle,tilt){
@@ -160,7 +161,7 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
  }
  function deck(x,z,w,d){
    floor(x,z,w,d,wood)
-   for(let i=0;i<d;i++)block(i%2?0xe8a361:0xf1b672,x,.008,z-d/2+i+.5,w,.03,.974)
+   for(let i=0;i<d;i++)block(i%2?0xe8a361:0xf1b672,x,.012,z-d/2+i+.5,w,.022,.974)
    for(const s of [-1,1])for(let i=1;i<d;i+=4){
      const a=x+s*(w/2-.2),b=z-d/2+i
      solid('bollard',a,-.1,b,.42,1.94,.42)
@@ -268,14 +269,14 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
        block(cream,a,2.46,back-.17,.13,1.41,.08)
        block(cream,a,2.46,back-.17,2.09,.12,.08)
      }
-     block(roof,x,.49,back,w,.98,.17)
+     block(roof,x,.5,back,w+.04,.96,.17)
      const panel={'BAY THREADS':'FITTING ROOM',RESCUE:'FIRST AID',MARKET:'FRESH TODAY',GARAGE:'PIT STOP','SURF CLUB':'CATCH A WAVE'}[name]
      decor.shop(name,x,back+.512,w,h,roof)
      const labelY=name==='BAY THREADS'?2.63:2.14
      block(cream,x,labelY,back+.44,w*.5,name==='BAY THREADS'?.91:1.4,.12)
      sign(panel,x,labelY,back+.52,w*.47,roof)
      for(let i=0;i<5;i++)block(roof,x,.19+i*.18,back+.44,w-.8,.14,.12)
-     for(const s of [-1,1])block(cream,x+s*w*.26,1.52,back+.48,.114,3.04,.21)
+     for(const s of [-1,1])block(cream,x+s*w*.26,1.53,back+.48,.114,3.02,.21)
    }else{
      residences.cottage({x,z,w,d})
      owner=rear
@@ -295,14 +296,14 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
      if(open){
        // Clerestory windows and a painted plinth along the side streets.
        const side=x+s*w*.5
-       block(roof,side,.43,z,.14,.86,d)
+       block(roof,side,.44,z,.14,.84,d+.04)
        for(let i=-1;i<=1;i++){
          const a=z+i*d*.295
          block(cream,side,2.3,a,.17,1.88,d*.24)
          block(0x2a88ac,side+s*.09,2.3,a,.075,1.62,d*.21)
          block(0x74d9ee,side+s*.13,2.69,a,.06,.74,d*.207)
          block(cream,side+s*.15,2.3,a,.09,1.66,.08)
-         block(roof,side+s*.1,1.35,a,.32,.13,d*.26)
+         block(roof,side+s*.05,1.35,a,.17,.13,d*.26)
        }
        sections('shelves',x+s*(w/2-1),1.1,z,1.3,2.2,d-2,'wood',4)
        for(let i=0;i<3;i++)block(wood,x+s*(w/2-1),.6+i*.8,z,1.3,.14,d-2)
@@ -312,18 +313,18 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
        trim.shopWall(name,a,front,h,roof,s)
      }else{
        decor.windows(x+s*w*.5,z,d,s,roof)
-       for(const end of [-1,1])block(cream,x+s*w*.5,h*.5,z+end*(d/2-.14),.25,h,.32)
+       for(const end of [-1,1])block(cream,x+s*w*.5,h*.5,z+end*(d/2-.14),.25,h-.04,.32)
        for(let y=1.84;y<h-1;y+=3)for(let k=-1;k<=1;k++){
          block(cream,x+s*(w/2+.03),y,z+k*d*.29,.14,1.92,1.65)
          const a=x+s*(w/2+.11),b=z+k*d*.29
          block(0x48a6cc,a,y,b,.08,1.62,1.33)
-         block(cream,a+s*.04,y,b,.08,.08,1.33)
-         block(cream,a+s*.04,y,b,.08,1.62,.08)
+         block(cream,a+s*.04,y,b,.08,.08,1.37)
+         block(cream,a+s*.04,y,b,.08,1.66,.08)
          block(roof,a+s*.06,y-.91,b,.26,.16,1.79)
        }
        const a=x+s*(w/4+.5)
        wall(a,front-.2,w/2-1,.4)
-       block(cream,a,.26,front-.18,w/2-1,.52,.52)
+       block(cream,a,.27,front-.18,w/2-.96,.5,.52)
        for(let i=0;i<5;i++)block(cream,x+s*(w*.5-.3),h-.23-i*.54,front+.01,.47,.23,.13)
        for(let y=.8;y<h-.2;y+=.38)block(c,a,y,front,w/2-1,.065,.09)
        for(let y=1.84;y<h-1;y+=3){
@@ -342,7 +343,7 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
      b.type=Body.KINEMATIC;b.updateMassProperties()
      doors.push({part:door,b,x,z:front,bounds:blocks.at(-1).box})
      box(door.g,white,0,0,.04,2,2.76,.18)
-     box(door.g,roof,0,-.07,.14,1.65,2.62,.12)
+     box(door.g,roof,0,-.06,.14,1.65,2.6,.12)
      box(door.g,0x75dbea,0,.57,.22,1.15,.84,.04)
      egg(door.g,gold,.55,-.28,.24,.11)
      box(door.g,white,0,.56,.25,.065,.84,.025)
@@ -352,11 +353,11 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
      for(const s of [-1,1])box(door.g,white,s*.73,-.65,.23,.045,.96,.04)
      trim.doorstep(x,front,roof)
    }
-   owner=null;block(cream,x,.014,z,w,.03,d)
+   owner=null;block(cream,x,.027,z,w-.8,.004,d-.8)
    if(!open){
-     block(roof,x,.035,z+.53,2.95,.016,2.03)
-     block(cream,x,.046,z+.53,2.72,.012,1.83)
-     block(c,x,.055,z+.53,2.61,.01,1.7)
+     block(roof,x,.036,z+.53,2.95,.014,2.03)
+     block(cream,x,.0475,z+.53,2.72,.009,1.83)
+     block(c,x,.056,z+.53,2.61,.008,1.7)
    }
    decor.floor(name,x,z,w,d,roof)
    const top=sections('roof',x,h+.22,z,w+.65,.44,d+.65,'stone',6,false)
@@ -366,8 +367,11 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
      for(const side of walls)site.support(part,side)
    }
    decor.ceiling(name,x,z,w,d,h,roof)
-   block(cream,x,h,z,w+.78,.3,d+.78)
-   block(roof,x,h+.29,z,w+.68,.3,d+.68)
+   // Bay Threads and Surf Club share a narrow alley. Stop both
+   // cornices short of its midpoint, leaving the other eaves intact.
+   const alley=name==='BAY THREADS'?1:name==='SURF CLUB'?-1:0
+   block(cream,x-alley*.13,h+.075,z,w+(alley?.52:.78),.15,d+.78)
+   block(roof,x-alley*.12,h+.295,z,w+(alley?.44:.68),.29,d+.68)
    if(!name){
      sections('lintel',x,(h+2.76)/2,front-.2,2,h-2.76,.4,'stone',6,top)
      block(c,x,(h+2.76)/2,front-.2,2,h-2.76,.4)
@@ -393,28 +397,34 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
  }
  // The promenade, loop road and side streets are flush with the ground.
  floor(0,-3,88,62,grass)
- block(sand,0,.005,21,88,.018,14)
- block(0xffedb5,0,.018,14,88,.019,3.6)
- for(const [x,z,w,d] of [[0,0,74,7],[0,-21,68,6],[0,1.5,7,27],[-33,-4,6,36],[33,-4,6,36]]){
-   block(0xcfd4d8,x,.014,z,w+2.6,.02,d+2.6)
- }
+ block(sand,0,.007,21,88,.014,14)
+ block(0xffedb5,0,.0155,14,88,.003,3.6)
  const streets=[[0,0,72,7],[0,-21,68,6],[0,1.5,7,27],[-33,-4,6,36],[33,-4,6,36]]
+ // Stop the center spur at the Rescue doors, clear of the lobby.
+ const roads=streets.slice()
+ roads[2]=[0,2.75,7,24.5]
+ const sidewalks=roads.map(([x,z,w,d],i)=>[x,z,(i===0?74:w)+2.6,d+2.6])
+ pave(sidewalks,(x,z,w,d)=>block(0xcfd4d8,x,.0205,z,w,.007,d))
+ pave(roads,(x,z,w,d)=>block(road,x,.031,z,w,.012,d))
  for(const [x,z,w,d] of streets){
-   block(road,x,.031,z,w,.012,d)
    for(let i=-Math.max(w,d)/2+1;i<Math.max(w,d)/2;i+=3){
      const a=x+(w>d?i:0),b=z+(w>d?0:i)
-     if(Math.abs(b)<4&&(Math.abs(a)<5||Math.abs(a)>29))continue
+     if(a===0&&b< -9.5||Math.abs(a)===33&&b===-21||Math.abs(b)<4&&(Math.abs(a)<5||Math.abs(a)>29))continue
      block(cream,a,.047,b,w>d?1.55:.13,.012,w>d?.13:1.55)
    }
  }
- for(const z of [-3,3])for(let i=-4;i<=4;i++)block(white,i*.77,.048,z,.47,.01,1.36)
+ for(const z of [-3,3])for(let i=-4;i<=4;i++)block(white,i*.77,.058,z,.47,.01,1.36)
  for(const [x,z] of [[5,5],[-5,5],[5,-5],[-5,-5],[-28,5],[28,5],[-22,-17.78],[28,-17]])lamp(x,z)
+ // End the paths at the thresholds, leaving the floors and rugs clear.
  for(const x of [-18,18]){
-   block(cream,x,.014,8.5,5,.023,9.44)
-   block(cream,x,.014,-6.8,4.8,.023,5.25)
+   const back=x<0?5.05:4.2,front=x<0?11.55:12
+   block(cream,x,.0345,(3.78+back)/2,5,.005,back-3.78)
+   block(cream,x,.0345,(13.22+front)/2,5,.005,13.22-front)
+   const end=x<0?-7:-8.5
+   block(cream,x,.0345,(end-4.175)/2,4.8,.005,-4.175-end)
  }
  for(let i=-5;i<=5;i++){
-   block(0xf8ba70,i*1.14,.026,19.5,1.09,.028,9)
+   block(0xf8ba70,i*1.14,.039,19.5,1.09,.002,9)
    for(let j=0;j<2;j++)post(0xcc8d54,i*1.14,.05,15.4+8.2*j,.042,.012)
  }
  for(let i=0;i<105;i++){
@@ -534,14 +544,15 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
  floor(-72,0,40,68,0x78cd91)
  for(const x of [-48,48]){
    floor(x,0,8,7,road)
-   for(const s of [-1,1]){
-     block(cream,x,.04,s*3.23,8,.045,.22)
-     for(const a of [-2,2])block(cream,x+a,.04,0,1.8,.04,.16)
-   }
+   for(const s of [-1,1])block(cream,x,.04,s*3.23,8,.045,.22)
+   for(const a of [-2,2])block(cream,x+a,.04,0,1.8,.04,.16)
  }
  const setOwner=p=>{owner=p}
  const district={residences,add,normal,tiltBlock:(...args)=>add(cube,...args),root,world,site,cargo,group,body,box,egg,cyl,mesh,profiles,block,solid,ball,post,tree,paint:setOwner,setOwner,sign,streets,buildings,wreck}
- floor(31,-48,16,16,0x94d580)
+ // The northeast corner meets Downtown at x=38 on the northern row.
+ floor(30,-55,14,2,0x94d580)
+ floor(37.5,-55,1,2,0x94d580)
+ floor(31,-47,16,14,0x94d580)
  floor(31,-37,4,6,wood)
  const eastSide=east(district)
  owner=null
@@ -554,9 +565,9 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
  owner=null
  // The northern coast connects both side islands and the gardens.
  // Follow the existing edge of North Quay so no two ground panels overlap.
- floor(-66.5,-87,55,50,0x68bb74)
+ floor(-66.5,-88,55,48,0x68bb74)
+ floor(-67,-63,54,2,0x68bb74)
  floor(-77,-61,34,2,0x68bb74)
- floor(-39.5,-61,1,2,0x68bb74)
  floor(63,-84,50,60,0x9acaac)
  for(const [x,z,w,d] of [[-72,-47,7,26],[68,-49,7,10],[-14,-66.5,7,5]]){
    floor(x,z,w,d,road)
@@ -567,8 +578,9 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
  floor(-25,-90.5,28,43,0x8bc954)
  floor(5,-90.5,20,43,0x68bf69)
  floor(29.5,-90.5,17,43,0xa9d963)
- floor(-7,-83,8,7,wood);floor(18,-83,6,7,wood)
- floor(-7,-103,8,3,wood);floor(18,-73,6,3,wood)
+ // Planks continue onto the bank, but the river itself is six metres wide.
+ floor(-8,-83,6,7,wood);floor(18,-83,6,7,wood)
+ floor(-8,-103,6,3,wood);floor(18,-73,6,3,wood)
  house(-25,-96,9,7,4.4,0xffd883,0xd95138)
  house(29,-94,8,7,4.3,0xffc399,0x158490)
  const farms=valley(district)

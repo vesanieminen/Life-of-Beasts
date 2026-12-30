@@ -63,7 +63,7 @@ export function sundries({root,site,body,group,box,cyl,egg,cargo}){
    const tray=group(g,0,.23,.09),b=body(0,x,.79,z+.09,1.5,.4,.88)
    b.type=Body.KINEMATIC;b.updateMassProperties();b.piece=part;part.bodies.push(b)
    box(tray,c,0,0,.42,1.55,.405,.092,.032)
-   box(tray,oak,0,-.146,0,1.47,.07,.8)
+   box(tray,oak,0,-.146,0,1.348,.07,.8)
    for(const i of [-1,1]){
      box(tray,ivory,i*.714,0,0,.08,.366,.8)
      egg(tray,gold,i*.32,0,.536,.083)

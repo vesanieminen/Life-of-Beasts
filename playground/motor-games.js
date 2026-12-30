@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {raceRail} from './race-rails.js'
 import {sound} from './audio.js'
 
 export const motorGames={
@@ -55,8 +56,7 @@ function chute(a,{box,group,egg,cyl}){
      }
    }
    for(const side of [-1,1]){
-     const p=course(s+.5,side*6.28),dx=center(s)-center(s+1)
-     box(g,(s&2)?ink:gold,p.x,p.y+.13,p.z,.47,.44,Math.hypot(dx,1)+.06).rotation.set(-.159,Math.atan(dx),0,'YXZ')
+     const p=course(s+.5,side*6.28)
      if(s%4===0)box(g,white,p.x-side*4.29,p.y+.022,p.z,.11,.029,1.6).rotation.x=-.159
      if(s%12===0){
        const x=p.x+side*.66
@@ -67,6 +67,8 @@ function chute(a,{box,group,egg,cyl}){
      }
    }
  }
+ for(const side of [-1,1])raceRail(g,length+14,.13,.44,
+   (i,edge)=>course(i-6,side*6.28+edge*.235),i=>((i-6)&2)?ink:gold,false)
  geometry.setAttribute('position',new T.Float32BufferAttribute(v,3))
  geometry.setAttribute('color',new T.Float32BufferAttribute(c,3));geometry.computeVertexNormals()
  const road=new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}))
@@ -97,7 +99,7 @@ function chute(a,{box,group,egg,cyl}){
  const end=course(length)
  for(const side of [-1,1]){
    const x=end.x+side*6.2
-   box(g,green,x,end.y+2.7,end.z,.42,5.4,.42)
+   box(g,green,x,end.y+2.74,end.z,.42,5.48,.42)
    egg(g,gold,x,end.y+5.73,end.z,.57)
    for(let j=0;j<4;j++)box(g,white,x,end.y+.69+j*1.1,end.z,.46,.39,.46)
  }
@@ -111,9 +113,12 @@ function bowl(a,{box,group,cyl,circle}){
  cyl(g,ink,0,-.47,0,14.55,.93)
  cyl(g,0x46618a,0,0,0,radius,.06)
  for(const r of [2.7,7.8,13.55])circle(0,.05,0,r,r===7.8?gold:white,.06)
+ raceRail(g,80,.33,.78,(i,edge)=>{
+   const a=turn*(i-.5)/80,r=14.23+edge*.25
+   return {x:r*Math.sin(a),z:r*Math.cos(a)}
+ },i=>(i&2)?gold:ink)
  for(let i=0;i<80;i++){
    const a=turn*i/80,x=Math.sin(a),z=Math.cos(a)
-   box(g,(i&2)?gold:ink,x*14.23,.33,z*14.23,1.13,.78,.5).rotation.y=a
    if(i%2)box(g,white,x*11,.038,z*11,.21,.03,.69).rotation.y=a+.48
  }
  a.bumpers=[]

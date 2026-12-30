@@ -9,12 +9,15 @@ export function freight(o){
  // Three bays around a skylit sorting floor. Each column and pane can
  // fail independently. Leave the main aisle clear for a loaded forklift.
  paint(null)
- block(0x9baace,-77,.011,-19.5,29,.022,25)
- block(0x7384a3,-77,.016,-4.75,29,.032,5)
+ block(0x9baace,-77,.014,-19.5,28.96,.016,25)
+ block(0x7384a3,-77,.018,-4.625,29,.028,4.75)
  for(let i=0;i<6;i++)block(cream,-89.5+i*5,.05,-4.7,.11,.015,4.2)
  function panel(x,z,w,d){
    const p=solid('warehouse wall',x,3.8,z,w,7.6,d,'metal',6)
-   block(blue,x,2.4,z,w,4.8,d)
+   // The outer panels return over the side walls. Keep their edges
+   // off the vertical cut at the end of the breakable floor.
+   const end=w>1&&Math.abs(x+77)>11
+   block(blue,end?x+Math.sign(x+77)*.01:x,2.4,z,w+(w<1?.04:end?.02:0),4.8,d)
    block(0x76e1eb,x,5.73,z,w*.98,1.86,d*.98)
    block(ink,x,7.13,z,w,.94,d)
    for(const y of [.23,4.6,6.65])block(gold,x,y,z,w+.07,.215,d+.07)
@@ -25,7 +28,7 @@ export function freight(o){
  for(let i=0;i<=4;i++){
    const x=-89.65+i*6.325
    const pillar=solid('warehouse pillar',x,3.76,-9.41,.7,7.52,.8,'metal',7)
-   block(ink,x,3.76,-9.41,.7,7.52,.8)
+   block(ink,x,3.77,-9.41,.736,7.5,.8)
    for(let j=0;j<5;j++)block(gold,x,.4+j*.44,-9.41,.75,.22,.85)
    if(i===2)marquee(pillar,'HARBOR FREIGHT',x,6.44,-8.67,9.2)
    if(i===4)continue
@@ -33,8 +36,8 @@ export function freight(o){
    for(let k=0;k<2;k++){
      const top=solid('roof truss',a,7.52,-10.8-k*18.6,6.34,.4,3.25,'metal',5,pillar)
      block(0xcfe8e9,a,7.52,-10.8-k*18.6,6.34,.4,3.25)
-     block(ink,a,7.12,-10.8-k*18.6,6.34,.41,.13)
-     if(!k)block(orange,a,7.52,-9.18,6.34,.5,.18)
+     block(ink,a,7.12,-10.8-k*18.6,6.3,.41,.13)
+     if(!k)block(orange,a,7.52,-9.18,6.3,.5,.18)
    }
    block(cream,x,7.67,-20,.32,.4,19.5)
  }
@@ -55,8 +58,8 @@ export function freight(o){
  for(let i=0;i<6;i++)box(gate.g,gold,-2.38+i*.93,-2.05,.106,.42,.415,.04)
  let open=false,on=false,high=false
  const belt=solid('conveyor',-77,.08,-15,14,.18,2.52,'metal',7)
- block(ink,-77,.08,-15,14,.18,2.52)
- for(const s of [-1,1])block(gold,-77,.14,-15+1.2*s,14,.07,.093)
+ block(ink,-77,.09,-15,13.98,.16,2.52)
+ for(const s of [-1,1])block(gold,-77,.14,-15+1.2*s,13.94,.07,.093)
  const rollers=[]
  for(let i=0;i<28;i++)rollers.push(box(belt.g,steel,-6.75+i*.5,.087,0,.446,.055,2.19))
  const consolePart=solid('switch box',-79,.69,-13,.48,1.38,.42,'metal',3)
@@ -68,11 +71,11 @@ export function freight(o){
  for(let i=-2;i<3;i++)box(lift.g,gold,i,.111,0,.41,.01,2.1)
  const platform=solid('gantry',-74.55,4,-25.5,6.3,.3,4.8,'metal',8)
  block(ink,-74.55,4,-25.5,6.3,.3,4.8)
- for(let i=0;i<3;i++)block(orange,-74.55,4.23,-27.72+i*2.22,6.3,.17,.15)
+ for(let i=0;i<3;i++)block(orange,-74.55,4.23,-27.72+i*2.22,6.26,.17,.15)
  for(const s of [-1,1]){
    const x=-80.2+s*2.4
    solid('lift rail',x,3,-27.6,.23,6,.22,'metal',5)
-   block(ink,x,3,-27.6,.23,6,.22)
+   block(ink,x,3.015,-27.6,.23,5.97,.22)
    for(const d of [0,4.15])block(cream,x,d+.36,-27.6,.27,.54,.27)
  }
  interact(lift.part,lift.b.position,2.96,()=>high?'Lower lift':'Raise lift',()=>{high=!high;sound('clang',.31)})
@@ -85,7 +88,7 @@ export function freight(o){
  const tower=solid('zip tower',-57,4,-21,4,8,4,'metal',8)
  block(blue,-57,4,-21,4,8,4)
  for(const s of [-1,1]){
-   block(orange,-57+1.6*s,4,-18.96,.29,8,.35)
+   block(orange,-57+1.6*s,4,-18.96,.29,7.96,.35)
    block(gold,-57+.63*s,4,-18.77,.12,8,.13)
  }
  for(let i=0;i<18;i++)block(cream,-57,.18+i*.435,-18.76,1.32,.09,.13)
