@@ -1,4 +1,4 @@
-# Life of Beasts backlog
+# Wobble Bois backlog
 
 Use these IDs in commits and future tickets. Everything unchecked is proposed work. Update this file when work ships. [Setup and architecture](HANDOFF.md) · [Controls](README.md) · [Reference analysis](FieldNotes.md)
 
@@ -281,4 +281,6 @@ Track the physical layout in the [city plan](CITY_PLAN.md) and the driving model
 
 - [x] Remove competing painted faces on Open World buildings, streets, railways, bridges and props. Check street coverage, station clearance and exposed trim joints.
 - [x] Check Battle Mode, local games and Practice Pier for overlapping faces. Join segmented racing barriers and test the joins and lane edges.
-- [ ] Check distant surfaces on physical mobile and desktop GPUs while circling damaged buildings, track bends and bridge panels. Inspect thin seams separately from competing colors.
+- [ ] Check distant surfaces on physical mobile and desktop GPUs while circling damaged buildings, track bends and bridge panels.
+- [x] Align the Summit Road and Ridge Bridge driving surfaces at each slope transition. Hide buried tile sides while the pavement is intact and check the newly exposed cut after damage.
+- [x] Rename the game to Wobble Bois and retain old saves and Pages links. Keep Tumble Bay as the neighborhood name.

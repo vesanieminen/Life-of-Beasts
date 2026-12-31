@@ -19,9 +19,10 @@ function download(data,player){
  const json=JSON.stringify({format,version,profile:data},null,2)
  const url=URL.createObjectURL(new Blob([json],{type:'application/json'}))
  const link=document.createElement('a')
- link.href=url;link.download='Tumble-Bay-'+player+'.json'
+ link.href=url;link.download='Wobble-Bois-'+player+'.json'
  document.body.append(link);link.click();link.remove()
  setTimeout(()=>URL.revokeObjectURL(url),10000)
+ return link.download
 }
 
 export function makeSaves(profiles,applyLook){
@@ -86,14 +87,14 @@ export function makeSaves(profiles,applyLook){
    reset();panel.closest('article').scrollTop=0;seats[slot].focus({preventScroll:true})
  }
  $('saveExport').onclick=()=>{
-   download(profiles[slot].snapshot(),player())
-   note.textContent='Check your downloads for Tumble-Bay-'+player()+'.json'
+   const file=download(profiles[slot].snapshot(),player())
+   note.textContent='Check your downloads for '+file
  }
  load.onclick=()=>{input.value='';input.click()}
  input.onchange=async()=>{
    const file=input.files[0]
    if(!file)return
-   if(!/\.json$/i.test(file.name))return reset('Choose a JSON save exported by Tumble Bay.')
+   if(!/\.json$/i.test(file.name))return reset('Choose a JSON save exported by Wobble Bois.')
    if(file.size>maxSize)return reset('File too large. Choose a save of 16 KB or less.')
    const request=++generation
    note.textContent='Reading save…'

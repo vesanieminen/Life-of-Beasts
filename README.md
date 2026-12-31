@@ -1,4 +1,4 @@
-# Life of Beasts
+# Wobble Bois
 Explore Tumble Bay with one to four local players. The title menu offers **Open World**, **Practice Pier** and **Battle Mode**.
 
 [Play on GitHub Pages](https://vesanieminen.github.io/Life-of-Beasts/) or open TumbleBay.html in a desktop browser with WebGL 2. Press H for controls. See [Motion direction](Motion.md) for current physics decisions and [Field notes](FieldNotes.md) for historical observations. Start with [Handoff](HANDOFF.md), the [city plan](CITY_PLAN.md) and [Roadmap](ROADMAP.md) for current status and priorities.
@@ -218,7 +218,7 @@ From the starting promenade, go diagonally forward and right. Look for the purpl
 
 Open **Trophies** from the title medal or the pause menu. Select a slot to see medals, 15 star locations, six pearl clues and 22 kinds of work. Shared job completions and star finds count for everyone playing at that moment. Repairs, taxi rides, purchases, driving and match wins count for the player who earned them. Stars and live events reset on a fresh start. Structural damage persists until the crew repairs it or you rebuild. Your collection keeps each unique star.
 
-**Settings → Player saves** lets you back up a slot as a JSON file for another browser or a downloaded build. Export the current slot before moving. In the destination browser, select the receiving slot, import the file and review both summaries. **Replace** overwrites that one slot, including purchases. **Cancel** leaves it unchanged. The file contains player progress, name, appearance, property, vehicle unlocks and upgrades, businesses, paint, clothes and career ranks. Version 5 accepts backups from versions 1 through 4. Older backups retain lifetime totals and give one completion for each known job because those files only tracked which kinds you had finished. It excludes the current map, match, control bindings and browser settings.
+**Settings → Player saves** lets you back up a slot as a JSON file for another browser or a downloaded build. Exports use the new name, such as `Wobble-Bois-P1.json`. Earlier `Tumble-Bay-P1.json` files still work. Export the current slot before moving. In the destination browser, select the receiving slot, import the file and review both summaries. **Replace** overwrites that one slot, including purchases. **Cancel** leaves it unchanged. The file contains player progress, name, appearance, property, vehicle unlocks and upgrades, businesses, paint, clothes and career ranks. Version 5 accepts backups from versions 1 through 4. Older backups retain lifetime totals and give one completion for each known job because those files only tracked which kinds you had finished. It excludes the current map, match, control bindings and browser settings.
 
 ### Rotating harbor jobs
 

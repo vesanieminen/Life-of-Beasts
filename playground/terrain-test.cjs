@@ -122,6 +122,14 @@ require('./browser-scenarios.cjs')(`
      for(const [x,z] of [[112,0],[-112,0],[4,-128],[40,64],[-88,136],[-48,246]])
        for(let d=-3;d<=3;d++)check(approx(site.height(x+(x===4||x===40?d:0),z+(x===4||x===40?0:d)),z>64?3:0),'join '+[x,z,d])
    },
+   bridgeBanks(){
+     // Sample the heightfield itself. site.height returns the deck even
+     // when an underlying terrain triangle pokes through a shoulder.
+     for(const z of [136,246])for(let x=-88;x<=-48;x+=2)for(let d=-4;d<=4;d+=2){
+       const y=land.surface(x,z+d)
+       check(x===-88||x===-48?approx(y,3):y<3,'bank intersects bridge at '+[x,z+d,y])
+     }
+   },
    runAcross(){
      // Cross both a level causeway seam and a sloping patch boundary.
      player.spawn({x:105,z:0,yaw:-Math.PI/2});run(19)

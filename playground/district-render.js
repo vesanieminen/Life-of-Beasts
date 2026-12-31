@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {pavementEdges} from './pavement.js'
 import {rigidDraw} from './rigid-model.js'
 
 // One matrix carries 16 table indices. Draw 16 cubes at once, but only
@@ -53,20 +54,28 @@ function boxFaces(box,material,map){
  material.customProgramCacheKey=()=>'boxFaces'+!!map+box.drawRange.count
  material.onBeforeCompile=shader=>{
    if(map)readTable(shader,map,size)
-   if(box.drawRange.count!==18*size)return
-   shader.vertexShader=shader.vertexShader
-     .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+   const half=box.drawRange.count===18*size
+   const turn=half?`
        vec3 axis=mat3(instanceMatrix)*normal;
        vec3 eye=cameraPosition-instanceMatrix[3].xyz;
        vec3 turn=vec3(1.);
        if(dot(axis,eye)<0.)turn=normal.y>.5?vec3(1.,-1.,-1.):vec3(-1.,1.,-1.);
-       objectNormal*=turn;`)
-     .replace('#include <begin_vertex>','#include <begin_vertex>\n transformed*=turn;')
+       objectNormal*=turn;`:''
+   // Use the selected local face, also when drawing the six-face reference.
+   const sides=map?`
+       if(walls>0&&abs(objectNormal.y)<.5){
+         int side=(abs(objectNormal.x)>.5?1:4)*(objectNormal.x+objectNormal.z>0.?1:2);
+         if((walls & side)!=0){gl_Position=vec4(0.,0.,0.,1.);return;}
+       }`:''
+   shader.vertexShader=shader.vertexShader.replace('#include <beginnormal_vertex>',
+     '#include <beginnormal_vertex>'+turn+sides)
+   if(half)shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',
+     '#include <begin_vertex>\n transformed*=turn;')
  }
 }
 
 // The largest static batches store one affine transform per four float
-// texels. The three unused entries in the last row carry the tint. A
+// texels. The last row carries the tint and buried sides. A
 // camera sends one exact index per visible shape via the matrix attribute.
 // Restore the original values before lighting, face selection and shadows.
 function readTable(shader,map,size){
@@ -83,6 +92,7 @@ function readTable(shader,map,size){
      vec4 z=texelFetch(shapeTable,base+ivec2(2,0),0);
      vec3 tint=vec3(x.w,y.w,z.w);
      mat4 placement=mat4(vec4(x.xyz,0.),vec4(y.xyz,0.),vec4(z.xyz,0.),texelFetch(shapeTable,base+ivec2(3,0),0));
+     ${size===packet?'int walls=int(placement[3].w)-1; placement[3].w=1.;':''}
      #define instanceMatrix placement
      #define instanceColor tint
    `)
@@ -234,6 +244,7 @@ function batch(root,geometry,capacity,material=new T.MeshStandardMaterial(),cast
      m.getMatrixAt=function(i,out){
        out.fromArray(data,this.instanceMatrix.array[i]*16)
        out.elements[3]=out.elements[7]=out.elements[11]=0
+       out.elements[15]=1
        return out
      }
      m.getColorAt=function(i,out){
@@ -423,11 +434,13 @@ export function sceneryBatches(root,batches,lamps,lit){
    // floats the GPU uses, ordered by cell, after the city is built.
    const tints=indexed?null:new Float32Array(capacity*3)
    const ids=indexed?new Float32Array(capacity):null
+   const edges=indexed&&!grouped?pavementEdges(map):null
    let offset=0
    for(const tile of tiles.values()){
      const start=offset
-     for(const [matrix,color] of tile.items){
+     for(const [matrix,color,part] of tile.items){
        matrix.toArray(transforms,offset*16)
+       edges?.add(offset,matrix.elements,part)
        if(indexed){
          ids[offset]=offset
          transforms[offset*16+3]=color.r
@@ -441,6 +454,7 @@ export function sceneryBatches(root,batches,lamps,lit){
      tile.levels=Int8Array.from(tile.levels)
      tile.items=null
    }
+   edges?.finish()
    // Intact cells already have a contiguous block for their full detail.
    // Pack a filtered copy only for a damaged or distant cell that needs it.
    function pack({full,levels,box},level){

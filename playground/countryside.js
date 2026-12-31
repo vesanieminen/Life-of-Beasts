@@ -7,6 +7,7 @@ export const bounds={left:-400,right:400,top:-432,bottom:368}
 export const cell=2,side=401
 export const index=(x,z)=>(x-bounds.left)/cell+side*((z-bounds.top)/cell)
 export const inner=(x,z)=>Math.abs(x)<112&&z> -128&&z<64
+export const stripeOffset=3.23 // metres from the lane center, including bridge approaches
 export const crossings=[136,246],riverX=-68,span=40,bridgeY=3
 const {sin,cos,hypot,min,max,abs,round,exp}=Math
 const clamp=t=>max(0,min(1,t))
@@ -303,6 +304,15 @@ export function countryside(){
    values[i]=mix(pad,values[i],smooth((max(abs(x+4),abs(z+218))-4)/14))
  }
  const places=settlements(values,dist,city)
+ // A cottage's blended apron can lift the bank through the corner of
+ // a bridge. Keep the full eight-metre deck clear after grading lots.
+ for(const z of crossings)for(let dx=-span/2;dx<=span/2;dx+=cell){
+   const x=riverX+dx,end=abs(dx)===span/2
+   for(let dz=-4;dz<=4;dz+=cell){
+     const i=index(x,z+dz)
+     values[i]=end?bridgeY:min(values[i],bridgeY-.025)
+   }
+ }
  // Reserve the retail park after the seeded placement pass. This keeps
  // the other cottage addresses, palettes and saved damage keys stable.
  const plaza=city.plaza

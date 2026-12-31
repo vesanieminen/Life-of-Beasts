@@ -16,12 +16,12 @@ export function ridgeBridge({site,solid,block,tiltBlock,post,sign,paint,streets}
    const b=part.bodies[0]
    b.quaternion.setFromEuler(-theta,0,0);b.aabbNeedsUpdate=true
    parts.push(part)
-   function strip(color,offset,along,width,height,depth){
-     tiltBlock(color,x+(north?offset:0),h+along,z+(north?0:offset),width*sec,height,depth,north?-Math.PI/2:0,theta)
-   }
-   // Match the tapered center strip and wider shoulders on Summit Road.
-   strip(road,0,-.22*sec,2,.44,slope?(x===-76?1.968:2.032):2)
-   if(north?(x===-98||x===-76):(z===-98||z===-120))strip(gold,0,.026,1.21,.021,.14)
+   // Align uphill and downhill edges with the flat bends at the top
+   // surface. Rotation about the center leaves a lip across the crest.
+   const dz=.22*Math.sin(theta),yaw=north?-Math.PI/2:0
+   const depth=slope?(x===-76?1.968:2.032):2
+   tiltBlock(road,x,h-.22*Math.cos(theta),z+dz,2*sec,.44,depth,yaw,theta)
+   if(north?(x===-98||x===-76):(z===-98||z===-120))tiltBlock(gold,x,h+.026,z,1.21*sec,.021,.14,yaw,theta)
    for(const s of [-1,1])for(const axis of [0,1]){
      const a=x+s*axis*2,c=z+s*(1-axis)*2
      if(has(a,c)||a>-91&&c>-102||c< -155)continue

@@ -29,7 +29,7 @@ export const games={
    blurb:'The seeker counts for 8 seconds. Hide behind the hedges or climb over them to get away.',
    tip:'The seeker tags by touch. Find everyone before the whistle. No combat or team markers.'},
  survival:{name:'Co-op survival',venue:'Last Light',
-   blurb:'One crew against three waves of beasts. Survivors bring everyone back for the next wave.',
+   blurb:'One crew against three waves of rivals. Survivors bring everyone back for the next wave.',
    tip:'Push or throw every rival into the water. Three hits also knock a rival out. Clear all 3 waves.'},
  demolition:{name:'Demolition',venue:'Wrecking Yard',
    blurb:'The yard is packed with targets. Break crates for 1, blue safes for 2, gold vaults for 4.',

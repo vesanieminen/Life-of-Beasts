@@ -65,15 +65,17 @@ export function highlands({root,site,solid,block,tiltBlock,post,ball,sign,street
    const b=part.bodies[0]
    b.quaternion.setFromAxisAngle({x:0,y:0,z:1},angle);b.aabbNeedsUpdate=true
    const lane=z===-98||z===-84,horizontal=x<=-60
-   // The sloped shoulders overhang the level road by 16 mm. Narrow the
-   // center strip by the same amount on each side so the joints meet.
+   // Pivot around the driving surface. Rotating about the slab center
+   // pulled the upper edge 4 cm downhill at a crest. The shoulders
+   // still overhang the cladding by 16 mm to keep the sides separate.
    const depth=slope?(lane?1.968:2.032):2
-   tiltBlock(road,x,b.position.y,z,width,.42,depth,0,angle)
+   const sin=Math.sin(angle)
+   tiltBlock(road,x+.21*sin,y-.21*cos,z,width,.42,depth,0,angle)
    if(horizontal&&lane)tiltBlock(gold,x,y+.019,z,1.22,.024,.115,0,angle)
    if(!horizontal&&x===-56&&z<=-84&&z>=-98)block(gold,x,y+.019,z,.115,.024,1.17)
    for(const s of [-1,1]){
      if(horizontal&&(z===-98+2*s||z===-84+2*s)){
-       tiltBlock(ivory,x,y+.02,z+.78*s,width,.02,slope?.124:.1,0,angle)
+       tiltBlock(ivory,x+.01*sin,y+.03-.01*cos,z+.78*s,width,.02,slope?.124:.1,0,angle)
        if(x%4===0){
          post(wood,x,y+.29,z+.88*s,.087,.58)
          post(gold,x,y+.55,z+.88*s,.106,.23)

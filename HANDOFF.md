@@ -1,10 +1,10 @@
-# Life of Beasts development handoff
+# Wobble Bois development handoff
 
 Read [Progress](PROGRESS.md) for recent decisions and pending verification. Follow [AGENTS.md](AGENTS.md) to sync each session's changes to GitHub and verify the remote commit.
 
 [Repository](https://github.com/vesanieminen/Life-of-Beasts) · [GitHub Pages](https://vesanieminen.github.io/Life-of-Beasts/) · [Sites build](https://tumble-bay-practice-pier.vesa-nieminen.chatgpt.site) · [Controls](README.md) · [Backlog](ROADMAP.md) · [City plan](CITY_PLAN.md)
 
-The repository on main is the source of truth. Life of Beasts is the title. Tumble Bay is the first playable harbor neighborhood. Multiplayer is local only for now. Keep this an original open-world sandbox for families. The default look is a plain stylized toy with two black dots and one expressive mouth stroke. The gold toy in the original concepts wears a red knit beanie, orange hoodie, olive trousers and red sneakers. Keep that look available as Classic. Reference videos and concept images are outside Git. Ask the owner for the originals when needed. FieldNotes.md and Motion.md capture observations and intent.
+The repository on main is the source of truth. Wobble Bois is the title. Keep the existing repository URL, TumbleBay.html route and browser storage keys so older links and saves continue to work. Tumble Bay is the first playable harbor neighborhood. Multiplayer is local only for now. Keep this an original open-world sandbox for families. The default look is a plain stylized toy with two black dots and one expressive mouth stroke. The gold toy in the original concepts wears a red knit beanie, orange hoodie, olive trousers and red sneakers. Keep that look available as Classic. Reference videos and concept images are outside Git. Ask the owner for the originals when needed. FieldNotes.md and Motion.md capture observations and intent.
 
 ## Start from a clean checkout
 
@@ -513,3 +513,9 @@ In district-render.js the camera and sun can accept a dense cell at once if ever
 From `playground`, run `node world-surfaces-test.cjs` and `node arena-surfaces-test.cjs`. The first uses a test-only build hook to inspect Open World box transforms before visibility culling. It checks same-facing planes with contrasting paint on a 0.1 mm grid. It also checks the area of intersecting streets and the ownership and continuity of cut trim. The second loads the arenas, local games, Practice Pier and horizon. It covers rotated boxes, rounded flats, central cap patches, race rail winding and kart edge paint. Run `node city-rail-test.cjs` after changing tracks or platforms.
 
 Use `pave` in pavement.js for crossings within one paint layer. Retain the street centerlines for traffic and the map. Only pass the paint flag to `panels.split` for visuals. Adjacent pieces of each layer must meet at one cut and continue to belong to the same breakable cells. Check exposed ends after knocking out one panel. For race barriers use shared cross sections in race-rails.js. Check in motion too, especially distant trim and designs using custom meshes or transparent materials.
+
+## Road and bridge checks
+
+Run `node pavement-test.cjs` with Chromium and WebGL 2. It samples the Highlands asphalt and College Green bridge, checks a cut from inside a missing slab, then verifies the repair. `node world-surfaces-test.cjs` checks the driving surface against both ends of all graded decks. Run `node district-models-test.cjs`, `node district-render-test.cjs` and `node highlands-test.cjs` for split views, depth, rebuilding, walking and driving.
+
+The district shader reads four flags in the last component of each static box transform and restores the homogeneous component before projection. Only the color pass skips hidden walls. Keep all corners in the depth pass. Match the top rim and grade in pavement.js and update the neighboring flags on removal and repair. Keep exposed edges and intentional gaps between planks. For the title and backup names run `node menu-test.cjs` against the built game and `node saves-test.cjs` for legacy import.

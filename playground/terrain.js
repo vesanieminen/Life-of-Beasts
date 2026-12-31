@@ -1,7 +1,8 @@
 import * as T from 'three'
+import {ridgeRoute} from './ridge-bridge.js'
 import {verges} from './verges.js'
 import {Heightfield,Body,Vec3} from 'cannon-es'
-import {bounds,cell,side,inner,index,countryside,bridgeY,riverX,crossings,span} from './countryside.js'
+import {bounds,cell,side,inner,index,countryside,bridgeY,riverX,crossings,span,stripeOffset} from './countryside.js'
 
 // Normals span the whole island, including the edges between physics
 // patches. Road markings are shaded on the actual surface. There is no
@@ -10,9 +11,14 @@ function groundMaterial(city){
  // Compute curbs, sidewalk seams and paint directly on the heightfield.
  // They follow craters and never add wheel-catching collision seams.
  const {plaza}=city
- const blocks=city.districts.map(({x,z,w,d,xs,zs})=>
-   'if(all(lessThan(abs(p-vec2('+x+','+z+')),vec2('+w/2+','+d/2+'))))origin=vec2('+xs[0]+','+zs[0]+');'
- ).join('\n')
+ // The ridge deck ends exactly at the district boundary. Carry its
+ // approach paint one metre underneath it so a pixel straddling this
+ // edge never samples the heather on the far side of the border.
+ const [ridgeX,ridgeZ]=ridgeRoute.at(-1)
+ const blocks=city.districts.map(({x,z,w,d,xs,zs})=>{
+   const apron=z+d/2===ridgeZ?`||all(lessThan(abs(p-vec2(${ridgeX},${ridgeZ})),vec2(3.1,1.)))`:''
+   return `if(all(lessThan(abs(p-vec2(${x},${z})),vec2(${w/2},${d/2})))${apron})origin=vec2(${xs[0]},${zs[0]});`
+ }).join('\n')
  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.94})
  material.onBeforeCompile=shader=>{
    shader.vertexShader='attribute vec4 lane; varying vec4 road; varying vec2 ground;\n'+shader.vertexShader
@@ -30,7 +36,7 @@ function groundMaterial(city){
        float dash=length(road.xy);
        float along=abs(fract(road.w/4.)-.5);
        float stripe=(1.-smoothstep(.067,.093+aa,dash))*(1.-smoothstep(.21,.29,along));
-       float sides=1.-smoothstep(.046,.068+aa,abs(edge-3.23));
+       float sides=1.-smoothstep(.046,.068+aa,abs(edge-${stripeOffset}));
        vec3 paving=mix(vec3(.115,.161,.226)*(1.+grain*.024),vec3(.99,.677,.142),stripe);
        paving=mix(paving,vec3(.99,.945,.748),sides);
        diffuseColor.rgb=mix(diffuseColor.rgb,paving,1.-smoothstep(3.53-aa,3.54+aa,edge));

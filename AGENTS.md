@@ -1,6 +1,6 @@
-# Continuing Life of Beasts
+# Continuing Wobble Bois
 
-Start each development session by reading HANDOFF.md, ROADMAP.md and the latest entries in PROGRESS.md. Check the current branch, working tree and recent commits before editing. Life of Beasts is the game. Tumble Bay is its harbor neighborhood. Keep multiplayer local for now.
+Start each development session by reading HANDOFF.md, ROADMAP.md and the latest entries in PROGRESS.md. Check the current branch, working tree and recent commits before editing. Wobble Bois is the game. Tumble Bay is its harbor neighborhood. Keep multiplayer local for now.
 
 For every development session, append to PROGRESS.md. Record the request, decisions and reasons, completed work, exact verification results, pending issues, release status and next action. Clearly distinguish user requirements from tuning choices. Record partial progress before handing off unfinished work. Keep HANDOFF.md and ROADMAP.md current, and update README.md and in-game help when controls change. Avoid storing secrets or private recordings.
 

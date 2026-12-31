@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,"><title>Life of Beasts • Tumble Bay</title>
+<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,"><title>Wobble Bois • Tumble Bay</title>
 <style>
 @font-face{font-family:Bay;src:url(data:font/woff2;base64,FONTDATA)}
 *{box-sizing:border-box;user-select:none}body{margin:0;overflow:hidden;font:900 16px Bay,sans-serif;color:#163651;background:#8ddaf9}canvas:not([hidden]){display:block;touch-action:none}
@@ -71,7 +71,7 @@ article{padding:16px}
 <button data-action="KeyG">Fall</button><button data-action="KeyX" data-spin="Spin R">Cross</button><button data-action="KeyT">Throw</button>
 <button data-action="PowerDown" hidden>−</button><button data-action="PowerUp" hidden>+</button><button data-action="Drift" hidden>Drift</button><button data-action="KeyQ">L grip</button><button data-action="KeyE">R grip</button><button data-action="Space">Jump</button>
 </div></div>
-<header><svg style="width:56px;transform:rotate(-10deg)" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#ff6741" stroke="white" stroke-width="4"/><path d="M12 12L44 44M12 44L44 12" stroke="white" stroke-width="10"/><circle cx="28" cy="28" r="11" fill="#55c8e5" stroke="white"/></svg><div><b>Life of Beasts</b><small>Practice Pier</small></div></header>
+<header><svg style="width:56px;transform:rotate(-10deg)" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#ff6741" stroke="white" stroke-width="4"/><path d="M12 12L44 44M12 44L44 12" stroke="white" stroke-width="10"/><circle cx="28" cy="28" r="11" fill="#55c8e5" stroke="white"/></svg><div><b>Wobble Bois</b><small>Practice Pier</small></div></header>
 <style>
 #local{border-radius:24px;padding:0 15px;background:#ffdd67}
 .badge{position:fixed;transform:translateX(-50%);padding:4px 10px;color:white;font-size:13px;border:2px solid white;border-radius:20px;max-width:42vw;text-align:center;text-shadow:0 1px 3px #0006;pointer-events:none}
@@ -215,9 +215,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,button.padFocus{ou
 .home>:is(header,nav,footer,.badge,#points,#hint,#result,#touch,#job,canvas:not(#game)),.home:before,.home:after{display:none!important}
 #home{position:fixed;inset:0;z-index:3;--unit:min(1vw,1.66vh,16px)}
 #choices{position:absolute;left:25%;top:49%;transform:translate(-50%,-50%);width:calc(38 * var(--unit));display:grid;justify-items:center;gap:calc(1.33 * var(--unit))}
-#logo{display:block;width:100%;height:auto;overflow:visible;transform:rotate(-6deg);filter:drop-shadow(0 .55vw 0 #17325532);margin-bottom:calc(1.8 * var(--unit));stroke-linejoin:round;stroke-linecap:round;stroke:var(--ink)}
-#logo text{font:900 130px Bay,sans-serif;letter-spacing:-6px}
-#logo .of{letter-spacing:-2px;font-size:55px}
+#logo{display:block;width:100%;height:auto;overflow:visible;transform:rotate(-6deg);filter:drop-shadow(0 .55vw 0 #17325532);margin-bottom:calc(1.8 * var(--unit));stroke-linejoin:round;stroke-linecap:round;stroke:var(--ink);
+ font:900 130px Bay,sans-serif;letter-spacing:-6px}
 #logo .under{stroke-width:21px;fill:var(--ink)}
 #logo .face{stroke:none;fill:#fffefa}
 #choices button{
@@ -900,24 +899,26 @@ article:has(#travel:not([hidden])) h2{margin-bottom:10px}
 </style>
 <main id="home" aria-label="Main menu">
  <div id="choices">
- <svg id="logo" role="img" aria-label="Life of Beasts" viewBox="0 0 554 279">
+ <svg id="logo" role="img" aria-label="Wobble Bois" viewBox="0 0 554 279">
   <defs>
    <linearGradient id="sunny" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#ffeb60"/><stop offset="1" stop-color="#ffb521"/></linearGradient>
    <path id="spark" d="M0-24Q4-4 18 0Q4 4 0 24Q-4 4-18 0Q-4-4 0-24Z"/>
+   <text id="wobbleWord" x="20" y="115" textLength="508" lengthAdjust="spacingAndGlyphs">WOBBLE</text>
+   <text id="boisWord" x="101" y="243" textLength="346" lengthAdjust="spacingAndGlyphs">BOIS</text>
+   <g id="words"><use href="#wobbleWord"/><use href="#boisWord"/></g>
   </defs>
-  <g class="under" transform="translate(0 11)">    <text x="85" y="115" textLength="273" lengthAdjust="spacingAndGlyphs">LIFE</text>
-    <text x="22" y="243" textLength="507" lengthAdjust="spacingAndGlyphs">BEASTS</text>
-</g>
-  <g class="under">    <text x="85" y="115" textLength="273" lengthAdjust="spacingAndGlyphs">LIFE</text>
-    <text x="22" y="243" textLength="507" lengthAdjust="spacingAndGlyphs">BEASTS</text>
-</g>
-  <text x="85" y="115" class="face" textLength="273" lengthAdjust="spacingAndGlyphs">LIFE</text>
-  <text x="22" y="243" fill="url(#sunny)" stroke="none" textLength="507" lengthAdjust="spacingAndGlyphs">BEASTS</text>
-  <g transform="translate(418 87) rotate(10)">
-   <rect x="-55" y="-35" width="110" height="76" rx="32" fill="#ff5742" stroke-width="9"/>
-   <text x="0" y="21" text-anchor="middle" class="face of">OF</text>
+  <g class="under">
+   <use href="#words" y="11"/>
+   <use href="#words"/>
   </g>
-  <g fill="#ffdc40" stroke-width="6"><use href="#spark" transform="translate(53 82) rotate(-13)"/><use href="#spark" transform="translate(503 63) rotate(12) scale(.8)"/></g>
+  <use href="#wobbleWord" class="face"/>
+  <use href="#boisWord" fill="url(#sunny)" stroke="none"/>
+  <g stroke-width="6">
+   <use href="#spark" transform="translate(57 184) rotate(-13) scale(1.3)" fill="#ff5742"/>
+   <use href="#spark" transform="translate(78 228) rotate(12) scale(.7)" fill="#ffdc40"/>
+   <use href="#spark" transform="translate(496 198) rotate(13) scale(1.3)" fill="#ff5742"/>
+   <use href="#spark" transform="translate(470 155) rotate(-12) scale(.7)" fill="#ffdc40"/>
+  </g>
  </svg>
  <button id="explore"><svg viewBox="0 0 24 24"><path d="M6 4Q6 1 9 3L21 11Q22 12 21 13L9 21Q6 23 6 20Z" fill="currentColor"/></svg>Open World<svg class="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
  <button id="playPier"><svg viewBox="0 0 24 24" style="color:#008e9b"><circle cx="12" cy="5" r="3"/><path d="M12 8v14M7 11h10M2 14q1 7 10 8 9-1 10-8M2 14l4 2m16-2-4 2"/></svg>Practice Pier<svg class="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>

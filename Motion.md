@@ -1,6 +1,6 @@
 > The design direction still applies. For the latest rig see the final section and [handoff](HANDOFF.md).
 
-# Life of Beasts | Motion direction
+# Wobble Bois | Motion direction
 
 **Keep the toy-like art. Give the character weight.** Ragdoll motion belongs in the game. Aim for believable balance, contact, momentum and recovery. Let comedy come from a player's situation and choices. Avoid constant wobble, arbitrary spin, weightless launches and rubbery limbs.
 

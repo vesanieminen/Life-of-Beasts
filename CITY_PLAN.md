@@ -80,3 +80,7 @@ Test the drive and walk in, four-player travel, room and aisle clearance, destru
 Keep the central spur outside the Rescue lobby and finish shop paths at the thresholds. Draw each road and sidewalk layer once at crossings. Keep the cornices of Bay Threads and Surf Club clear of each other across the alley. At the edges of North Quay and Downtown, neighboring ground tiles share an edge. In the valley the two western spans cover the river from X = −11 to −5. The visible planks extend onto the bank without a second solid floor there.
 
 The four City Line platforms run alongside the rails. South Beach uses the direction of approach to align the platform even when the sampled track center is slightly off axis. Leave the colored lip along the viaduct clear of platform edges and rail markings.
+
+Summit Road and the Ridge Bridge use independent two-metre panels. Place the upper edges on the driving grid, including at the flat bends and the transition to the College Green descent. A road or deck tile can fall away independently. Keep the exposed side of the adjoining tile visible until the road is repaired.
+
+Both river crossings have 8 m decks. After blending the nearby house lots, meet the two riverbanks at deck height across the whole width and keep the terrain below the span. Continue the country road edge lines 3.23 m from the center. At College Green carry the approach paint under the first metre of the bridge to cover the district boundary.

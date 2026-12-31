@@ -95,5 +95,25 @@ require('./browser-scenarios.cjs')(`
      check(new Set(cuts).size===3&&cuts[0]===0&&joint(false)===0,'paint and collision cuts')
    }
  }
- window.gameScenarios={joins,surfaces}
+ function ridgeJoins(){
+   // Every sloping panel must terminate on its own two-metre grid
+   // lines at the driving surface, including where the grade changes.
+   let road=0,bridge=0
+   for(const [geo,list] of window.sceneryBoxes)for(const [matrix,color,part] of list){
+     if(part.kind!=='mountain road'&&part.kind!=='ridge bridge')continue
+     if(geo.type!=='BoxGeometry'||color.getHex()!==0x52667f||!matrix.elements[1])continue
+     const north=part.kind==='ridge bridge',body=part.bodies[0]
+     const normal=new T.Vector3(0,1,0).applyQuaternion(body.quaternion)
+     for(const side of [-1,1]){
+       const end=new T.Vector3(side*.5,.5,0).applyMatrix4(matrix).sub(body.position)
+       check(Math.abs(end.x-(north?0:side))<eps&&Math.abs(end.z-(north?side:0))<eps,
+         part.kind+' deck edge off grid at '+body.position)
+       check(Math.abs(end.dot(normal)-body.shapes[0].halfExtents.y)<eps,'deck height at '+body.position)
+     }
+     if(north)bridge++
+     else road++
+   }
+   check(road===78&&bridge===48,'incomplete pass coverage '+road+' / '+bridge)
+ }
+ window.gameScenarios={joins,ridgeJoins,surfaces}
 `,[capture])

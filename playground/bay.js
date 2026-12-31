@@ -9,7 +9,7 @@ import {cityStreets} from './city-streets.js'
 import {countryMap} from './country-map.js'
 import {terrain} from './terrain.js'
 import {ruralScenery} from './rural-scenery.js'
-import {bridgeY,riverX,crossings,span} from './countryside.js'
+import {bridgeY,riverX,crossings,span,stripeOffset} from './countryside.js'
 import {signAtlas} from './sign-atlas.js'
 import {coastalScenery} from './coastal-scenery.js'
 import {cameraClearance} from './follow-camera.js'
@@ -600,7 +600,7 @@ export function createBay({scene,surface,world,normal,body,group,box,egg,cyl,mes
    const east=w>d
    floor(x,z,w,d,road,y);streets.push([x,z,w,d])
    for(const s of [-1,1]){
-     block(cream,x+(east?0:s*(w/2-.28)),y+.019,z+(east?s*(d/2-.28):0),east?w:.13,.025,east?.13:d)
+     block(cream,x+(east?0:s*stripeOffset),y+.019,z+(east?s*stripeOffset:0),east?w:.13,.025,east?.13:d)
    }
    for(let i=2;i<(east?w:d);i+=4)
      block(gold,x+(east?i-w/2:0),y+.022,z+(east?0:i-d/2),east?1.82:.14,.026,east?.14:1.82)
